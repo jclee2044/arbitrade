@@ -7,7 +7,7 @@ import unittest
 from unittest.mock import Mock, patch
 
 from backend.provider_history import ProviderHistory, months_before, validate
-from backend.timeframes import exchange_sessions
+from backend.timeframes import MinuteVersion, derive_timeframe, exchange_sessions
 
 NOW = datetime(2026, 11, 12, 18, tzinfo=UTC)
 
@@ -59,6 +59,37 @@ class HistoryTests(unittest.TestCase):
         self.assertEqual(cached.merge(self.empty, self.empty, '1d', NOW)['candles'], daily['candles'])
         self.assertFalse(daily['coverage'][-1]['complete'])
         self.assertTrue(daily['coverage'][-2]['complete'])
+
+    def test_deep_observations_survive_download_horizon_and_partial_period_join(self):
+        minutes = []
+        for day, price in [('2026-07-27', 801), ('2026-08-10', 901)]:
+            stamp = day + 'T13:30:00Z'
+            candle = dict(timestamp=stamp, open=price, high=price, low=price, close=price, volume=70)
+            minutes.append(MinuteVersion(candle, datetime.fromisoformat(stamp)))
+        def observed(frame):
+            view = derive_timeframe(minutes, frame, as_of=NOW)
+            for status in view['coverage']:
+                status['volume_provenance'] = 'yahoo_quote_counter'
+            return view
+        # The native one-minute provider has nothing from July.
+        current = dict(timestamp='2026-11-12T14:30:00Z', open=104, high=104, low=104, close=104, volume=8)
+        self.history.intraday['1m'] = ProviderHistory(self.path.with_name('1m.json'), lambda: [current], timeframe='1m')
+        daily = observed('1d')
+        for frame in ('1m', '1d', '1w', '1mo'):
+            with self.subTest(frame=frame):
+                raw = observed(frame)
+                merged = self.history.merge(raw, daily, frame, NOW)
+                self.assertEqual(merged['candles'][0], raw['candles'][0])
+                self.assertEqual(merged['coverage'][0], raw['coverage'][0])
+                stamps = [c['timestamp'] for c in merged['candles']]
+                self.assertEqual(stamps, sorted(set(stamps)))
+                if frame in ('1w', '1mo'):
+                    # The download starts Aug 12. Aug 10 supplies the opening
+                    # price and unknown volume for the period spanning the join.
+                    overlap = next(c for c in merged['candles'] if c['timestamp'].startswith('2026-08'))
+                    self.assertEqual((overlap['open'], overlap['volume']), (901, None))
+                    coverage = next(s for s in merged['coverage'] if s['timestamp'] == overlap['timestamp'])
+                    self.assertIn('volume sources', coverage['volume_scope'])
 
     def test_failure_retains_cache_retries_and_reports_unavailable(self):
         self.merge()

@@ -1,5 +1,109 @@
 # Design pipeline
 
+## Implemented storage hierarchy · November 22, 2026
+
+Yahoo observations first commit to the existing recorder. Live chart builds pin
+the receipt revision and evaluation time across all requested indicator frames.
+The RAM cache validates source and settings revisions on reuse. Rebuildable
+SQLite minute rows and their receipt checkpoint commit together. Ordinary
+appends update the affected tail with its preceding volume baseline. Late
+receipts, corrections and ambiguous timestamps can trigger a full rebuild.
+
+One completed UTC symbol-day can be exported to a checksum-addressed Parquet
+file and published in the SQLite archive catalog. Verified Parquet and indexed
+SQLite ranges join at half-open UTC boundaries. Cold builds may read older
+bars for indicator warm-up. The UI requests additional pages on demand and
+retains its viewport. Deep local observations remain visible beyond the
+download window. The receipt stream is the point-in-time source for replay
+and the fixed daily research dataset remains the strategy reference.
+See the [operating instructions](../README.md#chart-storage-and-latency) and
+[step-by-step evidence](verification.md#staged-latency-implementation--november-22-2026).
+
+## Proposed latency implementation · November 22, 2026
+
+Scope is one Omarchy workstation, one FastAPI process, and the existing Vue
+chart. RAM serves active views, SQLite holds durable receipts and recent
+derived bars, and Parquet serves older history. Each numbered step ends
+with a recorded pass before work begins on the next one. Each change can
+be removed independently or routed back to the existing calculation.
+
+1. **Establish the reference and measure the user's wait.** Extend the existing
+   Chromium smoke drivers to time a cold open, AAPL → second ticker → AAPL,
+   1m → 1d → 1m, a study change, Backtest reopen and paging older history.
+   Measure click to first painted *correct* candles/studies or Backtest result.
+   Also time receipt commit to visible update under a fixed playback schedule.
+   Report server calculation, payload bytes, arrival and browser display
+   separately to identify where time goes. Pin the data, clock, settings,
+   request sequence and machine. Keep cold starts separate from repeated
+   clicks, with at least 30 warm samples per interaction and median/p95.
+   Include a larger deterministic history for the paging measurement.
+   Pass when repeated baseline runs show consistent results, independently
+   checked fixture values agree, and timings clearly identify the slow path.
+   Initial local targets are p95 under 100 ms for a warm chart switch or Backtest
+   reopen and at least a 50% reduction for the largest reproducible slow switch.
+   Record baseline variability before judging regressions. These are targets
+   to validate, not measured performance.
+2. **Remove the repeat Backtest download.** Keep successful results across
+   tab unmounts for the three supported variants. Validate the dataset and
+   rule version before reuse, e.g. with a cheap conditional HTTP response.
+   Share a pending request for the same inputs and retain the existing
+   protection against out-of-order responses. Pass when reopening transfers
+   zero repeated result-body bytes, bars, facts, orders and returns match the
+   reference, a changed version reloads, and a failed load can be retried.
+   Compare first open and warm reopen against step 1.
+3. **Reuse the expensive part of a live chart in RAM.** Start with the
+   measured bottleneck in the current shared snapshot builder. Cache bounded
+   derived data by symbol, interval and relevant settings. Reuse a completed
+   calculation only for the input revision it actually read. Account for
+   committed receipts, provider refreshes, and study changes. Evaluate feed
+   freshness and time-based candle completion even during a quiet market.
+   Publish only to the matching request generation. Prewarm another interval
+   only if measurements justify the cost. Pass when warm switching meets its
+   agreed budget and rapid switches,
+   concurrent readers, a late receipt, a quiet boundary and reconnect all match
+   a fresh calculation. Verify the cache bound under ticker churn. A cached
+   frame counts as current only after its revision is validated.
+4. **Use SQLite for fast recent-history reads on a memory miss.** Profile the
+   existing SQL and use the smallest effective indexed read first. If candle
+   reconstruction still dominates, materialize one rebuildable minute-bar
+   series using the existing rules. Commit derived rows and their processed
+   receipt position together. A late or superseding observation must rebuild
+   the affected buckets, subsequent volume baseline and dependent studies.
+   Continue using receipt-bounded reads for historical replay. Keep the raw
+   observations and receipts immutable. Compare the new reads against the
+   old path before enabling them. Pass on exact parity, an indexed range read,
+   a measured cold/miss improvement, and the same result after interruption,
+   retry and restart. Race a reader with a writer and require a consistent
+   snapshot through one committed revision.
+5. **Serve deep history from Parquet.** Start with one symbol and one completed
+   historical range. Propose a compatible reader/writer and obtain dependency
+   approval before installation. Write a temporary partition, read it back,
+   compare rows and coverage, then publish it atomically with its source
+   revision. Keep SQLite originals. Route eligible old ranges to Parquet,
+   recent ranges to SQLite and reuse active results in RAM. Assign a single
+   owner to each interval at the join. A late correction invalidates affected
+   partitions until rebuilt. Fall back to the reference path on a missing,
+   stale or damaged partition. Keep replay on the receipt-aware path whenever
+   the archive cannot prove what was known at the selected cutoff. Pass when
+   an actual chart request reads the archive, cross-boundary paging matches
+   SQLite row for row with no gaps or duplicates, interruption and retry work,
+   and archived reads leave warm-switch and quote-update latency intact.
+
+**Release rule.** For every changed path compare matching cutoffs and source
+revisions, including timestamps, OHLC, integer or null volume, provenance,
+completion, coverage, and indicator warm-up and values. Exercise duplicate
+receipts, equal source times, counter resets, missing baselines, explicit
+corrections and session boundaries. Compare replay before and after a late
+receipt and keep future data out of strategy decisions, fills and P&L.
+Test both cold and warm behavior with the current SQL-to-browser frozen Yahoo
+check and affected history, replay or strategy smoke. Record expected and
+observed results, sample counts, timings and fallback behavior. An accuracy
+mismatch blocks promotion. For a performance miss, fix and rerun the current
+step or narrow it to a proven improvement and document the residual work
+before proposing a change of scope. Follow the project's five-cycle AutoLoop.
+After the last step, run the combined workstation smoke and show the diff and
+before/after table for student review.
+
 The [swing chart-review knowledge base](swing-knowledge.md) provides offline topic search and a reviewer packet from 20 videos. The read-only desk agent calls topic search. The full reviewer packet is available through the CLI. Blinded chart evaluation and strategy evaluation remain open.
 
 ## Submission artifacts · November 16, 2026

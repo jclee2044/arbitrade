@@ -1,5 +1,6 @@
-import { computed, h, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowRef } from 'vue'
+import { computed, h, nextTick, onBeforeUnmount, reactive, ref, shallowRef, watch } from 'vue'
 import { boundChartPng } from './chart-capture.js'
+import { loadBacktest } from './backtest-data.js'
 import ClassroomDecision from './ClassroomDecision.js'
 import DeskAgentChat from './DeskAgentChat.js'
 import { formatEastern, easternDate } from './chart-data.js'
@@ -18,21 +19,25 @@ function table(headers, rows) {
 }
 
 export default {
-  setup() {
+  props: { active: Boolean },
+  setup(props) {
     const decisionChart = ref(null), decisionPanel = ref(null)
     const run = shallowRef(null), index = ref(0), revision = ref(0)
     const loading = ref(true), error = ref(''), decisionBusy = ref(false), chatBusy = ref(false)
     const showOutcomes = ref(false), compare = ref(false), chatOpen = ref(false)
-    const runs = new Map()
+    const baseline = shallowRef(null)
+    const requestedVariant = ref('baseline')
     let generation = 0
     const facts = computed(() => run.value?.facts[index.value])
     const strategy = computed(() => ({ variant: facts.value?.variant, dataset_id: run.value?.dataset_id }))
     const signals = computed(() => run.value?.facts.filter(f => f.crossover && f.reason !== 'warmup') || [])
+    const sessionOptions = computed(() => run.value.facts.filter(row => row.reason !== 'warmup')
+      .map(row => h('option', { value: row.cutoff }, et(row.cutoff))))
     const windowStart = computed(() => Math.max(0, index.value - 89))
     // This chart instance never receives post-cutoff bars, even during outcome review.
     const decisionBars = computed(() => run.value?.bars.slice(windowStart.value, index.value + 1) || [])
     const decisionFacts = computed(() => run.value?.facts.slice(windowStart.value, index.value + 1) || [])
-    const outcome = computed(() => run.value && forwardReview(run.value, index.value, runs.get('baseline').orders))
+    const outcome = computed(() => run.value && forwardReview(run.value, index.value, baseline.value.orders))
     const trade = computed(() => run.value && tradeAtSignal(run.value, index.value))
     const reviewBars = computed(() => run.value?.bars.slice(Math.max(0, index.value - 50), index.value + 51))
     const reviewFacts = computed(() => run.value?.facts.slice(Math.max(0, index.value - 50), index.value + 51))
@@ -47,20 +52,28 @@ export default {
 
     async function load(variant) {
       const request = ++generation, previous = facts.value?.cutoff
+      requestedVariant.value = variant
       revision.value++
       loading.value = true
       error.value = ''
       try {
-        if (!runs.has(variant)) {
-          const response = await fetch('/api/backtests/daily?variant=' + variant)
-          if (!response.ok) throw Error('Daily history could not be loaded.')
-          runs.set(variant, await response.json())
+        const next = await loadBacktest(variant)
+        let comparison = variant === 'baseline' ? next : baseline.value
+        if (comparison?.dataset_id !== next.dataset_id || comparison.rule_version !== next.rule_version) {
+          comparison = await loadBacktest('baseline')
+          if (comparison.dataset_id !== next.dataset_id || comparison.rule_version !== next.rule_version)
+            throw Error('Daily history changed during loading. Please retry.')
         }
         if (request !== generation) return
-        run.value = runs.get(variant)
-        select(previous || signals.value.at(-1)?.cutoff || run.value.facts.at(-1).cutoff)
+        if (next === run.value) return
+        baseline.value = comparison
+        run.value = next
+        select(next.facts.some(f => f.cutoff === previous) ? previous : signals.value.at(-1)?.cutoff || next.facts.at(-1).cutoff)
       } catch (failure) {
-        if (request === generation) error.value = failure.message
+        if (request === generation) {
+          run.value = null
+          error.value = failure.message
+        }
       } finally {
         if (request === generation) loading.value = false
       }
@@ -81,7 +94,14 @@ export default {
     const market = reactive({ chartRevision: revision, waiting: loading, candles: decisionBars,
       captureVisibleChart, askDeskAgent: (question, { capture, conversationId, strategy }) =>
         requestDeskAgent(question, capture, conversationId, 'backtest', strategy) })
-    onMounted(() => load('baseline'))
+    watch(() => props.active, active => {
+      if (active) load(requestedVariant.value)
+      else {
+        generation++
+        revision.value++
+        loading.value = true
+      }
+    }, { immediate: true })
     onBeforeUnmount(() => { generation++; revision.value++ })
 
     function outcomes(f) {
@@ -107,7 +127,7 @@ export default {
       const r = run.value, f = facts.value
       if (!r) return h('section', { class: 'backtest', 'aria-label': 'Daily strategy backtest' }, [
         h('h2', 'Moving-average crossover'), error.value ? h('p', { role: 'alert' }, [error.value, ' ',
-          h('button', { onClick: () => load('baseline') }, 'Retry')]) : h('p', { role: 'status' }, 'Loading daily history…')])
+          h('button', { onClick: () => load(requestedVariant.value) }, 'Retry')]) : h('p', { role: 'status' }, 'Loading daily history…')])
       const summary = r.comparisons.find(s => s.variant === f.variant)
       const previous = signals.value.findLast(row => row.cutoff < f.cutoff)
       const next = signals.value.find(row => row.cutoff > f.cutoff)
@@ -116,7 +136,9 @@ export default {
       const chartProps = { cutoff: f.cutoff, variant: f.variant, onSelect: select }
       const { entry, exit, order } = trade.value
       const fillText = fill => et(fill.fill_at) + ' · ' + usd(fill.fill_price)
-      return h('section', { class: 'backtest', 'aria-label': 'Daily strategy backtest' }, [
+      return [loading.value ? h('p', { role: 'status' }, 'Loading daily history…') : null,
+        h('section', { class: ['backtest', loading.value && 'parked'], 'aria-label': 'Daily strategy backtest',
+          inert: loading.value, 'aria-hidden': loading.value ? 'true' : undefined }, [
         h('header', [h('p', { class: 'scope' }, r.ticker + ' / Daily backtest'), h('h2', 'Moving-average crossover'),
           h('p', 'Buy one share when the 20-day average crosses above the 50-day average. Exit when it crosses back below.')]),
         h('div', { class: 'backtest-controls' }, [
@@ -124,7 +146,7 @@ export default {
             onChange: async e => {
               const select = e.target
               await load(select.value)
-              select.value = facts.value.variant
+              if (facts.value) select.value = facts.value.variant
             } }, Object.entries(entryFilters).map(([key, name]) => h('option', { value: key }, name)))]),
           h('button', { class: 'text-button', 'aria-expanded': compare.value, onClick: () => { compare.value = !compare.value } }, 'Compare entry filters')]),
         error.value ? h('p', { role: 'alert' }, error.value) : null,
@@ -136,8 +158,7 @@ export default {
           changed ? h('button', { class: 'text-button', onClick: () => select(changed.cutoff) }, 'Inspect first skipped entry') : null]) : null,
         h('div', { class: 'signal-heading' }, [h('h3', 'Signal review'),
           h('label', [h('span', { class: 'sr-only' }, 'Review session'), h('select', { value: f.cutoff,
-            onChange: e => select(e.target.value) }, r.facts.filter(row => row.reason !== 'warmup')
-              .map(row => h('option', { value: row.cutoff }, et(row.cutoff))))])]),
+            onChange: e => select(e.target.value) }, sessionOptions.value)])]),
         h('div', { key: 'review', class: 'backtest-grid' }, [
           h('section', [
             h('div', { class: 'backtest-legend' }, studies.filter(([k]) => ['sma20','sma50',f.variant].includes(k)).map(([k,label,color]) =>
@@ -196,7 +217,7 @@ export default {
         h('details', [h('summary', 'Execution assumptions and data coverage'), h('p', r.assumptions),
           h('p', r.source + ' · One ticker, one frozen historical sample. Provider data can include later revisions.'),
           h('p', 'Rule version · ' + r.rule_version), h('p', 'Dataset SHA-256 · ' + r.dataset_id)]),
-      ])
+      ])]
     }
   },
 }

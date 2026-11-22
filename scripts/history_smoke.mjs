@@ -11,10 +11,18 @@ const market = fn => page.locator('.market-column').evaluate((el, source) => {
   const m = el.__vueParentComponent.props.market
   return Function('m', `return (${source})(m)`)(m)
 }, fn.toString())
-const showNovember10 = () => market(m => {
-  const first = m.candles.findIndex(c => c.timestamp.startsWith('2026-11-10'))
-  m.drawingAxes().scale.setVisibleLogicalRange({ from: first, to: first + 110 })
-})
+async function showNovember10() {
+  const target = await market(m => {
+    const first = m.candles.findIndex(c => c.timestamp.startsWith('2026-11-10'))
+    m.drawingAxes().scale.setVisibleLogicalRange({ from: first, to: first + 110 })
+    return { from: m.candles[first].time, to: m.candles[first + 110].time }
+  })
+  // The time scale applies its new range on the next rendered frame.
+  await until(async () => {
+    const range = await market(m => m.visibleRange())
+    return range?.from === target.from && range?.to === target.to
+  })
+}
 async function visibleClose(close) {
   await until(async () => await market(m => m.latest?.close) === close)
   const card = await hoverCandle(page)
@@ -106,10 +114,8 @@ try {
   await until(async () => await span() > beforePinch * 0.95)
   assert.equal(await page.evaluate(() => window.visualViewport.scale), 1)
   await showNovember10()
-  const startIndex = () => market(m => {
-    const r = m.visibleRange()
-    return m.candles.findIndex(c => c.time === r.from)
-  })
+  // Fractional bar positions retain sub-bar motion at the end of a release.
+  const startIndex = () => market(m => m.drawingAxes().scale.getVisibleLogicalRange().from)
   await page.mouse.wheel(90, 0)
   const panSamples = [await startIndex()]
   for (let i = 0; i < 8; i++) {
@@ -118,7 +124,7 @@ try {
   }
   assert(panSamples[3] > panSamples[0], 'Scroll must continue after release')
   assert(panSamples[3] - panSamples[0] > panSamples[8] - panSamples[5], 'Scroll must decelerate')
-  assert(panSamples[8] > panSamples[5] + 2, 'Scrolling should retain a noticeable longer release tail')
+  assert(panSamples[8] > panSamples[5] + 2, 'Scrolling should retain a noticeable longer release tail: ' + JSON.stringify(panSamples))
   await page.waitForTimeout(2200)
   const panSettled = await startIndex()
   await page.waitForTimeout(200)

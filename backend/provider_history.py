@@ -89,10 +89,13 @@ class ProviderHistory:
         self.symbol = symbol
         self.schedule_lock = Lock()
         self.worker = None
+        self.state_lock = Lock()
+        self.revision = object()
         self.timeframe = timeframe
         self.key = "timestamp" if timeframe else "date"
         self.intraday = {}
         self.path = Path(path)
+        self.file_version = self.disk_version()
         self.downloader = downloader or (self.fetch_intraday if timeframe else self.fetch_daily)
         self.lock = Lock()
         self.rows = []
@@ -106,6 +109,18 @@ class ProviderHistory:
         except (OSError, ValueError, KeyError, TypeError):
             self.rows = []
             self.fetched_at = None
+
+    def disk_version(self):
+        try:
+            stat = self.path.stat()
+            return stat.st_ino, stat.st_size, stat.st_mtime_ns
+        except OSError:
+            return None
+
+    def matches_disk(self):
+        with self.schedule_lock:
+            caches = [self, *self.intraday.values()]
+        return all(cache.file_version == cache.disk_version() for cache in caches)
 
     def fetch_daily(self):
         return download_daily(self.symbol)
@@ -146,11 +161,31 @@ class ProviderHistory:
                 with NamedTemporaryFile('w', dir=self.path.parent, suffix='.history.tmp', delete=False) as temporary:
                     json.dump(dict(rows=rows, fetched_at=now.isoformat()), temporary, allow_nan=False)
                 Path(temporary.name).replace(self.path)
-                self.rows, self.fetched_at, self.error = rows, now, None
+                with self.state_lock:
+                    self.file_version = self.disk_version()
+                    self.rows, self.fetched_at, self.error = rows, now, None
+                    self.revision = object()
                 self.next_attempt = time.monotonic() + 300
             except Exception as error:
                 # Avoid logging provider payloads, URLs or credentials.
-                self.error = type(error).__name__
+                with self.state_lock:
+                    self.error = type(error).__name__
+                    self.revision = object()
+
+    def snapshot_revision(self, frames, now):
+        # Returning None sends the request through merge(), including refresh/retry.
+        revisions = []
+        with self.schedule_lock:
+            for frame in sorted(frames):
+                cache = self.intraday.get(frame) if TIMEFRAMES[frame] else self
+                if cache is None or cache.lock.locked():
+                    return None
+                with cache.state_lock:
+                    fresh = cache.fetched_at and timedelta(0) <= now - cache.fetched_at < timedelta(minutes=5)
+                    if not fresh and time.monotonic() >= cache.next_attempt:
+                        return None
+                    revisions.append((cache.revision, cache.fetched_at, cache.error))
+        return tuple(revisions)
 
     def merge_intraday(self, observed, timeframe, now, latest_source):
         with self.schedule_lock:
@@ -160,11 +195,13 @@ class ProviderHistory:
                                                           background=self.background, symbol=self.symbol)
             cache = self.intraday[timeframe]
         cache.refresh(now)
+        with cache.state_lock:
+            provider_rows, fetched_at, error = cache.rows, cache.fetched_at, cache.error
         start = months_before(now.astimezone(MARKET_ZONE).date(), HISTORY_MONTHS)
         sessions = {s.label: s for s in sessions_for_chart('NASDAQ', timeframe, start, now.date())}
         bars = {}
         duration = timedelta(minutes=TIMEFRAMES[timeframe])
-        for candle in cache.rows:
+        for candle in provider_rows:
             stamp = candle['timestamp']
             opened = datetime.fromisoformat(stamp)
             session = sessions.get(stamp[:10])
@@ -173,7 +210,7 @@ class ProviderHistory:
                     or (opened - session.opened) % duration):
                 continue
             end = min(session.closed, opened + duration)
-            complete = cache.fetched_at is not None and cache.fetched_at >= end
+            complete = fetched_at is not None and fetched_at >= end
             status = dict(timestamp=stamp, session=session.label, interval_end=utc_label(end),
                           expected_minutes=int((end-opened).total_seconds()//60), available_minutes=None,
                           coverage_complete=complete, ended=now >= end, complete=complete,
@@ -181,11 +218,9 @@ class ProviderHistory:
             bars[stamp] = candle, status
         for candle, status in zip(observed['candles'], observed['coverage']):
             stamp = candle['timestamp']
-            if stamp[:10] < start.isoformat():
-                continue
             if stamp not in bars:
                 bars[stamp] = candle, status
-            elif (latest_source and cache.fetched_at and latest_source > cache.fetched_at
+            elif (latest_source and fetched_at and latest_source > fetched_at
                   and datetime.fromisoformat(stamp) <= latest_source < datetime.fromisoformat(status['interval_end'])):
                 base, coverage = bars[stamp]
                 bars[stamp] = (dict(base, high=max(base['high'], candle['high']), low=min(base['low'], candle['low']),
@@ -195,13 +230,15 @@ class ProviderHistory:
                                     volume_provenance='yahoo_quote_counter'))
         ordered = [bars[t] for t in sorted(bars)]
         return dict(observed, candles=[c for c, _ in ordered], coverage=[s for _, s in ordered],
-                    historical=dict(months=HISTORY_MONTHS, status='unavailable' if not cache.rows else 'cached' if cache.error else 'ready'),
+                    historical=dict(months=HISTORY_MONTHS, status='unavailable' if not provider_rows else 'cached' if error else 'ready'),
                     source='Yahoo Finance · historical intraday prices + stored observations')
 
     def merge(self, observed, daily, timeframe, now, latest_source=None):
         if TIMEFRAMES[timeframe]:
             return self.merge_intraday(observed, timeframe, now, latest_source)
         self.refresh(now)
+        with self.state_lock:
+            provider_rows, fetched_at, error = self.rows, self.fetched_at, self.error
         start = months_before(now.astimezone(MARKET_ZONE).date(), HISTORY_MONTHS)
         sessions = sessions_for_chart('NASDAQ', timeframe, start, now.date())
         individual = exchange_sessions('NASDAQ', sessions[0].opened.date().isoformat(),
@@ -209,7 +246,7 @@ class ProviderHistory:
         day_sessions = {s.label: s for s in individual}
         rows = {}
         statuses = {}
-        for row in self.rows:
+        for row in provider_rows:
             session = day_sessions.get(row['date'])
             if not session or session.opened > now or row['date'] < start.isoformat():
                 continue
@@ -217,7 +254,7 @@ class ProviderHistory:
             rows[stamp] = {k: row[k] for k in ('open', 'high', 'low', 'close', 'volume')}
             rows[stamp]['timestamp'] = stamp
             ended = now >= session.closed
-            confirmed = ended and self.fetched_at is not None and self.fetched_at >= session.closed
+            confirmed = ended and fetched_at is not None and fetched_at >= session.closed
             # Daily provider bars do not prove receipt/minute coverage.
             statuses[stamp] = dict(timestamp=stamp, session=session.label,
                 interval_end=utc_label(session.closed), expected_minutes=len(session.minutes),
@@ -225,12 +262,12 @@ class ProviderHistory:
                 volume_known=True, volume_scope='Yahoo daily bar', provenance='yahoo_daily')
         for candle, status in zip(daily['candles'], daily['coverage']):
             stamp = candle['timestamp']
-            if stamp[:10] < start.isoformat():
+            if stamp[:10] not in day_sessions:
                 continue
             if stamp not in rows:
                 rows[stamp], statuses[stamp] = dict(candle), dict(status)
-            elif (not statuses[stamp]['ended'] and latest_source and self.fetched_at
-                  and latest_source > self.fetched_at
+            elif (not statuses[stamp]['ended'] and latest_source and fetched_at
+                  and latest_source > fetched_at
                   and datetime.fromisoformat(stamp) <= latest_source < datetime.fromisoformat(statuses[stamp]['interval_end'])):
                 # Retain the full provider open/extremes; replace only the forming
                 # session's close with newer recorded regular-session data.
@@ -238,14 +275,24 @@ class ProviderHistory:
                 row.update(high=max(row['high'], candle['high']), low=min(row['low'], candle['low']),
                            close=candle['close'], volume=None)
                 statuses[stamp].update(volume_known=False, volume_scope='Unavailable after live revision')
-        candles, coverage = [], []
+        # Only the downloaded data has a rolling retention window. Carry older
+        # local periods with their original coverage and observed-volume basis.
+        cutoff = start.isoformat() + 'T00:00:00Z'
+        deep = [(bar, status) for bar, status in zip(observed['candles'], observed['coverage'])
+                if status['interval_end'] <= cutoff]
+        candles, coverage = [bar for bar, _ in deep], [status for _, status in deep]
         for session in sessions:
+            if utc_label(session.closed) <= cutoff:
+                continue
             members = sorted(stamp for stamp in rows if session.opened <= datetime.fromisoformat(stamp) < session.closed)
             if not members:
                 continue
             group = [rows[stamp] for stamp in members]
             stamp = utc_label(session.opened)
             known = all(c['volume'] is not None for c in group)
+            observed_volumes = [statuses[s].get('volume_provenance') == 'yahoo_quote_counter' for s in members]
+            mixed_volume = any(observed_volumes) and not all(observed_volumes)
+            known = known and not mixed_volume
             candles.append(dict(timestamp=stamp, open=group[0]['open'], high=max(c['high'] for c in group),
                 low=min(c['low'] for c in group), close=group[-1]['close'],
                 volume=sum(c['volume'] for c in group) if known else None))
@@ -256,8 +303,13 @@ class ProviderHistory:
                 expected_minutes=len(session.minutes), available_minutes=None, coverage_complete=complete,
                 ended=ended, complete=ended and complete, volume_known=known,
                 volume_scope='Available daily bars', provenance='yahoo_daily_and_observations'))
+            if mixed_volume:
+                coverage[-1]['volume_scope'] = 'Unavailable across downloaded and observed volume sources'
+            elif known and all(observed_volumes):
+                coverage[-1].update(volume_provenance='yahoo_quote_counter',
+                                    volume_scope='Observed cumulative-volume change')
         return dict(observed, candles=candles, coverage=coverage,
-            historical=dict(status='unavailable' if not self.rows else 'cached' if self.error else 'ready',
-                            error=self.error, fetched_at=self.fetched_at.isoformat() if self.fetched_at else None,
+            historical=dict(status='unavailable' if not provider_rows else 'cached' if error else 'ready',
+                            error=error, fetched_at=fetched_at.isoformat() if fetched_at else None,
                             months=HISTORY_MONTHS),
             source='Yahoo Finance · historical daily prices + stored observations')

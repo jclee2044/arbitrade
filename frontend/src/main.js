@@ -26,6 +26,7 @@ createApp({
     const setChartHost = el => { chartHost.value = el }
     const m = useMarketChart(chartHost)
     const tool = ref('chart')
+    const backtestOpened = ref(false)
     const menu = ref('indicators')
     const variant = ref('')
     const isApple = computed(() => m.symbol === 'AAPL')
@@ -79,6 +80,7 @@ createApp({
       await decisionPanel.value.reviewSelection(selectedAnalysis.value)
     }
     async function navigate(destination) {
+      if (destination === 'backtest') backtestOpened.value = true
       tool.value = destination
       await nextTick()
       document.getElementById(destination === 'paper' ? 'paper-workspace' : 'desk')?.focus({ preventScroll: true })
@@ -104,8 +106,11 @@ createApp({
       h(DeskNavigation, { tool: tool.value, mode: m.mode, automationOn: automationOn.value, voiceOn: voiceOn.value,
         onNavigate: navigate, onMode: value => { m.changeMode(value); if (tool.value === 'backtest') navigate('chart') }, onStop: stopAutomation, onVoice: () => openVoice() }),
       h('main', { id: 'desk', tabindex: -1 }, [
-        tool.value === 'backtest' ? h(DailyBacktest) : null,
-        h('div', { style: tool.value === 'backtest' ? { display: 'none' } : {}, class: ['workspace', collapsed.value && 'rail-closed', tool.value === 'chart' && 'trade-closed'] }, [
+        backtestOpened.value ? h('div', { class: { parked: tool.value !== 'backtest' },
+          inert: tool.value !== 'backtest', 'aria-hidden': tool.value !== 'backtest' ? 'true' : undefined },
+        [h(DailyBacktest, { active: tool.value === 'backtest' })]) : null,
+        h('div', { inert: tool.value === 'backtest', 'aria-hidden': tool.value === 'backtest' ? 'true' : undefined,
+          class: ['workspace', tool.value === 'backtest' && 'parked', collapsed.value && 'rail-closed', tool.value !== 'paper' && 'trade-closed'] }, [
           h(IndicatorPanel, { market: m, collapsed: collapsed.value, menu: menu.value,
             onSelect: value => { menu.value = value }, onCollapse: value => { collapsed.value = value } }, {
             default: () => h('div', { class: 'rail-ai', 'aria-label': 'Analysis and voice' }, [

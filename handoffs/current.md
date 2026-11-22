@@ -1,3 +1,50 @@
+# Three-tier chart latency implementation · November 22, 2026
+
+Arbitrade in `/home/jlrj/Documents/arbitrade` now has the staged memory,
+SQLite and Parquet read path from [prompt 135](../prompts/135-implement-staged-latency-plan.md).
+Work included independent baselines, Backtest result validation and tab reuse,
+pinned live minute and snapshot caches, a transactional SQLite minute sidecar,
+incremental chart pages, verified Parquet export and archive fallback. The
+read-only source for replay and the original Yahoo data remain available.
+Changed the corresponding backend, Vue and smoke-test modules, the optional
+Parquet pin, ignore rules, README, design pipeline, prompt and verification
+log. Student approved project-local PyArrow 26.0.0. One partition of 916
+AAPL observed minutes for 2026-11-16 was published in the ignored local
+`backend/data/observations.archive/` directory.
+
+See the [verification record](../docs/verification.md#staged-latency-implementation--november-22-2026)
+for each step's commands, benchmarks, corrections and release evidence.
+The full backend suite, Vite build, combined workstation, mixed archive/SQLite,
+saved-volume, delayed correction, cutoff-only AI, replay and storage checks
+passed. All 158 backend tests passed on the release build. On the local
+30-repetition benchmark, p95 was 50 ms for returning to one-minute candles,
+44 ms for an older page, 98 ms from receipt commit to paint and 47 ms for
+reopening Backtest. With student approval the recorder backend was gracefully
+restarted on port 8000. Both health URLs returned 200. Chromium verified 512
+plotted AAPL candles after scrolling the running dashboard on port 5173. The
+recorder restored its saved position and reported waiting. Latency measurements
+use saved/constructed data. The student approved publishing the reviewed implementation as one commit
+on GitHub main in [prompt 136](../prompts/136-publish-chart-latency.md). Preserve unrelated report/demo edits.
+On resumption inspect Git status and run `scripts.archive_smoke` with the
+existing `PYTHONPATH=backend/.packages /usr/bin/python -m` command from the
+README. The running Backtest GET accepts the ETag from its first response
+and returns 304 on a matching repeat. Having more historical data available requires
+capturing it or importing a separately verified source.
+
+# Latency implementation plan · November 22, 2026
+
+Arbitrade is the local Vue/FastAPI/SQLite workstation in
+`/home/jlrj/Documents/arbitrade`. [Prompt 134](../prompts/134-staged-latency-plan.md)
+requested a proposal. The [design pipeline](../docs/design-pipeline.md#proposed-latency-implementation--november-22-2026)
+holds the sequential build and verification plan. This session added the
+prompt and updated the pipeline, verification log and handoff. Existing demo
+and report work was preserved. The [verification record](../docs/verification.md#staged-latency-implementation-plan--november-22-2026)
+covers 23 passing tests and a passing frozen SQL-to-browser volume check.
+On resumption, inspect Git status and rerun the focused reference checks.
+The first implementation task is a repeatable click-to-correct-chart baseline,
+including cold and warm runs. Archive dependency approval and student review
+before any commit still apply.
+
 # Vertical candle centering · November 19, 2026
 
 [Prompt 131](../prompts/131-vertical-candle-centering.md) clarifies the previous ticker-switch request for the Vue/FastAPI workstation at `/home/jlrj/Documents/arbitrade`. Updated `frontend/src/useMarketChart.js` to place the newest candle near the right edge and center the visible wick range vertically. Updated the chart check in `scripts/history_smoke.mjs`, the README and the design pipeline. The build and Chromium history SmokeTest passed. See the [verification record](../docs/verification.md#vertical-candle-centering--november-19-2026) for both ticker switches and their measured margins.

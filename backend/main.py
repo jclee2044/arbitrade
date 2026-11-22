@@ -10,7 +10,9 @@ import sqlite3
 from pathlib import Path
 from contextlib import asynccontextmanager, suppress
 from datetime import datetime
-from typing import Any, Literal
+from functools import lru_cache
+from hashlib import sha256
+from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel
 
@@ -19,7 +21,7 @@ from backend.decisions import DecisionService
 from backend.desk_agent import DeskAgentRequest, run_desk_agent
 from dotenv import load_dotenv
 
-from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect, Response
+from fastapi import FastAPI, Header, HTTPException, WebSocket, WebSocketDisconnect, Response
 
 from backend.daily_history import daily_history
 from backend.daily_strategy import Mode, Variant, StrategySelection, backtest
@@ -32,6 +34,7 @@ from backend.indicator_store import IndicatorStore, DEFAULT_CONFIG_DATABASE
 from backend.replay import Replay, selections
 from backend.live import LiveFeed, LiveSubscriptions
 from backend.provider_history import ProviderHistory
+from backend.snapshot_cache import SnapshotCache
 from backend.observations import DEFAULT_DATABASE
 from backend.timeframes import TIMEFRAMES
 
@@ -108,24 +111,18 @@ def history(
 
 
 async def shared_snapshot(feed, key, build):
-    loop = asyncio.get_running_loop()
-    if not hasattr(feed, 'snapshot_tasks'):
-        feed.snapshot_tasks = {}
-    cache = feed.snapshot_tasks
-    for old_key, (task, expires) in list(cache.items()):
-        if task.done() and expires <= loop.time():
-            del cache[old_key]
-    if key not in cache:
-        task = asyncio.create_task(asyncio.to_thread(build))
-        cache[key] = (task, float('inf'))
+    if not hasattr(app.state, 'chart_snapshots'):
+        app.state.chart_snapshots = SnapshotCache()
+    return await app.state.chart_snapshots.get(feed, key, app.state.indicator_store, build)
 
-        def finished(result):
-            if result.cancelled() or result.exception():
-                cache.pop(key, None)
-            else:
-                cache[key] = (result, loop.time() + 1)
-        task.add_done_callback(finished)
-    return await asyncio.shield(cache[key][0])
+
+def chart_rows(snapshot, section):
+    def study_rows(study):
+        return dict(study, rows=study['rows'][section])
+    return dict(candles=snapshot['candles'][section], coverage=snapshot['coverage'][section],
+                moving_averages=study_rows(snapshot['moving_averages']),
+                indicators=[study_rows(item) for item in snapshot['indicators']],
+                presets=[study_rows(item) for item in snapshot['presets']])
 
 
 def live_page(snapshot, oldest=None, extend=False):
@@ -133,17 +130,29 @@ def live_page(snapshot, oldest=None, extend=False):
     start = len(candles) if oldest is None else bisect_left(candles, oldest, key=lambda row: row['timestamp'])
     if oldest is None or extend:
         start = max(0, start - 256)
-    def page_study(study):
-        return dict(study, rows=study['rows'][start:])
-    return dict(snapshot, candles=candles[start:], coverage=snapshot['coverage'][start:],
-                moving_averages=page_study(snapshot['moving_averages']),
-                indicators=[page_study(item) for item in snapshot['indicators']],
-                presets=[page_study(item) for item in snapshot['presets']], has_older=start > 0)
+    return {**snapshot, **chart_rows(snapshot, slice(start, None)), 'has_older': start > 0}
+
+
+def older_page(current, previous):
+    """Only prepend when the client's entire existing page still equals the same suffix."""
+    count = len(current['candles']) - len(previous['candles'])
+    if not previous['candles'] or count <= 0 or count > 256:
+        return current
+    if (current['source'] != previous['source']
+            or current['feed'].get('recording') != previous['feed'].get('recording')
+            or current.get('historical') != previous.get('historical')):
+        return current
+    suffix = chart_rows(current, slice(count, None))
+    if any(value != previous[key] for key, value in suffix.items()):
+        return current
+    return dict(type='older', symbol=current['symbol'], interval=current['interval'], source=current['source'],
+                feed=current['feed'], before=previous['candles'][0]['timestamp'], has_older=current['has_older'],
+                **chart_rows(current, slice(0, count)))
 
 
 @app.websocket('/api/live')
 async def live(websocket: WebSocket, paged: bool = False, oldest: str | None = None, symbol: str = 'AAPL', timeframe: str = '1m', matrix: bool = False,
-               short_window: int = DEFAULT_SHORT, long_window: int = DEFAULT_LONG):
+               short_window: int = DEFAULT_SHORT, long_window: int = DEFAULT_LONG, incremental_pages: bool = False):
     await websocket.accept()
     symbol = symbol.strip().upper()
     if not re.fullmatch(r'[A-Z][A-Z0-9.-]{0,15}', symbol) or timeframe not in TIMEFRAMES:
@@ -152,14 +161,35 @@ async def live(websocket: WebSocket, paged: bool = False, oldest: str | None = N
         return
     subscriptions = websocket.app.state.subscriptions
     feed = None
+    changed = asyncio.Event()
+    listener = (asyncio.get_running_loop(), changed)
+    reader = None
+    older_requested = False
 
-    def live_snapshot():
-        snapshot = with_averages(feed.snapshot(timeframe), short_window, long_window)
-        return named_indicators(snapshot, symbol, timeframe, feed.snapshot if matrix else None)
+    async def read_requests():
+        nonlocal older_requested
+        try:
+            while True:
+                request = await websocket.receive_json()
+                if request == {'action': 'older'}:
+                    older_requested = True
+                changed.set()
+        finally:
+            changed.set()
+
+    def live_snapshot(settings, source):
+        snapshot = source(timeframe)
+        averages = snapshot.get('moving_averages') or {}
+        if (averages.get('short_window'), averages.get('long_window')) != (short_window, long_window):
+            snapshot = with_averages(snapshot, short_window, long_window)
+        return named_indicators(snapshot, symbol, timeframe, source if matrix else None, settings=settings)
 
     try:
         validate_windows(short_window, long_window)
         feed = await subscriptions.open_chart(symbol)
+        feed.chart_listeners.add(listener)
+        if paged:
+            reader = asyncio.create_task(read_requests())
         snapshot = await shared_snapshot(feed, (symbol, timeframe, matrix, short_window, long_window), live_snapshot)
         if paged:
             snapshot = live_page(snapshot, oldest)
@@ -168,28 +198,32 @@ async def live(websocket: WebSocket, paged: bool = False, oldest: str | None = N
         previous_studies = {key: snapshot[key] for key in studies}
         previous = {c['timestamp']: (c, s) for c, s in zip(snapshot['candles'], snapshot['coverage'])}
         while True:
-            # A periodic snapshot also advances completion without a new quote
-            # and reports upstream loss independently of the browser socket.
-            extend = False
-            if paged:
-                try:
-                    request = await asyncio.wait_for(websocket.receive_json(), timeout=1)
-                    extend = request == {'action': 'older'}
-                except TimeoutError:
-                    pass
-            else:
-                await asyncio.sleep(1)
+            # Wake immediately on a durable quote or page request. The timeout
+            # advances completion and upstream status during quiet markets.
+            try:
+                await asyncio.wait_for(changed.wait(), timeout=1)
+            except TimeoutError:
+                pass
+            changed.clear()
+            if reader is not None and reader.done():
+                reader.result()
+            extend, older_requested = older_requested, False
+            previous_page = snapshot
             oldest = snapshot['candles'][0]['timestamp'] if snapshot['candles'] else None
             snapshot = await shared_snapshot(feed, (symbol, timeframe, matrix, short_window, long_window), live_snapshot)
             if paged:
                 snapshot = live_page(snapshot, oldest, extend)
             current = {c['timestamp']: (c, s) for c, s in zip(snapshot['candles'], snapshot['coverage'])}
             added = current.keys() - previous.keys()
+            studies_sent = False
             if extend or previous.keys() - current.keys() or len(added) > 1:
-                await websocket.send_json(snapshot)
+                page = older_page(snapshot, previous_page) if extend and incremental_pages else snapshot
+                await websocket.send_json(page)
+                studies_sent = True
             else:
                 for timestamp, (candle, completion) in current.items():
                     if previous.get(timestamp) != (candle, completion):
+                        studies_sent = True
                         await websocket.send_json({
                             'type': 'candle', 'symbol': symbol, 'interval': timeframe,
                             'source': snapshot['source'], 'candle': candle,
@@ -199,7 +233,7 @@ async def live(websocket: WebSocket, paged: bool = False, oldest: str | None = N
             await websocket.send_json({
                 'type': 'status', 'symbol': symbol, 'interval': timeframe,
                 'source': snapshot['source'], 'feed': snapshot['feed'],
-                **{key: snapshot[key] for key in studies if snapshot[key] != previous_studies[key]},
+                **{key: snapshot[key] for key in studies if not studies_sent and snapshot[key] != previous_studies[key]},
             })
             previous_studies = {key: snapshot[key] for key in studies}
             previous = current
@@ -210,6 +244,10 @@ async def live(websocket: WebSocket, paged: bool = False, oldest: str | None = N
         await websocket.close(code=1011)
     finally:
         if feed is not None:
+            feed.chart_listeners.discard(listener)
+            if reader is not None:
+                reader.cancel()
+                await asyncio.gather(reader, return_exceptions=True)
             await subscriptions.close_chart(symbol)
 
 
@@ -274,10 +312,10 @@ class IndicatorCreate(BaseModel):
     settings: dict
 
 
-def named_indicators(snapshot, symbol, timeframe, source_snapshot=None):
-    store = app.state.indicator_store
+def named_indicators(snapshot, symbol, timeframe, source_snapshot=None, *, settings=None):
+    configured, presets = settings if settings is not None else app.state.indicator_store.snapshot_settings(
+        symbol, timeframe, bool(source_snapshot))
     if source_snapshot:
-        presets = store.matrix_presets(symbol)
         for frame in dict.fromkeys(item['timeframe'] for item in presets):
             items = [item for item in presets if item['timeframe'] == frame]
             if frame == '1d' and symbol == 'AAPL':
@@ -305,9 +343,9 @@ def named_indicators(snapshot, symbol, timeframe, source_snapshot=None):
                             following = next(completed, None)
                         rows.append(dict(timestamp=bar['timestamp'], value=value))
                 item.update(rows=rows, units='price')
-        return dict(snapshot, indicators=configured_indicators(snapshot, store.list(symbol, timeframe)), presets=presets)
-    return dict(snapshot, indicators=configured_indicators(snapshot, store.list(symbol, timeframe)),
-                presets=configured_indicators(snapshot, store.presets(symbol, timeframe)))
+        return dict(snapshot, indicators=configured_indicators(snapshot, configured), presets=presets)
+    return dict(snapshot, indicators=configured_indicators(snapshot, configured),
+                presets=configured_indicators(snapshot, presets))
 
 
 @app.get('/api/indicators/types')
@@ -491,9 +529,22 @@ def chart_questions():
     return questions()
 
 
+@lru_cache(maxsize=3)
+def daily_backtest_payload(variant):
+    # The strategy runs on a checksum-pinned dataset for this process's lifetime.
+    body = json.dumps(backtest(variant), separators=(',', ':'), ensure_ascii=False,
+                      allow_nan=False).encode()
+    return body, '"' + sha256(body).hexdigest() + '"'
+
+
 @app.get('/api/backtests/daily')
-def daily_backtest(variant: Variant = 'baseline'):
-    return backtest(variant)
+def daily_backtest(variant: Variant = 'baseline', if_none_match: Annotated[str | None, Header()] = None):
+    body, tag = daily_backtest_payload(variant)
+    headers = {'ETag': tag, 'Cache-Control': 'private, no-cache'}
+    if if_none_match and any(value.strip().removeprefix('W/') in ('*', tag)
+                             for value in if_none_match.split(',')):
+        return Response(status_code=304, headers=headers)
+    return Response(body, media_type='application/json', headers=headers)
 
 
 class StrategyDecisionRequest(BaseModel):

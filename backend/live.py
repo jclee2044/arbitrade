@@ -4,6 +4,7 @@ import asyncio
 import json
 from contextlib import suppress
 from datetime import UTC, datetime
+from threading import Lock
 
 from backend.history import history_response
 from backend.indicators import with_averages
@@ -24,6 +25,8 @@ class LiveFeed:
         self.recording = None
         self.error = None
         self.on_record = None
+        self.chart_listeners = set()
+        self.receipt_lock = Lock()
         self.source = 'Yahoo Finance · stored observations'
         self.history = None
 
@@ -32,10 +35,13 @@ class LiveFeed:
             return
         received = datetime.now(UTC)
         update = describe_update(message, received)
-        self.recording = store.record(message, received, source_time_utc=update['source_time_utc'])
-        self.latest = update
-        self.error = None
-        self.status = 'live'
+        with self.receipt_lock:
+            self.recording = store.record(message, received, source_time_utc=update['source_time_utc'])
+            self.latest = update
+            self.error = None
+            self.status = 'live'
+        for loop, event in tuple(self.chart_listeners):
+            loop.call_soon_threadsafe(event.set)
         if self.on_record:
             self.on_record()
 
@@ -112,20 +118,21 @@ class LiveFeed:
             await asyncio.gather(self.task, return_exceptions=True)
         self.status = 'disconnected'
 
-    def snapshot(self, timeframe='1m'):
+    def snapshot(self, timeframe='1m', *, quote_state=None, as_of=None):
         def observed(frame):
             return history_response(self.symbol, frame, source='observations',
-                                    calendar='NASDAQ', database=self.database)
+                                    calendar='NASDAQ', database=self.database, live_minutes=True)
 
+        state = self.feed_state() if quote_state is None else quote_state
         result = observed(timeframe)
         if self.history is not None:
             daily = observed('1d') if timeframe in ('1w', '1mo') else result
-            source_time = self.latest.get('source_time_utc') if self.latest else None
-            result = with_averages(self.history.merge(result, daily, timeframe, datetime.now(UTC),
+            source_time = state['source_time_utc']
+            result = with_averages(self.history.merge(result, daily, timeframe, as_of or datetime.now(UTC),
                 datetime.fromisoformat(source_time) if source_time else None))
         return {**result, 'type': 'snapshot', 'interval': timeframe,
                 'source': result['source'] if self.history is not None else self.source,
-                'feed': dict(self.feed_state(), historical=result.get('historical'))}
+                'feed': dict(state, historical=result.get('historical'))}
 
 
 class LiveSubscriptions:
@@ -136,13 +143,17 @@ class LiveSubscriptions:
         self.feeds = {}
         self.viewers = {}
         self.paper_symbols = set()
+        # Retain downloaded rows on a ticker switch while closing the upstream socket.
+        self.recent_history = {}
 
     async def _feed(self, symbol):
         if symbol not in self.feeds:
             feed = LiveFeed(self.default.database, self.default.client_factory, symbol=symbol)
             if self.default.task is not None:
                 path = feed.database.with_name(f'{feed.database.stem}-{symbol}.history.json')
-                feed.history = ProviderHistory(path, background=True, symbol=symbol)
+                history = self.recent_history.pop(symbol, None)
+                feed.history = (history if history is not None and history.matches_disk()
+                                else ProviderHistory(path, background=True, symbol=symbol))
                 await feed.start()
             else:
                 feed.status = 'disabled'
@@ -168,6 +179,10 @@ class LiveSubscriptions:
         if symbol not in self.viewers and symbol not in self.paper_symbols:
             feed = self.feeds.pop(symbol, None)
             if feed is not None:
+                if feed.history is not None:
+                    self.recent_history[symbol] = feed.history
+                    if len(self.recent_history) > 4:
+                        del self.recent_history[next(iter(self.recent_history))]
                 await feed.stop()
 
     async def track_paper(self, symbols):

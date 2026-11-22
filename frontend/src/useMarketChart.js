@@ -1,5 +1,5 @@
 import { compositeDrawings } from './DrawingLayer.js'
-import { reactive, ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
+import { reactive, ref, shallowRef, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import { createChart, CandlestickSeries, HistogramSeries, LineSeries, LineStyle, createSeriesMarkers } from 'lightweight-charts'
 import { adaptCandles, easternTick, easternTimestamp, formatEastern } from './chart-data.js'
 import { movingAverageColors, studyColor } from './chart-studies.js'
@@ -16,11 +16,15 @@ export function useMarketChart(container) {
   const indicatorSettings = ref({})
   const indicatorError = ref('')
   const indicatorSaving = ref(false)
-  const configured = ref([])
-  const presets = ref([])
+  // The socket replaces chart data and study rows as complete snapshots.
+  const configured = shallowRef([])
+  const presets = shallowRef([])
   const presetSaving = ref(false)
   const tab = ref('indicators')
   const editedWindows = ref({})
+  function refreshStudies() {
+    if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ action: 'refresh' }))
+  }
   async function saveWindow(item) {
     indicatorError.value = ''
     const window = Number(editedWindows.value[item.id] ?? item.settings.window)
@@ -31,7 +35,7 @@ export function useMarketChart(container) {
       })
       const result = await response.json()
       if (!response.ok) throw Error(result.detail || 'Could not save window')
-      if (mode.value === 'replay' && socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ action: 'refresh' }))
+      refreshStudies()
     } catch (error) { indicatorError.value = error.message }
   }
   const selectedType = computed(() => availableTypes.value.find((item) => item.type === indicatorType.value))
@@ -53,7 +57,7 @@ export function useMarketChart(container) {
       const previous = new Map(presets.value.map(item => [item.id, item.rows]))
       presets.value = result.map(item => ({ ...item, rows: previous.get(item.id) || [] }))
       drawStudies()
-      if (mode.value === 'replay' && socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ action: 'refresh' }))
+      refreshStudies()
     } catch (error) {
       if (token === generation) indicatorError.value = error.message
     } finally {
@@ -92,9 +96,7 @@ export function useMarketChart(container) {
       if (!response.ok) throw new Error(typeof result.detail === 'string' ? result.detail : 'Could not save indicator.')
       indicatorName.value = ''
       if (selection.symbol === symbol.value && selection.timeframe === timeframe.value) {
-        // Request a fresh server snapshot without advancing or restarting replay.
-        if (mode.value === 'replay' && socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ action: 'refresh' }))
-        // Live status includes configuration changes on its next periodic update.
+        refreshStudies()
       }
     } catch (error) {
       indicatorError.value = error.message
@@ -107,7 +109,7 @@ export function useMarketChart(container) {
   const appliedShort = ref(20)
   const appliedLong = ref(50)
   const settingsError = ref('')
-  const averages = ref(null)
+  const averages = shallowRef(null)
   const averageRows = computed(() => averages.value?.rows || [])
   const signals = computed(() => averageRows.value.filter((row) => row.signal).reverse())
   const selectedAverage = computed(() => averageRows.value.find((row) => Date.parse(row.timestamp) / 1000 === selectedTime.value))
@@ -137,7 +139,7 @@ export function useMarketChart(container) {
   }
   const pinned = ref(false)
   const hover = ref(null)
-  const candles = ref([])
+  const candles = shallowRef([])
   let hasOlder = false
   let switchedTicker = false
   const chartSession = ref(0)
@@ -155,7 +157,7 @@ export function useMarketChart(container) {
       socket.send(JSON.stringify({ action: 'older' }))
     }
   }
-  const coverage = ref({})
+  const coverage = shallowRef({})
   const selectedTime = ref(null)
   const timeframe = ref('1m')
   const transport = ref('Connecting')
@@ -215,7 +217,7 @@ export function useMarketChart(container) {
     }
     const count = data.candles.length
     const capacity = Math.max(25, Math.floor(container.value.clientWidth / 10))
-    if (!wasEmpty && visible && !showingTail) {
+    if (!wasEmpty && visible && (!showingTail || data.candles[0]?.time < previousFirst)) {
       // A live revision or rollover must not pull a reader out of history.
       const offset = Math.max(0, data.candles.findIndex(c => c.time === previousFirst))
       scale.setVisibleLogicalRange({ from: visible.from + offset, to: visible.to + offset })
@@ -236,6 +238,26 @@ export function useMarketChart(container) {
       scale.scrollToRealTime()
     }
     trackRange(scale.getVisibleLogicalRange())
+  }
+
+  function prependOlderPage(message) {
+    const count = candles.value.length
+    if (!count || candles.value[0].timestamp !== message.before ||
+        !message.candles.length || message.candles.at(-1).timestamp >= message.before) return false
+
+    const pairs = [[message.moving_averages, averages.value]]
+    for (const [prefix, loaded] of [[message.indicators, configured.value], [message.presets, presets.value]]) {
+      if (prefix.length !== loaded.length) return false
+      for (const item of prefix) pairs.push([item, loaded.find(previous => previous.id === item.id)])
+    }
+    // Local preset edits may have cleared the loaded study while the page was in flight.
+    // Recover from one full snapshot if the server and browser disagree on the suffix.
+    if (pairs.some(([prefix, loaded]) => !loaded || loaded.rows.length !== count ||
+        loaded.rows[0]?.timestamp !== message.before || prefix.rows.length !== message.candles.length)) return false
+    for (const [prefix, loaded] of pairs) prefix.rows = prefix.rows.concat(loaded.rows)
+    message.candles = message.candles.concat(candles.value)
+    message.coverage = message.coverage.concat(Object.values(coverage.value))
+    return true
   }
 
   function renderAverages(value) {
@@ -377,7 +399,10 @@ export function useMarketChart(container) {
       params.set('end', end.value)
       params.set('calendar', 'NASDAQ')
     }
-    if (mode.value === 'live') params.set('paged', 'true')
+    if (mode.value === 'live') {
+      params.set('paged', 'true')
+      params.set('incremental_pages', 'true')
+    }
     if (retain === true && candles.value.length) params.set('oldest', candles.value[0].timestamp)
     socket = new WebSocket(`${protocol}//${location.host}/api/${mode.value}?${params}`)
     socket.onopen = () => { if (token === generation) transport.value = 'Connected to FastAPI' }
@@ -396,7 +421,11 @@ export function useMarketChart(container) {
         }
         feed.value = message.feed
         source.value = message.source
-        if (message.type === 'snapshot') {
+        if (message.type === 'older' && !prependOlderPage(message)) {
+          connect(true)
+          return
+        }
+        if (message.type === 'snapshot' || message.type === 'older') {
           renderRows(message.candles, message.coverage)
           hasOlder = Boolean(message.has_older)
           trackRange(chart.timeScale().getVisibleLogicalRange())

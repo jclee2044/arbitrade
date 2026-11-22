@@ -11,9 +11,9 @@ from scripts.smoke_test import ROOT, stop, wait_ready
 
 
 def verify(output, fixture='scripts.history_fixture:app', driver='scripts/history_smoke.mjs',
-           data='constructed three-day history'):
+           data='constructed three-day history', *, ports=(18152, 15252), timeout=90):
     output.mkdir(parents=True, exist_ok=True)
-    backend_port, frontend_port = 18152, 15252
+    backend_port, frontend_port = ports
     for port in (backend_port, frontend_port):
         with socket.socket() as probe:
             probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
@@ -35,7 +35,7 @@ def verify(output, fixture='scripts.history_fixture:app', driver='scripts/histor
             wait_ready(server, f'http://127.0.0.1:{backend_port}/api/health')
             frontend = launch(['npm', '--prefix', 'frontend', 'run', 'dev'])
             wait_ready(frontend, f'http://127.0.0.1:{frontend_port}')
-            result = subprocess.run(['node', driver, str(output)], cwd=ROOT, env=env, capture_output=True, text=True, timeout=90)
+            result = subprocess.run(['node', driver, str(output)], cwd=ROOT, env=env, capture_output=True, text=True, timeout=timeout)
             (output/'browser.log').write_text(result.stdout + result.stderr)
             assert result.returncode == 0, 'Browser failed: see browser.log and failure.png'
             report.update(json.loads(result.stdout), result='PASS')

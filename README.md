@@ -20,6 +20,9 @@ Click the Arbitrade logo to return to the chart home view.
 - **Drawing Tools**, the pencil between Signals and AI, has separate icon rows for Trend Line, Freehand and Eraser. Select a drawing tool and drag on the price chart. Select 1:2, 1:3, or 1:4, then drag between opposite corners on the price chart to size the box. Drag the filled box to move it. The upper and lower handles resize both zones at the selected ratio, and the side handle changes width. Select Eraser and sweep across a drawing to remove it. Command-Z on Mac or Ctrl-Z on Windows and Linux undoes the latest drawing, move, resize, or erasure. Drawings stay with their symbol, timeframe, and mode until page reload.
 - **AI**, the blue diamond in the sidebar, opens the AI summary and voice chat. The summary shows observed candle evidence. In its default **Chart image** mode, **Decision API** captures the visible chart and asks for **long**, **short**, or **wait** using only the PNG and identifying context. The choice and data quality appear first; audit metadata stays under Decision details. Captures are saved without an on-page screenshot. **Review paper proposal** opens the separate position-aware workflow used by paper automation. **Voice chat** discusses those saved paper decisions.
 - **Backtest** opens on the latest AAPL daily 20/50 crossover. Use **Previous signal** to step back and see which averages crossed, why the strategy acted, and whether it placed a simulated order. Under **What else must be true before buying?**, try a close above the 200-day simple or exponential average. The selected date stays in place so you can compare the decisions.
+  Returning to Backtest keeps your selected variant and session. The browser
+  validates the saved result against the server before displaying it again.
+  An unchanged run transfers only response headers.
 - Drag the backtest chart or use its slider to explore up to **50 daily candles on either side** of the selected session. The dashed line marks the signal. **Entry** and **Exit** mark actual simulated fills. The timeline gives the fill times and prices, including an exit outside the chart window. Use **Review exit signal** to see why the position closed. **What happened next?** shows the 1-, 5- and 20-session results.
 - **Ask about this signal** identifies the ticker, session and entry filter above the chat. Follow-ups use the selected session and recent messages in that conversation. **New chat** starts fresh. Chat and **Get AI assessment** always use the chart through the selected close, even when you scroll forward. [Tested example and screenshot](docs/verification.md#desk-assistant-context-and-trade-timeline).
 - **Trade**, the emerald button at the top right, toggles an inset parchment paper account card with a maroon top rule. Closing it expands the desktop chart. Use **Orders** to buy, sell, or close the selected U.S. stock. **Open positions** shows holdings and valuations across tickers in the same paper account. **Automation** contains the bot controls and its decision history. While automation runs, **Stop automation** is also available in the header.
@@ -105,8 +108,9 @@ The shared right axis reserves label space so volume scaling keeps bars in the
 same horizontal position as the labels change.
 Pan left to return to newer candles. Live updates preserve an earlier viewport.
 Replay exposes only candles revealed so far.
-Live charts use a rolling three-calendar-month window, with separate caches
-for each ticker and the U.S. regular-session calendar. Hourly bars come
+Downloaded history uses a rolling three-calendar-month window, with separate caches
+for each ticker and the U.S. regular-session calendar. Older locally recorded
+minutes remain available when scrolling back. Hourly provider bars come
 from Yahoo. Daily bars also supply the weekly and monthly charts, whose first
 and last periods can be partial. The five intraday charts use unadjusted Yahoo
 bars at their native resolution. Yahoo supplies a shorter initial archive for
@@ -123,6 +127,42 @@ It uses constructed provider data, starts local services, verifies chart/date
 selection and outage behavior in Chromium, checks the cache, and cleans up.
 Repeat the isolated history UI check with
 `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.history_smoke`.
+
+### Chart storage and latency
+
+The chart initially receives up to 256 candles. Zooming out or scrolling
+near the left edge loads up to 256 more. A stable page adds only the missing
+candles and study rows. A concurrent revision can trigger a full refresh of
+the loaded range to keep prices, volume and indicators aligned.
+
+FastAPI keeps active chart results in bounded memory and verifies the receipt
+position, provider data, clock and study settings before reuse. On a memory
+miss it can recover observed minute bars from `observations.minutes.sqlite3`.
+Arbitrade builds this derived SQLite file automatically beside the recorder
+database. The original observations and receipts support replay at its exact
+cutoff. The daily strategy Backtest uses its checksum-pinned research dataset.
+
+To archive a completed UTC day of observed minutes, use the approved
+project-local PyArrow dependency from `backend/requirements-parquet.txt` and run
+
+```sh
+PYTHONPATH=backend/.packages /usr/bin/python -m scripts.archive_history --symbol AAPL --day 2026-11-16
+```
+
+The command checks the Parquet rows against SQLite and prints the published
+path, checksum, row count and receipt position. Add `--database PATH` to
+operate on a copy. Each run covers one symbol and date. Live charts read
+verified partitions and use SQLite for the other dates or when a file is
+unavailable. A relevant correction retires the partition. Running the same
+command again publishes the corrected version. A cold chart can read older
+minutes to calculate the visible indicators accurately. A new tick can reuse
+the valid history already in memory.
+
+Run the offline end-to-end archive SmokeTest with
+`PYTHONPATH=backend/.packages /usr/bin/python -m scripts.archive_smoke`.
+Add `--benchmark` for a 30-repetition local timing run. The
+[verification record](docs/verification.md#staged-latency-implementation--november-22-2026)
+includes workstation results and distinguishes cold starts from repeat visits.
 
 Only regular NASDAQ-session candles are charted. Extended-session quotes remain
 stored but are excluded by the existing calendar aggregation. A connected feed

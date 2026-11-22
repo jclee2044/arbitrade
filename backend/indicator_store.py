@@ -1,6 +1,6 @@
 """Named indicator settings, separate from immutable market observations."""
 
-from contextlib import closing
+from contextlib import closing, nullcontext
 import json
 from pathlib import Path
 import sqlite3
@@ -56,9 +56,9 @@ class IndicatorStore:
                 )
             ''')
 
-    def presets(self, symbol, timeframe):
+    def presets(self, symbol, timeframe, *, connection=None):
         symbol, timeframe = chart_selection(symbol, timeframe)
-        with closing(sqlite3.connect(self.path)) as connection:
+        with (nullcontext(connection) if connection else closing(sqlite3.connect(self.path))) as connection:
             overrides = {(kind, period): enabled for kind, period, enabled in connection.execute(
                 'SELECT kind,period,enabled FROM indicator_presets WHERE symbol=? AND timeframe=?',
                 (symbol, timeframe))}
@@ -67,11 +67,11 @@ class IndicatorStore:
                 for kind in ('sma', 'ema') for period in PRESET_PERIODS
                 if overrides.get((kind, period), (kind, period) in DEFAULT_PRESETS)]
 
-    def matrix_presets(self, symbol):
+    def matrix_presets(self, symbol, *, connection=None):
         symbol, _ = chart_selection(symbol, '1m')
         frames = {'1m': '1m', '5m': '5m', '15m': '15m', '1h': '1hr', '1d': '1D', '1w': '1W'}
         selected = {('1m', kind, period) for kind, period in DEFAULT_PRESETS}
-        with closing(sqlite3.connect(self.path)) as connection:
+        with (nullcontext(connection) if connection else closing(sqlite3.connect(self.path))) as connection:
             for frame, kind, period, enabled in connection.execute(
                     'SELECT timeframe,kind,period,enabled FROM indicator_presets WHERE symbol=?', (symbol,)):
                 key = (frame, kind, period)
@@ -96,9 +96,17 @@ class IndicatorStore:
     def chart_indicators(self, symbol, timeframe):
         return self.list(symbol, timeframe) + self.presets(symbol, timeframe)
 
-    def list(self, symbol, timeframe):
+    def snapshot_settings(self, symbol, timeframe, matrix):
+        # Read the named studies and presets at one SQLite revision.
+        with closing(sqlite3.connect(self.path)) as connection:
+            connection.execute('BEGIN')
+            presets = (self.matrix_presets(symbol, connection=connection) if matrix else
+                       self.presets(symbol, timeframe, connection=connection))
+            return self.list(symbol, timeframe, connection=connection), presets
+
+    def list(self, symbol, timeframe, *, connection=None):
         symbol, timeframe = chart_selection(symbol, timeframe)
-        with closing(sqlite3.connect(self.path)) as connection, connection:
+        with (nullcontext(connection) if connection else closing(sqlite3.connect(self.path))) as connection:
             rows = connection.execute('''
                 SELECT id,symbol,timeframe,name,type,settings_json FROM chart_indicators
                 WHERE symbol=? AND timeframe=? ORDER BY id

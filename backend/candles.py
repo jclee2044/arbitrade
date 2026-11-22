@@ -61,7 +61,7 @@ def minute_volume(baseline, rows):
 
 
 def form_candles(connection, ticker, *, as_of=None, provider='yahoo', available_at=None, receipt_limit=None,
-                 quote_filter=None):
+                 quote_filter=None, track_activation=False, source_minute_from=None):
     """Return six-field candles plus separate status metadata.
 
     as_of evaluates minute end. By default all saved rows are considered;
@@ -71,26 +71,45 @@ def form_candles(connection, ticker, *, as_of=None, provider='yahoo', available_
     quote_filter can restrict which decoded observations contribute to the candles.
     """
     now = utc_datetime(as_of) if as_of is not None else datetime.now(UTC)
-    cursor = connection.execute('''
+    query = '''
         SELECT o.id, o.source_time_utc, o.payload_json, o.supersedes_observation_id,
                (SELECT MIN(r.id) FROM receipts r WHERE r.observation_id = o.id AND (? IS NULL OR r.id <= ?)) AS first_receipt,
                (SELECT MIN(r.received_at_utc) FROM receipts r WHERE r.observation_id = o.id AND (? IS NULL OR r.id <= ?)) AS first_received
         FROM observations o
         WHERE o.ticker = ? AND o.provider = ?
-    ''', (receipt_limit, receipt_limit, receipt_limit, receipt_limit, ticker, provider))
+    '''
+    args = [receipt_limit, receipt_limit, receipt_limit, receipt_limit, ticker, provider]
+    if source_minute_from is not None:
+        # Store fast path verifies UTC source format and correction safety before using this index.
+        query += ' AND o.source_time_utc >= ?'
+        args.append(source_minute_from.strftime('%Y-%m-%dT%H:%M:'))
+    cursor = connection.execute(query, args)
     columns = [column[0] for column in cursor.description]
     rows = []
     unbucketed = []
     visible = []
     cutoff = utc_datetime(available_at) if available_at is not None else None
+    next_activation = None
+    tail_safe = True
     for values in cursor:
         row = dict(zip(columns, values))
         if receipt_limit is not None and row['first_receipt'] is None:
             continue
+        if track_activation and (row['supersedes_observation_id'] is not None or
+                                 not indexed_source_time(row['source_time_utc'])):
+            tail_safe = False
         if cutoff is not None:
-            if row['first_received'] is None or utc_datetime(row['first_received']) > cutoff:
+            if row['first_received'] is None:
                 continue
-            if row['source_time_utc'] is not None and utc_datetime(row['source_time_utc']) > cutoff:
+            received = utc_datetime(row['first_received'])
+            if received > cutoff and not track_activation:
+                continue
+            source_time = utc_datetime(row['source_time_utc']) if row['source_time_utc'] is not None else None
+            if received > cutoff or (source_time is not None and source_time > cutoff):
+                if track_activation:
+                    activation = max(received, source_time) if source_time is not None else received
+                    if next_activation is None or activation < next_activation:
+                        next_activation = activation
                 continue
         row['payload'] = json.loads(row['payload_json'])
         if quote_filter is None or quote_filter(row['payload']):
@@ -143,11 +162,22 @@ def form_candles(connection, ticker, *, as_of=None, provider='yahoo', available_
             'price_order_ambiguous': any(len(values) > 1 for values in prices_by_time.values()),
         })
         baseline = bucket[-1]
-    return {
+    result = {
         'ticker': ticker, 'provider': provider, 'as_of': utc_label(now),
         'candles': candles, 'minute_status': statuses,
         'unbucketed_observation_ids': sorted(unbucketed),
     }
+    if track_activation:
+        result['next_activation'] = next_activation
+        result['tail_safe'] = tail_safe
+    return result
+
+
+def indexed_source_time(stamp):
+    """The source-time index supports a UTC minute prefix for these stored spellings."""
+    return stamp is None or (len(stamp) >= 20 and stamp[4] == '-' and stamp[7] == '-'
+                             and stamp[10] == 'T' and stamp[13] == ':' and stamp[16] == ':'
+                             and stamp.endswith(('+00:00', 'Z')))
 
 
 def main():

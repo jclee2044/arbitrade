@@ -7,9 +7,9 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 import unittest
-from unittest.mock import patch
+from unittest.mock import AsyncMock, patch
 
-from backend.live import LiveFeed
+from backend.live import LiveFeed, LiveSubscriptions
 from backend.observations import ObservationStore
 from backend.yahoo_stream import listen_continuously
 
@@ -28,6 +28,29 @@ class LiveTests(unittest.IsolatedAsyncioTestCase):
         with patch('backend.live.datetime') as clock:
             clock.now.return_value = datetime.fromtimestamp(message['time'] / 1000, UTC)
             self.feed.accept(message, store)
+
+    async def test_ticker_revisit_reuses_rows_and_honors_replaced_provider_file(self):
+        self.feed.task = object()  # Enable the provider path without an upstream connection.
+        subscriptions = LiveSubscriptions(self.feed)
+        with patch.object(LiveFeed, 'start', new_callable=AsyncMock):
+            first = await subscriptions.open_chart('MSFT')
+            await subscriptions.close_chart('MSFT')
+            second = await subscriptions.open_chart('MSFT')
+            self.assertIs(second.history, first.history)
+            await subscriptions.close_chart('MSFT')
+            first.history.path.write_text(json.dumps(dict(rows=[dict(date='2026-11-10',
+                open=100, high=101, low=99, close=101, volume=10)],
+                fetched_at='2026-11-10T21:10:00+00:00')))
+            refreshed = await subscriptions.open_chart('MSFT')
+            self.assertIsNot(refreshed.history, first.history)
+            self.assertEqual(refreshed.history.rows[0]['volume'], 10)
+            await subscriptions.close_chart('MSFT')
+            for symbol in ('NVDA', 'GOOG', 'AMD', 'AMZN'):
+                await subscriptions.open_chart(symbol)
+                await subscriptions.close_chart(symbol)
+            self.assertNotIn('MSFT', subscriptions.recent_history)
+            self.assertEqual(len(subscriptions.recent_history), 4)
+            self.assertFalse(subscriptions.feeds)
 
     async def test_same_interval_volume_rollover_and_daily(self):
         with ObservationStore(self.feed.database) as store:

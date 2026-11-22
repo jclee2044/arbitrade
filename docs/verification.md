@@ -1,5 +1,215 @@
 # Verification record
 
+## Staged latency implementation · November 22, 2026
+
+[Prompt 135](../prompts/135-implement-staged-latency-plan.md) authorizes the
+sequence in the design pipeline. Inspected Git status, existing work, Omarchy
+4.5.0, system Python 3.14.8 with `backend/.packages`, Node 26.13.0, npm
+11.20.0, requirements and the frontend lockfile. PyArrow was absent.
+`uv pip install --dry-run --python /usr/bin/python --target backend/.packages --cache-dir /tmp/arbitrade-archive-uv --only-binary :all: 'pyarrow==26.0.0'`
+initially failed on sandbox DNS. The network-enabled dry run resolved one
+compatible wheel. The student approved that project-local dependency for
+the archive stage. Data from the existing workstation was inspected on a
+disposable backup. The following results are local, offline measurements.
+
+- `PYTHONPATH=backend/.packages /usr/bin/python -W ignore -m unittest backend.test_daily_strategy backend.test_candles backend.test_replay`
+  passed all 23 reference tests.
+- `PYTHONPATH=backend/.packages /usr/bin/python -W ignore -m scripts.snapshot_benchmark /tmp/arbitrade-snapshot-24ZHO7/observations.sqlite3`
+  profiled three alternating one-minute and daily builds at a frozen cutoff on
+  142,432 saved AAPL receipts. Identical page digests across repetitions.
+  One-minute build and encode took 3.20–3.88 s including 2.39–2.42 s forming
+  observed candles. Daily took 5.55–5.79 s with two passes over those
+  receipts. The one-minute page was 304,191 bytes for 256 of 10,920 bars.
+- `PYTHONPATH=backend/.packages /usr/bin/python -W ignore -m scripts.backtest_latency --output /tmp/arbitrade-latency-135/backtest-before-a`
+  and the same command ending in `before-b` each passed one cold and 30 warm
+  browser opens including frozen strategy comparisons. Cold 879/811 ms.
+  Warm median 97/97 ms and p95 112/203 ms. Every reopen fetched 533,343 bytes.
+- `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.chart_benchmark --output /tmp/arbitrade-chart-step1-b`
+  passed after a one-loop probe and two full runs on the frozen two-symbol
+  fixture. Second-run p95 in ms: daily switch 123, minute switch 149, MSFT
+  115, AAPL 102, shorter SMA 111, restore SMA 96, older page 104, receipt
+  to visible quote 1,088. Thirty samples per interaction. Initial and
+  expanded pages transferred about 179 KB and 357 KB. The second run
+  compared 512 plotted bars and both SMAs against fixture arithmetic. Cold
+  chart opens took 1,039 and 973 ms. The saved-Yahoo browser oracle also
+  passed SQL, HTTP, WebSocket and visible hover comparisons in
+  `/tmp/arbitrade-latency-frozen-start`. All three browser fixtures stopped
+  their temporary services. Step 1 passed before production edits.
+- Step 2. The same benchmark in `/tmp/arbitrade-latency-135/backtest-parked-{a,b}`
+  returned p50 46/46 ms, p95 47/60 ms, zero repeated response-body bytes,
+  and 30 HTTP 304s per run. Cold opens took 855/886 ms. The first benchmark
+  iteration assumed a Resource Timing entry for every empty response. Direct
+  HTTP status observation verified each validation. Retaining only the data
+  or using Vue KeepAlive still missed the paint budget (p95 114–151 ms).
+  The final version keeps the opened chart mounted and hidden during validation.
+  Chromium checked visibility, selected facts, concurrent opens, a changed
+  version and retry after a 503. All three GET payloads matched `backtest()`
+  exactly. `PYTHONPATH=backend/.packages /usr/bin/python -W ignore -m scripts.desk_chat_smoke --strategy --output /tmp/arbitrade-latency-135/strategy-retained`
+  passed the cutoff-only chart and audit/PNG parity checks. Step 2 passed
+  before live-chart cache edits.
+- Step 3. The live chart retains validated minute data for eight symbols and
+  up to twelve computed views with a shared 240,000-row budget. Each view and
+  its studies use one receipt prefix and cutoff. Committing a quote wakes
+  its open charts. Saved history for up to four recently closed secondary
+  tickers can be reused when its on-disk files still match.
+  `scripts.chart_benchmark` repeated 30 interactions each in
+  `/tmp/arbitrade-chart-step3-{a,b}`. Second run p95 ms was 45 daily, 53 minute,
+  82 MSFT, 50 AAPL, 66/46 SMA, 68 older page and 140 receipt to paint. Both runs
+  preserved the independent 512-bar/study reference. The largest baseline
+  timeframe switch fell from 149 to 53 ms. Cold chart opens took 947/1,040 ms.
+  An interleaved settings change initially exposed an old study to a joining
+  reader. The fixed path validates that reader's inputs after the earlier
+  build finishes. The initial per-view limit also excluded the real 70,592-row
+  AAPL view; the new aggregate limit retained it. On the frozen backup,
+  `scripts.snapshot_benchmark ... --shared --iterations 33` produced identical
+  page digests and 60 warm hits, including encoding, with p95 5.4 ms for 1m
+  and 3.7 ms for 1d. The first full one-minute build still took 4.11 s.
+  Local asyncio required loopback privileges. See `shared-final.json` beside
+  the backup. Focused `backend.test_snapshot_cache` tests passed reader,
+  settings and provider races, source/receipt activation, quiet completion,
+  stale status and bounded reuse. Frozen-volume, constructed replay and
+  provider-history Chromium smokes passed with cleanup under
+  `/tmp/arbitrade-latency-135/`. The replay retained all 4 observations /
+  5 receipts and showed the late revision only at its receipt. Step 3 passed
+  before the SQLite and older-page changes.
+- Step 4. `backend/minute_store.py` stores derived minutes in a separate SQLite
+  file. Indexed range reads and a single transaction for bars and receipt
+  position passed restart, interrupted-write/retry, cross-reader snapshot,
+  out-of-order receipt/clock, explicit correction, equal-timestamp baseline,
+  unbucketed observations and legacy timestamp tests. A pre-existing unrelated
+  sibling database is left intact. On the same 142,432-receipt backup,
+  rebuilding 7,104 observed minutes took 3,428 ms, recovering them took 22 ms,
+  and appending a constructed tail quote took 26 ms against a 2,758 ms raw
+  reference. The fresh-process complete chart still took 2.03 s with the
+  projection, versus 4.18 s when first seeding it. Page SHA-256 digests stayed
+  identical. See the backup's `store-{seed,cold}.json` and `tail-proof.json`.
+  Three seeded random receipt streams produced 600 matching projected vs raw
+  comparisons, including rewinds, missing timestamps, repeats and future ticks.
+  The combined minute/store/snapshot/candle/provider/replay/timeframe suite
+  passed 66 tests, followed by the additional offset/collision checks.
+  `scripts.recorded_volume_smoke` passed again in `volume-step4`.
+- Step 4 paging. The viewport browser test in `/tmp/arbitrade-chart-step4-anchor`
+  retained both visible endpoint timestamps when older rows arrived and
+  after reconnect. A legacy client received an expanded full snapshot.
+  `scripts.chart_benchmark` in `/tmp/arbitrade-chart-step4-pages-latency`
+  verified the independent 512-bar/study reference 30 times. Median expansion
+  payload fell from 357,015 to 178,889 bytes. Older-page p95 was 71 ms,
+  warm ticker/timeframe p95 61–75 ms and receipt-to-paint p95 126 ms.
+  The single cold open took 1,747 ms. Step 4 passed before archive work.
+- Step 5. The approved online install of PyArrow 26.0.0 encountered repeated
+  connection resets on the 53,951,865-byte wheel. Downloaded the same wheel
+  in checked byte ranges from PyPI, verified SHA-256
+  `ab6914db225d7f399652ae1f08588dfbc9efe617612715701e3d9d5cfa5ca19f`
+  against published metadata, then ran
+  `uv pip install --offline --python /usr/bin/python --target backend/.packages --cache-dir /tmp/arbitrade-archive-uv --only-binary :all: /tmp/arbitrade-archive-uv/pyarrow-26.0.0-cp314-cp314-manylinux_2_28_x86_64.whl`.
+  `import pyarrow, pyarrow.parquet` verified version 26.0.0 inside the
+  existing local target. The new optional pin is in
+  `backend/requirements-parquet.txt`.
+- `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.archive_history --symbol AAPL --day 2026-11-16`
+  published the first workstation partition after the frozen-copy check.
+  It holds 916 observed minutes (including out-of-session minutes), 15,373
+  bytes and digest `147be8480227667b14a2635c9a34a04bc48bd248b0429fb581b83ae7420e67e3`.
+  Source receipt positions were 144477 on the isolated backup and 144479 on
+  the workstation. The retained raw database, minute sidecar and archive files
+  are excluded from Git. A mixed 2,090-minute read matched SQLite exactly.
+  A 7,104-minute active-tail probe took 1.22 ms and read the partition once
+  on cold hydration and zero times for the new quote. Release tests also cover
+  deep local observations beyond the provider download horizon and an unknown
+  aggregate volume when a period combines downloaded and observed day sources.
+- `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.archive_smoke --output /tmp/arbitrade-chart-step5-functional-final`
+  checked 720 bars, indicator warm-up and both sides of the storage boundary,
+  then checked damage, republish, correction and replay before the correction.
+  The archive initially fell back incorrectly on malformed catalog dates and
+  initially required another receipt to export a day ending in a quiet market.
+  Both regressions now pass. During the archive timing run, the first
+  implementation reread the archive on every receipt. The corrected tail path
+  reuses the previously verified prefix only at the matching receipt position.
+  The original run also exceeded the target under concurrent load.
+- The production frontend build passed. Initial full unittest discovery with
+  `-t .` rejected the backend namespace directory. Running
+  `PYTHONPATH=backend/.packages /usr/bin/python -W ignore -m unittest discover -s backend`
+  passed 158 tests including actual PyArrow tests. `scripts/smoke-test --output /tmp/arbitrade-latency-135/workstation-final`
+  passed the combined Chromium workflow and SQLite accounting checks and
+  shut down its fixture services. All benchmarks in this section used saved
+  or constructed data on local loopback.
+
+**Final release comparison.** Local Chromium measured time through the first
+correct chart paint. Each warm interaction has 30 samples per run. The table
+uses the second baseline chart run and the final archive-enabled run. The
+Backtest baseline range covers two runs.
+
+| Interaction | Baseline p95 | Final p95 |
+| --- | ---: | ---: |
+| Switch to daily candles | 123 ms | 48 ms |
+| Switch back to one-minute candles | 149 ms | 50 ms |
+| Switch to MSFT / AAPL | 115 / 102 ms | 58 / 59 ms |
+| Change / restore short SMA | 111 / 96 ms | 64 / 52 ms |
+| Scroll to an older page | 104 ms | 44 ms |
+| Committed quote to visible price | 1,088 ms | 98 ms |
+| Reopen Backtest | 112–203 ms | 47 ms |
+
+- `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.archive_smoke --benchmark --output /tmp/arbitrade-chart-final-shallow`
+  passed. Vue now tracks replacement of the candle, coverage and study
+  collections without recursively wrapping each row. The final run read a
+  Parquet day once during the cold open and zero additional times for 30
+  receipts. It compared 512 candles and both moving averages. Median older
+  page transfer was 178,889 bytes. A repeat of the functional archive check
+  in `/tmp/arbitrade-archive-shallow` passed all 720 rows, corruption fallback,
+  correction and original-receipt replay. The indicator browser check passed
+  editing, tab/interval changes, reload and persisted settings in
+  `/tmp/arbitrade-indicator-shallow`.
+- On the frozen copy, the first archive-backed one-minute chart build took
+  1,430 ms and the 31 RAM hits took 5.0 ms at p95, including JSON encoding.
+  The one-minute and daily page hashes matched the pre-change hashes. The
+  90,644,480-byte source database still had SHA-256
+  `57bc3694a92a41c303806ddf175ea3992fc6989da1219328b88db57df4634bb1`
+  after all checks. A pending future-dated receipt can coexist with export
+  of the visible prefix. Its later activation invalidates the stored view.
+- Repeated the full 158-test discovery and `npm --prefix frontend run build`
+  on the release code. Both passed. `scripts/smoke-test --output /tmp/arbitrade-latency-135/workstation-release`
+  passed the combined workstation workflow and independent fill audit.
+  `scripts.provider_history_smoke` passed all chart intervals, outage and
+  cache retention in `/tmp/arbitrade-latency-135/provider-release`.
+  `scripts.backtest_latency` in `/tmp/arbitrade-latency-135/backtest-release`
+  passed at 831 ms cold and 47.4 ms p95 warm, with zero repeat body bytes.
+  The browser runners stopped their temporary processes.
+- With student approval, gracefully restarted the existing FastAPI listener
+  on port 8000 using the same executable, arguments and process environment.
+  Direct and Vite-proxied health checks returned 200. A proxied Backtest GET
+  returned 533,343 bytes with the matching ETag, then 304 and zero body bytes.
+  On the actual dashboard, a fresh Chromium session scrolled the AAPL
+  one-minute chart from 256 to 512 candles, received a 256-candle prefix and
+  matched every plotted OHLC and displayed model volume to its message.
+  No browser errors. The recorder restored its saved receipt position and
+  reported waiting with no error. New upstream trade latency remains
+  unmeasured. The replacement backend and existing Vite service are running.
+
+For publication under prompt 136, reran the seven archive tests and
+`git diff --check`. Both passed before staging.
+
+## Staged latency implementation plan · November 22, 2026
+
+Reviewed [prompt 134](../prompts/134-staged-latency-plan.md) against the live
+snapshot builder, paged chart, daily Backtest tab, replay and candle builders,
+and the existing smoke drivers. Added the proposed sequence and per-step
+acceptance checks to the [design pipeline](design-pipeline.md#proposed-latency-implementation--november-22-2026).
+`git status --short --branch` showed main and existing demo and documentation
+work. Confirmed Omarchy, system Python 3.14.8, Node 26.13.0, npm 11.20.0,
+the backend requirements files and frontend lockfile. Under
+`PYTHONPATH=backend/.packages /usr/bin/python`, `importlib.util.find_spec`
+found pandas and no pyarrow, fastparquet or duckdb. No package changes.
+
+- `PYTHONPATH=backend/.packages /usr/bin/python -W ignore -m unittest backend.test_daily_strategy backend.test_candles backend.test_replay`
+  was expected to pass. All 23 tests passed.
+- `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.recorded_volume_smoke --output /tmp/arbitrade-plan-134-volume`
+  was expected to match the saved SQL counter delta and price in the browser.
+  The sandbox initially denied local socket creation. The loopback-enabled
+  rerun passed SQL, HTTP, WebSocket, visible chart and volume disclosure
+  checks. The runner reported clean shutdown. Evidence used a disposable copy
+  of a frozen Yahoo capture.
+- End-to-end latency distributions, cache and archive parity, and staged
+  implementation remain planned. This check establishes current behavior.
+
 Date: November 10, 2026. Commands run from `/home/jlrj/Documents/arbitrade`.
 
 ## Startup environment checks
