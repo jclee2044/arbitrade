@@ -2,7 +2,7 @@
 
 ## Watchlist · November 26, 2026
 
-All five tabs share one responsive sidebar width. The eye tab reads the shared roster and requests quotes for displayed symbols. FastAPI batches regular-session Yahoo bars, caches timestamped quotes and computes change and volume metrics. Row selection follows the chart’s existing symbol and timeframe flow. Weekly sector views add a 30-week simple moving average and an aligned S&P 500 price ratio. Replay uses its own recorded history. See the [roster](watchlist-roster.md) and [verification record](verification.md#watchlist-implementation--november-26-2026).
+All five tabs share one responsive sidebar width. The eye tab reads the shared roster and requests quotes for displayed symbols. During regular hours, FastAPI shares one Yahoo streaming connection across recently requested watchlist symbols. The visible panel reads its latest prices, percentage changes and day-volume counters once per second. Cached regular-session bars supply reference prices, comparable-window RVOL and a fallback when ticks are unavailable. Row selection follows the chart’s existing symbol and timeframe flow. Weekly sector views add a 30-week simple moving average and an aligned S&P 500 price ratio. Replay uses its own recorded history. See the [roster](watchlist-roster.md) and [verification record](verification.md#watchlist-implementation--november-26-2026).
 
 ## Implemented storage hierarchy · November 22, 2026
 

@@ -36,6 +36,7 @@ from backend.provider_history import ProviderHistory
 from backend.snapshot_cache import SnapshotCache
 from backend.observations import DEFAULT_DATABASE
 from backend.watchlist_symbols import valid_chart_symbol
+from backend.watchlist_stream import WatchlistStream
 from backend.watchlist_quotes import WatchlistQuotes, router as watchlist_router
 from backend.timeframes import TIMEFRAMES
 
@@ -66,6 +67,7 @@ async def lifespan(app):
     if enabled:
         app.state.feed.history = ProviderHistory(app.state.feed.database.with_suffix('.history.json'), background=True)
         await app.state.feed.start()
+        app.state.watchlist_quotes.stream = WatchlistStream(app.state.watchlist_quotes.accept_tick)
     else:
         app.state.feed.status = 'disabled'
     worker = None
@@ -81,6 +83,8 @@ async def lifespan(app):
                     await worker
         finally:
             app.state.watchlist_quotes.stop()
+            if app.state.watchlist_quotes.stream is not None:
+                await app.state.watchlist_quotes.stream.stop()
             await app.state.subscriptions.stop()
 
 

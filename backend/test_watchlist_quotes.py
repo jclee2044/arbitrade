@@ -76,6 +76,48 @@ class WatchlistQuoteTests(unittest.TestCase):
         self.assertEqual(quote_for('XLE', daily, rows, sessions, current.closed)['rvol'], 2)
         self.assertIsNone(quote_for('XLE', daily, rows[1:], sessions, current.closed)['rvol'])
 
+    def test_truncated_download_preserves_newer_bar_and_accepts_same_time_refresh(self):
+        now = self.session.opened + BAR * 3
+        def source(symbols, interval):
+            return {'AAPL': self.daily if interval == '1d' else self.bars}
+
+        service = WatchlistQuotes(downloader=source, clock=lambda: now)
+        self.addCleanup(service.stop)
+        def refresh():
+            service.retry_at.clear()
+            service.get(['AAPL'])
+            if worker := service.worker:
+                worker.join(3)
+            return service.get(['AAPL'])['quotes']['AAPL']
+
+        first = refresh()
+        last = self.bars.pop()
+        self.assertEqual(refresh(), first)
+        self.bars.append({**last, 'close': 118})
+        revised = refresh()
+        self.assertEqual((revised['asOf'], revised['price']), (first['asOf'], 118))
+        service.quotes['AAPL'] = {**first, 'asOf': 'legacy-date'}
+        self.assertEqual(refresh(), revised)
+
+    def test_first_tick_uses_today_open_before_first_complete_bar(self):
+        now = self.session.opened + BAR / 2
+        service = WatchlistQuotes(
+            downloader=lambda symbols, interval: {'AAPL': self.daily} if interval == '1d' else {},
+            clock=lambda: now)
+        self.addCleanup(service.stop)
+        service.get(['AAPL'])
+        if worker := service.worker:
+            worker.join(3)
+        service.accept_tick(None)
+        service.accept_tick({'id': []})
+        service.accept_tick(dict(id='AAPL', time=int(now.timestamp()), price=99, day_volume='500'))
+        result = service.get(['AAPL'])
+        self.assertEqual(result['pollAfterMs'], 1000)
+        quote = result['quotes']['AAPL']
+        self.assertEqual((quote['price'], quote['volume'], quote['rvol']), (99, 500, None))
+        self.assertAlmostEqual(quote['openChange'], 10)
+        self.assertAlmostEqual(quote['previousChange'], -1)
+
     def test_coalesced_requests_failure_cache_and_disabled_feed(self):
         with TemporaryDirectory() as temp:
             path = Path(temp)/'cache.json'

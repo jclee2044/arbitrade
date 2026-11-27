@@ -21,7 +21,6 @@ export function changeColor(value) {
 
 export function useWatchlistQuotes(requested) {
   const quotes = shallowRef({})
-  const status = ref('loading')
   const visible = ref(!document.hidden)
   const visibility = () => { visible.value = !document.hidden }
   onMounted(() => document.addEventListener('visibilitychange', visibility))
@@ -40,19 +39,18 @@ export function useWatchlistQuotes(requested) {
       let delay = 60000
       try {
         const response = await fetch('/api/watchlist/quotes?' + new URLSearchParams({ symbols }), {
-          signal: AbortSignal.any([controller.signal, AbortSignal.timeout(15000)]),
+          cache: 'no-store', signal: AbortSignal.any([controller.signal, AbortSignal.timeout(15000)]),
         })
         if (!response.ok) throw Error('Watchlist request failed')
         const data = await response.json()
         if (controller.signal.aborted) return
         // Keep the last successful snapshot through a temporary total outage.
         if (data.status !== 'unavailable') quotes.value = data.quotes
-        status.value = data.status
         retryDelay = 5000
-        if (data.status === 'loading') delay = 1500
+        if (Number.isFinite(data.pollAfterMs)) delay = Math.max(1000, Math.min(60000, data.pollAfterMs))
+        if (data.status === 'loading') delay = Math.min(delay, 1500)
       } catch {
         if (controller.signal.aborted) return
-        status.value = 'unavailable'
         delay = retryDelay
         retryDelay = Math.min(60000, retryDelay * 2)
       }
@@ -60,5 +58,5 @@ export function useWatchlistQuotes(requested) {
     }
     refresh()
   }, { immediate: true })
-  return { quotes, status }
+  return { quotes }
 }

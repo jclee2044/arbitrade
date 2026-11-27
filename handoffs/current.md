@@ -1,3 +1,7 @@
+# Live quotes and single-line watchlist · November 26, 2026
+
+Arbitrade at `/home/jlrj/Documents/arbitrade` keeps all six watchlist columns on one line per instrument. Sector names open the weekly chart and clicking elsewhere on a sector row toggles its tickers. The fit and selection baseline was committed as `7e4b209`. New work includes watchlist tick interpretation and connection management, the one-second open-session client refresh, single-line table sizing and focused tests. The production build, backend tests, and in-session and closed-session browser checks passed. The exchange was closed during verification. A real trading-session tick remains to be observed. See [verification](../docs/verification.md#single-line-watchlist--november-26-2026) and [prompt 158](../prompts/158-single-line-watchlist.md). Preserve unrelated assignment work in the checkout.
+
 # Fitted watchlist and sector actions · November 26, 2026
 
 Arbitrade at `/home/jlrj/Documents/arbitrade` now displays its six watchlist columns in a narrower panel. Sector names open charts and other sector cells toggle their stocks. The quote-time banner is removed. See [prompt 157](../prompts/157-watchlist-fit-and-live-quotes.md) and [verification](../docs/verification.md#fitted-watchlist-and-sector-actions--november-26-2026). Build and browser checks passed. The user authorized committing the cumulative green-panel work. The next step is intraday quote updates.

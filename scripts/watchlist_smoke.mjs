@@ -107,6 +107,69 @@ async function checkFit(width, height) {
   checks.push(`All five menus share a width and all table columns fit at viewport width ${width}px`)
 }
 
+async function checkSingleLineCells() {
+  // Use a separate page so wide sample values never replace quotes in screenshots or data checks.
+  const sample = await browser.newPage({viewport: {width: 1560, height: 900}, reducedMotion: 'reduce'})
+  try {
+    await sample.route('**/api/watchlist/quotes?**', route => {
+      const symbols = new URL(route.request().url()).searchParams.get('symbols').split(',')
+      const quotes = Object.fromEntries(symbols.map(symbol => [symbol, {
+        price: symbol.startsWith('^') ? 51082.95 : symbol === 'NVDA' ? 1728.24 : 155.79,
+        openChange: 123.45, previousChange: -99.99, volume: 583600000, rvol: 19.71,
+      }]))
+      return route.fulfill({json: {status: 'ready', quotes}})
+    })
+    await sample.goto(page.url())
+    await sample.getByText('1,728.24', {exact: true}).waitFor()
+    for (const name of Object.keys(rosters)) {
+      const expand = sample.getByRole('button', {name: 'Expand ' + name, exact: true})
+      if (await expand.isVisible()) await expand.click()
+    }
+    const expectedStocks = Object.values(rosters).flatMap(list => list.split(' '))
+    const stocks = sample.locator('.watch-child')
+    assert.deepEqual(await stocks.evaluateAll(rows => rows.map(row => row.dataset.symbol)), expectedStocks)
+    await sample.waitForFunction(() => [...document.querySelectorAll('.watch-child td:first-of-type')].every(cell => cell.textContent !== '—'))
+    for (const width of [1560, 1471, 1200, 768, 390, 320]) {
+      await sample.setViewportSize({width, height: 900})
+      await sample.evaluate(() => document.fonts.ready)
+      const issues = await sample.locator('.watch-group table').evaluateAll(tables => {
+        const result = []
+        for (const table of tables) {
+          const group = table.parentElement
+          const frame = group.getBoundingClientRect()
+          if (group.scrollWidth > group.clientWidth + 1) result.push('Table requires horizontal scrolling')
+          for (const row of table.rows) {
+            if (row.cells.length !== 6) result.push('Missing column')
+            for (const cell of row.cells) {
+              // Measure glyphs, including button text and any separate lines around a break.
+              const bounds = cell.getBoundingClientRect()
+              const walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT)
+              const range = document.createRange()
+              const ink = []
+              for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+                if (!node.textContent.trim()) continue
+                range.selectNodeContents(node)
+                ink.push(...Array.from(range.getClientRects()).filter(rect => rect.width > 0))
+              }
+              if (!ink.length || Math.min(...ink.map(rect => rect.bottom)) <= Math.max(...ink.map(rect => rect.top))
+                || ink.some(rect => rect.left < Math.max(bounds.left, frame.left) - 1
+                  || rect.right > Math.min(bounds.right, frame.right) + 1)
+                || cell.scrollWidth > cell.clientWidth + 1) {
+                result.push(cell.textContent)
+              }
+            }
+          }
+        }
+        return result
+      })
+      assert.deepEqual(issues, [], 'Wrapped or clipped watchlist cell at ' + width + 'px')
+    }
+    checks.push(`All five sectors expanded together: ${expectedStocks.length} ticker rows, sector summaries, Market and Benchmark ETFs fit all six columns on one line without horizontal scrolling at six widths from 320 to 1560 px`)
+  } finally {
+    await sample.close()
+  }
+}
+
 async function checkQuotes() {
   const cells = symbol => row(symbol).locator('td').allTextContents()
   const format = (await cells('AMD')).map(value => value.trim())
@@ -137,10 +200,57 @@ async function checkQuotes() {
   checks.push('Replay hides current-day watchlist quotes; Live restores them')
 }
 
+async function checkLiveTicks() {
+  const endpoint = '/api/watchlist/quotes?'
+  const amd = row('AMD')
+  const cells = amd.locator('td')
+  const changeCell = cells.nth(2)
+  const color = () => changeCell.evaluate(el => getComputedStyle(el).backgroundColor)
+  const requests = []
+  page.on('request', request => {
+    if (request.url().includes(endpoint)) requests.push(request)
+  })
+  await amd.getByText('105.00', {exact: true}).waitFor()
+  for (const [move, price, open, prev, volume, colorClass] of [
+    ['up', '111.10', '+11.10%', '+1.00%', '120K', 'watch-gain-3'],
+    ['down', '98.90', '-1.10%', '-10.09%', '140K', 'watch-loss-4'],
+  ]) {
+    const before = await color()
+    const sent = await page.request.post(new URL('/api/fixture/watchlist/tick/' + move, page.url()).href)
+    assert(sent.ok())
+    await amd.getByText(price, {exact: true}).waitFor({timeout: 5000})
+    assert.deepEqual((await cells.allTextContents()).slice(0,4), [price, open, prev, volume])
+    assert.equal(await changeCell.getAttribute('class'), colorClass)
+    assert.notEqual(await color(), before)
+  }
+  checks.push('Two injected Yahoo-format AMD updates reached the watchlist through the quote endpoint and automatically changed displayed price, both returns, cumulative volume and cell shading')
+
+  async function expectPollingPaused() {
+    const before = requests.length
+    await page.waitForTimeout(1800)
+    assert.equal(requests.length, before, 'Inactive watchlist should stop requesting open-session quotes')
+  }
+  await page.getByRole('tab', {name: 'Indicators', exact: true}).click()
+  await expectPollingPaused()
+  await page.getByRole('tab', {name: 'Watchlist', exact: true}).click()
+  await page.locator('#mode').selectOption('replay')
+  await page.waitForFunction(() => [...document.querySelector('tr[data-symbol="AMD"]').querySelectorAll('td')].every(td => td.textContent === '—'))
+  await expectPollingPaused()
+  const resumed = page.waitForResponse(response => response.url().includes(endpoint) && response.ok())
+  await page.locator('#mode').selectOption('live')
+  await resumed
+  await amd.getByText('98.90', {exact: true}).waitFor()
+  checks.push('Open-session quote requests pause outside Watchlist and in Replay, then resume in Live mode')
+}
+
 try {
   await page.goto('http://127.0.0.1:' + process.env.ARBITRADE_FRONTEND_PORT)
-  await checkLayout()
-  if (stage !== 'layout') {
+  if (stage === 'live') await checkLiveTicks()
+  else {
+    await checkLayout()
+    await checkSingleLineCells()
+  }
+  if (stage === 'chart' || stage === 'quotes') {
     await checkChart('AMD', 'AMD', 151)
     await checkChart('SPX', '^GSPC', 5010)
     await checkChart('Energy', 'XLE', 57)

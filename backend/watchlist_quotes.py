@@ -1,5 +1,6 @@
 """Regular-session Yahoo watchlist quotes. Observed streaming counters are separate."""
 from datetime import UTC, datetime, timedelta
+from functools import lru_cache
 import json
 import math
 from pathlib import Path
@@ -13,11 +14,22 @@ from backend.candles import utc_datetime, utc_label
 from backend.provider_history import MARKET_ZONE
 from backend.timeframes import exchange_sessions
 from backend.watchlist_symbols import INDEX_SYMBOLS, ROSTER
+from backend.watchlist_ticks import accept_tick, overlay_tick
 
 router = APIRouter()
 SYMBOLS = frozenset(item['symbol'] for group in ROSTER.values() for item in group) | frozenset(
     stock['symbol'] for sector in ROSTER['sectors'] for stock in sector['stocks'])
 BAR = timedelta(minutes=5)
+
+
+@lru_cache(maxsize=2)
+def sessions_through(day):
+    return exchange_sessions('NASDAQ', (day - timedelta(days=35)).isoformat(), day.isoformat())
+
+
+def recent_sessions(now):
+    sessions = sessions_through(now.astimezone(MARKET_ZONE).date())
+    return [s for s in sessions if s.opened <= now][-11:]
 
 
 def yahoo_bars(symbols, interval):
@@ -47,6 +59,17 @@ def number(value, minimum):
     if type(value) in (int, float) and math.isfinite(value) and value >= minimum:
         return value
     return None
+
+
+def predates_cache(row, cached):
+    stamp = cached.get('asOf') if cached else None
+    if not isinstance(stamp, str):
+        return False
+    try:
+        return utc_datetime(row['asOf']) < utc_datetime(stamp)
+    except (ValueError, OverflowError):
+        # A legacy cache with an unreadable date should yield to a dated download.
+        return False
 
 
 def pct(price, baseline):
@@ -102,7 +125,8 @@ def quote_for(symbol, daily, intraday, sessions, now):
             if all(v is not None for v in baseline) and sum(baseline) > 0:
                 rvol = volume * len(baseline) / sum(baseline)
     return dict(price=price, openChange=pct(price, opening), previousChange=pct(price, prev_close),
-                volume=volume, rvol=rvol, asOf=utc_label(end))
+                volume=volume, rvol=rvol, asOf=utc_label(end), session=session.label,
+                sessionOpen=opening, previousClose=prev_close)
 
 
 class WatchlistQuotes:
@@ -113,6 +137,9 @@ class WatchlistQuotes:
         self.enabled = enabled
         self.lock = Lock()
         self.quotes = {}
+        self.ticks = {}
+        self.opening_refs = {}
+        self.stream = None
         self.failures = set()
         self.retry_at = {}
         self.pending = set()
@@ -130,15 +157,44 @@ class WatchlistQuotes:
                 self.quotes = {}
                 self.refreshed_at = None
 
+    def accept_tick(self, message):
+        symbol = message.get('id') if isinstance(message, dict) else None
+        if not isinstance(symbol, str) or symbol not in SYMBOLS:
+            return
+        now = self.clock()
+        session = recent_sessions(now)[-1]
+        with self.lock:
+            if self.stopped:
+                return
+            tick = accept_tick(self.ticks.get(symbol), message, session, now)
+            if tick is not None:
+                self.ticks[symbol] = tick
+
     def get(self, symbols):
+        now = self.clock()
+        session = recent_sessions(now)[-1]
+        in_session = session.opened <= now < session.closed
         with self.lock:
             if self.enabled and not self.stopped:
+                if self.stream is not None and in_session:
+                    self.stream.request(symbols, (session.closed - now).total_seconds())
                 self.pending.update(s for s in symbols if time.monotonic() >= self.retry_at.get(s, 0)
                                     and s not in self.active)
                 if self.pending and self.worker is None:
                     self.worker = Thread(target=self._run, name='watchlist-quotes', daemon=True)
                     self.worker.start()
             rows = {s: self.quotes[s] for s in symbols if s in self.quotes}
+            for symbol in self.ticks.keys() & set(symbols):
+                tick = self.ticks[symbol]
+                if tick['session'] != session.label:
+                    continue
+                base = rows.get(symbol)
+                refs = self.opening_refs.get(symbol)
+                if refs and refs['session'] == session.label and (base or {}).get('session') != session.label:
+                    base = refs
+                row = overlay_tick(base, tick, session)
+                if row and row.get('price'):
+                    rows[symbol] = row
             if (self.active | self.pending).intersection(symbols):
                 status = 'loading'
             elif not rows:
@@ -147,7 +203,8 @@ class WatchlistQuotes:
                 status = 'partial'
             else:
                 status = 'ready'
-            return dict(quotes=rows, status=status, refreshedAt=self.refreshed_at)
+            return dict(quotes=rows, status=status, refreshedAt=self.refreshed_at,
+                        pollAfterMs=1000 if self.enabled and in_session else 60000)
 
     def _run(self):
         while True:
@@ -159,11 +216,10 @@ class WatchlistQuotes:
                 self.pending -= batch
             now = self.clock()
             fresh = {}
+            refs = {}
             refresh_after = 60
             try:
-                day = now.astimezone(MARKET_ZONE).date()
-                sessions = [s for s in exchange_sessions('NASDAQ', (day - timedelta(days=35)).isoformat(),
-                                                          day.isoformat()) if s.opened <= now][-11:]
+                sessions = recent_sessions(now)
                 daily = self._bars(batch, '1d')
                 current = sessions[-1]
                 if now < current.closed:
@@ -177,7 +233,14 @@ class WatchlistQuotes:
                 intraday = self._bars(batch, '5m') if need_intraday else {}
                 for symbol in batch:
                     try:
-                        row = quote_for(symbol, daily.get(symbol, []), intraday.get(symbol, []), sessions, now)
+                        days = daily.get(symbol, [])
+                        row = quote_for(symbol, days, intraday.get(symbol, []), sessions, now)
+                        if row is None and now < current.closed:
+                            # Ticks may arrive before Yahoo publishes its first complete bar.
+                            by_date = {d['date']: d for d in days}
+                            opening = number(by_date.get(current.label, {}).get('open'), 0)
+                            previous = number(by_date.get(sessions[-2].label, {}).get('close'), 0)
+                            refs[symbol] = dict(session=current.label, sessionOpen=opening, previousClose=previous)
                     except (KeyError, ValueError, TypeError, OverflowError):
                         continue
                     if row:
@@ -190,6 +253,8 @@ class WatchlistQuotes:
                 if self.stopped:
                     self.worker = None
                     return
+                self.opening_refs.update(refs)
+                fresh = {s: row for s, row in fresh.items() if not predates_cache(row, self.quotes.get(s))}
                 self.quotes.update(fresh)
                 self.failures.difference_update(fresh)
                 self.failures.update(batch - fresh.keys())

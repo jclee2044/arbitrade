@@ -1,5 +1,20 @@
 # Verification record
 
+## Single-line watchlist · November 26, 2026
+
+The earlier layout check compared table widths and allowed text inside the cells to wrap. The new check measures visible text rectangles in every header and cell, verifies six columns, and detects wrapping and text outside the frame. It includes Technology/AI, five-digit index levels, a four-digit stock price, signed percentages, share-volume suffixes and RVOL multipliers. Running `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.watchlist_smoke --stage layout --output /tmp/arbitrade157-single-line` passed at 320, 390, 768, 1200 and 1560 px. The refreshed [sector detail](screenshots/watchlist/sector-detail.png) shows the running app with actual saved quotes. Desktop and phone captures each measured equal table scroll and client widths. An additional running-dashboard check exercised six widths (including a fractional-width grid at 1471 px), two fonts and both saved quotes and wide fixture values with a 16 px scrollbar. Every measured text rectangle stayed on one line within its own cell in all 24 combinations. The full watchlist check also passed at /tmp/arbitrade158-final.
+
+Expanded Technology/AI (20), Industrials (8), Energy (6), Financials (7) and Healthcare (7) simultaneously. The browser verified the exact 48-stock roster order and all six cells of each row, including glyph boundaries, table scroll width, index rows, sector summaries and benchmark ETFs. All passed at 320, 390, 768, 1200, 1471 and 1560 px with wide prices, volumes and returns. Command: `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.watchlist_smoke --stage layout --output /tmp/arbitrade158-all-groups`.
+
+## Live watchlist quote delivery · November 26, 2026
+
+Panel baseline committed as `7e4b209`. A shared Yahoo streaming client now maintains expiring subscriptions for visible symbols during regular sessions. Mouse-hover times distinguish price ticks and the historical RVOL window. Closing the panel or entering Replay stops the fast browser refresh.
+
+- `PYTHONPATH=backend/.packages /usr/bin/python -W ignore -m unittest discover -s backend -p 'test_watchlist*.py'` passed 15 tests for historical baselines, first-bar availability, price and volume precedence, source-time ties, malformed counters, the shared subscription lifecycle, reconnect and shutdown. Truncated history downloads also preserve a newer cached bar.
+- `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.watchlist_smoke --stage live --output /tmp/arbitrade157-watchlist-live-2` passed. Injected Yahoo-format AMD messages changed price from 105 to 111.10 to 98.90, daily return from +1.00% to −10.09% and volume from 120K to 140K. The visible cell colors changed and page requests paused in other menus and Replay. The first run was interrupted by a Vite reload while the source was being edited. The isolated repeat completed. The default closed-session browser check and frontend build also passed.
+- A real Yahoo WebSocket opened and sent the subscription for XLK, AMD and ^GSPC. November 26 was a closed session. The injected updates demonstrate end-to-end rendering; a fresh open-market tick remains unverified.
+- The first dashboard reload was deferred by a locked paper database. Retried after the lock cleared, verified there were no active automation runs, and reloaded the existing backend on port 8000. Its normal quote endpoint returned cached XLE and SPY values and a closed-session interval of 60000 ms.
+
 ## Fitted watchlist and sector actions · November 26, 2026
 
 The banner is removed and the responsive desktop panel measures 292–306 px. The browser fit check at 1560, 1024, 768, 390 and 320 px found no horizontal overflow with long quote values. The name alone opens the sector chart and the rest of the row toggles its stocks. The 4.6 px collapsed strip and handle use the existing layout. The frontend build, six backend quote tests and the isolated full watchlist smoke passed. The smoke clicked Energy cells, checked its weekly chart separately and verified cached values survived a failed refresh without the status banner.

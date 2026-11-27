@@ -3,6 +3,7 @@ from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
 import os
 from pathlib import Path
+from typing import Literal
 
 from backend.main import app, lifespan
 from backend.live import LiveFeed
@@ -13,8 +14,6 @@ from backend.timeframes import exchange_sessions
 
 def quote_bars(symbols, interval):
     """Daily Yahoo chart inputs for the Nov 25 close and ten comparable sessions."""
-    if interval != '1d':
-        return {}
     sessions = exchange_sessions('NASDAQ', '2026-11-01', '2026-11-25')[-11:]
     result = {}
     for symbol in symbols:
@@ -30,7 +29,11 @@ def quote_bars(symbols, interval):
             current = session == sessions[-1]
             close = price if current else previous
             volume = 1_500_000 if symbol in ('AMD', 'XLK') else 1_000_000 + (seed % 29 - 14) * 61_000
-            rows.append(dict(date=session.label, open=opening, close=close, volume=volume if current else 1_000_000))
+            if interval == '1d':
+                rows.append(dict(date=session.label, open=opening, close=close, volume=volume if current else 1_000_000))
+            else:
+                # The live-stage clock is just past the first completed five-minute bar.
+                rows.append(dict(timestamp=session.opened.isoformat(), open=opening, close=close, volume=100_000))
         result[symbol] = rows
     return result
 
@@ -75,11 +78,13 @@ async def watchlist_lifespan(application):
             # socket snapshots and reads its own persisted minute observations.
             subscriptions.feeds[symbol] = SectorHistoryFixture(database, symbol)
             subscriptions.viewers[symbol] = 1
-        if os.environ['ARBITRADE_WATCHLIST_SMOKE_STAGE'] != 'quotes':
+        stage = os.environ['ARBITRADE_WATCHLIST_SMOKE_STAGE']
+        if stage not in ('quotes', 'live'):
             yield
             return
         from backend.watchlist_quotes import WatchlistQuotes
-        service = WatchlistQuotes(downloader=quote_bars, clock=lambda: datetime(2026, 11, 25, 22, tzinfo=UTC))
+        clock = datetime(2026, 11, 25, 14, 35, 15, tzinfo=UTC) if stage == 'live' else datetime(2026, 11, 25, 22, tzinfo=UTC)
+        service = WatchlistQuotes(downloader=quote_bars, clock=lambda: clock)
         application.state.watchlist_quotes = service
         try:
             yield
@@ -88,3 +93,15 @@ async def watchlist_lifespan(application):
 
 
 app.router.lifespan_context = watchlist_lifespan
+
+
+@app.post('/api/fixture/watchlist/tick/{move}')
+def publish_tick(move: Literal['up', 'down']):
+    # This route is registered only by the disposable SmokeTest application.
+    price, volume, second = (111.1, 120_000, 5) if move == 'up' else (98.9, 140_000, 10)
+    stamp = datetime(2026, 11, 25, 14, 35, second, tzinfo=UTC)
+    app.state.watchlist_quotes.accept_tick(dict(
+        id='AMD', time=int(stamp.timestamp() * 1000), price=price, day_volume=volume,
+        market_hours=1, quote_type=8, change=price - 110, change_percent=(price / 110 - 1) * 100,
+    ))
+    return {'symbol': 'AMD', 'price': price}
