@@ -38,47 +38,50 @@ try {
   await page.goto('http://127.0.0.1:15173',{waitUntil:'networkidle'})
   const chart = page.locator('.chart')
   const fullWidth = (await chart.boundingBox()).width
-  await page.getByRole('heading', { name: 'Indicators', exact: true }).waitFor()
+  const track = page.locator('.rail-track')
+  const iconPositions = () => page.locator('.rail-tabs button > :first-child').evaluateAll(
+    icons => icons.map(icon => icon.getBoundingClientRect().left))
+  const initialPositions = await iconPositions()
   for (const destination of ['AI', 'Indicators']) {
-    await page.getByRole('tab', { name: destination, exact: true }).click()
+    const tab = page.getByRole('tab', { name: destination, exact: true })
+    await tab.click()
+    // The Signals heading passes through the viewport on both journeys.
     await page.waitForFunction(() => {
-      const clip = document.querySelector('#rail-content').getBoundingClientRect()
-      const signals = document.querySelector('.sma-crossovers').parentElement
-      const bounds = signals.getBoundingClientRect()
-      return getComputedStyle(signals).visibility === 'visible' && signals.inert &&
-        Math.abs(bounds.left - clip.left) < clip.width / 3
-    }, null, { timeout: 2000 })
-    await page.locator('.rail-track').evaluate(track =>
-      Promise.all(track.getAnimations().map(animation => animation.finished)))
+      const clip = document.querySelector('.rail-viewport').getBoundingClientRect()
+      const title = document.querySelector('.pane-signals h2').getBoundingClientRect()
+      return Math.abs(title.left - clip.left) < clip.width / 2
+    }, null, {timeout: 2000, polling: 'raf'})
+    assert.deepEqual(await iconPositions(), initialPositions)
+    await track.evaluate(el => Promise.all(el.getAnimations().map(a => a.finished)))
+    const offset = await page.locator('.rail-pane:not([inert])').evaluate(el =>
+      el.getBoundingClientRect().left - el.closest('.rail-viewport').getBoundingClientRect().left)
+    assert(Math.abs(offset) < 1)
+    const style = await tab.evaluate(el => {
+      const css = getComputedStyle(el)
+      return [css.outlineStyle, css.backgroundColor, css.webkitTapHighlightColor]
+    })
+    assert.deepEqual(style, ['none', 'rgba(0, 0, 0, 0)', 'rgba(0, 0, 0, 0)'])
   }
-  checks.push('Signals passes visibly through the middle in both directions between Indicators and AI')
+  checks.push('The menus slide across Signals in both directions, land at the viewport edge and leave icon spacing fixed. Pointer selection has no box.')
   await button('Collapse sidebar').click()
   await until(async () => (await chart.boundingBox()).width > fullWidth + 100)
   await button('Expand sidebar').click()
   await until(async () => (await chart.boundingBox()).width === fullWidth)
   await page.getByRole('tab', { name: 'Signals' }).click()
   await page.getByRole('heading', { name: 'Signals', exact: true }).waitFor()
-  const track = page.locator('.rail-track')
   const signals = page.locator('.rail-pane', { has: page.locator('.sma-crossovers') })
   for (const label of ['Crossover windows', 'Selected candle values']) {
     await signals.getByText(label, { exact: true }).click()
   }
   for (const destination of ['Indicators', 'AI']) {
-    await track.evaluate(el => Promise.all(el.getAnimations().map(a => a.finished)))
-    const before = await signals.boundingBox()
     await page.getByRole('tab', { name: destination, exact: true }).click()
-    await page.waitForFunction(({ x, y }) => {
-      const pane = document.querySelector('.sma-crossovers').parentElement
-      const clip = document.querySelector('#rail-content').getBoundingClientRect()
-      const bounds = pane.getBoundingClientRect()
-      const distance = Math.abs(bounds.x - x)
-      return distance > 2 && distance < clip.width / 2 && Math.abs(bounds.y - y) < 1 &&
-        [...pane.querySelectorAll('details')].every(el => el.open && el.getBoundingClientRect().bottom <= clip.bottom + 1)
-    }, before, { timeout: 2000 })
+    assert(await signals.evaluate(el => el.inert))
     await page.getByRole('tab', { name: 'Signals' }).click()
+    assert(await signals.locator('details').evaluateAll(items => items.every(item => item.open)))
   }
-  checks.push('Expanded Signals disclosures remain inside the rail at a fixed vertical position during both outgoing slides')
-  await page.keyboard.press('ArrowRight')
+  checks.push('Signals disclosures stay open across tab switches')
+  await page.keyboard.press('End')
+  assert.equal(await page.locator('#tab-ai').evaluate(el => getComputedStyle(el, '::after').height), '5px')
   await page.locator('.study-rail #voice-title').waitFor()
   await button('Trade').click()
   await until(async () => (await chart.boundingBox()).width < fullWidth - 100)
@@ -130,6 +133,7 @@ try {
   checks.push('Empty-account sale rejected and audited; real backend process restarted; dashboard/SQLite retain exactly 3 fills and $1,025/0')
   await page.locator('.paper-trading').screenshot({path:resolve(output,'after-restart.png')})
   await button('Trade').click()
+  await page.getByRole('tab', { name: 'Indicators', exact: true }).click()
   await page.locator('.feed-details summary').click()
   await page.getByText('Source: CONSTRUCTED paper fixture',{exact:false}).waitFor()
   // Saved prices exist, but replay order must remain pending until a next step.
@@ -170,12 +174,14 @@ try {
   await button('Collapse sidebar').click()
   await button('Expand sidebar').waitFor()
   await until(async () => (await page.locator('#rail-content').boundingBox())?.height === 0)
+  await button('Expand sidebar').click()
   await page.getByRole('tab', { name: 'Signals' }).click()
-  await until(async () => page.evaluate(() => window.completedSlides.some(
-    ([name, property]) => name === 'rail-track' && property === 'transform')))
+  await page.getByRole('heading', { name: 'Signals', exact: true }).waitFor()
   await page.emulateMedia({ reducedMotion: 'reduce' })
   assert.equal(await page.locator('.workspace').evaluate(el => getComputedStyle(el).transitionDuration), '0s')
-  checks.push('Phone Trade drawer slides both ways, sidebar collapses and tabs slide; reduced motion disables transitions')
+  await page.getByRole('tab', { name: 'Watchlist' }).click()
+  assert.equal(await track.evaluate(el => el.getAnimations().length), 0)
+  checks.push('Phone Trade drawer slides both ways, sidebar collapses and reopens, and reduced motion disables pane animation')
   assert.deepEqual(errors,[])
   checks.push('Desktop/mobile paper panel renders without uncaught browser errors')
   process.stdout.write(JSON.stringify({action:'done',checks})+'\n')

@@ -10,6 +10,7 @@ import sqlite3
 from tempfile import NamedTemporaryFile
 
 from backend.candles import utc_datetime
+from backend.watchlist_symbols import valid_chart_symbol
 
 FIELDS = ('timestamp', 'open', 'high', 'low', 'close', 'volume')
 
@@ -26,7 +27,7 @@ def _bounds(day):
 
 
 def _path(database, symbol, day, digest):
-    if not re.fullmatch(r'[A-Z][A-Z0-9.-]{0,15}', symbol) or not re.fullmatch(r'[0-9a-f]{64}', digest):
+    if not valid_chart_symbol(symbol) or not re.fullmatch(r'[0-9a-f]{64}', digest):
         raise ValueError('Invalid archived partition identifier')
     day = date.fromisoformat(day).isoformat()
     return Path(database).with_suffix('.archive') / f'{symbol}-{day}-{digest}.parquet'

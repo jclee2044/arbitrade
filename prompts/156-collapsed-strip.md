@@ -1,0 +1,1 @@
+looks great. when the green panel is closed, the user should only be able to see a thin strip of the full green, as well as the tab sticking out. currently the strip is far too thick; it should be 10% of the current width.

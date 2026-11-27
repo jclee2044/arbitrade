@@ -20,7 +20,7 @@ QUESTION = 'chart_action'
 
 class ChartCapture(BaseModel):
     model_config = ConfigDict(extra='forbid', strict=True)
-    ticker: str = Field(min_length=1, max_length=16, pattern=r'^[A-Z][A-Z0-9.\-^=]*$')
+    ticker: str = Field(min_length=1, max_length=16, pattern=r'^(?:[A-Z][A-Z0-9.\-^=]*|\^(?:GSPC|DJI|NDX|RUT))$')
     interval: Literal['1m', '5m', '15m', '30m', '1h', '1d', '1w', '1mo']
     captured_at: AwareDatetime
     candle_timestamp: AwareDatetime

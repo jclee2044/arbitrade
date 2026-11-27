@@ -1,5 +1,252 @@
 # Verification record
 
+## Fitted watchlist and sector actions · November 26, 2026
+
+The banner is removed and the responsive desktop panel measures 292–306 px. The browser fit check at 1560, 1024, 768, 390 and 320 px found no horizontal overflow with long quote values. The name alone opens the sector chart and the rest of the row toggles its stocks. The 4.6 px collapsed strip and handle use the existing layout. The frontend build, six backend quote tests and the isolated full watchlist smoke passed. The smoke clicked Energy cells, checked its weekly chart separately and verified cached values survived a failed refresh without the status banner.
+
+Commands: `npm --prefix frontend run build`, `PYTHONPATH=backend/.packages /usr/bin/python -m unittest backend.test_watchlist_quotes`, and `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.watchlist_smoke --output /tmp/arbitrade157-ui`.
+
+## Thin collapsed green panel · November 26, 2026
+
+Captured the [collapsed desktop interface](screenshots/watchlist/collapsed-desktop.png) in Chromium at 1440 × 900 from the running dashboard. The Apple chart was visible with a 4.6 px sidebar strip and its expand button.
+
+The collapsed desktop rail went from 46 px to 4.6 px. On phones the equivalent strip runs horizontally. Chromium measured its thickness within 0.02 px of 4.6 on the running dashboard at 1440, 768 and 390 px viewport widths. The tabs were hidden. The projecting handle measured 20 × 39 px on desktop/tablet and 38 × 21 px on the phone, and reopened the panel by click or tap.
+
+`npm --prefix frontend run build` passed. `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.watchlist_smoke --output /tmp/arbitrade-strip-156-watchlist` verified collapsed geometry, handle dimensions, keyboard reopening and chart selection. `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.paper_smoke --output /tmp/arbitrade-strip-156-paper` passed including desktop and phone panel controls. Both checks stopped their disposable services.
+
+## Restored green panel slide · November 26, 2026
+
+`npm --prefix frontend run build` passed. Ran `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.paper_smoke`, `scripts.watchlist_smoke` and `scripts.indicator_smoke` using separate output directories under `/tmp/arbitrade-slide-155-*`. All passed against disposable services. The paper check observed Signals crossing the viewport during both directions of travel, verified the final alignment, fixed icon positions, pointer highlight styling, keyboard underline and reduced motion. The watchlist and indicator checks covered menu width, chart selection and independent scrolling.
+
+On the running dashboard, Chromium switched rapidly through all five tabs at 1440 px with mouse clicks and 390 px with emulated touch. Both runs ended with Watchlist aligned and the icons at their original coordinates. No pointer outline or native tap tint was active.
+
+## Green panel tab motion · November 26, 2026
+
+Watchlist previously changed the padding of the entire sidebar, moving the shared tab icons. A separate carousel traveled across intervening tabs. The tab strip now has five fixed columns and the selected pane fades in over 150 ms. The same edge button controls both sidebar states.
+
+| Check | Expected and observed |
+| --- | --- |
+| `npm --prefix frontend run build` | Production build passed. |
+| `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.watchlist_smoke --output /tmp/arbitrade-rail-motion` | Desktop and phone matched all five icon positions across menus. The edge button collapsed and reopened via keyboard, all six columns fit and chart selection passed. |
+| `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.indicator_smoke --output /tmp/arbitrade-rail-indicators` | Chromium scrolled the controls from the header, kept the header stationary and contained scrolling at the bottom. Indicator checks passed. |
+| `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.paper_smoke --output /tmp/arbitrade-rail-paper` | Direct tab changes showed one pane, retained open disclosures and honored reduced motion. Desktop and phone panel checks passed. |
+| Running dashboard, `node /tmp/arbitrade-motion-check.mjs` | Three sampled frames per switch during six rapid switches at 390, 768, 1024 and 1440 px. Maximum horizontal icon movement was 0 px and only the requested pane was visible in every sample. [Desktop detail](screenshots/watchlist/panel-handle.png). |
+
+
+## Dashboard restart · November 26, 2026
+
+Restarted FastAPI and Vite on the original ports. The proxied health check returned ok. Chromium opened the Energy chart and captured the updated Watchlist from the running dashboard after restart. Menu widths matched across five viewport checks. The client browser host was unavailable for direct tab control.
+
+## Shared sidebar width and quote status · November 26, 2026
+
+Checked the live FastAPI endpoint and Vite proxy for the 31 default symbols. Both served quotes with November 25 regular-session closing timestamps. The exchange calendar lists November 25 and 27 as trading sessions and November 26 as a holiday. The UI previously combined the last successful quote timestamp with a generic unavailable message after a browser refresh error. The original client-side failure cause was not captured.
+
+A Chromium check against the running dashboard switched through Watchlist, Indicators, Signals, Drawing Tools and AI. At a 1,560 px viewport all five measured 336 px. At 1,200, 1,024 and 768 px, all measured 320 px. At 390 px all used the phone width. The three tables had zero horizontal overflow with actual Yahoo quotes in every case. The real-data screenshot was updated. `npm --prefix frontend run build` passed with the existing dependencies.
+
+The extended `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.watchlist_smoke` passed all 14 checks and stopped its local services. A simulated HTTP 503 preserved the values and displayed “Refresh delayed” alongside the quote timestamp. The warning cleared automatically after the successful retry. A live-dashboard browser check with one intercepted request independently confirmed recovery after five seconds.
+
+## Watchlist implementation · November 26, 2026
+
+1. **Menu and layout.** Checked the existing Omarchy system Python 3.14.8, backend packages, Node 26.13.0, npm 11.20.0, frontend lockfile and installed Playwright/Chromium. The existing toolchain was sufficient. `npm --prefix frontend run build` passed. A Vue component check opened and closed every group and compared its symbols with the approved roster. `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.watchlist_smoke --stage layout` passed in Chromium with disposable local services. Verified section headers, index order, ETFs, all sector lists and six columns within 434 px at a 1,560 px viewport.
+
+2. **Main chart selection.** The same browser test with `--stage chart` passed for AMD, SPX (Yahoo ^GSPC), XLE and SGOV, verifying distinct known candles and the selected instrument. A sector opens weekly. Disclosure works independently. On phones selecting a ticker brings the chart into view.
+3. **Data and end-to-end checks.** The default `scripts.watchlist_smoke` passed all 13 checks with isolated storage. Checked the two percentage baselines, signed cell colors, volume, same-time RVOL, missing cells and Replay isolation. Checked weekly studies numerically against completed fixture bars. The six-column tables fit at widths 1,560, 1,200 and 390 px. All test services stopped. The saved-Yahoo recorded-volume and provider-history browser regression checks passed. A plain-sandbox full unit run stalled on asynchronous tests and was stopped. With loopback available, `PYTHONPATH=backend/.packages /usr/bin/python -W ignore -m unittest discover -s backend -p 'test_*.py' -q` passed all 164 tests.
+4. **Provider and workstation.** The sandbox DNS check could not reach Yahoo. With network access, the real endpoint returned all 31 initially visible rows for the November 25 regular-session close. XLE was $60.90 with 26,534,900 shares and RVOL 0.82×. SPX had a point level and unavailable volume. A separate Chromium run against real Yahoo data loaded 53 weekly XLE candles and verified that both studies had numeric values. [Actual desktop view](screenshots/watchlist/desktop.png) · [Phone with fixture data](screenshots/watchlist/phone.png).
+5. **Local activation.** The pre-existing FastAPI process on port 8000 still served the old API. An initial preflight checked the wrong SQLite file, and subsequent requests to the old HTTP service timed out. Confirmed the original launcher, checked the paper configuration database for active automation, then gracefully restarted the same backend with its original configuration. The regular port returned ready XLE and SPY watchlist quotes.
+
+## Compact striped watchlist · November 26, 2026
+
+Visually checked the prior and revised static previews at equal width. The sidebar occupies about 28% of the revised view, down from 34%. All six columns remain visible. Reviewed the Name header, bold sector rows, alternating sage shading, grey branches, expanded 20-symbol technology list and benchmark section.
+
+## Watchlist title and volume preview · November 26, 2026
+
+Checked the static preview for the Watchlist title, fine grey branches, neutral table rows, Level and Price headers, all 20 alphabetical technology tickers and separate Vol and RVOL columns. The four cash indices have dashes in both volume columns. Energy shows 18.6M and 0.84× using illustrative data.
+
+## Watchlist frames and index order · November 26, 2026
+
+Visually checked the revised static preview for three sage-outlined sections and a continuous branch from AAPL to UBER. A Python roster check confirmed the SPX, DJI, NDX, RUT index sequence and alphabetical sector tickers.
+
+## Alphabetical watchlist and shading · November 26, 2026
+
+Checked the EOSE symbol and battery business against the issuer FAQ. A Python sorted-unique check covered all seven roster sections. Counts in order were 4, 20, 8, 6, 7, 7 and 2. Visually verified the revised static preview shows all 20 technology tickers without a second expansion, and a separate selection marker for Energy. Regenerated the preview to correct a chart price scale mismatch. Exact shade boundaries are design criteria for implementation. Application interaction was outside this static review.
+
+## Framed watchlist · November 26, 2026
+
+Visually reviewed the eye tab, three section frames, quote cells, Technology/AI preview and six expanded Energy rows. Corrected the first preview’s index RVOL values to dashes and checked the revised image. A roster row count with /usr/bin/python confirmed 20, 7, 6, 7 and 7 stocks in order. The mockup uses illustrative data. Runtime interaction remains outside this static review.
+
+## Sector summary rows · November 26, 2026
+
+Inspected Git status and the roster. Visually checked the static mockup for three sets of column headers, five sector summary rows, indented stock symbols and the bottom SPY/SGOV section. Compared all five sector fund symbols with State Street’s sector ETF list. Chart and prices are illustrative. No new application behavior to smoke-test.
+
+## Class watchlist columns and roster · November 26, 2026
+
+Checked Git status, the existing roster and the five supplied transcripts.
+The last-class transcript describes comparing a candle with the same clock
+time over the last 10 sessions. The cumulative-volume ratio interpretation
+comes from the classroom photo. The provider history module exposes OHLCV.
+Intraday RVOL requires complete comparable history per symbol and time slot.
+The close snapshot uses daily bars. An intraday or too-short history with a
+missing baseline must show an unavailable value.
+
+Reviewed the static preview for the seven dropdowns, ticker-only rows and the
+bottom SPY and SGOV group. Closing ETF rows use Stock Analysis daily history.
+An initial documentation patch failed validation before making changes.
+Updated the roster, with EDSE unresolved and AVGO proposed for slot 20.
+This design has no runnable feature SmokeTest.
+
+## Technology-first watchlist and company names · November 26, 2026
+
+For [prompt 144](../prompts/144-market-tech-first-and-company-names.md), checked Git status,
+the previous preview with `file`, and the recorded rosters. Matched the eight
+ETF holdings lists and checked CDNS and SNPS in the full XLK holdings.
+A first count check caught a missing company description before writing.
+Filled it and verified 20 Technology names, 15 in each other sector and 125
+distinct stock tickers. Every entry has a company and business description in the
+[watchlist directory](watchlist-roster.md). Visually checked Market, Technology
+first, the 20-ticker label, company names below the three visible symbols,
+and Communication Services spelled out. The image is static with an
+illustrative chart. There is no runnable SmokeTest for this design.
+
+## Eight-sector watchlist mockup · November 26, 2026
+
+Checked Git status and used `file` to confirm the previous 1562 × 1007
+preview. Edited that image for [prompt 143](../prompts/143-eight-sector-watchlist.md).
+Visually counted eight sector rows, including Consumer Discretionary and
+Technology. Verified the requested three removals and the expanded 15-stock
+AI list label with NVDA, AMD and AVGO visible. The static image uses the
+previous closing snapshot and an illustrative chart. It has no runnable SmokeTest.
+
+## Sector dropdown rosters · November 26, 2026
+
+For prompt 142, inspected Git status and used `file` to confirm the prior
+watchlist image. Checked all 165 proposed stocks against the corresponding
+sector ETF holdings. Each list has 15 members, and all 165 symbols are
+distinct. The application uses Yahoo spelling BRK-B for the BRK.B holding.
+Visually checked the new static preview for sector chevrons, the expanded
+Technology row, indented stock rows and numeric column alignment. The chart
+is illustrative. Interactive dropdown behavior has no runnable SmokeTest.
+
+- NVDA AMD AVGO MRVL MU AMAT LRCX KLAC ANET CSCO MSFT ORCL IBM PLTR CRM. [XLK holdings](https://stockanalysis.com/etf/xlk/holdings/)
+- LIN APD SHW PPG ECL FCX NEM NUE STLD VMC MLM DOW LYB CF PKG. [XLB holdings](https://stockanalysis.com/etf/xlb/holdings/)
+- PLD EQIX DLR AMT CCI WELL VTR O SPG PSA EXR INVH VICI CBRE IRM. [XLRE holdings](https://stockanalysis.com/etf/xlre/holdings/)
+- GOOGL META RDDT APP NFLX DIS TTWO TKO LYV TMUS VZ T CMCSA CHTR OMC. [XLC holdings](https://stockanalysis.com/etf/xlc/holdings/)
+- GE RTX BA LMT NOC CAT DE ETN GEV PWR EMR UNP CSX UPS WM. [XLI holdings](https://stockanalysis.com/etf/xli/holdings/)
+- XOM CVX COP EOG FANG OXY DVN EQT SLB BKR HAL MPC VLO WMB KMI. [XLE holdings](https://stockanalysis.com/etf/xle/holdings/)
+- JPM BAC WFC C GS MS BLK SCHW BRK-B PGR CB V MA AXP CME. [XLF holdings](https://stockanalysis.com/etf/xlf/holdings/)
+- NEE DUK SO AEP EXC CEG VST SRE D XEL ETR ED PEG ATO AWK. [XLU holdings](https://stockanalysis.com/etf/xlu/holdings/)
+- WMT COST KR TGT PG CL KMB KO PEP MNST MDLZ HSY ADM PM MO. [XLP holdings](https://stockanalysis.com/etf/xlp/holdings/)
+- AMZN TSLA HD LOW TJX NKE MCD SBUX CMG BKNG ABNB MAR RCL GM DHI. [XLY holdings](https://stockanalysis.com/etf/xly/holdings/)
+- LLY JNJ ABBV MRK PFE AMGN GILD VRTX REGN UNH CVS TMO DHR ISRG ABT. [XLV holdings](https://stockanalysis.com/etf/xlv/holdings/)
+
+## Watchlist columns and order · November 26, 2026
+
+[Prompt 141](../prompts/141-watchlist-columns-and-order.md) refines the narrow
+Watchlist icon tab. Inspected Git status and the existing rail width and
+color in `frontend/src/style.css`. `file` confirmed the previous mockup as
+a 1562 × 1007 PNG. Used it as the source for the revised image. Visually
+checked all four index rows, 11 sector ETF rows and three ticker rows against
+the November 25 values recorded below. The three sections share Name, 1D,
+Vol and RVOL columns. The weekly chart is illustrative. This static concept
+has no runnable SmokeTest.
+
+## Watchlist icon tab · November 26, 2026
+
+Reviewed Git status, `frontend/src/IndicatorPanel.js`, `frontend/src/style.css`,
+and the saved desktop screenshot for [prompt 140](../prompts/140-watchlist-icon-tab.md).
+The default desktop rail uses `clamp(248px, 19.6vw, 294px)` and emerald `#084c3d`.
+Used the [existing rail screenshot](evidence/live-volume-2026-11-16/disconnected-desktop.png)
+as the reference for a static mockup. Visually checked the active watchlist
+icon before the four existing tabs, the collapse chevron and the two-line
+quote rows. The preview rail occupies approximately one fifth of the image.
+The All sectors link represents the return path from Technology. The figures
+reuse the November 25 snapshot below. The weekly plot is illustrative.
+The interaction is proposed and has no runnable SmokeTest.
+
+## Compact Market Analysis watchlist · November 26, 2026
+
+[Prompt 139](../prompts/139-compact-market-watchlist-mockup.md) requested a
+single, simpler left watchlist. Inspected Git status and confirmed the prior
+preview still read as a 1536 × 1024 PNG with `file`. Reused the November 25
+broad-market and 11-sector values verified below. Dashes indicate unavailable
+volume fields for the index rows. Used November 25 and the 10 prior sessions
+for the expanded branch's close-to-close change and relative volume. Hardware
+was omitted from this snapshot because the earlier XTH example is listed as
+inactive. [SEC fund status](https://www.edgarcompany.sec.gov/servlet/CompanyDBSearch?cik=0001064642&main_back=2&page=detailed)
+
+- Reviewed all 23 rows of the generated mockup for column alignment,
+  transcription, color and nesting. There are four broad-market rows, 11
+  sectors, five tech industry or theme rows, and three semiconductor stocks.
+  The left panel has Name, 1D, Volume and Rel. vol. The right pane shows an
+  illustrative weekly NVDA chart with the sourced November 25 closing quote.
+  `file` reported a 1536 × 1024 PNG.
+- Expanded branch historical data sources are
+  [AIQ](https://stockanalysis.com/etf/aiq/history/),
+  [IGV](https://stockanalysis.com/etf/igv/history/),
+  [CIBR](https://stockanalysis.com/etf/cibr/history/),
+  [SKYY](https://stockanalysis.com/etf/skyy/history/),
+  [SOXX](https://stockanalysis.com/etf/soxx/history/),
+  [NVDA](https://stockanalysis.com/stocks/nvda/history/),
+  [AMD](https://stockanalysis.com/stocks/amd/history/), and
+  [AVGO](https://stockanalysis.com/stocks/avgo/history/).
+- The concept is static and has no runnable SmokeTest. Application files,
+  dependencies and market data were untouched.
+
+## Sector performance mockup · November 26, 2026
+
+[Prompt 138](../prompts/138-sector-performance-mockup.md) requested sector
+performance, volume and color-coded moves in the Market Analysis concept.
+Checked Git status and reran `file` on the previous preview. It remained a
+1536 × 1024 PNG. Reviewed the new screenshot for the relevant columns.
+
+- Used the November 25, 2026 U.S. close. Yahoo Finance history returned HTTP
+  429. Finabase daily history supplied the November 25 ETF open, close and
+  volume, plus the 10 prior sessions through November 11. Verified the XLY
+  November 20 row separately after the first extract omitted it. Calculated
+  the percentage versus the open and prior close from published prices.
+  Relative volume divides the session volume by the mean over the 10 prior
+  sessions. Volume is in ETF shares and rounded to the nearest 0.1 million.
+  [ETF mappings (State Street)](https://www.ssga.com/us/en/institutional/capabilities/equities/sector-investing/sector-and-industry-etfs)
+  [Index close](https://ase-bot.live/resources/wednesday-close-november-25-2026)
+- ETF sources in displayed order were
+  [XLB](https://finabase.io/symbol/xlb/history),
+  [XLRE](https://finabase.io/symbol/xlre/history),
+  [XLC](https://finabase.io/symbol/xlc/history),
+  [XLI](https://finabase.io/symbol/xli/history),
+  [XLE](https://finabase.io/symbol/xle/history),
+  [XLF](https://finabase.io/symbol/xlf/history),
+  [XLU](https://finabase.io/symbol/xlu/history),
+  [XLP](https://finabase.io/symbol/xlp/history),
+  [XLY](https://finabase.io/symbol/xly/history),
+  [XLV](https://finabase.io/symbol/xlv/history), and
+  [XLK](https://finabase.io/symbol/xlk/history).
+- Used the built-in image tool. Expected 11 rows sorted by daily change,
+  sign and color agreement, and a left rail showing the drill-down. Visually
+  compared all seven columns and 11 rows to the source-derived values.
+  Technology shows +3.29% versus the open and −0.81% versus the previous
+  close. `file` reported a 1536 × 1024 PNG. The concept is static, with no
+  runnable SmokeTest. No application code, dependencies or feed data changed.
+
+## Market Analysis mockup · November 26, 2026
+
+[Prompt 137](../prompts/137-market-analysis-mockup.md) requested a static
+preview. Inspected `git status --short --branch`, the Vue navigation and
+Indicators rail, and both supplied references. Checked the existing Omarchy
+kernel, `/usr/bin/python` 3.14.8, Node 26.13.0, npm 11.20.0, package manifests,
+and lockfile. Used the existing environment and the built-in image tool.
+
+- Expected the existing archive browser SmokeTest to verify the saved-data
+  baseline. `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.archive_smoke --output /tmp/arbitrade-market-menu-archive`
+  initially failed because the sandbox denied socket creation. The same
+  command with local loopback access passed all 720 bar comparisons, the
+  correction and replay checks, and confirmed process cleanup.
+- Expected a readable image with a dedicated page, the four ordered menu
+  levels, and a matching selected chart. Visually verified the index and
+  technology proxy rows, all six industry/theme choices, the semiconductor
+  stock rows and the selected NVDA weekly chart. `file` reported a 1536 × 1024
+  PNG. The chart, stage and percentages are sample data.
+- There is no runnable SmokeTest for this static concept. No Market Analysis
+  application code or dependencies were added.
+
 ## Staged latency implementation · November 22, 2026
 
 [Prompt 135](../prompts/135-implement-staged-latency-plan.md) authorizes the

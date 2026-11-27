@@ -3,6 +3,8 @@ import { reactive, ref, shallowRef, computed, watch, onMounted, onBeforeUnmount 
 import { createChart, CandlestickSeries, HistogramSeries, LineSeries, LineStyle, createSeriesMarkers } from 'lightweight-charts'
 import { adaptCandles, easternTick, easternTimestamp, formatEastern } from './chart-data.js'
 import { movingAverageColors, studyColor } from './chart-studies.js'
+import roster from './watchlist-roster.json'
+import { weeklySectorStudies } from './sector-studies.js'
 import { chartGestures } from './chart-gestures.js'
 import { requestDeskAgent } from './desk-agent.js'
 
@@ -125,7 +127,9 @@ export function useMarketChart(container) {
   const playing = ref(false)
   const waiting = ref(false)
   let playback
-  function chooseSymbol(value) {
+  let replayUserSelection = false
+  function chooseSymbol(value, userSelection = true) {
+    replayUserSelection = userSelection
     replaySymbol.value = value
     const selection = saved.value.find((item) => item.symbol === value)
     start.value = easternTimestamp(selection?.start)
@@ -187,7 +191,8 @@ export function useMarketChart(container) {
       if (disposed) return
       saved.value = items
       if (!start.value && !end.value) {
-        chooseSymbol(items.find(item => item.symbol === symbol.value)?.symbol ?? items[0]?.symbol ?? symbol.value)
+        const choice = replayUserSelection ? replaySymbol.value : items.find(item => item.symbol === symbol.value)?.symbol ?? items[0]?.symbol ?? symbol.value
+        chooseSymbol(choice, replayUserSelection)
       }
       if (failure.value === 'Could not load saved selections · retrying') failure.value = ''
       if (mode.value === 'replay' && !socket && start.value && end.value) connect()
@@ -221,6 +226,8 @@ export function useMarketChart(container) {
       // A live revision or rollover must not pull a reader out of history.
       const offset = Math.max(0, data.candles.findIndex(c => c.time === previousFirst))
       scale.setVisibleLogicalRange({ from: visible.from + offset, to: visible.to + offset })
+    } else if (wasEmpty && count && sectorWeek.value) {
+      scale.fitContent()
     } else if (switchedTicker) {
       // Set the offset once. The time scale follows new bars from that offset.
       if (wasEmpty && count) {
@@ -293,16 +300,47 @@ export function useMarketChart(container) {
     { name: 'SMA ' + appliedShort.value, color: movingAverageColors.sma, type: 'sma', value: selectedAverage.value?.short },
     { name: 'SMA ' + appliedLong.value, color: movingAverageColors.sma, type: 'sma', value: selectedAverage.value?.long },
   ])
-  const chartStudies = computed(() => tab.value === 'signals' ? pair.value : [...presets.value, ...configured.value].map(item => ({
-    name: item.name, type: item.type, color: studyColor(item),
+  const benchmark = shallowRef(new Map())
+  const sectorWeek = computed(() => timeframe.value === '1w' && roster.sectors.some(item => item.symbol === symbol.value))
+  const sectorStudies = computed(() => sectorWeek.value
+    ? weeklySectorStudies(symbol.value, candles.value, coverage.value, benchmark.value) : [])
+  // Replay's benchmark must come from receipts available at its own cursor.
+  // In live mode refresh completed weeks every five minutes while in this view.
+  const referenceRequest = computed(() => {
+    if (!sectorWeek.value || !Object.values(coverage.value).some(row => row.complete)) return null
+    if (mode.value === 'replay') return replay.value?.current?.received_at_utc || null
+    return Math.floor(clock.value / 300000)
+  })
+  watch(referenceRequest, async (request, previous, invalidate) => {
+    if (typeof request !== 'number' || typeof previous !== 'number') benchmark.value = new Map()
+    if (request === null) return
+    const abort = new AbortController()
+    invalidate(() => abort.abort())
+    try {
+      const query = typeof request === 'string' ? '?' + new URLSearchParams({ as_of: request }) : ''
+      const response = await fetch('/api/watchlist/benchmark-weeks' + query, { signal: abort.signal })
+      if (!response.ok) return
+      const rows = await response.json()
+      if (!abort.signal.aborted) benchmark.value = new Map(rows.map(row => [row.timestamp, row.close]))
+    } catch {
+      // Missing reference prices leave gaps. The live refresh retries next cycle.
+    }
+  })
+  const visibleStudies = computed(() => [
+    ...sectorStudies.value,
+    ...(tab.value === 'signals' ? [] : [...presets.value, ...configured.value]),
+  ])
+  watch(sectorStudies, () => { if (chart && !disposed) drawStudies() })
+  const chartStudies = computed(() => [...(tab.value === 'signals' ? pair.value : []), ...visibleStudies.value.map(item => ({
+    name: item.name, type: item.type, color: item.color || studyColor(item),
     value: selectedTime.value == null ? null : item.rows.find(row => Date.parse(row.timestamp) === selectedTime.value * 1000)?.value,
-  })))
+  }))])
 
   function drawStudies() {
     const showPair = tab.value === 'signals'
     shortLine.applyOptions({ visible: showPair, color: movingAverageColors.sma })
     longLine.applyOptions({ visible: showPair, color: movingAverageColors.sma })
-    const instances = showPair ? [] : [...presets.value, ...configured.value]
+    const instances = visibleStudies.value
     const ids = new Set(instances.map((item) => item.id))
     for (const [id, series] of configuredSeries) {
       if (!ids.has(id)) { chart.removeSeries(series); configuredSeries.delete(id) }
@@ -311,11 +349,12 @@ export function useMarketChart(container) {
       let series = configuredSeries.get(item.id)
       if (!series) {
         series = chart.addSeries(LineSeries, {
-          color: studyColor(item), lineWidth: 2, lineStyle: item.type === 'ema' ? LineStyle.Dashed : LineStyle.Solid,
+          color: item.color || studyColor(item), lineWidth: 2, lineStyle: item.type === 'ema' ? LineStyle.Dashed : LineStyle.Solid,
           priceLineVisible: false, lastValueVisible: false,
           ...(item.pane === 'price' ? priceOverlayOptions : {}),
-        }, item.pane === 'price' ? 0 : 2)
-        if (item.pane !== 'price') chart.panes()[2].setStretchFactor(0.35)
+          ...(item.pane === 'ratio' ? { priceFormat: { type: 'price', precision: 5, minMove: 0.00001 } } : {}),
+        }, item.pane === 'price' ? 0 : item.pane === 'ratio' || !sectorWeek.value ? 2 : 3)
+        if (item.pane !== 'price') series.getPane().setStretchFactor(0.35)
         configuredSeries.set(item.id, series)
       }
       series.setData(item.rows.map((row) => ({ time: Date.parse(row.timestamp) / 1000,
@@ -388,7 +427,7 @@ export function useMarketChart(container) {
     if (mode.value === 'replay') {
       if (!start.value || !end.value) {
         transport.value = 'Waiting for replay range'
-        replay.value = { done: true, message: saved.value.length ? 'Choose a recorded receipt-time range.' : 'No saved range selected.' }
+        replay.value = { done: true, message: saved.value.some(item => item.symbol === symbol.value) ? 'Choose a recorded receipt-time range.' : 'No recorded data for ' + symbol.value + '.' }
         fetch('/api/indicator-presets?' + new URLSearchParams({symbol:symbol.value,matrix:true}))
           .then(response => { if (!response.ok) throw Error('Could not load presets.'); return response.json() })
           .then(items => { if (token === generation) { presets.value = items.map(item => ({ ...item, rows: [] })); drawStudies() } })
@@ -491,9 +530,15 @@ export function useMarketChart(container) {
     if (value === 'replay') loadSelections()
   }
 
-  function changeLiveSymbol(value) {
-    if (value === liveSymbol.value) return
-    liveSymbol.value = value
+  function selectInstrument(value, sector = false) {
+    const frame = sector ? '1w' : timeframe.value
+    if (value === symbol.value && frame === timeframe.value) return
+    timeframe.value = frame
+    if (mode.value === 'replay') {
+      chooseSymbol(value)
+    } else {
+      liveSymbol.value = value
+    }
     connect()
   }
 
@@ -585,7 +630,7 @@ export function useMarketChart(container) {
 
   return reactive({
     drawingRevision, drawingTool, drawingAxes: () => chart && ({ scale: chart.timeScale(), prices, size: chart.paneSize(0) }),
-    mode, changeMode, changeLiveSymbol, symbol, timeframe, connect, source, feed, transport, failure, age,
+    mode, changeMode, selectInstrument, symbol, timeframe, connect, source, feed, transport, failure, age,
     candles, coverage, selected, selectedTime, pinned, pin, hover,
     selectedCoverage: computed(() => coverage.value[selectedTime.value]),
     latest: computed(() => candles.value.at(-1)),

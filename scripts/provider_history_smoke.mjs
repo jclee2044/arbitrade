@@ -20,6 +20,7 @@ try {
   await until(async () => await candleCount(page) >= 2)
   const historyCaption = page.getByText(/Three-month window ·/)
   assert.equal(await historyCaption.count(), 0)
+  await page.getByRole('tab', { name: 'Indicators', exact: true }).click()
   const daily10 = page.getByRole('button', {name:'SMA 10 · 1D', exact:true})
   const minute10 = page.getByRole('button', {name:'SMA 10 · 1m', exact:true})
   await daily10.click()

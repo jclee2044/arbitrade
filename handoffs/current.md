@@ -1,3 +1,161 @@
+# Fitted watchlist and sector actions · November 26, 2026
+
+Arbitrade at `/home/jlrj/Documents/arbitrade` now displays its six watchlist columns in a narrower panel. Sector names open charts and other sector cells toggle their stocks. The quote-time banner is removed. See [prompt 157](../prompts/157-watchlist-fit-and-live-quotes.md) and [verification](../docs/verification.md#fitted-watchlist-and-sector-actions--november-26-2026). Build and browser checks passed. The user authorized committing the cumulative green-panel work. The next step is intraday quote updates.
+
+# Thin collapsed green panel · November 26, 2026
+
+In the Arbitrade dashboard at `/home/jlrj/Documents/arbitrade`, a collapsed panel shows a 4.6 px strip and the projecting handle. Updated the frontend stylesheet, watchlist and paper browser checks, README and design pipeline. [Prompt 156](../prompts/156-collapsed-strip.md) · [Verification](../docs/verification.md#thin-collapsed-green-panel--november-26-2026). Build, both isolated checks and running-dashboard checks passed. The [running dashboard screenshot](../docs/screenshots/watchlist/collapsed-desktop.png) shows the collapsed desktop state. Ready for student review before any commit. Preserve existing uncommitted work.
+
+# Restored green panel slide · November 26, 2026
+
+At `/home/jlrj/Documents/arbitrade`, IndicatorPanel and its stylesheet now slide menus horizontally beneath fixed icons. The selected tab has a thin underline and the keyboard focus indicator uses a thicker underline. Updated the paper browser check, README and design pipeline. [Prompt 155](../prompts/155-restore-panel-slide.md) · [Verification](../docs/verification.md#restored-green-panel-slide--november-26-2026). Production build, three isolated browser checks and running-dashboard mouse/touch checks passed. Ready for student review before any commit. Preserve other uncommitted changes.
+
+# Green panel tabs and edge handle · November 26, 2026
+
+Arbitrade at `/home/jlrj/Documents/arbitrade` keeps the five chart-tool icons fixed and fades directly to each selected menu. The green handle projects from the right edge on desktop and below the panel on phones. Updated IndicatorPanel, its CSS, the watchlist, indicator and paper browser checks, README and design pipeline. [Prompt 154](../prompts/154-panel-tab-motion.md) · [Verification and screenshot](../docs/verification.md#green-panel-tab-motion--november-26-2026). Production build, three isolated browser checks and the running-dashboard rapid-switch check passed. The existing Vite server serves the update. Ready for student review before any commit. Preserve the other uncommitted work.
+
+Latest local restart verified on November 26, 2026. Both services are running. [Restart verification](../docs/verification.md#dashboard-restart--november-26-2026).
+
+# Shared sidebar width and quote status · November 26, 2026
+
+At `/home/jlrj/Documents/arbitrade`, the Vue sidebar uses one desktop width across all five tabs. Previously received quotes remain available during a temporary refresh error, with a separate refresh status and retry. The regular dashboard served all 31 default quotes, dated to the November 25 close. See [prompt 153](../prompts/153-shared-sidebar-and-quote-status.md), the [roster](../docs/watchlist-roster.md) and [verification](../docs/verification.md#shared-sidebar-width-and-quote-status--november-26-2026). Review before any commit and preserve the existing work in the checkout.
+
+# Implemented Watchlist · November 26, 2026
+
+Arbitrade at `/home/jlrj/Documents/arbitrade` now opens the eye tab in its green sidebar. The shared roster, WatchlistPanel, quote endpoint and main chart implement the approved design. Selecting an instrument loads its chart and sector names open weekly studies. The simulator continues to use existing local storage.
+
+See [prompt 152](../prompts/152-build-watchlist.md), [README](../README.md), [design pipeline](../docs/design-pipeline.md) and [verification](../docs/verification.md#watchlist-implementation--november-26-2026) for files, commands and results. The staged browser checks, production build, backend tests and real-data checks passed. Backend on the usual local port was reloaded. Quotes reflect completed Yahoo bars, and unavailable inputs remain blank. Student review is next. Inspect Git status on resumption; pre-existing uncommitted work shares this checkout.
+
+# Compact striped watchlist · November 26, 2026
+
+The revised Arbitrade mockup uses bold sector summaries and alternating row shading in a narrower sidebar. See [prompt 151](../prompts/151-watchlist-readability.md), the [roster](../docs/watchlist-roster.md) and [verification](../docs/verification.md). The static preview is ready for review.
+
+# Watchlist title and volume preview · November 26, 2026
+
+The local Arbitrade watchlist preview adds a Watchlist title, muted branches and rows, and a compact Vol column. See [prompt 150](../prompts/150-watchlist-title-and-volume.md), the [roster](../docs/watchlist-roster.md) and [verification](../docs/verification.md). The static design is ready for review.
+
+# Watchlist frames and index order · November 26, 2026
+
+The local Arbitrade watchlist mockup restores the green frames, sector tree guides and custom market order. [Prompt 149](../prompts/149-watchlist-frames-and-index-order.md), the [roster](../docs/watchlist-roster.md) and the [verification record](../docs/verification.md) capture this static revision for review.
+
+# Alphabetical watchlist and shading · November 26, 2026
+
+The local Arbitrade design now specifies one-click full alphabetical sector expansion, change-cell thresholds and EOSE under Industrials. The static preview is ready for review. See [prompt 148](../prompts/148-watchlist-shading-and-order.md), the [roster](../docs/watchlist-roster.md) and [verification](../docs/verification.md).
+
+# Framed watchlist · November 26, 2026
+
+The local Arbitrade design review covers the eye tab, framed tables, shortened sector lists and the relative volume definition. See [prompt 147](../prompts/147-framed-watchlist.md), the [roster](../docs/watchlist-roster.md) and [verification](../docs/verification.md). Review the static preview and company selections before implementation. The Technology/AI choices from prompt 145 remain provisional.
+
+# Sector summary rows · November 26, 2026
+
+The Arbitrade watchlist concept now uses five sector dropdowns with the sector fund quote on each parent row. [Prompt 146](../prompts/146-sector-summary-rows.md), the [roster](../docs/watchlist-roster.md) and the [verification record](../docs/verification.md) capture this static design revision. The preview is ready for student review. The existing EDSE question remains open.
+
+# Class watchlist columns · November 26, 2026
+
+For the local Arbitrade workstation at `/home/jlrj/Documents/arbitrade`,
+[prompt 145](../prompts/145-class-watchlist-columns.md) revises the technology
+theme, columns and bottom benchmark ETF group. Updated the roster, prompt
+and [verification record](../docs/verification.md#class-watchlist-columns-and-roster--november-26-2026).
+Delivered a static preview. Confirm EDSE and the proposed AVGO substitution
+at roster review. Inspect Git status on resumption and review before commit.
+
+# Technology-first watchlist and company names · November 26, 2026
+
+For the Arbitrade workstation in `/home/jlrj/Documents/arbitrade`, delivered
+the revised Market and Technology-first preview, a Communication Services
+explanation and the [125-company roster](../docs/watchlist-roster.md).
+Changes cover the directory, prompt, verification log and handoff.
+See the [verification record](../docs/verification.md#technology-first-watchlist-and-company-names--november-26-2026).
+On resumption inspect Git status, preserve previous work and review the mockup
+and roster with the student before implementation or commit.
+
+# Eight-sector watchlist mockup · November 26, 2026
+
+For the Arbitrade workstation in `/home/jlrj/Documents/arbitrade`, [prompt 143](../prompts/143-eight-sector-watchlist.md)
+narrows the proposed watchlist to eight sectors. Delivered a static preview
+with Technology open. The prior rosters apply to the eight retained sectors.
+Only the prompt, verification log and handoff were edited in the project.
+See the [visual check](../docs/verification.md#eight-sector-watchlist-mockup--november-26-2026).
+Resume with Git status and student layout review before any commit.
+
+# Sector dropdown proposal · November 26, 2026
+
+For the Arbitrade workstation in `/home/jlrj/Documents/arbitrade`, [prompt 142](../prompts/142-sector-dropdown-rosters.md)
+requested stock choices for expandable sectors. Delivered a static preview and
+15 tickers per sector. Technology covers AI compute, chip equipment, networks,
+cloud platforms and software. The [verification record](../docs/verification.md#sector-dropdown-rosters--november-26-2026)
+contains the rosters, sources and checks. Changes are limited to project
+records. On resumption inspect Git status and preserve report and demo work.
+The next step is student review of the proposed lists and layout.
+
+# Watchlist columns and order · November 26, 2026
+
+Arbitrade is the local market workstation in `/home/jlrj/Documents/arbitrade`.
+[Prompt 141](../prompts/141-watchlist-columns-and-order.md) requests aligned
+columns and three sections in the narrow Watchlist tab. Delivered the revised
+static mockup in chat. Overall market, Sector and Individual tickers are all
+visible beside the illustrative weekly chart. Only the prompt, verification
+log and handoff were edited. See the [verification record](../docs/verification.md#watchlist-columns-and-order--november-26-2026)
+for checks. The next step is student layout review. Inspect Git status on
+resumption and preserve existing work. Review before committing.
+
+# Watchlist icon tab · November 26, 2026
+
+Arbitrade at `/home/jlrj/Documents/arbitrade` is the local Vue/FastAPI market
+workstation. [Prompt 140](../prompts/140-watchlist-icon-tab.md) refines the
+static watchlist mockup. Delivered a preview with Watchlist first in the
+existing emerald tool strip, a focused sector and two-line quote rows. See
+the [verification record](../docs/verification.md#watchlist-icon-tab--november-26-2026)
+for the workspace checks and visual review. Only the prompt, verification
+record and handoff changed. The next step is student layout review. On
+resumption inspect Git status and preserve prior work. Review before commit.
+
+# Compact Market Analysis watchlist · November 26, 2026
+
+Arbitrade is the local Vue/FastAPI/SQLite workstation in
+`/home/jlrj/Documents/arbitrade`. [Prompt 139](../prompts/139-compact-market-watchlist-mockup.md)
+requested a simpler visual mockup. Delivered one emerald watchlist at left
+with four shared columns for the broad market, 11 sectors, and the expanded
+tech-to-semiconductor-stock branch. The right pane shows an illustrative
+weekly chart. The left values use the November 25 historical session. See
+the [verification record](../docs/verification.md#compact-market-analysis-watchlist--november-26-2026)
+for sources and image review. Only project records were edited.
+
+On resumption inspect Git status and preserve existing report and demo work.
+This preview has no runnable SmokeTest. Await student feedback before changing
+the design or implementing an application feature. Review before committing.
+
+# Sector performance mockup · November 26, 2026
+
+Arbitrade is the local Vue/FastAPI/SQLite workstation in
+`/home/jlrj/Documents/arbitrade`. [Prompt 138](../prompts/138-sector-performance-mockup.md)
+requested a more detailed static Market Analysis preview. Delivered the
+color-coded 11-sector table in chat using historical ETF data for the
+November 25 close, with the green market-to-stock rail beside it. The
+[verification record](../docs/verification.md#sector-performance-mockup--november-26-2026)
+lists sources, calculations and the image review. Only the prompt,
+verification record and handoff were edited in the repository.
+
+On resumption inspect Git status and preserve existing report and demo work.
+The preview is complete and has no runnable SmokeTest. Await layout feedback.
+Any implementation requires a new request. Review changes before committing.
+
+# Market Analysis mockup · November 26, 2026
+
+Arbitrade is the local Vue/FastAPI/SQLite workstation in
+`/home/jlrj/Documents/arbitrade`. [Prompt 137](../prompts/137-market-analysis-mockup.md)
+requested a visual concept for a dedicated Market Analysis page. Delivered a
+static image in chat showing the emerald market → sector → industry/theme →
+stock menu and an illustrative weekly NVDA chart. Changes in this session
+are limited to the prompt, the [verification record](../docs/verification.md#market-analysis-mockup--november-26-2026),
+and this handoff. The image uses sample market data.
+
+On resumption inspect Git status and preserve the existing report and demo
+work. The archive baseline passed with the system Python and local loopback
+access. Visual review is complete and there is no runnable SmokeTest for the
+concept. The next task is student review of the layout. Implementation would
+require a new request. Review project changes before any commit.
+
 # Three-tier chart latency implementation · November 22, 2026
 
 Arbitrade in `/home/jlrj/Documents/arbitrade` now has the staged memory,

@@ -22,6 +22,7 @@ async function values() {
 const usd = value => Number(value).toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 4 })
 try {
   await page.goto('http://127.0.0.1:15173', { waitUntil: 'networkidle' })
+  await page.getByRole('tab', { name: 'Indicators', exact: true }).click()
   await page.locator('.feed-details summary').click()
   await page.getByText('Feed: disabled', { exact: false }).waitFor()
   checks.push('Backend started with live Yahoo feed disabled')

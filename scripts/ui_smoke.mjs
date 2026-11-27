@@ -74,6 +74,7 @@ try {
   assert.equal(await page.locator('.market-column').locator('.history-navigation, .feed-strip, .feed-details').count(), 0)
   assert.equal(await page.getByRole('button', { name: /^(Previous day|Latest candles)$/ }).count(), 0)
   assert.equal(await page.getByText('Go to date', { exact: false }).count(), 0)
+  await page.getByRole('tab', { name: 'Indicators', exact: true }).click()
   const feed = page.locator('.rail-pane:not([inert]) > .feed-details:last-child')
   await feed.locator('summary').click()
   await page.getByRole('button', { name: 'Check connection', exact: true }).click()

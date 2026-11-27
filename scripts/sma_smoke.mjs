@@ -38,6 +38,7 @@ async function inspect(row) {
 }
 try {
   await page.goto('http://127.0.0.1:15173', { waitUntil: 'networkidle' })
+  await page.getByRole('tab', { name: 'Indicators', exact: true }).click()
   await page.locator('.feed-details summary').click()
   await page.getByText('Feed: disabled', { exact: false }).waitFor()
   await page.getByRole('tab', { name: 'Signals', exact: true }).click()

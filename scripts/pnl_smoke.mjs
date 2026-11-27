@@ -62,6 +62,7 @@ try {
   assert.equal(before.fills,3)
   await page.locator('.pnl-panel').screenshot({path:resolve(output,'history-before-restart.png')})
   await button('Trade').click()
+  await page.getByRole('tab', { name: 'Indicators', exact: true }).click()
   await page.locator('.feed-details summary').click()
   await page.getByText('Source: CONSTRUCTED P&L fixture',{exact:false}).waitFor()
   checks.push('All five browser rows equal direct SQLite and reference, including $40, -$5, and final $25; partial sale preserves $100 average')

@@ -10,11 +10,13 @@ from threading import Lock, Thread
 import time
 
 from backend.candles import utc_label
+from backend.watchlist_symbols import SECTOR_SYMBOLS
 from backend.timeframes import TIMEFRAMES, exchange_sessions, sessions_for_chart
 
 
 MARKET_ZONE = ZoneInfo("America/New_York")
 HISTORY_MONTHS = 3
+WEEKLY_STUDY_SYMBOLS = SECTOR_SYMBOLS | {'^GSPC'}
 
 
 def months_before(day, months):
@@ -25,7 +27,8 @@ def months_before(day, months):
 
 def download_daily(symbol='AAPL'):
     import yfinance as yf
-    frame = yf.Ticker(symbol).history(period='6mo', interval='1d', auto_adjust=False,
+    period = '1y' if symbol in WEEKLY_STUDY_SYMBOLS else '6mo'
+    frame = yf.Ticker(symbol).history(period=period, interval='1d', auto_adjust=False,
                                      actions=False, prepost=False, timeout=10, raise_errors=True)
     return [dict(date=str(index.date()), **{
         key: float(row[column]) for key, column in
@@ -239,7 +242,8 @@ class ProviderHistory:
         self.refresh(now)
         with self.state_lock:
             provider_rows, fetched_at, error = self.rows, self.fetched_at, self.error
-        start = months_before(now.astimezone(MARKET_ZONE).date(), HISTORY_MONTHS)
+        months = 12 if timeframe == '1w' and self.symbol in WEEKLY_STUDY_SYMBOLS else HISTORY_MONTHS
+        start = months_before(now.astimezone(MARKET_ZONE).date(), months)
         sessions = sessions_for_chart('NASDAQ', timeframe, start, now.date())
         individual = exchange_sessions('NASDAQ', sessions[0].opened.date().isoformat(),
                                        sessions[-1].closed.date().isoformat())
@@ -311,5 +315,5 @@ class ProviderHistory:
         return dict(observed, candles=candles, coverage=coverage,
             historical=dict(status='unavailable' if not provider_rows else 'cached' if error else 'ready',
                             error=error, fetched_at=fetched_at.isoformat() if fetched_at else None,
-                            months=HISTORY_MONTHS),
+                            months=months),
             source='Yahoo Finance · historical daily prices + stored observations')

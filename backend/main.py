@@ -5,7 +5,6 @@ import asyncio
 import json
 import logging
 import os
-import re
 import sqlite3
 from pathlib import Path
 from contextlib import asynccontextmanager, suppress
@@ -36,6 +35,8 @@ from backend.live import LiveFeed, LiveSubscriptions
 from backend.provider_history import ProviderHistory
 from backend.snapshot_cache import SnapshotCache
 from backend.observations import DEFAULT_DATABASE
+from backend.watchlist_symbols import valid_chart_symbol
+from backend.watchlist_quotes import WatchlistQuotes, router as watchlist_router
 from backend.timeframes import TIMEFRAMES
 
 
@@ -60,7 +61,9 @@ async def lifespan(app):
     app.state.indicator_store = IndicatorStore(os.environ.get('ARBITRADE_CONFIG_DATABASE', str(DEFAULT_CONFIG_DATABASE)))
     app.state.feed = LiveFeed(Path(os.environ.get('ARBITRADE_DATABASE', str(DEFAULT_DATABASE))))
     setup_paper(app)
-    if os.environ.get('ARBITRADE_LIVE_FEED', 'on').lower() not in {'off', '0', 'false'}:
+    enabled = os.environ.get('ARBITRADE_LIVE_FEED', 'on').lower() not in {'off', '0', 'false'}
+    app.state.watchlist_quotes = WatchlistQuotes(app.state.feed.database.with_suffix('.watchlist.json'), enabled=enabled)
+    if enabled:
         app.state.feed.history = ProviderHistory(app.state.feed.database.with_suffix('.history.json'), background=True)
         await app.state.feed.start()
     else:
@@ -77,10 +80,12 @@ async def lifespan(app):
                 with suppress(asyncio.CancelledError):
                     await worker
         finally:
+            app.state.watchlist_quotes.stop()
             await app.state.subscriptions.stop()
 
 
 app = FastAPI(title="Arbitrade", lifespan=lifespan)
+app.include_router(watchlist_router)
 
 
 @app.get("/api/health")
@@ -114,6 +119,25 @@ async def shared_snapshot(feed, key, build):
     if not hasattr(app.state, 'chart_snapshots'):
         app.state.chart_snapshots = SnapshotCache()
     return await app.state.chart_snapshots.get(feed, key, app.state.indicator_store, build)
+
+
+@app.get('/api/watchlist/benchmark-weeks')
+async def benchmark_weeks(as_of: datetime | None = None):
+    """S&P 500 weekly closes for relative strength on the sector chart."""
+    if as_of is not None:
+        if as_of.tzinfo is None:
+            raise HTTPException(status_code=422, detail='Supply an offset for replay time')
+        reference = await asyncio.to_thread(history_response, '^GSPC', '1w', source='observations',
+                                            database=app.state.feed.database, calendar='NASDAQ', as_of=as_of)
+    else:
+        subscriptions = app.state.subscriptions
+        feed = await subscriptions.open_chart('^GSPC')
+        try:
+            reference = await asyncio.to_thread(feed.snapshot, '1w')
+        finally:
+            await subscriptions.close_chart('^GSPC')
+    return [dict(timestamp=row['timestamp'], close=row['close'])
+            for row, status in zip(reference['candles'], reference['coverage']) if status['complete']]
 
 
 def chart_rows(snapshot, section):
@@ -155,7 +179,7 @@ async def live(websocket: WebSocket, paged: bool = False, oldest: str | None = N
                short_window: int = DEFAULT_SHORT, long_window: int = DEFAULT_LONG, incremental_pages: bool = False):
     await websocket.accept()
     symbol = symbol.strip().upper()
-    if not re.fullmatch(r'[A-Z][A-Z0-9.-]{0,15}', symbol) or timeframe not in TIMEFRAMES:
+    if not valid_chart_symbol(symbol) or timeframe not in TIMEFRAMES:
         await websocket.send_json({'type': 'error', 'error': 'Enter a valid ticker and timeframe'})
         await websocket.close(code=1008)
         return

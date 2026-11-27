@@ -1,4 +1,5 @@
-import { createApp, h, ref, computed, nextTick } from 'vue'
+import { createApp, h, ref, computed, nextTick, watch } from 'vue'
+import roster from './watchlist-roster.json'
 import { useMarketChart } from './useMarketChart.js'
 import DailyBacktest from './DailyBacktest.js'
 import { strategyLabels } from './desk-agent.js'
@@ -27,23 +28,38 @@ createApp({
     const m = useMarketChart(chartHost)
     const tool = ref('chart')
     const backtestOpened = ref(false)
-    const menu = ref('indicators')
+    const menu = ref('watchlist')
     const variant = ref('')
     const isApple = computed(() => m.symbol === 'AAPL')
+    const instrumentName = computed(() => {
+      const marketIndex = roster.market.find(item => item.symbol === m.symbol)
+      const sector = roster.sectors.find(item => item.symbol === m.symbol)
+      if (marketIndex) return marketIndex.name
+      if (sector) return sector.symbol === 'XLK' ? 'Technology' : sector.label
+      return isApple.value ? 'Apple Inc.' : m.symbol
+    })
     const strategy = computed(() => isApple.value && variant.value ? { variant: variant.value } : undefined)
     const tickerDraft = ref(m.symbol)
+    watch(() => m.symbol, symbol => {
+      tickerDraft.value = roster.market.find(item => item.symbol === symbol)?.label || symbol
+    })
     const tickerError = ref('')
     function submitTicker(event) {
       event.preventDefault()
-      const symbol = tickerDraft.value.trim().toUpperCase()
-      if (!/^[A-Z][A-Z0-9.-]{0,15}$/.test(symbol)) {
+      const input = tickerDraft.value.trim().toUpperCase()
+      const index = roster.market.find(item => item.symbol === input || item.label === input)
+      const symbol = index?.symbol || input
+      if (!index && !/^[A-Z][A-Z0-9.-]{0,15}$/.test(symbol)) {
         tickerError.value = 'Enter a ticker such as MSFT or BRK-B.'
         return
       }
-      tickerDraft.value = symbol
+      selectInstrument(symbol)
+    }
+    function selectInstrument(symbol, sector = false) {
+      tickerDraft.value = roster.market.find(item => item.symbol === symbol)?.label || symbol
       tickerError.value = ''
       if (symbol !== m.symbol) proposalOpen.value = false
-      m.changeLiveSymbol(symbol)
+      m.selectInstrument(symbol, sector)
     }
     const collapsed = ref(window.matchMedia('(max-width: 700px)').matches)
     const paperTab = ref('Orders')
@@ -111,7 +127,12 @@ createApp({
         [h(DailyBacktest, { active: tool.value === 'backtest' })]) : null,
         h('div', { inert: tool.value === 'backtest', 'aria-hidden': tool.value === 'backtest' ? 'true' : undefined,
           class: ['workspace', tool.value === 'backtest' && 'parked', collapsed.value && 'rail-closed', tool.value !== 'paper' && 'trade-closed'] }, [
-          h(IndicatorPanel, { market: m, collapsed: collapsed.value, menu: menu.value,
+          h(IndicatorPanel, { market: m, parked: tool.value === 'backtest', collapsed: collapsed.value, menu: menu.value,
+            onOpenInstrument: item => {
+              selectInstrument(item.symbol, Boolean(item.stocks))
+              if (window.matchMedia('(max-width: 700px)').matches) collapsed.value = true
+              if (tool.value !== 'chart') navigate('chart')
+            },
             onSelect: value => { menu.value = value }, onCollapse: value => { collapsed.value = value } }, {
             default: () => h('div', { class: 'rail-ai', 'aria-label': 'Analysis and voice' }, [
               isApple.value ? h('label', ['Assessment mode', h('select', { value: variant.value, onChange: event => {
@@ -140,7 +161,7 @@ createApp({
           }),
           h('div', { class: 'market-desk' }, [
             h('div', { class: 'instrument' }, [
-              h('h2', isApple.value ? 'Apple Inc.' : m.symbol),
+              h('h2', instrumentName.value),
               m.mode === 'live' ? h('form', { class: 'ticker-form', onSubmit: submitTicker }, [
                 h('input', { type: 'text', size: 8, value: tickerDraft.value, 'aria-label': 'Ticker',
                   'aria-invalid': tickerError.value ? 'true' : undefined,

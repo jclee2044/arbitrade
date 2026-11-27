@@ -21,6 +21,7 @@ try {
     })
   })
   await page.goto(url)
+  await page.getByRole('tab', { name: 'Indicators', exact: true }).click()
   const evidence = await (await page.request.get(url + '/api/verification/volume-evidence')).json()
   const frame = await Promise.race([frameReady, new Promise((_, reject) => setTimeout(() => reject(new Error('Missing snapshot')), 20000))])
   const candle = frame.candles.find(row => row.timestamp === evidence.timestamp)

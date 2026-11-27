@@ -10,6 +10,7 @@ backend/.packages/
 backend/data/*.sqlite3
 backend/data/*.sqlite3-*
 backend/data/*.history.json
+backend/data/*.watchlist.json
 backend/data/*.history.tmp
 backend/data/*.archive/
 

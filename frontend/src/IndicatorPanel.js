@@ -1,6 +1,7 @@
 import { h, nextTick, ref, watch } from 'vue'
 import { periods, movingAverageColors, timeframes } from './chart-studies.js'
 import { average, formatEastern } from './chart-data.js'
+import WatchlistPanel from './WatchlistPanel.js'
 import FeedDetails from './FeedDetails.js'
 
 function strategy(m) {
@@ -119,26 +120,33 @@ function drawingPanel(m) {
   ]
 }
 
-const labels = { indicators: 'Indicators', signals: 'Signals', drawing: 'Drawing Tools', ai: 'AI' }
+const labels = { watchlist: 'Watchlist', indicators: 'Indicators', signals: 'Signals', drawing: 'Drawing Tools', ai: 'AI' }
 
 function railIcon(tab) {
   if (tab === 'ai') return h('img', { src: '/brand/arbitrade-diamond.svg', alt: '', width: 25, height: 25 })
-  const path = tab === 'drawing' ? 'M-9 9l1-6L5-10l5 5L-3 8z M2-7l5 5' : tab === 'indicators' ? 'M-10 -4H10 M-10 4H10 M-5 -8V0 M5 0V8' : 'M-10 7V-7 M-10 7H11 M-7 2L-2 -3L2 0L9 -6'
+  const path = tab === 'watchlist' ? 'M-11 0Q0 -15 11 0Q0 15 -11 0Z M3.5 0a3.5 3.5 0 1 1 -7 0a3.5 3.5 0 1 1 7 0' : tab === 'drawing' ? 'M-9 9l1-6L5-10l5 5L-3 8z M2-7l5 5' : tab === 'indicators' ? 'M-10 -4H10 M-10 4H10 M-5 -8V0 M5 0V8' : 'M-10 7V-7 M-10 7H11 M-7 2L-2 -3L2 0L9 -6'
   return h('svg', { viewBox: '-13 -13 26 26', width: 25, height: 25, fill: 'none', stroke: 'currentColor',
     'stroke-width': 1.6, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' }, [h('path', { d: path })])
 }
 
 export default {
-  props: { market: Object, collapsed: Boolean, menu: String },
-  emits: ['collapse', 'select'],
+  props: { market: Object, collapsed: Boolean, menu: String, parked: Boolean },
+  emits: ['collapse', 'select', 'openInstrument'],
   setup(props, { emit, slots }) {
-    const rail = ref(null)
-    watch(() => props.menu, () => { rail.value.scrollTop = 0 })
+    const content = ref(null)
+    watch(() => props.menu, () => { content.value.scrollTop = 0 }, { flush: 'post' })
     const tabs = Object.keys(labels)
     function select(tab) {
       if (tab === 'indicators' || tab === 'signals') props.market.selectTab(tab)
       emit('select', tab)
       emit('collapse', false)
+    }
+    function scrollFromHeader(event) {
+      const pane = content.value
+      if (props.collapsed || event.ctrlKey || !event.deltaY || pane.scrollHeight <= pane.clientHeight) return
+      event.preventDefault()
+      const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? pane.clientHeight : 1
+      pane.scrollTop += event.deltaY * unit
     }
     function tabKey(event) {
       if (!['ArrowLeft','ArrowRight','Home','End'].includes(event.key)) return
@@ -150,21 +158,29 @@ export default {
     }
     return () => {
       const m = props.market
-      return h('aside', { ref: rail, class: 'study-rail', 'aria-label': 'Chart tools' }, [
-        h('div', { class: 'rail-heading' }, [
+      return h('aside', { class: 'study-rail', 'aria-label': 'Chart tools' }, [
+        h('div', { class: 'rail-heading', onWheel: scrollFromHeader }, [
           h('div', { class: 'rail-tabs', role: 'tablist', 'aria-label': 'Chart tools', onKeydown: tabKey }, tabs.map(tab =>
             h('button', { id: 'tab-' + tab, role: 'tab', 'aria-selected': props.menu === tab, tabindex: props.menu === tab ? 0 : -1,
               title: labels[tab], 'aria-label': labels[tab], 'aria-controls': 'rail-content', onClick: () => select(tab) }, railIcon(tab)))),
-          h('button', { class: 'collapse-rail', title: props.collapsed ? 'Expand sidebar' : 'Collapse sidebar',
-            'aria-label': props.collapsed ? 'Expand sidebar' : 'Collapse sidebar', 'aria-controls': 'rail-content',
-            'aria-expanded': !props.collapsed, onClick: () => emit('collapse', !props.collapsed) }, props.collapsed ? '›' : '‹'),
+        ]),
+        h('button', { class: 'collapse-rail', title: props.collapsed ? 'Expand sidebar' : 'Collapse sidebar',
+          'aria-label': props.collapsed ? 'Expand sidebar' : 'Collapse sidebar', 'aria-controls': 'rail-content',
+          'aria-expanded': !props.collapsed, onClick: () => emit('collapse', !props.collapsed) }, [
+          h('svg', { width: 14, height: 18, viewBox: '0 0 14 18', fill: 'none', 'aria-hidden': 'true' }, [
+            h('path', { d: 'M9 4L4 9l5 5', stroke: 'currentColor', 'stroke-width': 2.5,
+              'stroke-linecap': 'round', 'stroke-linejoin': 'round' }),
+          ]),
         ]),
         h('div', { class: 'rail-reveal', inert: props.collapsed }, [
-          h('div', { id: 'rail-content', role: 'tabpanel', 'aria-labelledby': 'tab-' + props.menu },
-            h('div', { class: 'rail-track', style: { '--slide': (-100 * tabs.indexOf(props.menu)) + '%' } },
-              tabs.map(tab => h('div', { key: tab, class: 'rail-pane', inert: tab !== props.menu }, tab === 'ai' ? slots.default?.() : [
+          h('div', { ref: content, id: 'rail-content', role: 'tabpanel', 'aria-labelledby': 'tab-' + props.menu },
+            h('div', { class: 'rail-viewport' }, h('div', {
+              class: 'rail-track', style: { '--slide': (-100 * tabs.indexOf(props.menu)) + '%' },
+            },
+              tabs.map(tab => h('div', { key: tab, class: ['rail-pane', 'pane-' + tab], inert: tab !== props.menu }, tab === 'ai' ? slots.default?.() : [
                 h('h2', labels[tab]),
-                ...(tab === 'drawing' ? drawingPanel(m) : tab === 'signals' ? crossoverHistory(m) : [
+                ...(tab === 'watchlist' ? [h(WatchlistPanel, { selected: m.symbol, mode: m.mode, active: props.menu === tab && !props.parked && !props.collapsed,
+                  onOpen: item => emit('openInstrument', item) })] : tab === 'drawing' ? drawingPanel(m) : tab === 'signals' ? crossoverHistory(m) : [
                   h('details', { class: 'moving-averages rail-details', open: true }, [
                     h('summary', 'Moving Averages'), presets(m, 'sma'), presets(m, 'ema'),
                   ]),
@@ -172,7 +188,7 @@ export default {
                   m.indicatorError ? h('p', { role: 'alert' }, m.indicatorError) : null,
                   h(FeedDetails, { market: m }),
                 ]),
-              ])))),
+              ]))))),
         ]),
       ])
     }

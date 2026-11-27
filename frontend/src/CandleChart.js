@@ -7,7 +7,10 @@ function replayControls(m) {
   return h('section', { class: 'replay-controls', 'aria-label': 'Recorded observations' }, [
     h('div', { class: 'replay-fields' }, [
       h('label', { for: 'replay-symbol' }, ['Saved symbol', h('select', { id: 'replay-symbol', value: m.replaySymbol,
-        onChange: e => m.chooseSymbol(e.target.value) }, m.saved.map(item => h('option', { value: item.symbol }, item.symbol)))]),
+        onChange: e => m.chooseSymbol(e.target.value) }, [
+          ...(!m.saved.some(item => item.symbol === m.replaySymbol) ? [h('option', { value: m.replaySymbol }, m.replaySymbol)] : []),
+          ...m.saved.map(item => h('option', { value: item.symbol }, item.symbol)),
+        ])]),
       ...[['start', 'From'], ['end', 'Through']].map(([key, label]) => h('label', { for: 'replay-' + key }, [
         label + ' · receipt time (ET)', h('input', { id: 'replay-' + key, value: m[key],
           placeholder: 'YYYY-MM-DDTHH:mm:ss±HH:mm', 'aria-describedby': 'replay-offset',

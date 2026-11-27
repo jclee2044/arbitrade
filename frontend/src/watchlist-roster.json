@@ -1,0 +1,258 @@
+{
+  "market": [
+    {
+      "symbol": "^GSPC",
+      "label": "SPX",
+      "name": "S&P 500"
+    },
+    {
+      "symbol": "^DJI",
+      "label": "DJI",
+      "name": "Dow Jones Industrial Average"
+    },
+    {
+      "symbol": "^NDX",
+      "label": "NDX",
+      "name": "Nasdaq-100"
+    },
+    {
+      "symbol": "^RUT",
+      "label": "RUT",
+      "name": "Russell 2000"
+    }
+  ],
+  "sectors": [
+    {
+      "symbol": "XLK",
+      "label": "Technology/AI",
+      "stocks": [
+        {
+          "symbol": "AAPL",
+          "name": "Apple"
+        },
+        {
+          "symbol": "AMD",
+          "name": "Advanced Micro Devices"
+        },
+        {
+          "symbol": "AMZN",
+          "name": "Amazon"
+        },
+        {
+          "symbol": "ANT",
+          "name": "Anthropic"
+        },
+        {
+          "symbol": "AVGO",
+          "name": "Broadcom"
+        },
+        {
+          "symbol": "CBRS",
+          "name": "Cerebras Systems"
+        },
+        {
+          "symbol": "CRWV",
+          "name": "CoreWeave"
+        },
+        {
+          "symbol": "FIG",
+          "name": "Figma"
+        },
+        {
+          "symbol": "GOOG",
+          "name": "Alphabet (Class C)"
+        },
+        {
+          "symbol": "IBM",
+          "name": "IBM"
+        },
+        {
+          "symbol": "META",
+          "name": "Meta Platforms"
+        },
+        {
+          "symbol": "MSFT",
+          "name": "Microsoft"
+        },
+        {
+          "symbol": "MU",
+          "name": "Micron Technology"
+        },
+        {
+          "symbol": "NFLX",
+          "name": "Netflix"
+        },
+        {
+          "symbol": "NVDA",
+          "name": "NVIDIA"
+        },
+        {
+          "symbol": "SMCI",
+          "name": "Super Micro Computer"
+        },
+        {
+          "symbol": "SPCX",
+          "name": "SpaceX"
+        },
+        {
+          "symbol": "SYM",
+          "name": "Symbotic"
+        },
+        {
+          "symbol": "TSLA",
+          "name": "Tesla"
+        },
+        {
+          "symbol": "UBER",
+          "name": "Uber Technologies"
+        }
+      ]
+    },
+    {
+      "symbol": "XLI",
+      "label": "Industrials",
+      "stocks": [
+        {
+          "symbol": "BA",
+          "name": "The Boeing Company"
+        },
+        {
+          "symbol": "CAT",
+          "name": "Caterpillar Inc."
+        },
+        {
+          "symbol": "DE",
+          "name": "Deere & Company"
+        },
+        {
+          "symbol": "EOSE",
+          "name": "Eos Energy Enterprises"
+        },
+        {
+          "symbol": "GE",
+          "name": "GE Aerospace"
+        },
+        {
+          "symbol": "LMT",
+          "name": "Lockheed Martin Corporation"
+        },
+        {
+          "symbol": "UPS",
+          "name": "United Parcel Service, Inc."
+        },
+        {
+          "symbol": "WM",
+          "name": "Waste Management, Inc."
+        }
+      ]
+    },
+    {
+      "symbol": "XLE",
+      "label": "Energy",
+      "stocks": [
+        {
+          "symbol": "COP",
+          "name": "ConocoPhillips"
+        },
+        {
+          "symbol": "CVX",
+          "name": "Chevron Corporation"
+        },
+        {
+          "symbol": "MPC",
+          "name": "Marathon Petroleum Corporation"
+        },
+        {
+          "symbol": "OXY",
+          "name": "Occidental Petroleum Corporation"
+        },
+        {
+          "symbol": "VLO",
+          "name": "Valero Energy Corporation"
+        },
+        {
+          "symbol": "XOM",
+          "name": "ExxonMobil"
+        }
+      ]
+    },
+    {
+      "symbol": "XLF",
+      "label": "Financials",
+      "stocks": [
+        {
+          "symbol": "AXP",
+          "name": "American Express Company"
+        },
+        {
+          "symbol": "BAC",
+          "name": "Bank of America Corporation"
+        },
+        {
+          "symbol": "GS",
+          "name": "The Goldman Sachs Group, Inc."
+        },
+        {
+          "symbol": "JPM",
+          "name": "JPMorgan Chase & Co."
+        },
+        {
+          "symbol": "MA",
+          "name": "Mastercard Incorporated"
+        },
+        {
+          "symbol": "V",
+          "name": "Visa Inc."
+        },
+        {
+          "symbol": "WFC",
+          "name": "Wells Fargo & Company"
+        }
+      ]
+    },
+    {
+      "symbol": "XLV",
+      "label": "Healthcare",
+      "stocks": [
+        {
+          "symbol": "CVS",
+          "name": "CVS Health Corporation"
+        },
+        {
+          "symbol": "JNJ",
+          "name": "Johnson & Johnson"
+        },
+        {
+          "symbol": "LLY",
+          "name": "Eli Lilly and Company"
+        },
+        {
+          "symbol": "MRK",
+          "name": "Merck & Co., Inc."
+        },
+        {
+          "symbol": "MRNA",
+          "name": "Moderna"
+        },
+        {
+          "symbol": "PFE",
+          "name": "Pfizer Inc."
+        },
+        {
+          "symbol": "UNH",
+          "name": "UnitedHealth Group Incorporated"
+        }
+      ]
+    }
+  ],
+  "benchmarks": [
+    {
+      "symbol": "SGOV",
+      "name": "iShares 0\u20133 Month Treasury Bond ETF"
+    },
+    {
+      "symbol": "SPY",
+      "name": "State Street SPDR S&P 500 ETF Trust"
+    }
+  ]
+}

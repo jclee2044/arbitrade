@@ -1,0 +1,1 @@
+Review and fix animation smoothness when switching between tabs in the green panel. The distance between icons shrinks when switching from Watchlist to another tab and grows in the opposite direction. Make the expand/collapse chevron a projecting tab like the attached sketch.

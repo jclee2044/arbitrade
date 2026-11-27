@@ -1,0 +1,1 @@
+i need you to restore the previous sliding animation from when different menus were selected within the green panel. also currently when clicking the tab, it shows a light blue box showing that it's highlighted sometimes, which should not be visible to the end user
