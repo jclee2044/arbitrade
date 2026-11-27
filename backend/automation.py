@@ -11,6 +11,7 @@ from backend.candles import utc_datetime
 from backend.decisions import candle_end,encoded,validate_proposal
 from backend.decision_review import facts
 from backend.indicators import validate_windows
+from backend.paper_orders import cancel_order
 
 
 def setup_schema(c):
@@ -102,13 +103,11 @@ class AutomationService:
             self._cancel(c,None,'backend_restarted')
             c.execute("UPDATE automation_attempts SET status='skipped',reason='backend_restarted' WHERE status IN ('capturing','analyzing','reviewed')")
 
-    @staticmethod
-    def _cancel(c,run_id,reason):
+    def _cancel(self,c,run_id,reason):
         query="SELECT * FROM automation_attempts WHERE status='pending'";args=()
         if run_id:query+=' AND run_id=?';args=(run_id,)
         for a in c.execute(query,args).fetchall():
-            c.execute("UPDATE paper_orders SET status='cancelled',rejection_reason=? WHERE id=? AND status='pending'",(reason,a['order_id']))
-            c.execute("UPDATE automation_attempts SET status='skipped',reason=? WHERE id=?",(reason,a['id']))
+            cancel_order(c, a['order_id'], reason, self.broker.clock().isoformat())
 
     def _test_source(self):
         with closing(sqlite3.connect(self.broker.market.as_uri()+'?mode=ro',uri=True)) as c:
@@ -213,8 +212,7 @@ class AutomationService:
             rows=c.execute('SELECT * FROM automation_attempts WHERE account_id=? ORDER BY rowid DESC LIMIT 50',(r['account_id'],)).fetchall()
             for a in rows:
                 if a['status']=='pending' and (utc_datetime(self.broker.clock())-utc_datetime(a['cutoff'])).total_seconds()>r['max_age']:
-                    c.execute("UPDATE paper_orders SET status='cancelled',rejection_reason='decision_expired' WHERE id=? AND status='pending'",(a['order_id'],))
-                    c.execute("UPDATE automation_attempts SET status='skipped',reason='decision_expired' WHERE id=?",(a['id'],))
+                    cancel_order(c, a['order_id'], 'decision_expired', self.broker.clock().isoformat())
         attempts=[]
         for row in rows:
             a=self.attempt(row['id'])

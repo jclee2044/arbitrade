@@ -248,12 +248,20 @@ PYTHONPATH=backend/.packages /usr/bin/python -m scripts.indicator_smoke --output
 
 ## Paper trading
 
-Open **Trade** in the upper right and choose **Orders** for cash, shares and order
-history. Buy whole shares, sell part, or close the position. Hold/wait create no
-orders. Starting cash is **$1,000**; fees are zero. A valid order remains pending
-until the next eligible new regular-session observed price arrives. Cash/shares
-are rechecked at execution; order, fill and account changes commit atomically.
-**Retry last request** reuses its stable ID and cannot duplicate the order/fill.
+Open **Trade → Orders** to submit whole-share market, limit, stop and stop-limit
+orders or protect a position. A buy can carry a take-profit paired with a fixed
+or trailing stop. Trails use dollars or percentages, and pending orders can be
+cancelled. Hold and wait record a strategy decision. Accounts start with
+**$1,000** and zero fees. The Python broker checks eligible receipts and available
+cash or shares, then commits the fill, position, protection and P&L together.
+**Retry last request** reuses the original intent ID.
+
+Gray arrows on the chart identify completed paper executions for the selected
+account and ticker. A buy points up beneath its candle and a sell points down
+above it. Each chevron counts one fill, so the displayed stack can change when
+you switch Live timeframes. In **Pending orders**, inspect stop-limit activation
+and the current trailing trigger or cancel a pending order. [Execution and chart
+rules](docs/paper-trading.md) · [Advanced ticket](docs/evidence/advanced-paper-2026-11-27/advanced-stop-limit-controls.png)
 
 Paper accounts reuse the existing `backend/data/chart-config.sqlite3`, separate
 from recorded market data. The live account survives restart. Each replay

@@ -105,6 +105,25 @@ class AutomationTests(unittest.IsolatedAsyncioTestCase):
         self.run=self.auto.start(short_window=2,long_window=3)['run']
         self.assertFalse(self.claim()['claimed']);self.assertEqual(self.provider.calls,1)
 
+    async def test_stopping_an_approved_run_preserves_deterministic_exits(self):
+        attempt = await self.approved()
+        self.quote('2026-11-10T15:09:10Z', 20)
+        self.assertEqual(self.auto.attempt(attempt['id'])['status'], 'filled')
+        self.broker.execute(self.account, request_id='protect-position', action='protect', quantity=4,
+                            protection={'stop_loss': 18, 'take_profit': 24})
+        self.auto.stop(self.run['id'])
+        before = self.state_now()
+        exits = [order for order in before['orders'] if order['origin'] == 'protective']
+        self.assertEqual(len(exits), 2)
+        self.assertEqual({order['status'] for order in exits}, {'pending'})
+        self.quote('2026-11-10T15:09:20Z', 15)
+        self.assertEqual(self.balances(), ('980', 0, 2))
+        after = self.state_now()
+        self.assertEqual({order['protection_role']: order['status'] for order in after['orders']
+                          if order['origin'] == 'protective'}, {'stop_loss': 'filled', 'take_profit': 'cancelled'})
+        self.assertEqual(self.auto.attempt(attempt['id'])['fill_id'], before['fills'][0]['id'])
+        self.assertEqual((self.provider.calls, self.provider.reviews), (1, 1))
+
     async def test_fill_rechecks_price_cash_age_and_transaction_rollback(self):
         a=await self.approved()
         self.quote('2026-11-10T15:09:10Z',300)

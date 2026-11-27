@@ -1,82 +1,49 @@
 import { formatEasternTimestamp } from './chart-data.js'
-import { h, ref, watch, onBeforeUnmount, computed } from 'vue'
+import { computed, h, toRef } from 'vue'
+import PaperOrderEntry from './PaperOrderEntry.js'
+
+const orderTypes = { market: 'Market', limit: 'Limit', stop: 'Stop', stop_limit: 'Stop-limit' }
+const roles = { stop_loss: 'Stop-loss', take_profit: 'Take-profit', trailing_stop: 'Trailing stop' }
+
+function orderStatus(order) {
+  if (order.status !== 'pending') return order.status
+  if (order.triggered_at) return 'Triggered · pending limit'
+  if (order.trailing_mode && order.high_water_mark == null) return 'Pending reference price'
+  if (order.order_type === 'stop_limit' || order.order_type === 'stop') return 'Awaiting trigger'
+  return order.order_type === 'limit' ? 'Pending limit' : 'pending'
+}
+
+function orderTerms(order) {
+  const parts = []
+  if (order.limit_price != null) parts.push(`Limit $${order.limit_price}`)
+  if (order.stop_price != null) parts.push(`Trigger $${order.stop_price}`)
+  if (order.trailing_mode) parts.push(order.trailing_mode === 'percent'
+    ? `Trail ${order.trailing_distance}%` : `Trail $${order.trailing_distance}`)
+  if (order.high_water_mark != null) parts.push(`High-water $${order.high_water_mark}`)
+  if (order.protection_group_id != null) parts.push(`Group #${order.protection_group_id}`)
+  if (order.parent_order_id != null) parts.push(`Entry #${order.parent_order_id}`)
+  return parts.join(' · ')
+}
 
 export default {
-  props: { accountId: String, symbol: { type: String, default: 'AAPL' } },
+  props: { paper: Object, accountId: String, symbol: { type: String, default: 'AAPL' } },
   setup(props) {
-    const connectionError = ref('')
-    const state = ref(null), quantity = ref('1'), error = ref(''), message = ref(''), busy = ref(false)
-    const lastRequest = ref(null)
-    let timer, generation = 0
+    const paper = props.paper, state = toRef(paper, 'state')
+    const pending = computed(() => (state.value?.orders || []).filter(order => order.status === 'pending'))
+    const fillsByOrder = computed(() => new Map((state.value?.fills || []).map(fill => [fill.order_id, fill])))
     const pnlSummary = computed(() => state.value?.pnl_summary?.find((item) => item.symbol === props.symbol))
     const pnlRows = computed(() => (state.value?.pnl_history || []).filter((item) => item.symbol === props.symbol))
     const openPositions = computed(() => (state.value?.pnl_summary || []).filter((position) => position.shares > 0))
-    const tradeable = computed(() => /^[A-Z][A-Z0-9-]{0,15}$/.test(props.symbol))
     const pnlUsd = (value) => value == null ? 'Unavailable' : usd(value)
     const usd = (value) => Number(value).toLocaleString('en-US', { style: 'currency', currency: 'USD' })
-    async function load() {
-      const token = generation, account = props.accountId
-      if (!account) return
-      try {
-        const response = await fetch(`/api/paper/account?${new URLSearchParams({ account_id: account })}`)
-        const result = await response.json()
-        if (!response.ok) throw new Error(result.detail || 'Could not load paper account')
-        if (token === generation) {
-          state.value = result; connectionError.value = ''
-          const order = result.orders.find((item) => item.request_id === lastRequest.value?.request_id)
-          if (order && order.status !== 'pending') message.value = order.rejection_reason || `${order.symbol} order ${order.id} · ${order.status}`
-        }
-      } catch (failure) { if (token === generation) connectionError.value = failure.message }
-    }
-    async function send(action, retry = false) {
-      if (!props.accountId || busy.value || (!retry && !tradeable.value)) return
-      error.value = ''
-      message.value = ''
-      let request = lastRequest.value
-      if (!retry) {
-        let amount = null
-        if (action === 'buy' || action === 'sell') {
-          amount = Number(quantity.value)
-          if (!/^[1-9]\d*$/.test(quantity.value) || !Number.isSafeInteger(amount) || amount > 2147483647) {
-            error.value = 'Quantity must be a positive whole number, at most 2147483647.'
-            return
-          }
-        }
-        request = { account_id: props.accountId, request_id: crypto.randomUUID(), action, symbol: props.symbol, quantity: amount }
-        // Retain this exact intent/id through network failure and explicit retry.
-        lastRequest.value = request
-      }
-      if (!request) return
-      const token = generation
-      busy.value = true
-      try {
-        const response = await fetch('/api/paper/actions', {
-          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(request),
-        })
-        const result = await response.json()
-        if (!response.ok) throw new Error(typeof result.detail === 'string' ? result.detail : 'Could not submit paper action')
-        if (token !== generation) return
-        state.value = result.state
-        message.value = result.result.rejection_reason || (result.result.status === 'pending' ? `${request.symbol} order accepted · pending next eligible observed price.` :
-          result.result.status === 'no_order' ? `${action || request.action}: no order created.` : `${request.symbol} order ${result.result.id} · ${result.result.status}`)
-      } catch (failure) { if (token === generation) error.value = `Request uncertain: ${failure.message}. Use Retry last request to reuse its ID.` }
-      finally { if (token === generation) busy.value = false }
-    }
-    watch(() => props.accountId, () => {
-      generation++
-      clearInterval(timer)
-      state.value = null; error.value = ''; connectionError.value = ''; message.value = ''; lastRequest.value = null; busy.value = false
-      load()
-      timer = setInterval(load, 700)
-    }, { immediate: true })
-    onBeforeUnmount(() => { generation++; clearInterval(timer) })
     const holding = () => state.value?.positions.find((item) => item.symbol === props.symbol)?.shares || 0
     return () => h('div', { class: 'paper-trading', 'aria-labelledby': 'paper-title', 'data-account-id': props.accountId }, [
       h('h3', { id: 'paper-title' }, props.accountId?.startsWith('replay-') ? 'Replay paper account' : 'Live paper account'),
       h('details', [h('summary', 'Simulation rules'),
-        h('p', 'Long-only · $1,000 starting cash · Zero fees. Orders fill at the next eligible new regular-session observation after submission.'),
+        h('p', 'Long-only · $1,000 starting cash · Zero fees. Market orders use the next eligible receipt. Stops activate on reaching their trigger. Limits can fill at the limit or better.'),
         h('p', props.accountId?.startsWith('replay-') ? 'Only newly revealed observations can fill orders. Restarting replay creates a separate account.' : 'Orders remain pending while the feed is disabled or no eligible price arrives.'),
       ]),
+      paper.connectionError ? h('p', { role: 'alert' }, paper.connectionError) : null,
       !props.accountId ? h('p', 'Waiting for a replay account.') : null,
       state.value ? h('dl', { class: 'paper-balances' }, [
         h('dt', 'Cash'), h('dd', { id: 'paper-cash' }, usd(state.value.account.cash)),
@@ -93,29 +60,29 @@ export default {
           ]),
         ]),
       ]) : null,
-      !tradeable.value ? h('p', 'Manual orders use U.S. stock tickers in Yahoo format, such as MSFT or BRK-B.') : null,
-      h('p', ['Order ticker ', h('strong', props.symbol)]),
-      h('label', { for: 'paper-quantity' }, 'Whole shares '),
-      h('input', { id: 'paper-quantity', type: 'number', min: 1, step: 1, value: quantity.value,
-        onInput: (event) => { quantity.value = event.target.value } }),
-      h('div', { class: 'paper-actions' }, [
-        ...[['buy', 'Buy shares'], ['sell', 'Sell shares'], ['close', 'Close position'], ['hold', 'Hold'], ['wait', 'Wait']].map(([action, label]) =>
-          h('button', { class: action, disabled: busy.value || !state.value || !tradeable.value, onClick: () => send(action) }, label)),
-        h('button', { disabled: busy.value || !lastRequest.value, onClick: () => send(null, true) },
-          lastRequest.value && lastRequest.value.symbol !== props.symbol ? `Retry ${lastRequest.value.symbol} request` : 'Retry last request'),
-      ]),
-      message.value ? h('p', { id: 'paper-result', role: 'status' }, message.value) : null,
-      error.value ? h('p', { role: 'alert' }, error.value) : null,
-      connectionError.value ? h('p', { role: 'alert' }, connectionError.value) : null,
+      !paper.tradeable ? h('p', 'Manual orders use U.S. stock tickers in Yahoo format, such as MSFT or BRK-B.') : null,
+      h(PaperOrderEntry, { paper, symbol: props.symbol, shares: holding() }),
+      pending.value.length ? h('section', { class: 'paper-pending', 'aria-label': 'Pending orders' }, [
+        h('h4', 'Pending orders'),
+        ...pending.value.map(order => h('article', { key: order.id, 'data-pending-order-id': order.id }, [
+          h('strong', `#${order.id} · ${order.symbol} · ${roles[order.protection_role] || orderTypes[order.order_type] || 'Market'}`),
+          h('div', `${order.side} ${order.quantity} · ${orderStatus(order)}`),
+          h('div', orderTerms(order)),
+          paper.advanced ? h('button', { disabled: paper.busy, onClick: () => paper.cancel(order),
+            'aria-label': `Cancel order ${order.id}` }, order.protection_group_id ? 'Cancel protection' : 'Cancel') : null,
+        ])),
+      ]) : null,
       h('details', [h('summary', 'Paper order history'),
       h('div', { class: 'paper-history', role: 'region', 'aria-label': 'Paper order history', tabindex: 0 }, [h('table', [
-        h('thead', [h('tr', ['ID', 'Symbol', 'Side', 'Quantity', 'Submitted (ET)', 'Status / reason', 'Fill'].map((text) => h('th', text)))]),
+        h('thead', [h('tr', ['ID', 'Symbol', 'Side', 'Type / terms', 'Quantity', 'Submitted (ET)', 'Status / reason', 'Fill'].map((text) => h('th', text)))]),
         h('tbody', (state.value?.orders || []).map((order) => {
-          const fill = state.value.fills.find((item) => item.order_id === order.id)
+          const fill = fillsByOrder.value.get(order.id)
           return h('tr', { key: order.id, 'data-order-id': order.id }, [
-            order.id, order.symbol, order.side, order.quantity ?? 'Invalid', formatEasternTimestamp(order.submitted_at),
-            `${order.status}${order.rejection_reason ? ` · ${order.rejection_reason}` : ''}`,
-            fill ? `${fill.quantity} @ ${usd(fill.price)} · Observation ${fill.observation_id} / receipt ${fill.receipt_id} · ${formatEasternTimestamp(fill.executed_at)}` : '—',
+            order.id, order.symbol, order.side,
+            [roles[order.protection_role] || orderTypes[order.order_type] || 'Market', orderTerms(order)].filter(Boolean).join(' · '),
+            order.quantity ?? 'Invalid', formatEasternTimestamp(order.submitted_at),
+            [orderStatus(order), order.cancellation_reason || order.rejection_reason].filter(Boolean).join(' · '),
+            fill ? `${fill.quantity} @ $${fill.price} (${fill.price_source || 'last'}) · Observation ${fill.observation_id} / receipt ${fill.receipt_id} · ${formatEasternTimestamp(fill.executed_at)}` : '—',
           ].map((text) => h('td', String(text))))
         })),
       ])]),

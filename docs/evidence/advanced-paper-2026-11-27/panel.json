@@ -1,0 +1,33 @@
+{
+  "result": "PASS",
+  "data": "constructed Yahoo transport and disposable paper ledger",
+  "checks": [
+    "All four order types show their applicable prices. A breakout above the limit activated the stop-limit without filling. Cancel removed the triggered order.",
+    "A stop-entry bracket activated at $111, advanced its $5 trail from $106 to $115, sold at $113 and canceled its take-profit sibling. The UI and ledger agreed.",
+    "Attaching a 10% trailing stop initialized its $99 trigger at the next $110 receipt. An oversell rejection displayed the backend reason and left the fills unchanged.",
+    "A legacy backend account response kept conditional order entry unavailable."
+  ],
+  "fills": [
+    {
+      "quantity": 2,
+      "price": "111",
+      "origin": "manual"
+    },
+    {
+      "quantity": 2,
+      "price": "113",
+      "origin": "protective"
+    },
+    {
+      "quantity": 1,
+      "price": "100",
+      "origin": "manual"
+    }
+  ],
+  "screenshots": [
+    "advanced-stop-limit-controls.png",
+    "entry-trailing-bracket-controls.png",
+    "active-trailing-stop-orders.png"
+  ],
+  "processes_stopped": true
+}

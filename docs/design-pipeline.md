@@ -1,5 +1,11 @@
 # Design pipeline
 
+## Advanced paper orders and execution markers · November 27, 2026
+
+The ticket, the broker and the chart share the selected account. Vue builds a typed intent with a stable request ID. FastAPI supplies the submission boundary. Python evaluates eligible recorded receipts and atomically commits fills, balances, position changes, protective exits and the receipt cursor. Entry protection becomes active at the fill boundary. The same broker advances stops, resizes protected quantities and cancels OCO siblings without a browser or an active strategy.
+
+The chart reads the account snapshot already used by the ticket, joins completed fills to their orders, and groups them with the displayed candle coverage. Buy and sell stacks have independent counts. A price-series primitive anchors the shared-shaft gray chevrons to the candle wicks. Replay additionally limits fills to its account and revealed receipt ID. The ticket component can move within the Vue layout while preserving its controller, payload builder, account poll and API. [Component responsibilities, execution policy and fixture commands](paper-trading.md) · [Implementation plan](advanced-paper-plan.md)
+
 ## Watchlist · November 26, 2026
 
 All five tabs share one responsive sidebar width. The eye tab reads the shared roster and requests quotes for displayed symbols. During regular hours, FastAPI shares one Yahoo streaming connection across recently requested watchlist symbols. The visible panel reads its latest prices, percentage changes and day-volume counters once per second. Cached regular-session bars supply reference prices, comparable-window RVOL and a fallback when ticks are unavailable. Row selection follows the chart’s existing symbol and timeframe flow. Weekly sector views add a 30-week simple moving average and an aligned S&P 500 price ratio. Replay uses its own recorded history. See the [roster](watchlist-roster.md) and [verification record](verification.md#watchlist-implementation--november-26-2026).

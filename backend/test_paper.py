@@ -118,6 +118,17 @@ class PaperTests(unittest.TestCase):
         self.assertEqual(self.balances(), ('600', 4))
         self.assertEqual(len(self.broker.snapshot()['fills']), 1)
 
+    def test_direct_submission_excludes_already_recorded_receipt_with_tied_time(self):
+        receipt = self.record(100)
+        timestamp = self.time + timedelta(seconds=10)
+        order = self.broker.execute('live', request_id='breakout', action='buy', quantity=1,
+                                    order_type='stop', stop_price='100', submitted_at=timestamp)
+        self.assertEqual(order['after_receipt_id'], receipt['receipt_id'])
+        self.broker.catch_up_live()
+        self.assertEqual(self.broker.snapshot()['fills'], [])
+        self.tick(101)
+        self.assertEqual(self.broker.snapshot()['fills'][0]['price'], '101')
+
     def test_atomic_rollback_and_concurrent_retry(self):
         def submit_same(_):
             return self.submit('buy', 4, 'concurrent')['id']

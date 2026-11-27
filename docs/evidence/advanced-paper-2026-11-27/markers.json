@@ -1,0 +1,426 @@
+{
+  "result": "PASS",
+  "data": "deterministic market receipts and a disposable broker ledger",
+  "checks": [
+    "Actual chart pixels show one chevron per fill, mirrored V-shaped wings on both sides of a center shaft, neutral gray ink, and a wick-to-tip gap. Single buy corresponds to ten shares.",
+    "The actual frozen chart PNG used by the desk captured every execution stack. Moving the crosshair onto a candle did not change the frozen PNG.",
+    "Changing the visible logical range zoomed then panned the real chart; chevron and shaft pixels remained attached to independently measured candle wicks.",
+    "Reload and MSFT \u2192 AAPL selection restored each symbol\u2019s exact execution counts. Five-minute candles regrouped both sides independently.",
+    "Replay initially exposed no live or future fills. The replay purchase first appeared after Next delivered its own fill receipt."
+  ],
+  "views": [
+    {
+      "name": "desktop-chart",
+      "measurements": [
+        {
+          "time": 1794323220,
+          "side": "buy",
+          "count": 1,
+          "x": 339,
+          "wickY": 258,
+          "tipGap": 6,
+          "shaftEnd": 18
+        },
+        {
+          "time": 1794323340,
+          "side": "sell",
+          "count": 1,
+          "x": 383,
+          "wickY": 315,
+          "tipGap": 7,
+          "shaftEnd": 19
+        },
+        {
+          "time": 1794323460,
+          "side": "buy",
+          "count": 3,
+          "x": 427,
+          "wickY": 399,
+          "tipGap": 5,
+          "shaftEnd": 27
+        },
+        {
+          "time": 1794323580,
+          "side": "sell",
+          "count": 4,
+          "x": 471,
+          "wickY": 315,
+          "tipGap": 7,
+          "shaftEnd": 33
+        },
+        {
+          "time": 1794323760,
+          "side": "buy",
+          "count": 2,
+          "x": 537,
+          "wickY": 230,
+          "tipGap": 6,
+          "shaftEnd": 23
+        },
+        {
+          "time": 1794323760,
+          "side": "sell",
+          "count": 4,
+          "x": 537,
+          "wickY": 118,
+          "tipGap": 6,
+          "shaftEnd": 32
+        }
+      ]
+    },
+    {
+      "name": "frozen-chart",
+      "measurements": [
+        {
+          "time": 1794323220,
+          "side": "buy",
+          "count": 1,
+          "x": 339,
+          "wickY": 258,
+          "tipGap": 6,
+          "shaftEnd": 18
+        },
+        {
+          "time": 1794323340,
+          "side": "sell",
+          "count": 1,
+          "x": 383,
+          "wickY": 315,
+          "tipGap": 7,
+          "shaftEnd": 19
+        },
+        {
+          "time": 1794323460,
+          "side": "buy",
+          "count": 3,
+          "x": 427,
+          "wickY": 399,
+          "tipGap": 5,
+          "shaftEnd": 27
+        },
+        {
+          "time": 1794323580,
+          "side": "sell",
+          "count": 4,
+          "x": 471,
+          "wickY": 315,
+          "tipGap": 7,
+          "shaftEnd": 33
+        },
+        {
+          "time": 1794323760,
+          "side": "buy",
+          "count": 2,
+          "x": 537,
+          "wickY": 230,
+          "tipGap": 6,
+          "shaftEnd": 23
+        },
+        {
+          "time": 1794323760,
+          "side": "sell",
+          "count": 4,
+          "x": 537,
+          "wickY": 118,
+          "tipGap": 6,
+          "shaftEnd": 32
+        }
+      ]
+    },
+    {
+      "name": "zoomed-chart",
+      "measurements": [
+        {
+          "time": 1794323220,
+          "side": "buy",
+          "count": 1,
+          "x": 230,
+          "wickY": 258,
+          "tipGap": 6,
+          "shaftEnd": 18
+        },
+        {
+          "time": 1794323340,
+          "side": "sell",
+          "count": 1,
+          "x": 315,
+          "wickY": 315,
+          "tipGap": 7,
+          "shaftEnd": 19
+        },
+        {
+          "time": 1794323460,
+          "side": "buy",
+          "count": 3,
+          "x": 399,
+          "wickY": 399,
+          "tipGap": 5,
+          "shaftEnd": 27
+        },
+        {
+          "time": 1794323580,
+          "side": "sell",
+          "count": 4,
+          "x": 483,
+          "wickY": 315,
+          "tipGap": 7,
+          "shaftEnd": 33
+        },
+        {
+          "time": 1794323760,
+          "side": "buy",
+          "count": 2,
+          "x": 609,
+          "wickY": 230,
+          "tipGap": 6,
+          "shaftEnd": 23
+        },
+        {
+          "time": 1794323760,
+          "side": "sell",
+          "count": 4,
+          "x": 609,
+          "wickY": 118,
+          "tipGap": 6,
+          "shaftEnd": 32
+        }
+      ]
+    },
+    {
+      "name": "panned-chart",
+      "measurements": [
+        {
+          "time": 1794323220,
+          "side": "buy",
+          "count": 1,
+          "x": 146,
+          "wickY": 284,
+          "tipGap": 6,
+          "shaftEnd": 18
+        },
+        {
+          "time": 1794323340,
+          "side": "sell",
+          "count": 1,
+          "x": 230,
+          "wickY": 349,
+          "tipGap": 6,
+          "shaftEnd": 19
+        },
+        {
+          "time": 1794323460,
+          "side": "buy",
+          "count": 3,
+          "x": 315,
+          "wickY": 446,
+          "tipGap": 5,
+          "shaftEnd": 27
+        },
+        {
+          "time": 1794323580,
+          "side": "sell",
+          "count": 4,
+          "x": 399,
+          "wickY": 349,
+          "tipGap": 6,
+          "shaftEnd": 33
+        },
+        {
+          "time": 1794323760,
+          "side": "buy",
+          "count": 2,
+          "x": 525,
+          "wickY": 252,
+          "tipGap": 5,
+          "shaftEnd": 22
+        },
+        {
+          "time": 1794323760,
+          "side": "sell",
+          "count": 4,
+          "x": 525,
+          "wickY": 123,
+          "tipGap": 7,
+          "shaftEnd": 33
+        }
+      ]
+    },
+    {
+      "name": "five-minute-regrouping",
+      "measurements": [
+        {
+          "time": 1794323100,
+          "side": "buy",
+          "count": 1,
+          "x": 369,
+          "wickY": 455,
+          "tipGap": 5,
+          "shaftEnd": 18
+        },
+        {
+          "time": 1794323100,
+          "side": "sell",
+          "count": 1,
+          "x": 369,
+          "wickY": 202,
+          "tipGap": 6,
+          "shaftEnd": 18
+        },
+        {
+          "time": 1794323400,
+          "side": "buy",
+          "count": 3,
+          "x": 437,
+          "wickY": 455,
+          "tipGap": 5,
+          "shaftEnd": 27
+        },
+        {
+          "time": 1794323400,
+          "side": "sell",
+          "count": 4,
+          "x": 437,
+          "wickY": 258,
+          "tipGap": 6,
+          "shaftEnd": 32
+        },
+        {
+          "time": 1794323700,
+          "side": "buy",
+          "count": 2,
+          "x": 504,
+          "wickY": 286,
+          "tipGap": 6,
+          "shaftEnd": 23
+        },
+        {
+          "time": 1794323700,
+          "side": "sell",
+          "count": 4,
+          "x": 504,
+          "wickY": 90,
+          "tipGap": 6,
+          "shaftEnd": 32
+        }
+      ]
+    },
+    {
+      "name": "mobile-chart",
+      "measurements": [
+        {
+          "time": 1794323220,
+          "side": "buy",
+          "count": 1,
+          "x": 67,
+          "wickY": 105,
+          "tipGap": 6,
+          "shaftEnd": 18
+        },
+        {
+          "time": 1794323340,
+          "side": "sell",
+          "count": 1,
+          "x": 97,
+          "wickY": 129,
+          "tipGap": 6,
+          "shaftEnd": 19
+        },
+        {
+          "time": 1794323460,
+          "side": "buy",
+          "count": 3,
+          "x": 127,
+          "wickY": 164,
+          "tipGap": 5,
+          "shaftEnd": 27
+        },
+        {
+          "time": 1794323580,
+          "side": "sell",
+          "count": 4,
+          "x": 157,
+          "wickY": 129,
+          "tipGap": 6,
+          "shaftEnd": 33
+        },
+        {
+          "time": 1794323760,
+          "side": "buy",
+          "count": 2,
+          "x": 202,
+          "wickY": 94,
+          "tipGap": 5,
+          "shaftEnd": 22
+        },
+        {
+          "time": 1794323760,
+          "side": "sell",
+          "count": 4,
+          "x": 202,
+          "wickY": 47,
+          "tipGap": 6,
+          "shaftEnd": 33
+        }
+      ]
+    }
+  ],
+  "live": [
+    [
+      1794323220,
+      1,
+      0
+    ],
+    [
+      1794323340,
+      0,
+      1
+    ],
+    [
+      1794323460,
+      3,
+      0
+    ],
+    [
+      1794323580,
+      0,
+      4
+    ],
+    [
+      1794323760,
+      2,
+      4
+    ]
+  ],
+  "fiveMinutes": [
+    [
+      1794323100,
+      1,
+      1
+    ],
+    [
+      1794323400,
+      3,
+      4
+    ],
+    [
+      1794323700,
+      2,
+      4
+    ]
+  ],
+  "msft": [
+    [
+      1794323220,
+      1,
+      0
+    ]
+  ],
+  "replayFills": [
+    [
+      1794322800,
+      1,
+      0
+    ]
+  ],
+  "processes_stopped": true
+}

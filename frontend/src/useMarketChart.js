@@ -7,11 +7,12 @@ import roster from './watchlist-roster.json'
 import { weeklySectorStudies } from './sector-studies.js'
 import { chartGestures } from './chart-gestures.js'
 import { requestDeskAgent } from './desk-agent.js'
+import { executionMarkers, groupExecutions } from './execution-markers.js'
 
 // Studies on the price pane share the candle scale without setting its bounds.
 const priceOverlayOptions = { autoscaleInfoProvider: () => null }
 
-export function useMarketChart(container) {
+export function useMarketChart(container, paperSnapshot) {
   const availableTypes = ref([])
   const indicatorType = ref('')
   const indicatorName = ref('')
@@ -181,6 +182,28 @@ export function useMarketChart(container) {
   let generation = 0
   let disposed = false
   let selectionsRetry
+  const executionGroups = shallowRef([])
+  const clippedExecutions = shallowRef([])
+  const executions = executionMarkers(clipped => {
+    if (!disposed) clippedExecutions.value = clipped
+  })
+  // Fills are immutable and returned in ID order. Cash, pending orders and
+  // unchanged polls cannot change the plotted executions.
+  const fillRevision = computed(() => {
+    const snapshot = paperSnapshot.value
+    return snapshot ? `${snapshot.account.id}/${snapshot.fills.length}/${snapshot.fills.at(-1)?.id || 0}` : ''
+  })
+  const receiptCutoff = computed(() => mode.value === 'replay' ? replay.value?.current?.receipt_id ?? 0 : null)
+  watch([fillRevision, paperAccount, symbol, timeframe, receiptCutoff, candles, coverage], () => {
+    const snapshot = paperSnapshot.value
+    const groups = snapshot?.account.id === paperAccount.value && snapshot.fills.length
+      ? groupExecutions(snapshot, paperAccount.value, symbol.value, candles.value, coverage.value, receiptCutoff.value)
+      : []
+    if (!groups.length && !executionGroups.value.length) return
+    executionGroups.value = groups
+    executions.setGroups(groups)
+  })
+  watch(fillRevision, changeChartSnapshot)
 
   async function loadSelections() {
     clearTimeout(selectionsRetry)
@@ -573,6 +596,7 @@ export function useMarketChart(container) {
     shortLine = chart.addSeries(LineSeries, smaOptions, 0)
     longLine = chart.addSeries(LineSeries, smaOptions, 0)
     prices.attachPrimitive({ updateAllViews() { drawingRevision.value++ } })
+    prices.attachPrimitive(executions)
     markers = createSeriesMarkers(prices, [], { autoScale: false })
     chart.panes()[0].setStretchFactor(1)
     chart.panes()[1].setStretchFactor(0.25)
@@ -603,6 +627,7 @@ export function useMarketChart(container) {
     chart?.unsubscribeCrosshairMove(inspect)
     chart?.timeScale().unsubscribeVisibleLogicalRangeChange(trackRange)
     markers?.detach()
+    prices?.detachPrimitive(executions)
     chart?.remove()
   })
 
@@ -614,7 +639,7 @@ export function useMarketChart(container) {
     if (!visible.length) throw Error('Scroll to visible candles before requesting a decision.')
     const observation = feed.value.latest_observation
     const sourceTime = feed.value.source_time_utc
-    const screenshot = chart.takeScreenshot()
+    const screenshot = chart.takeScreenshot(true, false)
     const capture = {
       ticker: symbol.value, interval: timeframe.value,
       captured_at: new Date().toISOString(), candle_timestamp: visible.at(-1).timestamp,
@@ -631,7 +656,7 @@ export function useMarketChart(container) {
   return reactive({
     drawingRevision, drawingTool, drawingAxes: () => chart && ({ scale: chart.timeScale(), prices, size: chart.paneSize(0) }),
     mode, changeMode, selectInstrument, symbol, timeframe, connect, source, feed, transport, failure, age,
-    candles, coverage, selected, selectedTime, pinned, pin, hover,
+    candles, coverage, selected, selectedTime, pinned, pin, hover, executionGroups, clippedExecutions,
     selectedCoverage: computed(() => coverage.value[selectedTime.value]),
     latest: computed(() => candles.value.at(-1)),
     lastEnded: computed(() => candles.value.findLast(c => coverage.value[c.time]?.ended)),

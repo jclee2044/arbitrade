@@ -65,6 +65,10 @@ async def fixture_lifespan(application):
           patch('backend.provider_history.download_daily', return_value=[]),
           patch('backend.provider_history.download_intraday', return_value=[])):
         async with lifespan(application):
+            # Paper scenarios inject only the symbol feeds under test. Keep a
+            # default-open watchlist from requesting unrelated provider data.
+            application.state.watchlist_quotes.enabled = False
+            application.state.watchlist_quotes.stream = None
             yield
     assert not application.state.upstream
 

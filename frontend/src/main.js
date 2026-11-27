@@ -1,4 +1,4 @@
-import { createApp, h, ref, computed, nextTick, watch } from 'vue'
+import { createApp, h, ref, shallowRef, computed, nextTick, watch } from 'vue'
 import roster from './watchlist-roster.json'
 import { useMarketChart } from './useMarketChart.js'
 import DailyBacktest from './DailyBacktest.js'
@@ -8,6 +8,7 @@ import CandleChart from './CandleChart.js'
 import ChartSummary from './ChartSummary.js'
 import IndicatorPanel from './IndicatorPanel.js'
 import PaperTrading from './PaperTrading.js'
+import { usePaperTrading } from './usePaperTrading.js'
 import AutomationPanel from './AutomationPanel.js'
 import DecisionPanel from './DecisionPanel.js'
 import ClassroomDecision from './ClassroomDecision.js'
@@ -25,7 +26,10 @@ createApp({
   setup() {
     const chartHost = ref(null)
     const setChartHost = el => { chartHost.value = el }
-    const m = useMarketChart(chartHost)
+    const paperSnapshot = shallowRef(null)
+    const m = useMarketChart(chartHost, paperSnapshot)
+    const paper = usePaperTrading(() => m.paperAccount, () => m.symbol)
+    watch(() => paper.state, snapshot => { paperSnapshot.value = snapshot }, { flush: 'sync' })
     const tool = ref('chart')
     const backtestOpened = ref(false)
     const menu = ref('watchlist')
@@ -181,7 +185,7 @@ createApp({
             h('div', { class: 'subnav' }, ['Orders', 'Automation'].map(name => h('button', {
               'aria-pressed': paperTab.value === name, onClick: () => { paperTab.value = name },
             }, name))),
-            view('trade-view', paperTab.value === 'Orders', [h(PaperTrading, { accountId: m.paperAccount, symbol: m.symbol })]),
+            view('trade-view', paperTab.value === 'Orders', [h(PaperTrading, { paper, accountId: m.paperAccount, symbol: m.symbol })]),
             !isApple.value && paperTab.value === 'Automation' ? h('p', 'Paper automation is available for AAPL.') : null,
             view('automation-view', paperTab.value === 'Automation', [h(AutomationPanel, {
               ref: automation, accountId: m.paperAccount, symbol: m.symbol, interval: m.timeframe, shortWindow: m.appliedShort,

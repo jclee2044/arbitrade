@@ -43,6 +43,30 @@ function hoverCard(m) {
   ])
 }
 
+// Keep an accessible equivalent of the canvas marks without rebuilding its
+// rows when a crosshair or the live clock changes.
+const ExecutionDescriptions = {
+  props: { groups: Array, clipped: Array },
+  setup(props) {
+    return () => [
+      props.groups.length ? h('table', { id: 'paper-executions', class: 'sr-only' }, [
+        h('caption', 'Paper executions by candle'),
+        h('thead', [h('tr', ['Candle (ET)', 'Buy executions', 'Sell executions'].map(text => h('th', text)))]),
+        h('tbody', props.groups.map(group => h('tr', { key: group.time, 'data-execution-time': group.time }, [
+          h('th', { scope: 'row' }, formatEastern(group.time)), h('td', group.buy), h('td', group.sell),
+        ]))),
+      ]) : null,
+      props.clipped.length ? h('details', { id: 'paper-execution-clipping', class: 'fine-print' }, [
+        h('summary', props.clipped.length === 1
+          ? `Stack extends beyond pane · ${props.clipped[0].count} ${props.clipped[0].side} executions`
+          : `${props.clipped.length} stacks extend beyond pane · execution counts`),
+        h('ul', props.clipped.map(stack => h('li', { key: `${stack.time}-${stack.side}` },
+          `${formatEastern(stack.time)} · ${stack.count} ${stack.side} executions`))),
+      ]) : null,
+    ]
+  },
+}
+
 export default {
   props: { market: Object, chartHost: Function, drawingOpen: Boolean },
   setup(props) {
@@ -61,12 +85,15 @@ export default {
         h('div', { class: 'overlay-legend', 'aria-label': 'Plotted indicators' }, m.chartStudies.map(item =>
           h('span', { class: ['study-key', item.type === 'ema' && 'dashed'], style: { '--line': item.color } }, item.name))),
         h('div', { class: 'plot-wrap' }, [
-          h('div', { ref: props.chartHost, class: 'chart', role: 'img', 'aria-label': `${m.symbol} candlesticks with aligned volume below. Hover for values or click a candle to pin it.` }),
+          h('div', { ref: props.chartHost, class: 'chart', role: 'img',
+            'aria-describedby': m.executionGroups?.length ? 'paper-executions' : undefined,
+            'aria-label': `${m.symbol} candlesticks with aligned volume below. Hover for values or click a candle to pin it.` }),
           h(DrawingLayer, { market: m, active: props.drawingOpen }),
           m.failure ? h('p', { class: 'chart-empty chart-error', role: 'alert' }, m.failure)
             : !last ? h('p', { class: 'chart-empty' }, m.mode === 'replay' ? 'No regular-session candles at this replay step.' : 'Waiting for stored or live observations in a regular exchange session.') : null,
           hoverCard(m),
         ]),
+        h(ExecutionDescriptions, { groups: m.executionGroups, clipped: m.clippedExecutions }),
       ])
     }
   },

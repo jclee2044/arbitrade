@@ -1,0 +1,111 @@
+{
+  "result": "PASS",
+  "input": "Constructed Yahoo transport, production lifespan",
+  "frontend_processes": 0,
+  "browser_pages": 0,
+  "backend_pids": [
+    1484725,
+    1484988
+  ],
+  "before_restart": [
+    {
+      "id": 2,
+      "origin": "manual",
+      "status": "filled",
+      "order_type": "stop",
+      "stop_price": "100",
+      "limit_price": null,
+      "quantity": 3,
+      "cancellation_reason": null
+    },
+    {
+      "id": 3,
+      "origin": "protective",
+      "status": "pending",
+      "order_type": "stop",
+      "stop_price": "110",
+      "limit_price": null,
+      "quantity": 3,
+      "cancellation_reason": null
+    },
+    {
+      "id": 4,
+      "origin": "protective",
+      "status": "pending",
+      "order_type": "limit",
+      "stop_price": null,
+      "limit_price": "130",
+      "quantity": 3,
+      "cancellation_reason": null
+    }
+  ],
+  "restored_subscriptions": {
+    "upstream": [
+      "AAPL",
+      "IBM",
+      "MSFT"
+    ],
+    "viewers": {},
+    "paper": [
+      "IBM",
+      "MSFT"
+    ]
+  },
+  "after_exit": [
+    {
+      "id": 2,
+      "origin": "manual",
+      "status": "filled",
+      "order_type": "stop",
+      "stop_price": "100",
+      "limit_price": null,
+      "quantity": 3,
+      "cancellation_reason": null
+    },
+    {
+      "id": 3,
+      "origin": "protective",
+      "status": "filled",
+      "order_type": "stop",
+      "stop_price": "110",
+      "limit_price": null,
+      "quantity": 3,
+      "cancellation_reason": null
+    },
+    {
+      "id": 4,
+      "origin": "protective",
+      "status": "cancelled",
+      "order_type": "limit",
+      "stop_price": null,
+      "limit_price": "130",
+      "quantity": 3,
+      "cancellation_reason": "OCO sibling 3 filled"
+    }
+  ],
+  "fills": [
+    {
+      "origin": "manual",
+      "side": "buy",
+      "quantity": 3,
+      "price": "100",
+      "receipt_id": 1,
+      "observation_id": 1,
+      "executed_at": "2026-11-10T15:00:01.000000+00:00",
+      "price_source": "last"
+    },
+    {
+      "origin": "protective",
+      "side": "sell",
+      "quantity": 3,
+      "price": "108",
+      "receipt_id": 3,
+      "observation_id": 3,
+      "executed_at": "2026-11-10T15:00:03.000000+00:00",
+      "price_source": "last"
+    }
+  ],
+  "cash": "1024",
+  "shares": 0,
+  "server_stopped": true
+}

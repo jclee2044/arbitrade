@@ -1,0 +1,115 @@
+{
+  "environment": "Disposable SQLite data and local Chromium. Volume uses a saved Yahoo capture. Automation and decision use controlled model responses.",
+  "browser_runs": [
+    {
+      "command": "scripts.paper_smoke",
+      "result": "PASS",
+      "checks": [
+        "The menus slide across Signals in both directions, land at the viewport edge and leave icon spacing fixed. Pointer selection has no box.",
+        "Signals disclosures stay open across tab switches",
+        "Wait/hold create no order; buy 4 waits, fills at next observed $100, shows $600/4; same request retry adds no order/fill",
+        "Sell 1 at $110 gives $710/3; close remaining 3 at $105 gives $1,025/0",
+        "Empty-account sale rejected and audited; real backend process restarted; dashboard/SQLite retain exactly 3 fills and $1,025/0",
+        "Replay uses separate $1,000 account: no fill from prices already on disk; next revealed quote triggers cash recheck rejection; live account unchanged",
+        "Phone Trade drawer slides both ways, sidebar collapses and reopens, and reduced motion disables pane animation",
+        "Desktop/mobile paper panel renders without uncaught browser errors"
+      ]
+    },
+    {
+      "command": "scripts.pnl_smoke",
+      "result": "PASS",
+      "checks": [
+        "All five browser rows equal direct SQLite and reference, including $40, -$5, and final $25; partial sale preserves $100 average",
+        "Forming candle produces no mark; completing 1m candles supplies $110/$95 with source/time; repeated reads/request preserve five events",
+        "Actual backend restart and page reload preserve exact row IDs/amounts/sources, three fills, $1,025/0; mobile table scrolls, no page errors"
+      ]
+    },
+    {
+      "command": "scripts.automation_smoke",
+      "result": "PASS",
+      "checks": [
+        "Start uses $1000 disposable test account; up crossover gets fresh chart/analyst/review, duplicate approved application yields exactly one 4x20 fill, cash920/shares4 and linked P&L",
+        "Reviewer veto is visible under decision ID; no extra order/fill/cash/position change",
+        "An isolated fixture view loaded the approved automation account. Its four-share fill produced one gray buy arrow at the execution candle, with both arms and shaft measured in the saved chart PNG.",
+        "Actual backend restart keeps decision/fill/P&L/cash; automation stopped, same candle deduplicates under a new Start"
+      ]
+    },
+    {
+      "command": "scripts.workstation_smoke",
+      "result": "PASS",
+      "checks": [
+        "Trend Line, Freehand, drag-sized ratio previews, locked resizing, contact eraser and drawing undo",
+        "Recorded replay: added SMA2=(13+19)/2=16; edited same saved SMA to window3=(7+13+19)/3=13 on 15:04 candle",
+        "Analysis finishes while viewing Chart; pinned replay selection and progress persist. Saved PNG and decision survive a round trip to Voice. Stub answers and provider failure leave fills unchanged",
+        "Start in browser: clean $1000/zero shares/zero fees; approved buy4 fills at next $100 mark, $600/4; duplicate event, claim and apply add no fill",
+        "Configured sell1 fills at $110: $710/3, realized10/unrealized30; subsequent down-crossover reviewer veto stays visible and adds no fill",
+        "Approved close3 fills at $105: visible cash1025/shares0/realized25/unrealized0; SQLite audited independently by runner",
+        "Stop in browser then deliver another completed candle/mark: no new attempt, order or fill"
+      ]
+    },
+    {
+      "command": "scripts.replay_smoke --constructed",
+      "result": "PASS",
+      "checks": [
+        "Backend started with live Yahoo feed disabled",
+        "Replay starts and ends at the same saved receipts with Eastern offsets and microsecond precision",
+        "Two UI replays show identical OHLCV; close and volume match SQLite expectations",
+        "Late revision appears only at its receipt step; repeated payload does not change volume",
+        "5-minute, 30-minute, weekly and monthly replay preserve the recorded close",
+        "Empty selection visibly explains that no recorded observations exist"
+      ]
+    },
+    {
+      "command": "scripts.decision_smoke",
+      "result": "PASS",
+      "checks": [
+        "Freeze and render saved 15:04 candle at close-time before provider call; close19, SMA16/13/up, cash948/shares4",
+        "Named hold is valid decision, persisted by ID; UI separates controlled model from constructed data and backend facts; no paper execution",
+        "Controlled timeout, malformed named answer and missing input have separate durable statuses and no proposal",
+        "Main Decision API classroom control is covered separately by scripts.classroom_smoke",
+        "Saved snapshot remains identical after all calls; desktop/mobile render with no uncaught page errors"
+      ]
+    },
+    {
+      "command": "scripts.multi_ticker_paper_smoke",
+      "result": "PASS",
+      "checks": [
+        "Startup restores the feed for an existing pending order without a chart",
+        "AAPL and non-USD MSFT quotes left MSFT pending. With the browser page closed, MSFT filled at $400 USD and marked at $410 while AAPL marked at $105",
+        "The AAPL view showed both open positions. MSFT partial sale and next candle produced $15 realized and $10 unrealized; closing MSFT yielded $27 realized and released its unused feed",
+        "MSFT Replay rejected a different ticker and filled only on the next eligible revealed receipt in its separate account"
+      ]
+    },
+    {
+      "command": "scripts.multi_ticker_paper_smoke --advanced",
+      "result": "PASS",
+      "checks": [
+        "All four order types show their applicable prices. A breakout above the limit activated the stop-limit without filling. Cancel removed the triggered order.",
+        "A stop-entry bracket activated at $111, advanced its $5 trail from $106 to $115, sold at $113 and canceled its take-profit sibling. The UI and ledger agreed.",
+        "Attaching a 10% trailing stop initialized its $99 trigger at the next $110 receipt. An oversell rejection displayed the backend reason and left the fills unchanged.",
+        "A legacy backend account response kept conditional order entry unavailable."
+      ]
+    },
+    {
+      "command": "scripts.multi_ticker_paper_smoke --markers",
+      "result": "PASS",
+      "checks": [
+        "Actual chart pixels show one chevron per fill, mirrored V-shaped wings on both sides of a center shaft, neutral gray ink, and a wick-to-tip gap. Single buy corresponds to ten shares.",
+        "The actual frozen chart PNG used by the desk captured every execution stack. Moving the crosshair onto a candle did not change the frozen PNG.",
+        "Changing the visible logical range zoomed then panned the real chart; chevron and shaft pixels remained attached to independently measured candle wicks.",
+        "Reload and MSFT \u2192 AAPL selection restored each symbol\u2019s exact execution counts. Five-minute candles regrouped both sides independently.",
+        "Replay initially exposed no live or future fills. The replay purchase first appeared after Next delivered its own fill receipt."
+      ]
+    },
+    {
+      "command": "scripts.recorded_volume_smoke",
+      "result": "PASS",
+      "checks": [
+        "Read-only saved Yahoo database copy",
+        "Independent SQL counter difference equals HTTP and WebSocket volume",
+        "Visible candle volume and price match SQL",
+        "Observed-volume basis disclosed; screenshots saved; no page errors"
+      ]
+    }
+  ]
+}

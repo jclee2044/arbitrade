@@ -116,7 +116,15 @@ dd { margin: 0; }
 .configured-indicators input { width: 80px; }
 .signal-link { text-align: left; }
 [role=alert] { border-inline-start: 3px solid var(--maroon); padding-inline-start: 10px; color: var(--maroon); }
-#paper-quantity { width: 80px; }
+.paper-order-entry { margin-top: 14px; }
+.paper-fields { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 7px 10px; }
+.paper-fields label { display: grid; align-content: end; gap: 3px; font-size: .83rem; }
+.paper-fields select, .paper-fields input:not([type=checkbox]) { width: 100%; }
+.paper-protection { margin: 12px 0 0; border: 1px solid var(--rule); border-radius: 4px; padding: 6px 9px 9px; }
+.paper-protection legend { font-size: .83rem; font-weight: 600; }
+.paper-fields .paper-check { display: flex; align-items: center; align-self: end; min-height: 32px; gap: 6px; }
+.paper-pending article { margin-top: 8px; border-top: 1px solid var(--rule); padding-top: 7px; font-size: .83rem; }
+.paper-pending article div { margin-top: 3px; overflow-wrap: anywhere; }
 .paper-actions, .decision-panel > button, .automation-panel > button { margin-top: 10px; }
 .paper-actions { display: flex; flex-wrap: wrap; gap: 5px; }
 .paper-actions button { margin: 0 !important; }

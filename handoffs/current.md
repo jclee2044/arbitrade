@@ -1,3 +1,19 @@
+# Advanced paper trading commit · November 27, 2026
+
+The student authorized the local feature commit. The isolated candidate passed 206 backend tests, 10 JavaScript tests, the build, the marker browser check and backend-only recovery. Other dashboard and assignment work remains in the checkout. Deployment and push are separate.
+
+# Lighter paper arrows · November 27, 2026
+
+The checkout uses neutral #707070 for paper executions. The marker and automation browser checks passed. Review the [updated mobile screenshot and checks](../docs/verification.md#lighter-paper-execution-arrows) alongside the advanced-order changes below.
+
+# Advanced paper trading ready for review · November 27, 2026
+
+Arbitrade at `/home/jlrj/Documents/arbitrade` now supports market, limit, stop and stop-limit orders on either side, entry and existing-position brackets, OCO, and dollar/percentage trailing protection. A Python receipt transaction controls execution and the ledger. A root-owned Vue ticket controller serves the existing right panel and chart. Completed fills appear as gray, stacked, wick-aligned chevrons. The future horizontal toolbar remains a layout decision. The [review map](../docs/advanced-paper-plan.md#review-map) lists changed files and the [paper-trading guide](../docs/paper-trading.md) defines the API, migration, freshness, ownership and chart mapping.
+
+Full backend discovery passed **220 tests**, both JavaScript files passed **10 tests**, and the Vite production build passed. Ten Chromium fixture workflows passed. A separate two-process, frontend-closed run restored a 3-share MSFT trail with a $110 trigger, filled at $108, and cancelled the paired target. The actual desktop/mobile, timeframe and pan/zoom screenshots were inspected against the student's TradingView reference. [Commands, observed failures and results](../docs/verification.md#advanced-paper-trading) · [Visual proof](../docs/evidence/advanced-paper-2026-11-27/mixed-stacks.png) · [Background execution proof](../docs/evidence/advanced-paper-2026-11-27/restart-without-frontend.json).
+
+The checkout is ready for student review. No commit or deployment was made for this work. The last deployment record below identifies the earlier pinned backend. Advanced controls require a checkout backend advertising order protocol v2. Preserve the personal ledger, unrelated working changes and prior commits. Fresh provider quotes, phone hardware and a migration of the personal portfolio were outside verification. On resumption, check Git status and run the focused broker tests and `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.multi_ticker_paper_smoke --advanced` with disposable data before staging or discussing activation.
+
 # Live quotes and single-line watchlist · November 26, 2026
 
 Arbitrade at `/home/jlrj/Documents/arbitrade` keeps all six watchlist columns on one line per instrument. Sector names open the weekly chart and clicking elsewhere on a sector row toggles its tickers. The fit and selection baseline was committed as `7e4b209`. New work includes watchlist tick interpretation and connection management, the one-second open-session client refresh, single-line table sizing and focused tests. The production build, backend tests, and in-session and closed-session browser checks passed. The exchange was closed during verification. A real trading-session tick remains to be observed. See [verification](../docs/verification.md#single-line-watchlist--november-26-2026) and [prompt 158](../prompts/158-single-line-watchlist.md). Preserve unrelated assignment work in the checkout.

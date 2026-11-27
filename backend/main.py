@@ -458,40 +458,76 @@ def setup_paper(application):
     application.state.automation.tick()
 
 
-class PaperAction(BaseModel):
+class PaperRequest(BaseModel):
+    model_config = {'extra': 'forbid'}
     account_id: str = 'live'
     request_id: str
+
+
+class PaperAction(PaperRequest):
     action: str
     symbol: str = 'AAPL'
     quantity: Any = None
+    order_type: Literal['market', 'limit', 'stop', 'stop_limit'] = 'market'
+    limit_price: Any = None
+    stop_price: Any = None
+    protection: dict[str, Any] | None = None
 
 
 @app.get('/api/paper/account')
-def paper_account(account_id: str = 'live'):
+def paper_account(account_id: str = 'live', include_events: bool = False):
     try:
         if account_id == 'live':
             app.state.paper.catch_up_live()
-        return app.state.paper.snapshot(account_id)
+        return app.state.paper.snapshot(account_id, include_events=include_events)
     except ValueError as error:
         raise HTTPException(status_code=422, detail=str(error)) from error
 
 
+async def paper_request_context(account_id, *, receipt_boundary=False):
+    broker = app.state.paper
+    live = account_id == 'live'
+    if live:
+        await asyncio.to_thread(broker.catch_up_live)
+    # Read replay ownership, virtual time and receipt on the WebSocket's event
+    # loop. A concurrent Next or disconnect cannot split this snapshot.
+    session = app.state.paper_replays.get(account_id)
+    context = dict(submitted_at=session.evaluation if session else None,
+                   accept_new=live or session is not None,
+                   replay_symbol=session.symbol if session else None)
+    if receipt_boundary:
+        current = session.current if session else None
+        context['after_receipt_id'] = (await asyncio.to_thread(broker.market_cursor) if live
+                                       else (current or {}).get('receipt_id', 0))
+    return context
+
+
+async def paper_response(account_id, result):
+    broker = app.state.paper
+    if account_id == 'live':
+        await app.state.subscriptions.track_paper(broker.tracked_symbols())
+    return dict(result=result, state=await asyncio.to_thread(broker.snapshot, account_id, include_events=False))
+
+
 @app.post('/api/paper/actions')
+@app.post('/api/paper/v2/actions')
 async def paper_action(request: PaperAction):
     try:
-        broker = app.state.paper
-        session = app.state.paper_replays.get(request.account_id)
-        if request.account_id == 'live':
-            broker.catch_up_live()
-        result = broker.execute(request.account_id, request_id=request.request_id,
-            action=request.action, symbol=request.symbol, quantity=request.quantity,
-            submitted_at=session.evaluation if session else None,
-            after_receipt_id=(session.current or {}).get('receipt_id', 0) if session else broker.market_cursor(),
-            accept_new=request.account_id == 'live' or session is not None,
-            replay_symbol=session.symbol if session else None)
-        if request.account_id == 'live' and result['status'] == 'pending':
-            await app.state.subscriptions.track_paper(broker.tracked_symbols())
-        return dict(result=result, state=broker.snapshot(request.account_id))
+        context = await paper_request_context(request.account_id, receipt_boundary=True)
+        result = app.state.paper.execute(**request.model_dump(), **context)
+        return await paper_response(request.account_id, result)
+    except RequestConflict as error:
+        raise HTTPException(status_code=409, detail=str(error)) from error
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+
+
+@app.post('/api/paper/orders/{order_id}/cancel')
+async def cancel_paper_order(order_id: int, request: PaperRequest):
+    try:
+        result = app.state.paper.cancel(**request.model_dump(), order_id=order_id,
+                                       **(await paper_request_context(request.account_id)))
+        return await paper_response(request.account_id, result)
     except RequestConflict as error:
         raise HTTPException(status_code=409, detail=str(error)) from error
     except ValueError as error:

@@ -13,6 +13,67 @@ async function api(path,body){const url=(path.startsWith('/fixture/')?'http://12
 async function until(fn){for(let i=0;i<250;i++){if(await fn())return;await new Promise(done=>setTimeout(done,100))}throw Error('Timed out')}
 async function advance(now,price){await api('/fixture/advance',{now,...(price===undefined?{}:{price})})}
 async function state(){return api('/api/paper/automation')}
+
+async function verifyAutomatedMarker(snapshot, attempt) {
+  const order = snapshot.orders.find(row => row.id === attempt.order_id)
+  const fill = snapshot.fills.find(row => row.id === attempt.fill_id)
+  assert.equal(order.origin, 'automated')
+  assert.equal(order.status, 'filled')
+  assert.equal(fill.order_id, order.id)
+  assert.equal(fill.quantity, 4)
+  const account = snapshot.account.id
+  const minute = Math.floor(Date.parse(fill.executed_at)/60000)*60
+  assert(account.startsWith('test-'))
+  // This second disposable browser view selects the isolated ledger after Stop.
+  // The ordinary dashboard still defaults to live. No receipt/order/fill data is injected.
+  const view = await browser.newPage({ viewport: { width: 1380, height: 1000 } })
+  view.on('pageerror', error => errors.push(error.message))
+  try {
+    await view.goto(base, { waitUntil: 'domcontentloaded' })
+    await view.waitForFunction(time => {
+      const m = document.querySelector('.market-column')?.__vueParentComponent?.props.market
+      return m?.paperAccount === 'live' && m.candles.some(row => row.time === time)
+             && m.executionGroups.length === 1 && m.executionGroups[0].time !== time
+    }, minute)
+    await view.locator('.market-column').evaluate((el, id) => { el.__vueParentComponent.props.market.paperAccount = id }, account)
+    await view.waitForFunction(time => {
+      const rows = document.querySelectorAll('tr[data-execution-time]')
+      return rows.length === 1 && Number(rows[0].dataset.executionTime) === time
+             && rows[0].cells[1].textContent === '1' && rows[0].cells[2].textContent === '0'
+    }, minute)
+    const chart = view.locator('.chart')
+    await chart.scrollIntoViewIfNeeded()
+    const point = await view.locator('.market-column').evaluate(async (el, time) => {
+      const m = el.__vueParentComponent.props.market
+      const { prices, scale } = m.drawingAxes()
+      const i = m.candles.findIndex(bar => bar.time === time)
+      scale.setVisibleLogicalRange({ from: i - 14, to: i + 8 })
+      await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))
+      return { x: scale.timeToCoordinate(time), low: prices.priceToCoordinate(m.candles[i].low) }
+    }, minute)
+    const png = await chart.screenshot({ path: resolve(output, 'approved-execution-marker.png'), scale: 'css' })
+    const ink = await view.evaluate(async ({ image, point }) => {
+      const bytes = Uint8Array.from(atob(image), c => c.charCodeAt(0))
+      const bitmap = await createImageBitmap(new Blob([bytes], { type: 'image/png' }))
+      const ctx = new OffscreenCanvas(bitmap.width, bitmap.height).getContext('2d')
+      ctx.drawImage(bitmap, 0, 0)
+      // A gray tip near the wick, two outward arms, then the outer shaft.
+      function hasGray(dx, dist) {
+        const data = ctx.getImageData(Math.round(point.x+dx)-1, Math.round(point.low+dist)-1, 3, 3).data
+        for (let i=0; i<data.length; i+=4) {
+          if (data[i]>=110 && data[i]<=150 && Math.abs(data[i]-data[i+1])<=4 && Math.abs(data[i]-data[i+2])<=6) return true
+        }
+        return false
+      }
+      const colors = [hasGray(0,6), hasGray(-5,10), hasGray(5,10), hasGray(0,16)]
+      bitmap.close()
+      return colors
+    }, { image: png.toString('base64'), point })
+    assert.deepEqual(ink,[true,true,true,true], 'Missing gray buy arrow at approved fill candle')
+    return { account, order_id: order.id, fill_id: fill.id, minute, buy: 1, sell: 0, origin: order.origin }
+  } finally { await view.close() }
+}
+
 try{
  await page.goto(base,{waitUntil:'networkidle'})
  await page.getByRole('tab', { name: 'Signals', exact: true }).click()
@@ -43,7 +104,11 @@ try{
  assert.equal(veto.decision.review.reviewer.verdict,'reject_unsupported_signal');assert.equal(s.state.account.cash,'920');assert.equal(s.state.fills.length,1)
  await page.locator('.automation-panel').screenshot({path:resolve(output,'reviewer-veto.png')})
  checks.push('Reviewer veto is visible under decision ID; no extra order/fill/cash/position change')
- await button('Stop paper automation').click();await host('audit')
+ await button('Stop paper automation').click()
+ await until(async()=>(await state()).run.enabled===0)
+ const marker=await verifyAutomatedMarker(s.state,s.attempts.find(x=>x.id===a.id))
+ checks.push('An isolated fixture view loaded the approved automation account. Its four-share fill produced one gray buy arrow at the execution candle, with both arms and shaft measured in the saved chart PNG.')
+ await host('audit')
  await host('restart');await page.reload({waitUntil:'networkidle'})
  await page.getByRole('button', { name: 'Trade', exact: true }).click()
  await page.getByRole('button', { name: 'Automation', exact: true }).click()
@@ -56,6 +121,6 @@ try{
  checks.push('Actual backend restart keeps decision/fill/P&L/cash; automation stopped, same candle deduplicates under a new Start')
  await page.setViewportSize({width:390,height:844});await page.locator('.automation-panel').screenshot({path:resolve(output,'automation-mobile.png')})
  assert.deepEqual(errors,[])
- await host('audit');console.log(JSON.stringify({action:'done',checks,decision_id:a.decision_id,attempt_id:a.id,veto_id:veto.decision_id}))
+ await host('audit');console.log(JSON.stringify({action:'done',checks,decision_id:a.decision_id,attempt_id:a.id,veto_id:veto.decision_id,marker}))
 }catch(error){await page.screenshot({path:resolve(output,'failure.png'),fullPage:true}).catch(()=>{});console.log(JSON.stringify({action:'failed',reason:error.stack}));process.exitCode=1}
 finally{await browser.close();process.stdin.destroy()}

@@ -13,11 +13,8 @@ import uuid
 from backend.candles import utc_datetime
 from backend.timeframes import exchange_sessions
 from backend.history import history_response
-from backend import pnl
-
-
-class RequestConflict(ValueError):
-    pass
+from backend import paper_orders, paper_protection, pnl
+from backend.paper_orders import RequestConflict
 
 
 US_STOCK_SYMBOL = re.compile(r'[A-Z][A-Z0-9-]{0,15}')
@@ -76,6 +73,8 @@ class PaperBroker:
             from backend.automation import setup_schema
             setup_schema(c)
             c.execute('BEGIN IMMEDIATE')
+            paper_orders.migrate(c)
+            paper_protection.migrate(c)
             pnl.backfill_fills(c)
 
     @contextmanager
@@ -122,7 +121,7 @@ class PaperBroker:
                         (account_id, symbol)).fetchone()
         return row[0] if row else 0
 
-    def snapshot(self, account_id='live'):
+    def snapshot(self, account_id='live', *, include_events=True):
         with closing(sqlite3.connect(self.path)) as c:
             c.row_factory = sqlite3.Row
             c.execute('BEGIN')
@@ -133,8 +132,15 @@ class PaperBroker:
                 SELECT f.* FROM paper_fills f JOIN paper_orders o ON o.id=f.order_id
                 WHERE o.account_id=? ORDER BY f.id
             ''', (account_id,))]
+            audit = {}
+            if include_events:
+                audit['order_events'] = [dict(row) for row in c.execute('''
+                SELECT e.* FROM paper_order_events e JOIN paper_orders o ON o.id=e.order_id
+                WHERE o.account_id=? ORDER BY e.id
+                ''', (account_id,))]
             pnl_history, pnl_summary = pnl.read(c, account_id, positions)
         return dict(account=account, positions=positions, orders=orders, fills=fills,
+                    order_protocol_version=2, **audit,
                     pnl_history=pnl_history, pnl_summary=pnl_summary,
                     simulated=True, currency='USD', starting_cash='1000', fees='0', configured_order_size=self.order_size)
 
@@ -148,45 +154,70 @@ class PaperBroker:
 
     def execute(self, account_id, *, request_id, action, symbol='AAPL', quantity=None,
                 submitted_at=None, after_receipt_id=None, accept_new=True, automation_attempt_id=None,
-                replay_symbol=None):
+                replay_symbol=None, order_type='market', limit_price=None, stop_price=None, protection=None):
         """Shared execution entry point for HTTP or a future decision agent.
 
         Market context is supplied by the server/runner, never by a browser price.
         Invalid trade requests become audited rejected orders. Hold/wait never
         create orders. Same request id + intent returns the original result.
         """
-        if not isinstance(request_id, str) or not request_id.strip() or len(request_id) > 128:
-            raise ValueError('A stable request ID of 1 to 128 characters is required')
+        paper_orders.validate_request_id(request_id)
         symbol = symbol.strip().upper()
-        if action not in {'buy', 'sell', 'close', 'hold', 'wait'}:
-            raise ValueError('Choose buy, sell, close, hold or wait')
+        if action not in {'buy', 'sell', 'close', 'hold', 'wait', 'protect'}:
+            raise ValueError('Choose buy, sell, close, hold, wait or protect')
         if not US_STOCK_SYMBOL.fullmatch(symbol):
             raise ValueError('Enter a U.S. stock ticker in Yahoo format, such as MSFT or BRK-B')
-        payload = json.dumps(dict(action=action, symbol=symbol, quantity=quantity), sort_keys=True, allow_nan=False)
+        if not isinstance(order_type, str):
+            raise ValueError('Order type must be a string')
+        details = dict(action=action, symbol=symbol, quantity=quantity)
+        if order_type != 'market':
+            details['order_type'] = order_type
+        validation_reason = None
+        try:
+            terms = paper_orders.order_terms(action, order_type, limit_price, stop_price)
+            details.update(terms)
+        except ValueError as error:
+            terms = {}
+            validation_reason = str(error)
+            details.update({k: v for k, v in (('limit_price', limit_price), ('stop_price', stop_price))
+                            if v is not None})
+        config = None
+        if protection is not None or action == 'protect':
+            try:
+                if action not in ('buy', 'protect'):
+                    raise ValueError('Attach protection to a buy or to an existing long position')
+                config = paper_protection.normalize(protection)
+                if not config:
+                    raise ValueError('Choose a stop-loss, take-profit or trailing stop')
+                details['protection'] = config
+            except ValueError as error:
+                validation_reason = str(error)
+                details['protection'] = protection
+        payload = json.dumps(details, sort_keys=True, allow_nan=False)
         timestamp = utc_datetime(submitted_at or self.clock()).isoformat()
         with self.transaction() as c:
             account = self._account(c, account_id)
-            previous = c.execute('SELECT * FROM paper_requests WHERE account_id=? AND request_id=?',
-                                 (account_id, request_id)).fetchone()
-            if previous:
-                if previous['payload_json'] != payload:
-                    raise RequestConflict('Request ID was already used with different order details')
-                if previous['order_id'] is not None:
-                    return dict(c.execute('SELECT * FROM paper_orders WHERE id=?', (previous['order_id'],)).fetchone())
-                return json.loads(previous['result_json'])
+            previous = paper_orders.prior_result(c, account_id, request_id, payload)
+            if previous is not None:
+                return previous
+            if request_id.startswith('paper-exit:') or (request_id.startswith('automation:') and not automation_attempt_id):
+                raise ValueError('This request ID is reserved for broker-generated orders')
             if not accept_new:
                 raise ValueError('Replay session is closed; reopen replay to submit a new action')
             if replay_symbol is not None and symbol != replay_symbol:
                 raise ValueError('Order ticker must match the replay ticker')
             if automation_attempt_id:
                 from backend.automation import authorize_submission
+                if (order_type != 'market' or limit_price is not None or stop_price is not None
+                        or protection is not None or action == 'protect'):
+                    raise ValueError('Reviewed automation authorizes market orders only')
                 reason=authorize_submission(c,self,automation_attempt_id,account_id,action,symbol,quantity)
                 if reason:
                     c.execute("UPDATE automation_attempts SET status='skipped',reason=? WHERE id=? AND status='reviewed'",(reason,automation_attempt_id))
                     return dict(status='skipped',rejection_reason=reason)
             shares = self._shares(c, account_id, symbol)
             if action in {'hold', 'wait'}:
-                reason = ('Hold requires an existing position' if action == 'hold' and shares == 0 else
+                reason = validation_reason or ('Hold requires an existing position' if action == 'hold' and shares == 0 else
                           'Wait requires an empty position; use hold to keep shares' if action == 'wait' and shares else None)
                 result = dict(status='rejected' if reason else 'no_order', action=action, rejection_reason=reason, order_id=None)
                 c.execute('INSERT INTO paper_requests VALUES (?,?,?,?,?)',
@@ -194,9 +225,9 @@ class PaperBroker:
                 if automation_attempt_id:
                     c.execute('UPDATE automation_attempts SET status=?,reason=? WHERE id=?',('skipped' if reason else 'no_order',reason,automation_attempt_id))
                 return result
-            reason = None
+            reason = validation_reason
             valid = type(quantity) is int and 0 < quantity <= 2147483647
-            if action in {'buy', 'sell'} and not valid:
+            if action in {'buy', 'sell', 'protect'} and not valid:
                 reason = 'Quantity must be a positive whole number, at most 2147483647'
             elif action == 'close' and quantity is not None:
                 reason = 'Close uses the entire position; omit quantity'
@@ -205,13 +236,32 @@ class PaperBroker:
             elif action == 'buy' and Decimal(account['cash']) <= 0:
                 reason = 'Insufficient cash'
             order_quantity = shares if action == 'close' else quantity if valid else None
-            cursor = account['last_receipt_id'] if after_receipt_id is None else after_receipt_id
+            cursor = after_receipt_id
+            if cursor is None:
+                # Live submissions may arrive before the worker has drained the
+                # recorder. Replay may see only its own revealed receipt cursor.
+                cursor = account['last_receipt_id'] if account['mode'] == 'replay' else self.market_cursor()
+            if action == 'protect':
+                if not reason and quantity > paper_protection.unprotected(c, account_id, symbol):
+                    reason = 'Protection quantity exceeds the unprotected shares held'
+                if reason:
+                    result = dict(action=action, status='rejected', order_id=None, rejection_reason=reason)
+                    c.execute('INSERT INTO paper_requests VALUES (?,?,?,?,?)',
+                              (account_id, request_id, payload, None, json.dumps(result)))
+                    return result
+                children = paper_protection.activate(c, account_id=account_id, symbol=symbol, quantity=quantity,
+                    config=config, timestamp=timestamp, after_receipt_id=cursor, attach_request_id=request_id)
+                c.execute('INSERT INTO paper_requests VALUES (?,?,?,?,NULL)', (account_id, request_id, payload, children[0]))
+                return dict(c.execute('SELECT * FROM paper_orders WHERE id=?', (children[0],)).fetchone())
             order = c.execute('''
                 INSERT INTO paper_orders (account_id,request_id,symbol,side,quantity,submitted_at,
-                                          after_receipt_id,status,rejection_reason)
-                VALUES (?,?,?,?,?,?,?,?,?)
+                                          after_receipt_id,status,rejection_reason,order_type,
+                                          limit_price,stop_price,origin,protection_json)
+                VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)
             ''', (account_id, request_id, symbol, action, order_quantity, timestamp, cursor,
-                  'rejected' if reason else 'pending', reason))
+                  'rejected' if reason else 'pending', reason, order_type,
+                  terms.get('limit_price'), terms.get('stop_price'), 'automated' if automation_attempt_id else 'manual',
+                  json.dumps(config, sort_keys=True) if config else None))
             c.execute('INSERT INTO paper_requests VALUES (?,?,?,?,NULL)',
                       (account_id, request_id, payload, order.lastrowid))
             if automation_attempt_id:
@@ -219,13 +269,44 @@ class PaperBroker:
                     (order.lastrowid,'skipped' if reason else 'pending',reason,automation_attempt_id))
             return dict(c.execute('SELECT * FROM paper_orders WHERE id=?', (order.lastrowid,)).fetchone())
 
+    def cancel(self, account_id, *, request_id, order_id, submitted_at=None,
+               accept_new=True, replay_symbol=None):
+        paper_orders.validate_request_id(request_id)
+        if type(order_id) is not int or not 0 < order_id <= 9223372036854775807:
+            raise ValueError('Order ID must be a positive integer')
+        payload = json.dumps(dict(action='cancel', order_id=order_id), sort_keys=True)
+        timestamp = utc_datetime(submitted_at or self.clock()).isoformat()
+        with self.transaction() as c:
+            self._account(c, account_id)
+            previous = paper_orders.prior_result(c, account_id, request_id, payload)
+            if previous is not None:
+                return previous
+            if request_id.startswith(('paper-exit:', 'automation:')):
+                raise ValueError('This request ID is reserved for broker-generated orders')
+            if not accept_new:
+                raise ValueError('Replay session is closed; reopen replay to cancel an order')
+            order = c.execute('SELECT * FROM paper_orders WHERE account_id=? AND id=?',
+                              (account_id, order_id)).fetchone()
+            if not order or (replay_symbol is not None and replay_symbol != order['symbol']):
+                raise ValueError('Order does not belong to the selected account and ticker')
+            if order['status'] != 'pending':
+                raise ValueError('Only pending orders can be cancelled')
+            if order['protection_group_id'] is not None:
+                paper_protection.cancel_group(c, order, 'Protection group cancelled by user', timestamp)
+            else:
+                paper_orders.cancel_order(c, order_id, 'Cancelled by user', timestamp)
+            c.execute('INSERT INTO paper_requests VALUES (?,?,?,?,NULL)', (account_id, request_id, payload, order_id))
+            return dict(c.execute('SELECT * FROM paper_orders WHERE id=?', (order_id,)).fetchone())
+
     @staticmethod
-    def eligible(event):
+    def receipt_quote(event):
         try:
             payload = event['payload']
-            price = Decimal(str(payload.get('price')))
-            if (not stock_quote(payload) or isinstance(payload.get('price'), bool)
-                    or not price.is_finite() or price <= 0 or event.get('repeat') or event.get('supersedes') is not None):
+            if not isinstance(payload, dict):
+                return None
+            price = paper_orders.observed_price(payload.get('price'))
+            if (price is None or not stock_quote(payload) or event.get('repeat')
+                    or event.get('supersedes') is not None):
                 return None
             if not isinstance(event.get('source_time_utc'), str) or not isinstance(event.get('received_at_utc'), str):
                 return None
@@ -234,33 +315,52 @@ class PaperBroker:
                 return None
             sessions = exchange_sessions('NASDAQ', (source-timedelta(days=1)).date().isoformat(),
                                          (source+timedelta(days=1)).date().isoformat())
-            if not any(session.opened <= source < session.closed for session in sessions):
-                return None
-            return price
-        except (ValueError, TypeError, InvalidOperation, KeyError):
+            for session in sessions:
+                if session.opened <= source < session.closed:
+                    return paper_orders.ReceiptQuote(price, paper_orders.observed_price(payload.get('bid')),
+                        paper_orders.observed_price(payload.get('ask')), source, received, session.closed)
             return None
+        except (ValueError, TypeError, InvalidOperation, OverflowError, KeyError):
+            return None
+
+    @staticmethod
+    def eligible(event):
+        quote = PaperBroker.receipt_quote(event)
+        return quote.last if quote else None
 
     def observe(self, account_id, event):
         """FIFO fills on a newly delivered receipt; all state changes atomic."""
-        price = self.eligible(event)
+        quote = self.receipt_quote(event)
         with self.transaction() as c:
             account = self._account(c, account_id)
             if event['receipt_id'] <= account['last_receipt_id']:
                 return
             c.execute('UPDATE paper_accounts SET last_receipt_id=? WHERE id=?', (event['receipt_id'], account_id))
-            if price is None:
+            if quote is None:
                 return
             cash = Decimal(account['cash'])
-            for order in c.execute('''SELECT * FROM paper_orders WHERE account_id=? AND status='pending'
+            candidates = c.execute('''SELECT id FROM paper_orders WHERE account_id=? AND status='pending'
                                        AND symbol=? AND after_receipt_id < ? ORDER BY id''',
-                                   (account_id, event['payload']['id'], event['receipt_id'])).fetchall():
-                if utc_datetime(event['received_at_utc']) < utc_datetime(order['submitted_at']):
+                                   (account_id, event['payload']['id'], event['receipt_id'])).fetchall()
+            for candidate in candidates:
+                order = c.execute("SELECT * FROM paper_orders WHERE id=? AND status='pending'",
+                                  (candidate['id'],)).fetchone()
+                if order is None:
+                    continue
+                submitted = utc_datetime(order['submitted_at'])
+                if quote.received < submitted or (order['order_type'] != 'market' and not quote.fresh_for(submitted)):
                     continue
                 from backend.automation import before_fill,finish
                 guard=before_fill(c,self,order,event)
                 if guard:
-                    c.execute("UPDATE paper_orders SET status='cancelled',rejection_reason=? WHERE id=?",(guard,order['id']))
-                    finish(c,order['id'],'skipped',guard)
+                    paper_orders.cancel_order(c, order['id'], guard, event['received_at_utc'], event)
+                    continue
+                price, price_source = quote.executable(order['side'])
+                if order['trailing_mode'] is not None:
+                    order = paper_protection.adjust_trail(c, order, price, event, price_source=price_source)
+                    if order['stop_price'] is None:
+                        continue
+                if not paper_orders.matches(c, order, event, price, price_source):
                     continue
                 shares = self._shares(c, account_id, order['symbol'])
                 quantity = shares if order['side'] == 'close' else order['quantity']
@@ -279,12 +379,23 @@ class PaperBroker:
                 c.execute('UPDATE paper_accounts SET cash=? WHERE id=?', (str(cash), account_id))
                 c.execute("UPDATE paper_orders SET status='filled',quantity=? WHERE id=?", (quantity, order['id']))
                 c.execute('''INSERT INTO paper_fills (order_id,quantity,price,fees,observation_id,receipt_id,
-                             source_time_utc,executed_at,market_observation_json) VALUES (?,?,?,'0',?,?,?,?,?)''',
+                             source_time_utc,executed_at,market_observation_json,price_source) VALUES (?,?,?,'0',?,?,?,?,?,?)''',
                           (order['id'], quantity, str(price), event['observation_id'], event['receipt_id'],
-                           event['source_time_utc'], event['received_at_utc'], json.dumps(event['payload'], sort_keys=True)))
+                           event['source_time_utc'], event['received_at_utc'], json.dumps(event['payload'], sort_keys=True),
+                           price_source))
                 fill = c.execute('SELECT * FROM paper_fills WHERE order_id=?', (order['id'],)).fetchone()
                 pnl.record_fill(c, fill, order, str(cash))
                 finish(c,order['id'],'filled',fill_id=fill['id'])
+                if buying and order['protection_json']:
+                    reference, reference_source = quote.executable('sell') if quote.fresh_for(submitted) else (None, None)
+                    paper_protection.activate(c, account_id=account_id, symbol=order['symbol'], quantity=quantity,
+                        config=json.loads(order['protection_json']), timestamp=event['received_at_utc'],
+                        after_receipt_id=event['receipt_id'], parent_order_id=order['id'], event=event,
+                        reference=reference, price_source=reference_source)
+                if not buying:
+                    if order['protection_group_id'] is not None:
+                        paper_protection.cancel_siblings(c, order, event)
+                    paper_protection.reconcile(c, account_id, order['symbol'], shares, event)
 
     def catch_up_live(self,account_id='live'):
         if not self.market.exists():
@@ -297,7 +408,10 @@ class PaperBroker:
     def _catch_up_receipts(self, account_id):
         with closing(sqlite3.connect(self.path)) as c:
             c.row_factory = sqlite3.Row
-            cursor = self._account(c, account_id)['last_receipt_id']
+            account = self._account(c, account_id)
+            if account['mode'] == 'replay':
+                raise ValueError('Replay accounts advance only through revealed receipts')
+            cursor = account['last_receipt_id']
         with closing(sqlite3.connect(self.market.as_uri()+'?mode=ro', uri=True)) as c:
             rows = c.execute('''SELECT r.id,r.observation_id,r.received_at_utc,o.source_time_utc,o.payload_json,
                               o.supersedes_observation_id,(SELECT MIN(id) FROM receipts WHERE observation_id=o.id)
