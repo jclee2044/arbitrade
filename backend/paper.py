@@ -10,7 +10,7 @@ import sqlite3
 from threading import Lock
 import uuid
 
-from backend.candles import utc_datetime
+from backend.candles import indexed_source_time, utc_datetime
 from backend.timeframes import exchange_sessions
 from backend.history import history_response
 from backend import paper_orders, paper_protection, pnl
@@ -36,6 +36,8 @@ class PaperBroker:
         self.clock = clock or (lambda: datetime.now(UTC))
         self.receipt_lock = Lock()
         self.last_valuation = {}
+        self.checked_receipt = 0
+        self.full_history_symbols = set()
         self.path = Path(state_database).resolve()
         self.market = Path(observation_database).resolve()
         self.path.parent.mkdir(parents=True, exist_ok=True)
@@ -121,7 +123,7 @@ class PaperBroker:
                         (account_id, symbol)).fetchone()
         return row[0] if row else 0
 
-    def snapshot(self, account_id='live', *, include_events=True):
+    def snapshot(self, account_id='live', *, include_events=True, include_pnl_history=True):
         with closing(sqlite3.connect(self.path)) as c:
             c.row_factory = sqlite3.Row
             c.execute('BEGIN')
@@ -138,11 +140,23 @@ class PaperBroker:
                 SELECT e.* FROM paper_order_events e JOIN paper_orders o ON o.id=e.order_id
                 WHERE o.account_id=? ORDER BY e.id
                 ''', (account_id,))]
-            pnl_history, pnl_summary = pnl.read(c, account_id, positions)
+            pnl_history, pnl_summary = pnl.read(c, account_id, positions, include_history=include_pnl_history)
         return dict(account=account, positions=positions, orders=orders, fills=fills,
                     order_protocol_version=2, **audit,
-                    pnl_history=pnl_history, pnl_summary=pnl_summary,
+                    **({'pnl_history': pnl_history} if include_pnl_history else {}), pnl_summary=pnl_summary,
                     simulated=True, currency='USD', starting_cash='1000', fees='0', configured_order_size=self.order_size)
+
+    def pnl_page(self, account_id, symbol, before=None):
+        with closing(sqlite3.connect(self.path)) as c:
+            c.row_factory = sqlite3.Row
+            self._account(c, account_id)
+            sql = 'SELECT * FROM paper_pnl_history WHERE account_id=? AND symbol=?'
+            params = [account_id, symbol]
+            if before is not None:
+                sql += ' AND id < ?'
+                params.append(before)
+            rows = [dict(row) for row in c.execute(sql + ' ORDER BY id DESC LIMIT 51', params)]
+        return dict(rows=rows[:50], next_before=rows[49]['id'] if len(rows) > 50 else None)
 
     def tracked_symbols(self):
         with closing(sqlite3.connect(self.path)) as c:
@@ -439,11 +453,33 @@ class PaperBroker:
 
     def mark_live(self, *, as_of, receipt_limit,account_id='live'):
         with closing(sqlite3.connect(self.path)) as c:
-            symbols = [row[0] for row in c.execute('''
-                SELECT symbol FROM paper_positions WHERE account_id=? AND shares>0 ORDER BY symbol
-            ''', (account_id,))]
-        for symbol in symbols:
+            positions = c.execute("""
+                SELECT p.symbol, s.last_candle_time, s.last_fill_at FROM paper_positions p
+                LEFT JOIN paper_pnl_state s USING (account_id,symbol)
+                WHERE p.account_id=? AND p.shares>0 ORDER BY p.symbol
+            """, (account_id,)).fetchall()
+        if not positions:
+            return
+        # Immutable receipts let us check index safety once per newly visible row.
+        # A cross-minute correction or non-UTC spelling requires full derivation.
+        if receipt_limit > self.checked_receipt:
+            with closing(sqlite3.connect(self.market.as_uri()+'?mode=ro', uri=True)) as market:
+                rows = market.execute("""
+                    SELECT o.ticker,o.source_time_utc,o.supersedes_observation_id
+                    FROM receipts r CROSS JOIN observations o ON o.id=r.observation_id
+                    WHERE r.id>? AND r.id<=? AND o.provider='yahoo'
+                """, (self.checked_receipt, receipt_limit))
+                for ticker, stamp, supersedes in rows:
+                    if supersedes is not None or not indexed_source_time(stamp):
+                        self.full_history_symbols.add(ticker)
+            self.checked_receipt = receipt_limit
+        for symbol, last_candle, last_fill in positions:
+            boundary = None
+            if last_fill and symbol not in self.full_history_symbols:
+                # P&L consumes only completed closes, including revisions to the latest mark.
+                boundary = max(utc_datetime(last_fill), utc_datetime(last_candle or last_fill))
+                boundary = boundary.replace(second=0, microsecond=0)
             snapshot = history_response(symbol, source='observations', calendar='NASDAQ',
                                         database=self.market, as_of=as_of, receipt_limit=receipt_limit,
-                                        quote_filter=stock_quote)
+                                        quote_filter=stock_quote, source_minute_from=boundary)
             self.mark_completed(account_id, snapshot, event_time=as_of, receipt_id=receipt_limit)

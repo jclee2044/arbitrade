@@ -23,6 +23,7 @@ SCHEMA = '''
         fill_id INTEGER UNIQUE REFERENCES paper_fills(id), candle_time TEXT, receipt_id INTEGER,
         UNIQUE(account_id,symbol,event_key)
     );
+    CREATE INDEX IF NOT EXISTS paper_pnl_by_symbol_id ON paper_pnl_history(account_id,symbol,id);
 '''
 
 
@@ -151,12 +152,20 @@ def mark_completed(c, account_id, snapshot, *, event_time, receipt_id):
                      WHERE account_id=? AND symbol=?''', (last_time,last_price,version,receipt_id,account_id,symbol))
 
 
-def read(c, account_id, positions):
-    history = [dict(row) for row in c.execute('SELECT * FROM paper_pnl_history WHERE account_id=? ORDER BY id', (account_id,))]
-    latest = {row['symbol']: row for row in history}
+def read(c, account_id, positions, *, include_history=True):
+    history = []
+    latest = {}
+    if include_history:
+        history = [dict(row) for row in c.execute(
+            'SELECT * FROM paper_pnl_history WHERE account_id=? ORDER BY id', (account_id,))]
+        latest = {row['symbol']: row for row in history}
     summaries = []
     for position in positions:
-        row = latest.get(position['symbol'])
+        if include_history:
+            row = latest.get(position['symbol'])
+        else:
+            row = c.execute('SELECT * FROM paper_pnl_history WHERE account_id=? AND symbol=? ORDER BY id DESC LIMIT 1',
+                            (account_id, position['symbol'])).fetchone()
         if row is None:
             row = dict(symbol=position['symbol'], shares=position['shares'], average_cost=None,
                        realized='0', unrealized=None if position['shares'] else '0',

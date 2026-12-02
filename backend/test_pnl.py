@@ -67,6 +67,28 @@ class PnlTests(unittest.TestCase):
         self.assertEqual(len({r['event_key'] for r in rows}),5)
         self.assertTrue(all(r['account_id']=='live' and r['symbol']=='AAPL' for r in rows))
 
+    def test_compact_account_and_paged_history(self):
+        self.submit('buy', 1)
+        self.tick(100, 10)
+        for minute in range(1, 55):
+            stamp = self.start + timedelta(minutes=minute)
+            end = (stamp + timedelta(minutes=1)).isoformat()
+            snapshot = dict(symbol='AAPL', candles=[dict(timestamp=stamp.isoformat(), close=100 + minute)],
+                            coverage=[dict(timestamp=stamp.isoformat(), ended=True, interval_end=end)])
+            self.broker.mark_completed('live', snapshot, event_time=end, receipt_id=minute + 1)
+        full = self.broker.snapshot()
+        history = full.pop('pnl_history')
+        self.assertGreater(len(history), 50)
+        self.assertEqual(full, self.broker.snapshot(include_pnl_history=False))
+        first = self.broker.pnl_page('live', 'AAPL')
+        self.assertEqual(len(first['rows']), 50)
+        second = self.broker.pnl_page('live', 'AAPL', first['next_before'])
+        self.assertIsNone(second['next_before'])
+        self.assertEqual(first['rows'] + second['rows'], history[::-1])
+        self.assertEqual(self.broker.pnl_page('live', 'MSFT')['rows'], [])
+        replay = self.broker.create_account('replay')
+        self.assertEqual(self.broker.pnl_page(replay, 'AAPL')['rows'], [])
+
     def test_weighted_purchases_partial_sale_and_exact_fractional_cost(self):
         self.submit('buy',1); self.tick(100,10)
         self.submit('buy',2); self.tick(101,20)

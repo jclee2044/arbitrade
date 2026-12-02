@@ -47,11 +47,13 @@ from backend.timeframes import TIMEFRAMES
 async def track_live_paper(application):
     broker = application.state.paper
     while True:
-        await asyncio.sleep(1)
         try:
-            if broker.tracked_symbols():
-                await asyncio.to_thread(broker.catch_up_live)
-            await application.state.subscriptions.track_paper(broker.tracked_symbols())
+            with suppress(TimeoutError):
+                await asyncio.wait_for(application.state.paper_wakeup.wait(), timeout=1)
+            application.state.paper_wakeup.clear()
+            await asyncio.to_thread(application.state.automation.tick)
+            symbols = await asyncio.to_thread(broker.tracked_symbols)
+            await application.state.subscriptions.track_paper(symbols)
         except (OSError, sqlite3.Error, ValueError) as error:
             logging.getLogger(__name__).warning('Paper tracking will retry: %s', type(error).__name__)
 
@@ -64,7 +66,7 @@ async def lifespan(app):
     load_dotenv(Path(__file__).resolve().parent / '.env', override=False, interpolate=False)
     app.state.indicator_store = IndicatorStore(os.environ.get('ARBITRADE_CONFIG_DATABASE', str(DEFAULT_CONFIG_DATABASE)))
     app.state.feed = LiveFeed(Path(os.environ.get('ARBITRADE_DATABASE', str(DEFAULT_DATABASE))))
-    setup_paper(app)
+    setup_paper(app, background=True)
     enabled = os.environ.get('ARBITRADE_LIVE_FEED', 'on').lower() not in {'off', '0', 'false'}
     app.state.decision_research = DecisionResearch(app.state.feed.database, enabled=enabled)
     app.state.watchlist_quotes = WatchlistQuotes(app.state.feed.database.with_suffix('.watchlist.json'), enabled=enabled)
@@ -488,7 +490,7 @@ def update_indicator(identifier: int, configuration: IndicatorSettings):
 
 
 # Shared initialization also used by disposable fixture server lifespans.
-def setup_paper(application):
+def setup_paper(application, *, background=False):
     broker = PaperBroker(application.state.indicator_store.path, application.state.feed.database,
                          clock=getattr(application.state, 'paper_clock', None),
                          order_size=int(os.environ.get('ARBITRADE_PAPER_ORDER_SIZE', '1')))
@@ -499,13 +501,18 @@ def setup_paper(application):
     application.state.paper = broker
     application.state.subscriptions = LiveSubscriptions(application.state.feed)
     application.state.paper_replays = {}
-    application.state.feed.on_record = broker.catch_up_live
     application.state.decisions = DecisionService(broker.path, broker.market, broker,
         provider=getattr(application.state, 'decision_provider', None))
     from backend.automation import AutomationService
     application.state.automation=AutomationService(broker,application.state.decisions,application.state.indicator_store)
-    application.state.feed.on_record=application.state.automation.tick
-    application.state.automation.tick()
+    if background:
+        wakeup = application.state.paper_wakeup = asyncio.Event()
+        loop = asyncio.get_running_loop()
+        application.state.feed.on_record = lambda: loop.call_soon_threadsafe(wakeup.set)
+        wakeup.set()
+    else:
+        application.state.feed.on_record = application.state.automation.tick
+        application.state.automation.tick()
 
 
 class PaperRequest(BaseModel):
@@ -524,12 +531,20 @@ class PaperAction(PaperRequest):
     protection: dict[str, Any] | None = None
 
 
+@app.get('/api/paper/pnl-history')
+def paper_pnl_history(account_id: str, symbol: str, before: int | None = None):
+    try:
+        return app.state.paper.pnl_page(account_id, symbol, before)
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+
+
 @app.get('/api/paper/account')
-def paper_account(account_id: str = 'live', include_events: bool = False):
+def paper_account(account_id: str = 'live', include_events: bool = False, include_pnl_history: bool = True):
     try:
         if account_id == 'live':
             app.state.paper.catch_up_live()
-        return app.state.paper.snapshot(account_id, include_events=include_events)
+        return app.state.paper.snapshot(account_id, include_events=include_events, include_pnl_history=include_pnl_history)
     except ValueError as error:
         raise HTTPException(status_code=422, detail=str(error)) from error
 
@@ -552,20 +567,20 @@ async def paper_request_context(account_id, *, receipt_boundary=False):
     return context
 
 
-async def paper_response(account_id, result):
+async def paper_response(account_id, result, include_pnl_history):
     broker = app.state.paper
     if account_id == 'live':
         await app.state.subscriptions.track_paper(broker.tracked_symbols())
-    return dict(result=result, state=await asyncio.to_thread(broker.snapshot, account_id, include_events=False))
+    return dict(result=result, state=await asyncio.to_thread(broker.snapshot, account_id, include_events=False, include_pnl_history=include_pnl_history))
 
 
 @app.post('/api/paper/actions')
 @app.post('/api/paper/v2/actions')
-async def paper_action(request: PaperAction):
+async def paper_action(request: PaperAction, include_pnl_history: bool = True):
     try:
         context = await paper_request_context(request.account_id, receipt_boundary=True)
         result = app.state.paper.execute(**request.model_dump(), **context)
-        return await paper_response(request.account_id, result)
+        return await paper_response(request.account_id, result, include_pnl_history)
     except RequestConflict as error:
         raise HTTPException(status_code=409, detail=str(error)) from error
     except ValueError as error:
@@ -573,11 +588,11 @@ async def paper_action(request: PaperAction):
 
 
 @app.post('/api/paper/orders/{order_id}/cancel')
-async def cancel_paper_order(order_id: int, request: PaperRequest):
+async def cancel_paper_order(order_id: int, request: PaperRequest, include_pnl_history: bool = True):
     try:
         result = app.state.paper.cancel(**request.model_dump(), order_id=order_id,
                                        **(await paper_request_context(request.account_id)))
-        return await paper_response(request.account_id, result)
+        return await paper_response(request.account_id, result, include_pnl_history)
     except RequestConflict as error:
         raise HTTPException(status_code=409, detail=str(error)) from error
     except ValueError as error:
