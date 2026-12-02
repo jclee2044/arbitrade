@@ -2,6 +2,7 @@ import { candleCount, hoverCandle } from './chart-browser.mjs'
 import assert from 'node:assert/strict'
 import { resolve } from 'node:path'
 import { chromium } from '../frontend/node_modules/playwright-core/index.mjs'
+import roster from '../frontend/src/watchlist-roster.json' with { type: 'json' }
 const output = process.argv[2], checks = [], errors = []
 const browser = await chromium.launch({ executablePath: '/usr/bin/chromium', headless: true, chromiumSandbox: true })
 const page = await browser.newPage({ viewport: { width: 1400, height: 1100 } })
@@ -12,6 +13,10 @@ const market = fn => page.locator('.market-column').evaluate((el, source) => {
   return Function('m', `return (${source})(m)`)(m)
 }, fn.toString())
 async function showNovember10() {
+  // A previous pinch or drag intentionally keeps moving after release.
+  // Finish that gesture before requesting the next exact viewport.
+  const plot = await page.locator('.chart').boundingBox()
+  await page.mouse.click(plot.x + plot.width * 0.45, plot.y + 100)
   const target = await market(m => {
     const first = m.candles.findIndex(c => c.timestamp.startsWith('2026-11-10'))
     m.drawingAxes().scale.setVisibleLogicalRange({ from: first, to: first + 110 })
@@ -57,6 +62,12 @@ async function expectTickerFraming(close) {
 }
 try {
   await page.goto(`http://127.0.0.1:${process.env.ARBITRADE_FRONTEND_PORT}`, { waitUntil: 'networkidle' })
+  const selectedFrame = page.locator('#timeframe [aria-pressed="true"]')
+  assert.equal(await selectedFrame.getAttribute('data-frame'), '1d')
+  await page.getByRole('heading', { name: 'AAPL · 1d candles', exact: true }).waitFor()
+  await until(async () => await candleCount(page) === 3)
+  checks.push('A fresh dashboard selects 1D and loads three AAPL daily candles')
+  await page.locator('[data-frame="1m"]').click()
   await until(async () => await candleCount(page) === 256)
   const initial = await market(m => m.visibleRange())
   const chart = page.locator('.chart')
@@ -107,6 +118,20 @@ try {
     deltaY, ctrlKey: true, clientX: gestureBox.x + gestureBox.width * 0.45,
     clientY: gestureBox.y + 100, bubbles: true, cancelable: true,
   })
+  for (const selector of ['.masthead', '.watch-name']) {
+    const result = await page.locator(selector).first().evaluate(element => {
+      const dispatch = event => element.dispatchEvent(event)
+      const options = { bubbles: true, cancelable: true }
+      return {
+        pinch: dispatch(new WheelEvent('wheel', { ...options, deltaY: -20, ctrlKey: true })),
+        safari: dispatch(new Event('gesturestart', options)),
+        scroll: dispatch(new WheelEvent('wheel', { ...options, deltaY: 20 })),
+        keyboardZoom: dispatch(new KeyboardEvent('keydown', { ...options, key: '+', metaKey: true })),
+      }
+    })
+    assert.deepEqual(result, { pinch: false, safari: false, scroll: true, keyboardZoom: true })
+  }
+  assert.deepEqual(await market(m => m.visibleRange()), resetRange)
   const beforePinch = await span()
   await pinch(-20)
   await until(async () => await span() < beforePinch * 0.85)
@@ -274,46 +299,142 @@ try {
     dragged: volumeDragged, reset: volumeReset, plotScroll: volumePlotCompressed }, result: 'Volume wheel over bars and axis leaves the price and time scales fixed and anchors volume at zero' })
   await page.screenshot({ path: resolve(output, 'history-desktop.png'), fullPage: true })
   await page.setViewportSize({ width: 390, height: 844 })
-  await page.getByRole('button', { name: 'Collapse sidebar' }).click()
+  await button('Chart').click()
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
   await page.screenshot({ path: resolve(output, 'history-mobile.png'), fullPage: true })
   const ticker = page.getByRole('textbox', { name: 'Ticker', exact: true })
+  const instrument = page.locator('.instrument h2')
   assert.equal(await ticker.inputValue(), 'AAPL')
-  await ticker.fill('bad ticker')
+  assert.equal(await instrument.textContent(), 'Apple Inc.')
+  const layout = await ticker.evaluate(field => {
+    const bounds = field.getBoundingClientRect()
+    const name = field.closest('.instrument').querySelector('h2').getBoundingClientRect()
+    const style = getComputedStyle(field)
+    const canvas = document.createElement('canvas').getContext('2d')
+    canvas.font = `${style.fontSize} ${style.fontFamily}`
+    return {
+      besideName: bounds.right <= name.left && name.top < bounds.bottom,
+      width: bounds.width,
+      usableWidth: field.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight),
+      fourLetters: canvas.measureText('WWWW').width,
+    }
+  })
+  assert(layout.besideName, JSON.stringify(layout))
+  assert(layout.width >= 56 && layout.width <= 65, JSON.stringify(layout))
+  assert(layout.fourLetters <= layout.usableWidth, JSON.stringify(layout))
+  checks.push({ tickerLayout: layout })
+  assert.equal(await button('Go').count(), 0)
+  await ticker.fill(' 123-.é ')
+  assert.equal(await ticker.inputValue(), '')
   await ticker.press('Enter')
-  assert(await page.getByRole('alert').filter({ hasText: 'Enter a ticker such as MSFT' }).isVisible())
-  assert(await page.getByRole('heading', { name: 'AAPL · 1m candles' }).count())
+  assert.equal(await ticker.inputValue(), 'AAPL')
+  assert.equal(await page.locator('.instrument [role="alert"]').count(), 0)
+  assert(await page.getByRole('heading', { name: 'AAPL · 1m candles' }).isVisible())
   await market(m => m.drawingAxes().prices.priceScale().setVisibleRange({ from: 100, to: 120 }))
-  await ticker.fill(' msft ')
+  const mode = page.locator('#mode')
+  await mode.focus()
+  await page.keyboard.press('/')
+  assert(await mode.evaluate(el => el === document.activeElement))
+  await page.locator('#desk').focus()
+  await page.keyboard.press('/')
+  assert.deepEqual(await ticker.evaluate(el => [el === document.activeElement, el.selectionStart, el.selectionEnd]), [true, 0, 4])
+  await page.keyboard.type('m1s-t. ')
+  assert.equal(await ticker.inputValue(), 'MST')
+  await ticker.press('ArrowLeft')
+  await ticker.press('9')
+  assert.equal(await ticker.evaluate(field => field.selectionStart), 2)
+  await ticker.press('f')
+  assert.equal(await ticker.inputValue(), 'MSFT')
+  assert.equal(await ticker.evaluate(field => field.selectionStart), 3)
+  assert.equal(await instrument.textContent(), 'Apple Inc.')
   await ticker.press('Enter')
   await page.getByRole('heading', { name: 'MSFT · 1m candles' }).waitFor()
   await expectTickerFraming(403)
   await visibleClose(403)
   assert.equal(await ticker.inputValue(), 'MSFT')
+  assert.equal(await instrument.textContent(), 'Microsoft')
+  await ticker.fill('')
+  await instrument.click()
+  assert.equal(await ticker.inputValue(), 'MSFT')
+  assert.equal(await page.locator('.instrument [role="alert"]').count(), 0)
+  assert(await page.getByRole('heading', { name: 'MSFT · 1m candles' }).isVisible())
   const history = await page.request.get(new URL('/api/history?symbol=MSFT&timeframe=1m&source=observations&calendar=NASDAQ', page.url()).href)
   assert(history.ok())
   const stored = await history.json()
   assert.deepEqual(stored.map(row => [row.close, row.volume]), [[400, null], [403, 15]])
   assert.equal(await candleCount(page), 2)
-  await page.locator('[data-frame="5m"]').click()
-  await page.getByRole('heading', { name: 'MSFT · 5m candles' }).waitFor()
+  await page.locator('[data-frame="30m"]').click()
+  await page.getByRole('heading', { name: 'MSFT · 30m candles' }).waitFor()
   await visibleClose(403)
   assert.equal(await candleCount(page), 1)
   await page.locator('#mode').selectOption('replay')
   assert.equal(await ticker.count(), 0)
+  await page.locator('#desk').focus()
+  await page.keyboard.press('/')
+  assert(await page.locator('#desk').evaluate(el => el === document.activeElement))
   await page.locator('#replay-symbol').selectOption('MSFT')
   await button('Load / restart replay').click()
   await button('Next observation').click()
   await visibleClose(400)
+  assert.equal(await instrument.textContent(), 'Microsoft')
   await page.locator('#mode').selectOption('live')
   assert.equal(await ticker.inputValue(), 'MSFT')
   await visibleClose(403)
-  await ticker.fill('AAPL')
-  await button('Go').click()
-  await page.getByRole('heading', { name: 'AAPL · 5m candles' }).waitFor()
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
+  await page.evaluate(() => navigator.clipboard.writeText(' a1a-p.l '))
+  await ticker.selectText()
+  await ticker.press('Control+v')
+  await page.waitForFunction(() => document.querySelector('.ticker-form input').value === 'AAPL')
+  assert.equal(await instrument.textContent(), 'Microsoft')
+  await instrument.click()
+  await page.getByRole('heading', { name: 'AAPL · 30m candles' }).waitFor()
+  assert.equal(await selectedFrame.getAttribute('data-frame'), '30m')
   await expectTickerFraming(115)
   await visibleClose(115)
-  checks.push('Ticker validation, lowercase MSFT entry, matching stored candles and volume, timeframe, replay, and Go back to AAPL')
+  assert.equal(await ticker.inputValue(), 'AAPL')
+  assert.equal(await instrument.textContent(), 'Apple Inc.')
+  await button('Backtest').click()
+  await page.keyboard.press('/')
+  assert.deepEqual(await ticker.evaluate(el => [el === document.activeElement, el.selectionStart, el.selectionEnd]), [true, 0, 4])
+  await page.keyboard.type('tgt')
+  await page.keyboard.press('Enter')
+  await page.getByRole('heading', { name: 'TGT · 30m candles', exact: true }).waitFor()
+  assert.equal(await selectedFrame.getAttribute('data-frame'), '30m')
+  await page.getByRole('heading', { name: 'Target Corporation', exact: true }).waitFor()
+  await ticker.fill('BNH')
+  await ticker.press('Enter')
+  await page.getByRole('heading', { name: 'Brookfield Finance Inc. 4.625% Subordinated Notes due October 16, 2080',
+    exact: true }).waitFor()
+  checks.push('A listed symbol outside the watchlist displays its exact exchange security name')
+  await ticker.fill('ttwo')
+  await ticker.press('Enter')
+  await page.getByRole('heading', { name: 'TTWO · 30m candles', exact: true }).waitFor()
+  await page.getByRole('heading', { name: 'Take-Two Interactive Software, Inc.', exact: true }).waitFor()
+  const registered = [...roster.market, ...roster.benchmarks, ...roster.chartOnly,
+    ...roster.sectors.flatMap(group => [group, ...group.stocks])]
+  assert.equal(new Set(registered.map(item => item.symbol)).size, registered.length)
+  for (const { symbol, name } of registered) {
+    assert.ok(name.trim())
+    const url = new URL('/api/instrument-name', page.url())
+    url.searchParams.set('symbol', symbol)
+    const response = await page.request.get(url.href)
+    assert.equal(response.status(), 200, symbol)
+    assert.deepEqual(await response.json(), { name }, symbol)
+  }
+  checks.push(`TTWO displays its registered name, and the app API returns all ${registered.length} registered names`)
+  await ticker.fill('BADTICKER')
+  await instrument.click()
+  await page.getByRole('heading', { name: 'BADTICKER · 30m candles', exact: true }).waitFor()
+  await page.getByRole('heading', { name: 'Name unavailable', exact: true }).waitFor()
+  checks.push('The selected 30m interval survives ticker changes submitted by click-away and Enter')
+  await page.setViewportSize({ width: 1400, height: 1100 })
+  await page.getByRole('tab', { name: 'Watchlist' }).click()
+  await button('Open MSFT chart').click()
+  await page.getByRole('heading', { name: 'MSFT · 30m candles', exact: true }).waitFor()
+  assert.equal(await selectedFrame.getAttribute('data-frame'), '30m')
+  await visibleClose(403)
+  checks.push('Selecting MSFT from Watchlist keeps 30m and loads the matching candles')
+  checks.push('Slash from the Live workspace and Backtest focuses the ticker and selects its entire value. Typing replaces the ticker and Enter loads its chart. Slash preserves focus in the mode selector and in Replay. The ticker is beside the name on mobile, filters typed and pasted text, restores an empty field without a message, and applies valid entries on Enter or click-away. MSFT shows the correct candles, volume and name across Live and Replay. Yahoo lookup uses the exact symbol and reports missing names.')
   assert.deepEqual(errors, [])
   console.log(JSON.stringify({ checks, initial_candles: 256, after_rollover: 361, earlier_viewport: before }))
 } catch (error) {

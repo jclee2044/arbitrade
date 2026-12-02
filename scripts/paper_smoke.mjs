@@ -1,3 +1,4 @@
+import { openCrossovers } from './chart-browser.mjs'
 import assert from 'node:assert/strict'
 import { createInterface } from 'node:readline/promises'
 import { resolve } from 'node:path'
@@ -36,6 +37,18 @@ async function sqlCheck(phase,cash,shares,fills) {
 }
 try {
   await page.goto('http://127.0.0.1:15173',{waitUntil:'networkidle'})
+  const header = page.locator('.masthead')
+  const wordmark = page.getByRole('img', { name: 'Arbitrade', exact: true })
+  const watchlist = page.getByRole('tab', { name: 'Watchlist', exact: true })
+  const checkWordmarkAlignment = async () => {
+    const logo = await wordmark.boundingBox()
+    const eye = await watchlist.locator('svg').boundingBox()
+    assert(eye && Math.abs(logo.x - eye.x) < 0.1, 'The wordmark and Watchlist icon should share a left edge')
+  }
+  assert(Math.abs((await header.boundingBox()).height - 54.4) < 0.1)
+  assert.equal((await wordmark.boundingBox()).width, 132)
+  await checkWordmarkAlignment()
+  await header.screenshot({ path: resolve(output, 'header-desktop.png') })
   const chart = page.locator('.chart')
   const fullWidth = (await chart.boundingBox()).width
   const track = page.locator('.rail-track')
@@ -45,10 +58,10 @@ try {
   for (const destination of ['AI', 'Indicators']) {
     const tab = page.getByRole('tab', { name: destination, exact: true })
     await tab.click()
-    // The Signals heading passes through the viewport on both journeys.
+    // The Drawing Tools heading passes through the viewport on both journeys.
     await page.waitForFunction(() => {
       const clip = document.querySelector('.rail-viewport').getBoundingClientRect()
-      const title = document.querySelector('.pane-signals h2').getBoundingClientRect()
+      const title = document.querySelector('.pane-drawing h2').getBoundingClientRect()
       return Math.abs(title.left - clip.left) < clip.width / 2
     }, null, {timeout: 2000, polling: 'raf'})
     assert.deepEqual(await iconPositions(), initialPositions)
@@ -62,24 +75,52 @@ try {
     })
     assert.deepEqual(style, ['none', 'rgba(0, 0, 0, 0)', 'rgba(0, 0, 0, 0)'])
   }
-  checks.push('The menus slide across Signals in both directions, land at the viewport edge and leave icon spacing fixed. Pointer selection has no box.')
+  checks.push('The menus slide across Drawing Tools in both directions, land at the viewport edge and leave icon spacing fixed. Pointer selection has no box.')
+  const drawingTab = page.getByRole('tab', { name: 'Drawing Tools' })
+  const slide = await drawingTab.evaluate(async tab => {
+    const content = document.querySelector('#rail-content')
+    const viewport = content.querySelector('.rail-viewport')
+    const track = viewport.querySelector('.rail-track')
+    const indicators = track.querySelector('.pane-indicators')
+    const clipBottom = () => Math.min(content.getBoundingClientRect().bottom, viewport.getBoundingClientRect().bottom)
+    const before = clipBottom()
+    const paneHeight = indicators.getBoundingClientRect().height
+    const during = []
+    tab.click()
+    do {
+      await new Promise(requestAnimationFrame)
+      const clip = viewport.getBoundingClientRect()
+      const outgoing = indicators.getBoundingClientRect()
+      if (outgoing.left < clip.left && outgoing.right > clip.left) {
+        during.push({ bottom: clipBottom(), height: outgoing.height })
+      }
+    } while (track.getAnimations().length)
+    return { before, paneHeight, during, after: clipBottom() }
+  })
+  assert(slide.during.length > 0, 'Expected to sample the outgoing Indicators pane mid-slide')
+  for (const frame of slide.during) {
+    assert(frame.bottom >= slide.before - 1, 'The bottom of Indicators was clipped before the slide finished')
+    assert.equal(frame.height, slide.paneHeight, 'The outgoing Indicators pane lost its height mid-slide')
+  }
+  assert(slide.after < slide.before, 'The sidebar should fit the shorter Drawing Tools pane after the slide')
+  await page.getByRole('tab', { name: 'Indicators' }).click()
+  await track.evaluate(el => Promise.all(el.getAnimations().map(animation => animation.finished)))
+  checks.push('Indicators keeps its visible height throughout the slide to Drawing Tools')
   await button('Collapse sidebar').click()
   await until(async () => (await chart.boundingBox()).width > fullWidth + 100)
   await button('Expand sidebar').click()
   await until(async () => (await chart.boundingBox()).width === fullWidth)
-  await page.getByRole('tab', { name: 'Signals' }).click()
-  await page.getByRole('heading', { name: 'Signals', exact: true }).waitFor()
-  const signals = page.locator('.rail-pane', { has: page.locator('.sma-crossovers') })
+  const crossovers = await openCrossovers(page)
   for (const label of ['Crossover windows', 'Selected candle values']) {
-    await signals.getByText(label, { exact: true }).click()
+    await crossovers.getByText(label, { exact: true }).click()
   }
-  for (const destination of ['Indicators', 'AI']) {
+  for (const destination of ['Drawing Tools', 'AI']) {
     await page.getByRole('tab', { name: destination, exact: true }).click()
-    assert(await signals.evaluate(el => el.inert))
-    await page.getByRole('tab', { name: 'Signals' }).click()
-    assert(await signals.locator('details').evaluateAll(items => items.every(item => item.open)))
+    assert(await crossovers.evaluate(el => el.closest('.rail-pane').inert))
+    await page.getByRole('tab', { name: 'Indicators' }).click()
+    assert(await crossovers.evaluate(el => el.open && [...el.querySelectorAll('details')].every(item => item.open)))
   }
-  checks.push('Signals disclosures stay open across tab switches')
+  checks.push('Crossover disclosures stay open across tab switches')
   await page.keyboard.press('End')
   assert.equal(await page.locator('#tab-ai').evaluate(el => getComputedStyle(el, '::after').height), '5px')
   await page.locator('.study-rail #voice-title').waitFor()
@@ -156,32 +197,28 @@ try {
   assert.equal(untouched.total_fills,3)
   checks.push('Replay uses separate $1,000 account: no fill from prices already on disk; next revealed quote triggers cash recheck rejection; live account unchanged')
   await page.setViewportSize({width:390,height:844})
+  const phoneHeader = await header.boundingBox()
+  assert(Math.abs(phoneHeader.height - 50) < 0.1)
+  assert(Math.abs((await wordmark.boundingBox()).width - 118) < 0.1)
+  await header.screenshot({ path: resolve(output, 'header-phone.png') })
   await page.locator('.paper-trading').screenshot({path:resolve(output,'paper-mobile.png')})
   const box=await page.locator('.paper-trading').boundingBox()
   assert(box.x>=0 && box.x+box.width<=391)
-  await page.evaluate(() => {
-    window.completedSlides = []
-    document.addEventListener('transitionend', event => {
-      window.completedSlides.push([event.target.id || event.target.className, event.propertyName])
-    })
-  })
-  await button('Trade').click()
+  const drawer = await page.locator('#paper-workspace').boundingBox()
+  assert(Math.abs(drawer.y + drawer.height - 844) < 1)
+  await button('Close paper trading').click()
   await page.locator('#paper-workspace').waitFor({ state: 'hidden' })
   await button('Trade').click()
-  await until(async () => page.evaluate(() => window.completedSlides.filter(
-    ([id, property]) => id === 'paper-workspace' && property === 'transform').length >= 2))
-  await button('Trade').click()
-  await button('Collapse sidebar').click()
-  await button('Expand sidebar').waitFor()
-  await until(async () => (await page.locator('#rail-content').boundingBox())?.height === 0)
-  await button('Expand sidebar').click()
-  await page.getByRole('tab', { name: 'Signals' }).click()
-  await page.getByRole('heading', { name: 'Signals', exact: true }).waitFor()
+  await page.locator('#paper-workspace').waitFor({ state: 'visible' })
+  await button('Close paper trading').click()
+  await button('Indicators').click()
+  await crossovers.getByText('Confirmed crossovers', { exact: true }).waitFor()
   await page.emulateMedia({ reducedMotion: 'reduce' })
   assert.equal(await page.locator('.workspace').evaluate(el => getComputedStyle(el).transitionDuration), '0s')
-  await page.getByRole('tab', { name: 'Watchlist' }).click()
+  await button('Close chart tools').click()
+  await page.getByRole('navigation', { name: 'Mobile workspace' }).getByRole('button', { name: 'Watchlist' }).click()
   assert.equal(await track.evaluate(el => el.getAnimations().length), 0)
-  checks.push('Phone Trade drawer slides both ways, sidebar collapses and reopens, and reduced motion disables pane animation')
+  checks.push('Phone wordmark and header sizing, bottom order sheet, chart tools and mobile navigation verified')
   assert.deepEqual(errors,[])
   checks.push('Desktop/mobile paper panel renders without uncaught browser errors')
   process.stdout.write(JSON.stringify({action:'done',checks})+'\n')

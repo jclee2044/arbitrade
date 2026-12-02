@@ -4,6 +4,13 @@ export const market = page => page.locator('.market-column')
 export const candleCount = page => market(page).evaluate(el => el.__vueParentComponent.props.market.candles.length)
 export const selectedTime = page => market(page).evaluate(el => el.__vueParentComponent.props.market.selectedTime)
 
+export async function openCrossovers(page) {
+  await page.getByRole('tab', { name: 'Indicators', exact: true }).click()
+  const section = page.locator('.confirmed-crossovers')
+  if (await section.getAttribute('open') === null) await section.locator(':scope > summary').click()
+  return section
+}
+
 export async function hoverCandle(page, timestamp, { pin = false } = {}) {
   const time = timestamp == null ? null : Date.parse(timestamp) / 1000
   const chart = page.locator('.chart')

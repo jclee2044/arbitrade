@@ -48,6 +48,7 @@ async function openDesk() {
   page = await browser.newPage({ viewport: { width: 1440, height: 1200 } })
   page.on('pageerror', error => errors.push(error.message))
   await page.goto(frontend, { waitUntil: 'networkidle' })
+  await page.locator('[data-frame="1m"]').click()
   await button('Trade').click()
   await page.locator('#paper-cash').waitFor()
 }

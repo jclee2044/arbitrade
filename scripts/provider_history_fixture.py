@@ -29,7 +29,8 @@ async def lifespan(application):
         store.record(dict(id='AAPL', time=int(now.timestamp()*1000), price=230, day_volume=2000,
                           test_data=True), now, source_time_utc=now.isoformat())
     application.state.feed = Feed(market)
-    application.state.feed.history = ProviderHistory(market.with_suffix('.history.json'), fixture_rows)
+    application.state.feed.history = ProviderHistory(market.with_suffix('.history.json'),
+                                                    lambda: fixture_rows('2023-11-13'))
     for timeframe, duration in TIMEFRAMES.items():
         if duration:
             rows = [dict(timestamp=stamp, open=100, high=103, low=99, close=101, volume=20)

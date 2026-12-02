@@ -6,7 +6,7 @@ function icon(path) {
 }
 
 export default {
-  props: { tool: String, mode: String, automationOn: Boolean, voiceOn: Boolean },
+  props: { mobile: Boolean, tool: String, mode: String, automationOn: Boolean, voiceOn: Boolean },
   emits: ['navigate', 'mode', 'stop', 'voice'],
   setup(props, { emit }) {
     return () => [
@@ -18,7 +18,7 @@ export default {
             event.preventDefault()
             emit('navigate', 'chart')
           } }, [
-            h('img', { src: '/brand/arbitrade-wordmark.svg', alt: 'Arbitrade', width: 165, height: 36 }),
+            h('img', { src: props.mobile ? '/brand/arbitrade-wordmark-on-emerald.svg' : '/brand/arbitrade-wordmark.svg', alt: 'Arbitrade', width: 165, height: 36 }),
           ]),
         ]),
         h('div', { class: 'header-actions' }, [

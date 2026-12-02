@@ -21,8 +21,8 @@ export default {
       const bar = m.selected
       const ended = m.selectedCoverage?.ended
       const result = props.decision
-      const signal = m.tab === 'signals' && m.selectedAverage?.signal
-      const candleLabel = m.pinned ? 'Pinned candle' : 'Latest candle'
+      const signal = m.crossoversOpen && m.selectedAverage?.signal
+      const candleLabel = m.pinned ? 'Selected candle' : 'Latest candle'
       return h('section', { class: 'summary-card', 'aria-labelledby': 'summary-title' }, [
         h('h2', { id: 'summary-title' }, 'AI summary'),
         result ? h('div', { class: 'model-summary', 'aria-live': 'polite' }, [
@@ -45,7 +45,7 @@ export default {
         props.message ? h('p', { class: 'summary-note', role: 'status' }, props.message) : null,
         m.lastEnded && !ended ? h('button', { class: 'text-button inspect-last', onClick: () => m.pin(m.lastEnded.time) }, 'Inspect last close') : null,
         h('div', { class: 'summary-actions' }, [
-          h('button', { class: 'primary', disabled: props.busy || !m.candles.length, onClick: () => emit('analyze') },
+          h('button', { class: 'primary', disabled: props.busy || !m.chartVerified || !m.candles.length, onClick: () => emit('analyze') },
             props.busy ? 'Analyzing…' : 'Decision API'),
           m.symbol === 'AAPL' ? h('button', { class: 'review-link', 'aria-expanded': props.proposalOpen, 'aria-controls': 'proposal-view',
             onClick: () => emit('review') }, props.proposalOpen ? 'Close paper proposal' : 'Review paper proposal') : null,

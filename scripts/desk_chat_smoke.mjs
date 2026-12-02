@@ -41,6 +41,7 @@ async function send(question, afterSend) {
 }
 
 async function verifyConversation() {
+  await page.locator('[data-frame="1m"]').click()
   await page.locator('#mode').selectOption('replay')
   await page.locator('#replay-symbol option').first().waitFor({ state: 'attached' })
   await page.locator('#replay-start').fill('2026-11-10T15:00:10Z')

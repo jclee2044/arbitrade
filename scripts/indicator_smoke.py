@@ -9,7 +9,7 @@ import sqlite3
 import subprocess
 import tempfile
 
-from scripts.indicator_fixture import create_fixture
+from scripts.indicator_fixture import add_structure_fixture, create_fixture
 from scripts.smoke_test import ROOT, stop, wait_ready
 
 
@@ -24,6 +24,7 @@ def verify(output):
     with tempfile.TemporaryDirectory(prefix='arbitrade-indicator-') as directory, tempfile.TemporaryFile(mode='w+') as logs:
         database = Path(directory) / 'constructed.sqlite3'
         bounds = create_fixture(database)
+        expected_count = 6 + add_structure_fixture(database)
         before = database.read_bytes()
         environment = dict(os.environ, ARBITRADE_DATABASE=str(database), ARBITRADE_LIVE_FEED='off',
                            ARBITRADE_CONFIG_DATABASE=str(Path(directory) / 'chart-config.sqlite3'),
@@ -46,7 +47,7 @@ def verify(output):
             with sqlite3.connect(database.resolve().as_uri() + '?mode=ro', uri=True) as connection:
                 observation_count = connection.execute('SELECT COUNT(*) FROM observations').fetchone()[0]
                 receipt_count = connection.execute('SELECT COUNT(*) FROM receipts').fetchone()[0]
-            assert (observation_count, receipt_count) == (6, 6)
+            assert (observation_count, receipt_count) == (expected_count, expected_count)
             with sqlite3.connect(environment['ARBITRADE_CONFIG_DATABASE']) as connection:
                 saved = connection.execute('SELECT name,type,settings_json FROM chart_indicators ORDER BY id').fetchall()
             assert [(row[0], json.loads(row[2])['window']) for row in saved] == [('Range 2', 2), ('Range 3', 3), ('SMA 2', 2), ('EMA 2', 2)]

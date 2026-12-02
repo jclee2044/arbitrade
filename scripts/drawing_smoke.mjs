@@ -12,11 +12,34 @@ export async function checkDrawings(page, screenshot) {
     assert(bounds.y >= previousBottom && await row.locator('svg').isVisible())
     previousBottom = bounds.y + bounds.height
   }
-  async function drag(x, y, dx, dy) {
+  const overlays = page.getByRole('region', { name: 'Overlays', exact: true })
+  const parentHeading = overlays.getByRole('heading', { name: 'Overlays', level: 3 })
+  const riskGroup = overlays.getByRole('group', { name: 'Risk/Reward', exact: true })
+  const tool = overlays.getByRole('button', { name: 'Fibonacci Retracement', exact: true })
+  assert((await parentHeading.boundingBox()).y >= previousBottom)
+  assert(await tool.locator('svg').isVisible())
+  assert.equal(await tool.innerText(), 'Fibonacci Retracement')
+  assert.equal(await overlays.getByRole('heading', { name: 'Fibonacci Retracement', exact: true }).count(), 0)
+  assert.deepEqual(await riskGroup.getByRole('button').allTextContents(), ['1:2', '1:3', '1:4'])
+  const headingSize = heading => heading.evaluate(node => parseFloat(getComputedStyle(node).fontSize))
+  assert(await headingSize(riskGroup.getByRole('heading', { level: 4 })) < await headingSize(parentHeading))
+  const drawingButtonSize = await headingSize(button('Trend Line'))
+  for (const ratio of ['1:2', '1:3', '1:4']) assert.equal(await headingSize(button(ratio)), drawingButtonSize)
+  async function drag(x, y, dx, dy, steps = 6) {
     await page.mouse.move(x, y)
     await page.mouse.down()
-    await page.mouse.move(x + dx, y + dy, { steps: 6 })
+    await page.mouse.move(x + dx, y + dy, { steps })
     await page.mouse.up()
+  }
+  const handles = layer.locator('[data-handle]')
+  const cornerNames = ['top-left', 'top-right', 'bottom-left', 'bottom-right']
+  async function dragHandle(name, dx, dy) {
+    const bounds = await layer.locator('[data-handle="' + name + '"]').boundingBox()
+    await drag(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2, dx, dy)
+  }
+  async function checkCorners() {
+    assert.deepEqual((await handles.evaluateAll(nodes => nodes.map(node => node.dataset.handle)))
+      .filter(name => cornerNames.includes(name)), cornerNames)
   }
   for (const [label, type] of [['Trend Line', 'line'], ['Freehand', 'freehand']]) {
     await button(label).click()
@@ -24,6 +47,27 @@ export async function checkDrawings(page, screenshot) {
     const points = (await layer.locator('[data-drawing="' + type + '"]').getAttribute('points')).split(' ')
     assert(type === 'line' ? points.length === 2 : points.length > 2)
     assert.notEqual(points[0], points.at(-1))
+    if (type === 'line') {
+      const line = layer.locator('[data-drawing="line"]')
+      const readPoints = async () => (await line.getAttribute('points')).split(' ').map(pair => pair.split(',').map(Number))
+      const original = await readPoints()
+      assert.equal(await handles.count(), 0)
+      await page.mouse.click(plot.x + 85, plot.y + plot.height / 2 - 7)
+      assert.deepEqual(await handles.evaluateAll(nodes => nodes.map(node => node.dataset.handle)), ['start', 'end'])
+      for (const [endpoint, name] of ['start', 'end'].entries()) {
+        const dx = endpoint === 0 ? -16 : 23
+        const dy = endpoint === 0 ? 14 : -11
+        await dragHandle(name, dx, dy)
+        const moved = await readPoints()
+        assert(Math.abs(moved[endpoint][0] - original[endpoint][0] - dx) < 1)
+        assert(Math.abs(moved[endpoint][1] - original[endpoint][1] - dy) < 1)
+        assert.deepEqual(moved[1 - endpoint], original[1 - endpoint])
+        await page.keyboard.press('Control+z')
+        assert.deepEqual(await readPoints(), original)
+      }
+      await page.mouse.click(plot.x + 160, plot.y + plot.height / 2)
+      assert.equal(await handles.count(), 0)
+    }
   }
   for (const [i, ratio] of [2, 3, 4].entries()) {
     await button('1:' + ratio).click()
@@ -41,6 +85,11 @@ export async function checkDrawings(page, screenshot) {
     }, ratio, { timeout: 3000 })
     await page.mouse.up()
     const box = layer.locator('[aria-label="Risk/reward 1:' + ratio + '"]')
+    const region = box.locator('rect').first()
+    const initial = await region.boundingBox()
+    assert.equal(await handles.count(), 0)
+    await page.mouse.click(initial.x + 15, initial.y + 15)
+    await checkCorners()
     async function dimensions() {
       const [profit, risk] = await box.locator('rect').evaluateAll(rects => rects.map(r => ({
         height: r.getBBox().height, width: r.getBBox().width, opacity: r.getAttribute('fill-opacity'), fill: r.getAttribute('fill'),
@@ -50,14 +99,25 @@ export async function checkDrawings(page, screenshot) {
       assert.equal(profit.fill, '#047857'); assert.equal(risk.fill, '#800020')
       return risk
     }
+    for (const name of cornerNames) {
+      const before = await box.boundingBox()
+      const dx = name.endsWith('left') ? -12 : 12
+      const dy = name.startsWith('top') ? -8 : 8
+      await dragHandle(name, dx, dy)
+      const after = await box.boundingBox()
+      assert(Math.abs(after.x - before.x - Math.min(dx, 0)) < 1)
+      assert(Math.abs(after.y - before.y - Math.min(dy, 0)) < 1)
+      assert(Math.abs(after.width - before.width - Math.abs(dx)) < 1)
+      assert(Math.abs(after.height - before.height - Math.abs(dy)) < 1)
+      await dimensions()
+      await page.keyboard.press('Control+z')
+    }
     for (const [handle, dx, dy] of [['stop', 0, 8], ['target', 0, -8], ['width', 12, 0]]) {
       const before = await dimensions()
-      const bounds = await box.locator('[data-handle="' + handle + '"]').boundingBox()
-      await drag(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2, dx, dy)
+      await dragHandle(handle, dx, dy)
       const after = await dimensions()
       assert(handle === 'width' ? after.width > before.width : after.height > before.height)
     }
-    const region = box.locator('rect').first()
     const before = await region.boundingBox()
     await drag(before.x + 15, before.y + 15, 9, 7)
     const moved = await region.boundingBox()
@@ -68,10 +128,42 @@ export async function checkDrawings(page, screenshot) {
   await page.screenshot({path: screenshot})
   const last = layer.locator('[aria-label="Risk/reward 1:4"]')
   const before = await last.boundingBox()
+  const replayStart = page.locator('#replay-start')
+  const originalStart = await replayStart.inputValue()
+  await replayStart.selectText()
+  await page.keyboard.press('Delete')
+  assert.equal(await replayStart.inputValue(), '')
+  assert.equal(await last.count(), 1)
+  await replayStart.fill(originalStart)
+  await replayStart.selectText()
+  await page.keyboard.press('Backspace')
+  assert.equal(await replayStart.inputValue(), '')
+  assert.equal(await last.count(), 1)
+  await replayStart.fill(originalStart)
+  await page.mouse.click(before.x + 10, before.y + 10)
+  await checkCorners()
+  const focus = await layer.evaluate(node => ({
+    focused: document.activeElement === node, outline: getComputedStyle(node).outlineStyle,
+  }))
+  assert.deepEqual(focus, { focused: true, outline: 'none' })
+  await page.keyboard.press('Delete')
+  assert.equal(await last.count(), 0)
+  assert.equal(await layer.locator('[data-drawing="box"]').count(), 2)
+  assert.equal(await handles.count(), 0)
+  await page.keyboard.press('Control+z')
+  assert.equal(await last.count(), 1)
+  await page.keyboard.press('Delete')
+  assert.equal(await last.count(), 1)
   await button('Eraser').click()
   await page.mouse.move(before.x + 10, before.y + 10)
+  assert.equal(await last.count(), 1)
+  await page.mouse.click(before.x + 10, before.y + 10)
+  assert.equal(await last.count(), 1)
+  await drag(before.x - 8, before.y + 10, 30, 0)
   assert.equal(await last.count(), 0)
   await page.keyboard.press('Meta+z')
+  assert.equal(await last.count(), 1)
+  await page.mouse.move(before.x + 10, before.y + 10)
   assert.equal(await last.count(), 1)
   await button('Eraser').click()
   await page.keyboard.press('Control+z') // move
@@ -81,10 +173,86 @@ export async function checkDrawings(page, screenshot) {
   assert.equal(await last.count(), 0)
   assert.equal(await layer.locator('[data-drawing="box"]').count(), 2)
   await button('Eraser').click()
-  await page.mouse.move(plot.x + 30, plot.y + plot.height / 2 - 10)
-  await page.mouse.move(plot.x + 80, plot.y + plot.height / 2 - 10)
+  await drag(plot.x + 30, plot.y + plot.height / 2 - 10, 120, 0, 1)
   assert.equal(await layer.locator('polyline[data-drawing]').count(), 0)
   await page.keyboard.press('Control+z')
-  await page.keyboard.press('Control+z')
   assert.equal(await layer.locator('polyline[data-drawing]').count(), 2)
+
+  const fibonacci = layer.locator('[data-drawing="fibonacci"]')
+  const left = plot.x + 70, right = plot.x + 350
+  const top = plot.y + 42, bottom = top + 170
+  await tool.click()
+  assert.equal(await overlays.getByText('Drag from the start of a price swing to its end.', { exact: true }).count(), 0)
+  await page.mouse.click(left, bottom)
+  assert.equal(await fibonacci.count(), 0)
+  assert.equal(await tool.getAttribute('aria-pressed'), 'true')
+  await page.mouse.move(left, bottom)
+  await page.mouse.down()
+  await page.mouse.move(right, top, { steps: 6 })
+  await fibonacci.waitFor({ state: 'visible' })
+  await page.mouse.up()
+  assert.equal(await tool.getAttribute('aria-pressed'), 'false')
+
+  async function checkLevels(startY, endY, leftEdge = left, rightEdge = right) {
+    const levels = await fibonacci.locator('line').evaluateAll(nodes => nodes.map(node => ({
+      percent: Number(node.dataset.level), y: Number(node.getAttribute('y1')),
+    })))
+    const expected = [0, 23.6, 38.2, 50, 61.8, 78.6, 100]
+    assert.deepEqual(levels.map(level => level.percent), expected)
+    const labels = await fibonacci.locator('text').allTextContents()
+    assert(labels.every((label, i) => label.startsWith(expected[i] + '% · ')))
+    const bands = await fibonacci.locator('rect').evaluateAll(nodes => nodes.map(node => ({
+      fill: node.getAttribute('fill'), opacity: Number(node.getAttribute('fill-opacity')),
+      ...Object.fromEntries(['x', 'y', 'width', 'height'].map(name => [name, Number(node.getAttribute(name))])),
+    })))
+    assert.equal(bands.length, 6)
+    assert.equal(new Set(bands.map(band => band.fill)).size, 6)
+    for (const [i, level] of levels.entries()) {
+      assert(Math.abs(level.y - (endY + (startY - endY) * level.percent / 100 - plot.y)) < 1)
+      if (i === bands.length) break
+      const next = levels[i + 1]
+      assert(Math.abs(bands[i].x - (leftEdge - plot.x)) < 1 && Math.abs(bands[i].width - (rightEdge - leftEdge)) < 1)
+      assert(Math.abs(bands[i].y - Math.min(level.y, next.y)) < 1)
+      assert(Math.abs(bands[i].height - Math.abs(level.y - next.y)) < 1 && bands[i].opacity > 0 && bands[i].opacity < 1)
+    }
+  }
+
+  await checkLevels(bottom, top)
+  assert.equal(await handles.count(), 0)
+  await page.mouse.click(right - 18, top + 22)
+  await checkCorners()
+  await dragHandle('top-left', -12, -10)
+  await checkLevels(bottom, top - 10, left - 12, right)
+  await page.keyboard.press('Control+z')
+  await checkLevels(bottom, top)
+  await page.screenshot({ path: screenshot.replace('drawing-tools.png', 'fibonacci-retracement.png') })
+  await page.keyboard.press('Backspace')
+  assert.equal(await fibonacci.count(), 0)
+  assert.equal(await handles.count(), 0)
+  await page.keyboard.press('Meta+z')
+  await checkLevels(bottom, top)
+  await page.mouse.click(right - 18, top + 22)
+  await checkCorners()
+  await page.mouse.click(right + 18, top + 22)
+  assert.equal(await handles.count(), 0)
+  await button('Eraser').click()
+  await page.mouse.click(right - 18, top + 22)
+  assert.equal(await fibonacci.count(), 1)
+  await drag(right + 12, top + 22, -30, 0)
+  assert.equal(await fibonacci.count(), 0)
+  await page.keyboard.press('Control+z')
+  await fibonacci.waitFor({ state: 'visible' })
+  await page.keyboard.press('Control+z')
+  assert.equal(await fibonacci.count(), 0)
+
+  await tool.click()
+  await drag(right, top, left - right, bottom - top)
+  await checkLevels(top, bottom)
+  await page.mouse.click(right - 18, top + 22)
+  await checkCorners()
+  await dragHandle('bottom-right', 12, 10)
+  await checkLevels(top, bottom + 10, left, right + 12)
+  await page.keyboard.press('Control+z')
+  await page.keyboard.press('Control+z')
+  assert.equal(await fibonacci.count(), 0)
 }

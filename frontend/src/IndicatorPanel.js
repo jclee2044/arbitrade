@@ -1,6 +1,8 @@
 import { h, nextTick, ref, watch } from 'vue'
+import { aiDiamond } from './ai-diamond.js'
 import { periods, movingAverageColors, timeframes } from './chart-studies.js'
-import { average, formatEastern } from './chart-data.js'
+import { average, formatEastern, price } from './chart-data.js'
+import { structureTypes, swingStrength } from './market-structure.js'
 import WatchlistPanel from './WatchlistPanel.js'
 import FeedDetails from './FeedDetails.js'
 
@@ -16,37 +18,6 @@ function strategy(m) {
       h('button', { type: 'submit' }, 'Apply SMA windows'),
     ]),
     m.settingsError ? h('p', { role: 'alert' }, m.settingsError) : null,
-  ]
-}
-
-function namedStudies(m) {
-  return [
-    h('h3', 'Add an indicator'),
-    h('form', { class: 'indicator-form', novalidate: true, onSubmit: e => { e.preventDefault(); m.addIndicator() } }, [
-      h('label', { for: 'indicator-type' }, ['Type', h('select', { id: 'indicator-type', value: m.indicatorType,
-        onChange: e => m.chooseType(e.target.value) }, m.availableTypes.map(item => h('option', { value: item.type }, item.label)))]),
-      h('label', { for: 'indicator-name' }, ['Name', h('input', { id: 'indicator-name', value: m.indicatorName, maxlength: 80,
-        onInput: e => { m.indicatorName = e.target.value } })]),
-      ...Object.entries(m.selectedType?.settings || {}).map(([key, spec]) => h('label', { for: 'indicator-' + key }, [
-        spec.label, h('input', { id: 'indicator-' + key, type: 'number', min: spec.minimum, step: 1,
-          value: m.indicatorSettings[key], onInput: e => { m.indicatorSettings[key] = e.target.value } }),
-      ])),
-      m.selectedType ? h('p', { class: 'fine-print' }, m.selectedType.description + ' Units: ' + m.selectedType.units + '.') : null,
-      h('button', { class: 'primary', type: 'submit', disabled: m.indicatorSaving || !m.selectedType }, m.indicatorSaving ? 'Saving indicator…' : 'Add indicator'),
-    ]),
-    h('section', { class: 'configured-indicators' }, [
-      h('h3', 'Saved indicators'),
-      m.configured.length ? h('ul', m.configured.map(item => {
-        const value = item.rows.find(row => Date.parse(row.timestamp) / 1000 === m.selectedTime)?.value
-        return h('li', { key: item.id, 'data-indicator-name': item.name }, [
-          h('strong', item.name), h('p', { class: 'fine-print' }, [item.type + ' · ', h('span', { class: 'indicator-value' }, average(value)), ' ' + item.units]),
-          h('label', { for: 'saved-window-' + item.id }, ['Window', h('input', {
-            id: 'saved-window-' + item.id, type: 'number', min: 1, step: 1, value: m.editedWindows[item.id] ?? item.settings.window,
-            onInput: e => { m.editedWindows[item.id] = e.target.value },
-          })]), h('button', { onClick: () => m.saveWindow(item) }, 'Save window'),
-        ])
-      })) : h('p', { class: 'fine-print' }, 'No indicators saved for this symbol and timeframe.'),
-    ]),
   ]
 }
 
@@ -70,9 +41,9 @@ function presets(m, kind) {
 }
 
 function crossoverHistory(m) {
-  return [
+  return h('details', { class: 'confirmed-crossovers', onToggle: event => m.showCrossovers(event.currentTarget.open) }, [
+    h('summary', 'Confirmed crossovers'),
     h('section', { class: 'sma-crossovers', 'aria-label': 'Confirmed SMA crossovers' }, [
-      h('h3', 'Confirmed crossovers'),
       h('p', { class: 'pair-caption' }, 'SMA ' + m.appliedShort + ' and SMA ' + m.appliedLong + ' · ' + timeframes[m.timeframe]),
       m.signals.length ? h('ol', m.signals.map(row => {
         const time = Date.parse(row.timestamp) / 1000
@@ -92,12 +63,48 @@ function crossoverHistory(m) {
         ['Confirmed crossover', m.selectedAverage?.signal || 'None'],
       ].flatMap(([label, value]) => [h('dt', label), h('dd', value)])),
     ]),
-  ]
+  ])
+}
+
+function structurePanel(m) {
+  return h('section', { class: 'rail-details market-structure', 'aria-label': 'Smart Money Concepts indicator' }, [
+    h('button', { class: 'structure-master', type: 'button', 'aria-pressed': m.structureEnabled,
+      onClick: () => { m.structureEnabled = !m.structureEnabled } }, [
+      'Smart Money Concepts', h('span', { 'aria-hidden': 'true' }, m.structureEnabled ? 'On' : 'Off'),
+    ]),
+    h('div', { class: 'structure-toggles relative-strength-toggle' }, [
+      h('button', { type: 'button', 'aria-pressed': m.relativeStrengthEnabled,
+        onClick: () => { m.relativeStrengthEnabled = !m.relativeStrengthEnabled } }, 'Relative Strength'),
+    ]),
+    h('details', { class: 'structure-settings', hidden: !m.structureEnabled }, [
+      h('summary', 'Overlays and recent signals'),
+      h('div', { class: 'structure-toggles', role: 'group', 'aria-label': 'Market structure overlays' },
+        [...Object.entries(structureTypes).map(([type, label]) => [type, type, label + ' (' + type + ')']),
+          ['swings', 'Swings', 'Swing points']].map(([type, text, label]) => h('button', {
+          type: 'button', 'aria-label': label,
+          'aria-pressed': m.structureOverlays[type],
+          onClick: () => { m.structureOverlays[type] = !m.structureOverlays[type] },
+        }, text))),
+      h('p', { class: 'pair-caption' }, `Swings use ${swingStrength} closed candles on each side. A close through the swing confirms a break.`),
+      m.structureEvents.length ? h('ol', { class: 'structure-events', 'aria-label': 'Recent market structure signals' },
+        m.structureEvents.slice(-20).reverse().map(event => h('li', { key: event.time },
+          h('button', { class: 'signal-link', type: 'button',
+            'aria-pressed': m.pinned && m.selectedTime === event.time, onClick: () => m.pin(event.time) }, [
+            h('span', { class: 'signal-heading' }, [
+              h('strong', (event.direction === 'bullish' ? 'Bullish ' : 'Bearish ') + event.type),
+              h('span', price(event.price)),
+            ]),
+            h('time', { class: 'signal-levels', datetime: new Date(event.time * 1000).toISOString() }, formatEastern(event.time)),
+          ])))) : h('p', { class: 'empty-signals' }, m.structureOverlays.BOS || m.structureOverlays.CHoCH
+        ? 'No matching signals in the loaded candles.' : 'Turn on BOS or CHoCH to see break signals.'),
+    ]),
+  ])
 }
 
 const drawingIcons = {
   line: 'M6 18L18 6 M2 18a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M18 4a2 2 0 1 0 4 0a2 2 0 1 0 -4 0',
   freehand: 'M2 17C5 17 7 4 11 4C16 4 5 20 11 20C15 20 16 10 19 11C21 12 19 16 22 15',
+  fibonacci: 'M3 4h18 M3 9h18 M3 13h18 M3 17h18 M3 20h18',
   eraser: 'M3 14l11-11a1 1 0 0 1 2 0l5 5a1 1 0 0 1 0 2L11 20H8l-5-5z M8 9l8 8 M11 20h10',
 }
 
@@ -113,31 +120,51 @@ function drawingPanel(m) {
     ] : name)
   }
   return [
-    h('div', { class: 'drawing-buttons drawing-tool-list' }, [tool('Trend Line', 'line'), tool('Freehand', 'freehand'), tool('Eraser', 'eraser')]),
-    h('h3', { class: 'risk-heading' }, 'Risk/Reward'),
-    h('div', { class: 'drawing-buttons risk-presets' }, [2, 3, 4].map(r => tool('1:' + r, r))),
+    h('div', { class: 'drawing-buttons drawing-tool-list' }, [
+      tool('Trend Line', 'line'), tool('Freehand', 'freehand'), tool('Eraser', 'eraser'),
+    ]),
+    h('section', { class: 'drawing-overlays', 'aria-labelledby': 'drawing-overlays-title' }, [
+      h('h3', { id: 'drawing-overlays-title' }, 'Overlays'),
+      h('div', { class: 'drawing-buttons drawing-tool-list' }, [
+        tool('Fibonacci Retracement', 'fibonacci'),
+        h('button', { 'aria-pressed': m.showExtendedHours,
+          onClick: () => { m.showExtendedHours = !m.showExtendedHours } }, [
+          h('span', { class: 'extended-hours-swatch', 'aria-hidden': 'true' }),
+          'Extended Hours Shading',
+        ]),
+      ]),
+      h('div', { role: 'group', 'aria-labelledby': 'drawing-risk-title' }, [
+        h('h4', { id: 'drawing-risk-title' }, 'Risk/Reward'),
+        h('div', { class: 'drawing-buttons risk-presets' }, [2, 3, 4].map(r => tool('1:' + r, r))),
+      ]),
+    ]),
     !m.latest ? h('p', { class: 'pair-caption' }, 'Waiting for candles.') : null,
   ]
 }
 
-const labels = { watchlist: 'Watchlist', indicators: 'Indicators', signals: 'Signals', drawing: 'Drawing Tools', ai: 'AI' }
+const labels = { watchlist: 'Watchlist', indicators: 'Indicators', drawing: 'Drawing Tools', ai: 'AI' }
+
+const railIcons = {
+  watchlist: 'M-11 0Q0 -15 11 0Q0 15 -11 0Z M3.5 0a3.5 3.5 0 1 1 -7 0a3.5 3.5 0 1 1 7 0',
+  indicators: 'M-10 -4H10 M-10 4H10 M-5 -8V0 M5 0V8',
+  drawing: 'M-9 9l1-6L5-10l5 5L-3 8z M2-7l5 5',
+}
 
 function railIcon(tab) {
-  if (tab === 'ai') return h('img', { src: '/brand/arbitrade-diamond.svg', alt: '', width: 25, height: 25 })
-  const path = tab === 'watchlist' ? 'M-11 0Q0 -15 11 0Q0 15 -11 0Z M3.5 0a3.5 3.5 0 1 1 -7 0a3.5 3.5 0 1 1 7 0' : tab === 'drawing' ? 'M-9 9l1-6L5-10l5 5L-3 8z M2-7l5 5' : tab === 'indicators' ? 'M-10 -4H10 M-10 4H10 M-5 -8V0 M5 0V8' : 'M-10 7V-7 M-10 7H11 M-7 2L-2 -3L2 0L9 -6'
+  if (tab === 'ai') return aiDiamond(25)
   return h('svg', { viewBox: '-13 -13 26 26', width: 25, height: 25, fill: 'none', stroke: 'currentColor',
-    'stroke-width': 1.6, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' }, [h('path', { d: path })])
+    'stroke-width': 1.6, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' }, [h('path', { d: railIcons[tab] })])
 }
 
 export default {
-  props: { market: Object, collapsed: Boolean, menu: String, parked: Boolean },
+  props: { showMarketAnalysis: Boolean, market: Object, collapsed: Boolean, menu: String, parked: Boolean,
+    mobile: Boolean, starred: Array, onRemoveStar: Function },
   emits: ['collapse', 'select', 'openInstrument'],
   setup(props, { emit, slots }) {
     const content = ref(null)
     watch(() => props.menu, () => { content.value.scrollTop = 0 }, { flush: 'post' })
     const tabs = Object.keys(labels)
     function select(tab) {
-      if (tab === 'indicators' || tab === 'signals') props.market.selectTab(tab)
       emit('select', tab)
       emit('collapse', false)
     }
@@ -159,6 +186,7 @@ export default {
     return () => {
       const m = props.market
       return h('aside', { class: 'study-rail', 'aria-label': 'Chart tools' }, [
+        slots.sheetClose?.(),
         h('div', { class: 'rail-heading', onWheel: scrollFromHeader }, [
           h('div', { class: 'rail-tabs', role: 'tablist', 'aria-label': 'Chart tools', onKeydown: tabKey }, tabs.map(tab =>
             h('button', { id: 'tab-' + tab, role: 'tab', 'aria-selected': props.menu === tab, tabindex: props.menu === tab ? 0 : -1,
@@ -178,13 +206,15 @@ export default {
               class: 'rail-track', style: { '--slide': (-100 * tabs.indexOf(props.menu)) + '%' },
             },
               tabs.map(tab => h('div', { key: tab, class: ['rail-pane', 'pane-' + tab], inert: tab !== props.menu }, tab === 'ai' ? slots.default?.() : [
-                h('h2', labels[tab]),
-                ...(tab === 'watchlist' ? [h(WatchlistPanel, { selected: m.symbol, mode: m.mode, active: props.menu === tab && !props.parked && !props.collapsed,
-                  onOpen: item => emit('openInstrument', item) })] : tab === 'drawing' ? drawingPanel(m) : tab === 'signals' ? crossoverHistory(m) : [
+                tab === 'watchlist' && props.showMarketAnalysis ? null : h('h2', labels[tab]),
+                ...(tab === 'watchlist' ? [slots.watchlist?.(), props.showMarketAnalysis ? null : h(WatchlistPanel, { selected: m.symbol, mode: m.mode, active: props.menu === tab && !props.parked && !props.collapsed,
+                  mobile: props.mobile, starred: props.starred, onRemoveStar: props.onRemoveStar,
+                  onOpen: item => emit('openInstrument', item) })] : tab === 'drawing' ? drawingPanel(m) : [
+                  structurePanel(m),
                   h('details', { class: 'moving-averages rail-details', open: true }, [
                     h('summary', 'Moving Averages'), presets(m, 'sma'), presets(m, 'ema'),
                   ]),
-                  h('details', { class: 'rail-details custom-studies' }, [h('summary', 'Rolling price range & custom indicators'), ...namedStudies(m)]),
+                  crossoverHistory(m),
                   m.indicatorError ? h('p', { role: 'alert' }, m.indicatorError) : null,
                   h(FeedDetails, { market: m }),
                 ]),

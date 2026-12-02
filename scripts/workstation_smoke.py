@@ -36,7 +36,7 @@ def audit(path):
         assert c.execute("SELECT COUNT(*) FROM decisions WHERE status='provider_error'").fetchone()[0] == 1
         assert c.execute("SELECT COUNT(*) FROM decisions WHERE status='review_rejected'").fetchone()[0] >= 1
         assert c.execute("SELECT cash FROM paper_accounts WHERE id='live'").fetchone()[0] == '1000'
-        assert c.execute("SELECT settings_json FROM chart_indicators WHERE name='Smoke SMA'").fetchone()[0] == '{"window": 3}'
+        assert c.execute("SELECT enabled FROM indicator_presets WHERE symbol='AAPL' AND timeframe='1m' AND kind='ema' AND period=10").fetchone()[0] == 1
         return dict(account_id=account['id'], cash=account['cash'], shares=0, realized=pnl['realized'], unrealized=pnl['unrealized'], fills=fills, matching_payloads=len(captures))
 
 
@@ -44,29 +44,31 @@ def verify(output):
     output.mkdir(parents=True, exist_ok=True)
     report = dict(result='FAIL', market='offline deterministic', model='stubbed analyst/reviewer', checks=[])
     processes = []
+    backend_port = int(os.environ.get('ARBITRADE_BACKEND_PORT', '18000'))
+    frontend_port = int(os.environ.get('ARBITRADE_FRONTEND_PORT', '15173'))
     def interrupted(signum, frame):
         raise KeyboardInterrupt('SmokeTest interrupted')
     previous = {sig: signal.signal(sig, interrupted) for sig in (signal.SIGTERM, signal.SIGINT)}
     try:
-        for port in (18000, 15173):
+        for port in (backend_port, frontend_port):
             with socket.socket() as probe:
                 probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
                 probe.bind(('127.0.0.1', port))
         with tempfile.TemporaryDirectory(prefix='arbitrade-workstation-') as directory, (output/'services.log').open('w') as logs:
             state = Path(directory)/'state.sqlite3'
             env = dict(os.environ, ARBITRADE_CONFIG_DATABASE=str(state), ARBITRADE_DATABASE=str(Path(directory)/'market.sqlite3'),
-                       ARBITRADE_LIVE_FEED='off', ARBITRADE_PAPER_ORDER_SIZE='4', ARBITRADE_BACKEND_PORT='18000',
-                       ARBITRADE_FRONTEND_PORT='15173', PYTHONPATH=str(ROOT/'backend/.packages'))
+                       ARBITRADE_LIVE_FEED='off', ARBITRADE_PAPER_ORDER_SIZE='4', ARBITRADE_BACKEND_PORT=str(backend_port),
+                       ARBITRADE_FRONTEND_PORT=str(frontend_port), PYTHONPATH=str(ROOT/'backend/.packages'))
             env.pop('OPENAI_API_KEY', None)
             def launch(command, **kwargs):
                 process = subprocess.Popen(command, cwd=ROOT, env=env, start_new_session=True, **kwargs)
                 processes.append(process)
                 return process
             try:
-                backend = launch([sys.executable, '-m', 'uvicorn', 'scripts.workstation_fixture:app', '--host', '127.0.0.1', '--port', '18000'], stdout=logs, stderr=logs)
-                wait_ready(backend, 'http://127.0.0.1:18000/api/health')
+                backend = launch([sys.executable, '-m', 'uvicorn', 'scripts.workstation_fixture:app', '--host', '127.0.0.1', '--port', str(backend_port)], stdout=logs, stderr=logs)
+                wait_ready(backend, f'http://127.0.0.1:{backend_port}/api/health')
                 frontend = launch(['npm', '--prefix', 'frontend', 'run', 'dev'], stdout=logs, stderr=logs)
-                wait_ready(frontend, 'http://127.0.0.1:15173')
+                wait_ready(frontend, f'http://127.0.0.1:{frontend_port}')
                 driver = launch(['node', 'scripts/workstation_smoke.mjs', str(output)], stdout=subprocess.PIPE, stderr=logs, text=True)
                 stdout, _ = driver.communicate(timeout=180)
                 (output/'browser.json').write_text(stdout)

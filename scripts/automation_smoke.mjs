@@ -1,3 +1,4 @@
+import { openCrossovers } from './chart-browser.mjs'
 import assert from 'node:assert/strict'
 import { resolve } from 'node:path'
 import { chromium } from '../frontend/node_modules/playwright-core/index.mjs'
@@ -30,6 +31,7 @@ async function verifyAutomatedMarker(snapshot, attempt) {
   view.on('pageerror', error => errors.push(error.message))
   try {
     await view.goto(base, { waitUntil: 'domcontentloaded' })
+    await view.locator('[data-frame="1m"]').click()
     await view.waitForFunction(time => {
       const m = document.querySelector('.market-column')?.__vueParentComponent?.props.market
       return m?.paperAccount === 'live' && m.candles.some(row => row.time === time)
@@ -76,7 +78,8 @@ async function verifyAutomatedMarker(snapshot, attempt) {
 
 try{
  await page.goto(base,{waitUntil:'networkidle'})
- await page.getByRole('tab', { name: 'Signals', exact: true }).click()
+ await page.locator('[data-frame="1m"]').click()
+ await openCrossovers(page)
  await page.getByText('Crossover windows', {exact:true}).click()
  await page.locator('#sma-short').fill('2');await page.locator('#sma-long').fill('3');await button('Apply SMA windows').click()
  await page.getByRole('button', { name: 'Trade', exact: true }).click()

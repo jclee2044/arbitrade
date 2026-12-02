@@ -3,6 +3,8 @@ from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
 import os
 from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import patch
 
 from backend.main import app, setup_paper
 from backend.indicator_store import IndicatorStore
@@ -34,7 +36,17 @@ async def lifespan(application):
     application.state.paper_clock = lambda: application.state.fixture_now[0]
     setup_paper(application)
     try:
-        yield
+        search = SimpleNamespace(quotes=[
+            {'symbol': 'TGTX', 'longname': 'TG Therapeutics, Inc.'},
+            {'symbol': 'TGT', 'longname': 'Target Corporation', 'shortname': 'Target'},
+        ])
+        with (
+            patch('backend.listing_names.download_names', return_value={
+                'BNH': 'Brookfield Finance Inc. 4.625% Subordinated Notes due October 16, 2080',
+            }),
+            patch('yfinance.Search', return_value=search),
+        ):
+            yield
     finally:
         await application.state.feed.stop()
 

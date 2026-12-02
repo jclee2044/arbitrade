@@ -1,4 +1,4 @@
-import { candleCount, pinCandle } from './chart-browser.mjs'
+import { openCrossovers, candleCount, pinCandle } from './chart-browser.mjs'
 import assert from 'node:assert/strict'
 import { resolve } from 'node:path'
 import { writeFile } from 'node:fs/promises'
@@ -12,7 +12,8 @@ const button=name=>page.getByRole('button',{name,exact:true})
 async function until(fn){for(let i=0;i<300;i++){if(await fn())return;await new Promise(done=>setTimeout(done,100))}throw Error('Timed out')}
 try {
  await page.goto(base,{waitUntil:'networkidle'})
- await page.getByRole('tab', { name: 'Signals', exact: true }).click()
+ await page.locator('[data-frame="1m"]').click()
+ await openCrossovers(page)
  await page.getByText('Crossover windows', {exact:true}).click()
  await page.locator('#sma-short').fill('2');await page.locator('#sma-long').fill('3');await button('Apply SMA windows').click()
  await until(async()=>await candleCount(page)>3)

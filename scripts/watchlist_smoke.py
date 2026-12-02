@@ -9,10 +9,14 @@ from scripts.history_smoke import verify
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--stage', choices=('layout', 'chart', 'quotes', 'live'), default='quotes',
-                        help='Verify through the named stage, or use live for the open-session tick check.')
+    parser.add_argument('--stage', choices=('layout', 'chart', 'quotes', 'live', 'stream', 'latency'), default='quotes',
+                        help='Verify through the named stage, or use live/stream for open-session ticks and push recovery.')
     parser.add_argument('--output', type=Path, default=Path('/tmp/arbitrade-watchlist'))
     args = parser.parse_args()
-    os.environ['ARBITRADE_WATCHLIST_SMOKE_STAGE'] = args.stage
-    verify(args.output.resolve(), 'scripts.watchlist_fixture:app', 'scripts/watchlist_smoke.mjs',
-           'Constructed session bars and immutable recorded observations', ports=(18353, 15353), timeout=120)
+    extended = args.stage in ('stream', 'latency')
+    os.environ['ARBITRADE_WATCHLIST_SMOKE_STAGE'] = 'live' if extended else args.stage
+    os.environ['ARBITRADE_WATCHLIST_PERF_ONLY'] = '1' if args.stage == 'latency' else '0'
+    driver = 'scripts/watchlist_stream_smoke.mjs' if extended else 'scripts/watchlist_smoke.mjs'
+    fixture = 'scripts.watchlist_stream_fixture:app' if extended else 'scripts.watchlist_fixture:app'
+    verify(args.output.resolve(), fixture, driver,
+           'Constructed session bars and immutable recorded observations', ports=(18354, 15354) if args.stage == 'latency' else (18353, 15353), timeout=180)

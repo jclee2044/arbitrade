@@ -1,39 +1,66 @@
 // Wheel/pinch input and its release tail share the same horizontal transform.
-export function chartGestures(chart, host, volumeSeries) {
-  let frame, release, lastInput = 0, priceDrag
+export function chartGestures(chart, host, volumeSeries, latestCandleTime, relativeStrength) {
+  let frame, release, lastInput = 0, timeDrag, priceDrag, pinch, studyTouch, ownsStudyTouch = false
+  let wheelAnchor, safariAnchor, panTouchId
   const clamp = (value, low, high) => Math.max(low, Math.min(high, value))
   function stop() {
+    pinch = studyTouch = null
+    ownsStudyTouch = false
     clearTimeout(release)
     cancelAnimationFrame(frame)
+    wheelAnchor = safariAnchor = null
     lastInput = 0
-    if (priceDrag && host.hasPointerCapture(priceDrag.id)) host.releasePointerCapture(priceDrag.id)
-    priceDrag = null
+    const drag = timeDrag || priceDrag
+    if (drag && host.hasPointerCapture(drag.id)) host.releasePointerCapture(drag.id)
+    timeDrag = priceDrag = null
   }
-  function priceScaleAt(event, includeVolumePlot = false) {
+  // Lightweight Charts puts its resize handle in the full-width separator cell.
+  const onDivider = event => Boolean(event.target.closest?.('td[colspan="3"]'))
+  function paneScale(pane) {
+    const strength = relativeStrength()
+    if (pane.paneIndex() === strength.pane?.paneIndex()) return { scale: strength.scale, anchor: 'zero' }
+    const anchor = pane.paneIndex() === volumeSeries.getPane().paneIndex() ? 'floor' : 'center'
+    return { scale: pane.priceScale('right'), anchor }
+  }
+  function priceScaleAt(event, includeStudyPlot = false) {
     const rect = host.getBoundingClientRect()
     const overAxis = event.clientX - rect.left >= chart.timeScale().width()
-    if (!overAxis && !includeVolumePlot) return null
-    const volumePane = volumeSeries.getPane().paneIndex()
-    const pane = chart.panes().find((pane, index) => {
-      if (!overAxis && index !== volumePane) return false
+    if (!overAxis && !includeStudyPlot) return null
+    const pane = chart.panes().find(pane => {
+      if (!overAxis && paneScale(pane).anchor === 'center') return false
       const bounds = pane.getHTMLElement()?.getBoundingClientRect()
       return bounds && event.clientY >= bounds.top && event.clientY < bounds.bottom
     })
-    return pane ? { scale: pane.priceScale('right'), anchorZero: pane.paneIndex() === volumePane } : null
+    return pane ? paneScale(pane) : null
   }
-  function scalePrices({ scale, anchorZero }, range, factor) {
-    if (anchorZero) {
+  function scalePrices({ scale, anchor }, range, factor) {
+    if (anchor === 'floor') {
       const top = range.to * factor
       if (Number.isFinite(top) && top > 0) scale.setVisibleRange({ from: 0, to: top })
       return
     }
-    const center = (range.from + range.to) / 2
-    const half = (range.to - range.from) * factor / 2
-    if (Number.isFinite(half) && half > 0) scale.setVisibleRange({ from: center - half, to: center + half })
+    const center = anchor === 'zero' ? 0 : (range.from + range.to) / 2
+    const from = center + (range.from - center) * factor
+    const to = center + (range.to - center) * factor
+    if (Number.isFinite(from) && Number.isFinite(to) && from < to) scale.setVisibleRange({ from, to })
   }
   function pointerDown(event) {
+    if (event.pointerType === 'touch' && (ownsStudyTouch || pinch)) return
     stop()
-    if (event.button !== 0) return
+    if (onDivider(event) || event.button !== 0) return
+    if (window.matchMedia('(max-width: 700px)').matches) {
+      const time = chart.timeScale(), bounds = host.getBoundingClientRect()
+      const right = bounds.left + time.width()
+      if (event.clientY >= bounds.bottom - time.height() && event.clientX < right) {
+        const range = time.getVisibleLogicalRange()
+        if (!range) return
+        timeDrag = { id: event.pointerId, right, startDistance: right - event.clientX, range, anchor: mobileZoomAnchor(range) }
+        host.setPointerCapture(event.pointerId)
+        event.preventDefault()
+        event.stopImmediatePropagation()
+        return
+      }
+    }
     const scale = priceScaleAt(event), range = scale?.scale.getVisibleRange()
     if (!range) return
     priceDrag = { id: event.pointerId, y: event.clientY, scale, range }
@@ -42,18 +69,26 @@ export function chartGestures(chart, host, volumeSeries) {
     event.stopImmediatePropagation()
   }
   function pointerMove(event) {
+    if (timeDrag?.id === event.pointerId) {
+      const factor = timeDrag.startDistance / Math.max(1, timeDrag.right - event.clientX)
+      chart.timeScale().setVisibleLogicalRange(zoomAround(timeDrag.range, factor, timeDrag.anchor))
+      event.preventDefault()
+      event.stopImmediatePropagation()
+      return
+    }
     if (!priceDrag || event.pointerId !== priceDrag.id) return
     scalePrices(priceDrag.scale, priceDrag.range, Math.exp(clamp((event.clientY - priceDrag.y) * 0.012, -4, 4)))
     event.preventDefault()
     event.stopImmediatePropagation()
   }
   function pointerUp(event) {
-    if (!priceDrag || event.pointerId !== priceDrag.id) return
+    if (event.pointerId !== (timeDrag || priceDrag)?.id) return
     stop()
     event.preventDefault()
     event.stopImmediatePropagation()
   }
   function resetPrices(event) {
+    if (onDivider(event)) return
     const scale = priceScaleAt(event)
     if (!scale) return
     stop()
@@ -61,13 +96,35 @@ export function chartGestures(chart, host, volumeSeries) {
     event.preventDefault()
     event.stopImmediatePropagation()
   }
-  function move(kind, amount, x) {
+  function mobileZoomAnchor(range, x = chart.timeScale().width() / 2) {
+    if (!range) return null
+    const scale = chart.timeScale(), width = scale.width()
+    // Candle centers sit half a bar inside the range. The final plot pixel is width - 1.
+    const fraction = (width - 1 - x) / width
+    const index = range.to + 0.5 - fraction * (range.to - range.from + 1)
+    const time = scale.coordinateToTime(x) ?? latestCandleTime()
+    const referenceIndex = time == null ? null : scale.timeToIndex(time)
+    return { x, fraction, index, time, referenceIndex }
+  }
+  function zoomAround(range, factor, anchor) {
+    const scale = chart.timeScale()
+    const count = clamp((range.to - range.from + 1) * factor, 2, scale.width() / scale.options().minBarSpacing)
+    // Prepending history can renumber the reference candle during a gesture.
+    const currentIndex = anchor.time == null ? null : scale.timeToIndex(anchor.time)
+    const shift = currentIndex == null || anchor.referenceIndex == null ? 0 : currentIndex - anchor.referenceIndex
+    const index = anchor.index + shift
+    const to = index - 0.5 + anchor.fraction * count
+    return { from: to - count + 1, to }
+  }
+  function move(kind, amount, x, zoomAnchor) {
     const scale = chart.timeScale()
     const range = scale.getVisibleLogicalRange()
     if (!range || range.to <= range.from) return false
     const span = range.to - range.from
     let next
-    if (kind === 'zoom') {
+    if (kind === 'zoom' && window.matchMedia('(max-width: 700px)').matches) {
+      next = zoomAround(range, Math.exp(amount), zoomAnchor ?? mobileZoomAnchor(range))
+    } else if (kind === 'zoom') {
       const anchor = scale.coordinateToLogical(x)
       if (anchor == null) return false
       const width = clamp(span * Math.exp(amount), 8, scale.width() / scale.options().minBarSpacing)
@@ -100,7 +157,12 @@ export function chartGestures(chart, host, volumeSeries) {
     if (!delta || !scale.getVisibleLogicalRange() || x < 0 || x > scale.width()) return
     const now = performance.now()
     const elapsed = lastInput && now - lastInput < 150 ? clamp(now - lastInput, 40, 120) : 40
+    let anchor = now - lastInput < 150 ? wheelAnchor : null
+    if (kind === 'zoom' && !anchor && window.matchMedia('(max-width: 700px)').matches) {
+      anchor = mobileZoomAnchor(scale.getVisibleLogicalRange())
+    }
     stop()
+    wheelAnchor = kind === 'zoom' ? anchor : null
     lastInput = now
     const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? scale.width() : 1
     const amount = kind === 'zoom'
@@ -108,7 +170,7 @@ export function chartGestures(chart, host, volumeSeries) {
       : delta * unit * 0.8 / scale.options().barSpacing
     event.preventDefault()
     event.stopImmediatePropagation()
-    move(kind, amount, x)
+    move(kind, amount, x, anchor)
     // A new event replaces this tail, including OS-generated momentum events.
     // Small trailing deltas therefore leave only a small additional release.
     let velocity = amount / elapsed * 0.30
@@ -122,12 +184,153 @@ export function chartGestures(chart, host, volumeSeries) {
         const remaining = Math.exp(-dt / decay)
         const step = velocity * decay * (1 - remaining)
         velocity *= remaining
-        if (!move(kind, step, x) || age >= 2200 || Math.abs(velocity) < (kind === 'zoom' ? 0.000005 : 0.0002)) return
+        if (!move(kind, step, x, anchor) || age >= 2200 || Math.abs(velocity) < (kind === 'zoom' ? 0.000005 : 0.0002)) return
         frame = requestAnimationFrame(coast)
       }
       frame = requestAnimationFrame(coast)
     }, 0)
   }
+  // Lock the axis from the starting finger positions until both fingers lift.
+  function startPinch(event) {
+    if (onDivider(event) || !window.matchMedia('(max-width: 700px)').matches) return
+    const first = event.touches[0]
+    if (event.touches.length === 1) {
+      panTouchId = null
+      const info = priceScaleAt(first, true)
+      if (!info || info.anchor === 'center') return
+      const range = info.scale.getVisibleRange(), time = chart.timeScale()
+      const timeRange = time.getVisibleLogicalRange()
+      if (!range || !timeRange) return
+      stop()
+      // This touch bypasses the chart's normal touch-start, which stops kinetic scroll.
+      time.setVisibleLogicalRange(timeRange)
+      ownsStudyTouch = true
+      studyTouch = { y: first.clientY, info, range }
+      event.preventDefault()
+      event.stopImmediatePropagation()
+      return
+    }
+    if (event.touches.length !== 2) return
+    const [a, b] = event.touches
+    const scale = chart.timeScale()
+    const pane = chart.panes().find(candidate => {
+      const box = candidate.getHTMLElement()?.getBoundingClientRect()
+      const right = box && (paneScale(candidate).anchor !== 'center' ? box.right : box.left + scale.width())
+      return box && [a, b].every(t => t.clientX >= box.left && t.clientX < right &&
+        t.clientY >= box.top && t.clientY < box.bottom)
+    })
+    if (!pane) {
+      if (ownsStudyTouch) { studyTouch = null; event.stopImmediatePropagation() }
+      return
+    }
+    stop()
+    const info = paneScale(pane)
+    ownsStudyTouch = info.anchor !== 'center'
+    if (ownsStudyTouch) event.stopImmediatePropagation()
+    const dx = Math.abs(a.clientX - b.clientX), dy = Math.abs(a.clientY - b.clientY)
+    const vertical = ownsStudyTouch || dy > dx
+    const distance = vertical ? dy : dx
+    const range = vertical ? info.scale.getVisibleRange() : scale.getVisibleLogicalRange()
+    if (!range || distance < 4) return
+    pinch = { vertical, distance, range, panTouchId, info,
+      anchor: vertical ? null : mobileZoomAnchor(range) }
+    if (!vertical) {
+      pinch.left = host.getBoundingClientRect().left
+      pinch.contacts = [a, b].map(t => ({ id: t.identifier, x: t.clientX - pinch.left }))
+      pinch.factor = 1
+    }
+    event.preventDefault()
+  }
+  function movePinch(event) {
+    if (ownsStudyTouch) {
+      event.preventDefault()
+      event.stopImmediatePropagation()
+      if (studyTouch && event.touches.length === 1) {
+        const dy = event.touches[0].clientY - studyTouch.y
+        scalePrices(studyTouch.info, studyTouch.range, Math.exp(clamp(dy * .012, -4, 4)))
+      }
+    }
+    if (!pinch) {
+      if (!ownsStudyTouch && event.touches.length === 1) panTouchId = event.touches[0].identifier
+      return
+    }
+    event.preventDefault()
+    event.stopImmediatePropagation()
+    if (pinch.releasing || event.touches.length !== 2) return
+    const [a, b] = event.touches
+    const { vertical, distance, range, info } = pinch
+    const separation = vertical ? a.clientY - b.clientY : a.clientX - b.clientX
+    const factor = clamp(distance / Math.max(4, Math.abs(separation)), 0.1, 10)
+    if (vertical) scalePrices(info, range, factor)
+    else {
+      // Compare the same fingers even if the browser reorders the touch list.
+      const contacts = pinch.contacts
+      const positions = contacts.map(({ id }) => (a.identifier === id ? a : b).clientX - pinch.left)
+      const moved = contacts.map((contact, i) => Math.abs(positions[i] - contact.x) > 2)
+      if (!moved[0] && !moved[1]) return
+      const held = contacts.find((contact, i) => !moved[i])
+      const x = held ? held.x : chart.timeScale().width() / 2
+      if (x !== pinch.anchor.x) {
+        // Rebase at the last requested range so planting or lifting the pivot mid-zoom is continuous.
+        const previous = zoomAround(range, pinch.factor, pinch.anchor)
+        pinch.anchor = mobileZoomAnchor(previous, x)
+      }
+      contacts.forEach((contact, i) => { if (moved[i]) contact.x = positions[i] })
+      pinch.factor = factor
+      chart.timeScale().setVisibleLogicalRange(zoomAround(range, factor, pinch.anchor))
+    }
+  }
+  function endPinch(event) {
+    studyTouch = null
+    if (ownsStudyTouch) {
+      pinch = null
+      event.stopImmediatePropagation()
+      if (!event.touches.length) ownsStudyTouch = false
+    } else if (pinch) {
+      pinch.releasing = true
+      if (event.cancelable) event.preventDefault()
+    }
+  }
+  // The chart cleans up its first finger on the document element. Keep pinch
+  // ownership through that handler, including any tap it emits on release.
+  function finishPlotPinch(event) {
+    if (!pinch?.releasing || !host.contains(event.target)) return
+    if (Array.from(event.changedTouches).some(touch => touch.identifier === pinch.panTouchId)) {
+      // Ending a pan that began before the pinch can queue kinetic scrolling.
+      // Reapply the last zoom request before paint, even if its frame is pending.
+      const scale = chart.timeScale()
+      const range = pinch.vertical ? scale.getVisibleLogicalRange() : zoomAround(pinch.range, pinch.factor, pinch.anchor)
+      if (range) scale.setVisibleLogicalRange(range)
+    }
+    if (!event.touches.length) pinch = null
+  }
+  const touchOptions = { capture: true, passive: false }
+  host.addEventListener('touchstart', startPinch, touchOptions)
+  host.addEventListener('touchmove', movePinch, touchOptions)
+  host.addEventListener('touchend', endPinch, true)
+  host.addEventListener('touchcancel', endPinch, true)
+  window.addEventListener('touchend', finishPlotPinch)
+  window.addEventListener('touchcancel', finishPlotPinch)
+  // Safari trackpads report cumulative gesture scale separately from touch events.
+  let previousScale
+  function startGesture(event) {
+    if (!window.matchMedia('(pointer: fine)').matches || ownsStudyTouch || pinch) return
+    stop()
+    if (window.matchMedia('(max-width: 700px)').matches) safariAnchor = mobileZoomAnchor(chart.timeScale().getVisibleLogicalRange())
+    previousScale = event.scale
+  }
+  function changeGesture(event) {
+    if (!(previousScale > 0 && event.scale > 0)) return
+    const x = event.clientX - host.getBoundingClientRect().left
+    move('zoom', Math.log(previousScale / event.scale), clamp(x, 0, chart.timeScale().width()), safariAnchor)
+    previousScale = event.scale
+  }
+  function endGesture() {
+    previousScale = null
+  }
+  host.addEventListener('gesturestart', startGesture)
+  host.addEventListener('gesturechange', changeGesture)
+  host.addEventListener('gestureend', endGesture)
   host.addEventListener('wheel', wheel, { capture: true, passive: false })
   host.addEventListener('pointerdown', pointerDown, { capture: true })
   host.addEventListener('pointermove', pointerMove, { capture: true })
@@ -138,8 +341,18 @@ export function chartGestures(chart, host, volumeSeries) {
   document.addEventListener('visibilitychange', stop)
   return {
     stop,
+    isPlotPinching: () => Boolean(pinch && !ownsStudyTouch),
     dispose() {
       stop()
+      host.removeEventListener('touchstart', startPinch, true)
+      host.removeEventListener('touchmove', movePinch, true)
+      host.removeEventListener('touchend', endPinch, true)
+      host.removeEventListener('touchcancel', endPinch, true)
+      window.removeEventListener('touchend', finishPlotPinch)
+      window.removeEventListener('touchcancel', finishPlotPinch)
+      host.removeEventListener('gesturestart', startGesture)
+      host.removeEventListener('gesturechange', changeGesture)
+      host.removeEventListener('gestureend', endGesture)
       host.removeEventListener('wheel', wheel, { capture: true })
       host.removeEventListener('pointerdown', pointerDown, { capture: true })
       host.removeEventListener('pointermove', pointerMove, { capture: true })

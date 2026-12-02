@@ -38,7 +38,7 @@ export default {
       finally{if(!disposed)busy.value=false}
     }
     async function freeze(withImage=false) {
-      if (busy.value) return
+      if (busy.value || !props.accountId || !props.candleTimestamp || !props.completed) return
       clearFrozen()
       busy.value=true;imageRequested.value=withImage
       try {

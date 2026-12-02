@@ -171,6 +171,7 @@ try {
   assert.equal(db.prepare(`SELECT COUNT(*) AS n FROM paper_fills f JOIN paper_orders o ON o.id=f.order_id
     WHERE o.account_id='live' AND o.symbol='AAPL' AND o.origin='protective'`).get().n, 1)
   await page.goto(frontend, { waitUntil: 'domcontentloaded' })
+  await page.locator('[data-frame="1m"]').click()
   await checkTable(oneMinute)
   await frame(-8,37)
   const initial = await screenshot('desktop-chart',oneMinute,
@@ -210,6 +211,7 @@ try {
   await checkTable(oneMinute)
 
   await page.reload({ waitUntil: 'domcontentloaded' })
+  await page.locator('[data-frame="1m"]').click()
   await checkTable(oneMinute)
   const msft = ledger('live','MSFT')
   assert.equal(msft.length,1)

@@ -1,4 +1,4 @@
-import { pinCandle } from './chart-browser.mjs'
+import { openCrossovers, pinCandle } from './chart-browser.mjs'
 import assert from 'node:assert/strict'
 import { resolve } from 'node:path'
 import { chromium } from '../frontend/node_modules/playwright-core/index.mjs'
@@ -14,7 +14,8 @@ async function until(test) {
 }
 try {
  await page.goto('http://127.0.0.1:15173',{waitUntil:'networkidle'})
- await page.getByRole('tab', { name: 'Signals', exact: true }).click()
+ await page.locator('[data-frame="1m"]').click()
+ await openCrossovers(page)
  await page.getByText('Crossover windows', {exact:true}).click()
  await page.locator('#sma-short').fill('2');await page.locator('#sma-long').fill('3')
  await button('Apply SMA windows').click()

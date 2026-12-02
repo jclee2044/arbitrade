@@ -1,6 +1,12 @@
 import { formatEasternTimestamp } from './chart-data.js'
-import { computed, h, toRef } from 'vue'
+import { computed, h, ref, toRef } from 'vue'
 import PaperOrderEntry from './PaperOrderEntry.js'
+
+import MobilePnlHistory from './MobilePnlHistory.js'
+
+const currency = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' })
+const usd = value => currency.format(Number(value))
+const pnlUsd = value => value == null ? 'Unavailable' : usd(value)
 
 const orderTypes = { market: 'Market', limit: 'Limit', stop: 'Stop', stop_limit: 'Stop-limit' }
 const roles = { stop_loss: 'Stop-loss', take_profit: 'Take-profit', trailing_stop: 'Trailing stop' }
@@ -25,8 +31,23 @@ function orderTerms(order) {
   return parts.join(' · ')
 }
 
+function historyTable(rows) {
+  return [
+    h('div', { class: 'pnl-history', role: 'region', 'aria-label': 'Profit and loss history', tabindex: 0 }, [h('table', { id: 'pnl-history' }, [
+      h('thead', [h('tr', ['Event / time (ET)', 'Price / source / price time (ET)', 'Cash', 'Shares', 'Average cost', 'Realized', 'Unrealized', 'Total P&L'].map((label) => h('th', label)))]),
+      h('tbody', rows.map((row) => h('tr', { key: row.id, 'data-pnl-event': row.event_key }, [
+        `${row.symbol} · ${row.event_type === 'fill' ? `Fill ${row.fill_id}` : 'Completed 1m candle'} · ${formatEasternTimestamp(row.event_time)}`,
+        `${pnlUsd(row.price)} · ${row.price_source} · ${row.price_time ? formatEasternTimestamp(row.price_time) : 'Unknown time'}`,
+        usd(row.cash), String(row.shares), row.average_cost == null ? '—' : usd(row.average_cost),
+        pnlUsd(row.realized), pnlUsd(row.unrealized), pnlUsd(row.total),
+      ].map((value) => h('td', value))))),
+    ])]),
+    !rows.length ? h('p', 'No P&L events yet. A fill starts the history; completed candle marks update open positions.') : null,
+  ]
+}
+
 export default {
-  props: { paper: Object, accountId: String, symbol: { type: String, default: 'AAPL' } },
+  props: { mobile: Boolean, visible: Boolean, paper: Object, accountId: String, symbol: { type: String, default: 'AAPL' } },
   setup(props) {
     const paper = props.paper, state = toRef(paper, 'state')
     const pending = computed(() => (state.value?.orders || []).filter(order => order.status === 'pending'))
@@ -34,8 +55,7 @@ export default {
     const pnlSummary = computed(() => state.value?.pnl_summary?.find((item) => item.symbol === props.symbol))
     const pnlRows = computed(() => (state.value?.pnl_history || []).filter((item) => item.symbol === props.symbol))
     const openPositions = computed(() => (state.value?.pnl_summary || []).filter((position) => position.shares > 0))
-    const pnlUsd = (value) => value == null ? 'Unavailable' : usd(value)
-    const usd = (value) => Number(value).toLocaleString('en-US', { style: 'currency', currency: 'USD' })
+    const historyOpen = ref(false)
     const holding = () => state.value?.positions.find((item) => item.symbol === props.symbol)?.shares || 0
     return () => h('div', { class: 'paper-trading', 'aria-labelledby': 'paper-title', 'data-account-id': props.accountId }, [
       h('h3', { id: 'paper-title' }, props.accountId?.startsWith('replay-') ? 'Replay paper account' : 'Live paper account'),
@@ -99,17 +119,11 @@ export default {
         h('p', { id: 'pnl-price' }, pnlSummary.value?.price != null
           ? `Valuation price: ${usd(pnlSummary.value.price)} · ${pnlSummary.value.price_source} · Price time (ET): ${formatEasternTimestamp(pnlSummary.value.price_time)}`
           : holding() ? 'Valuation unavailable: no usable price for this open position.' : 'No open position to value.'),
-        h('details', [h('summary', 'P&L history'),
-        h('div', { class: 'pnl-history', role: 'region', 'aria-label': 'Profit and loss history', tabindex: 0 }, [h('table', { id: 'pnl-history' }, [
-          h('thead', [h('tr', ['Event / time (ET)', 'Price / source / price time (ET)', 'Cash', 'Shares', 'Average cost', 'Realized', 'Unrealized', 'Total P&L'].map((label) => h('th', label)))]),
-          h('tbody', pnlRows.value.map((row) => h('tr', { key: row.id, 'data-pnl-event': row.event_key }, [
-            `${row.symbol} · ${row.event_type === 'fill' ? `Fill ${row.fill_id}` : 'Completed 1m candle'} · ${formatEasternTimestamp(row.event_time)}`,
-            `${pnlUsd(row.price)} · ${row.price_source} · ${row.price_time ? formatEasternTimestamp(row.price_time) : 'Unknown time'}`,
-            usd(row.cash), String(row.shares), row.average_cost == null ? '—' : usd(row.average_cost),
-            pnlUsd(row.realized), pnlUsd(row.unrealized), pnlUsd(row.total),
-          ].map((value) => h('td', value))))),
-        ])]),
-        !pnlRows.value.length ? h('p', 'No P&L events yet. A fill starts the history; completed candle marks update open positions.') : null]),
+        h('details', { onToggle: e => { historyOpen.value = e.currentTarget.open } }, [h('summary', 'P&L history'),
+        props.mobile ? props.visible && historyOpen.value && props.accountId && h(MobilePnlHistory, {
+          key: JSON.stringify([props.accountId, props.symbol]), accountId: props.accountId, symbol: props.symbol,
+          latestId: pnlSummary.value?.id,
+        }, { default: ({ rows }) => historyTable(rows) }) : historyTable(pnlRows.value)]),
       ]),
     ])
   },

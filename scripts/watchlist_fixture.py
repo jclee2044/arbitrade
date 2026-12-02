@@ -21,7 +21,7 @@ def quote_bars(symbols, interval):
             continue
         # Seed a range of realistic signs and volume bands so layout evidence exercises the color scale.
         seed = sum(map(ord, symbol))
-        price = {'AMD': 105, 'XLK': 105, 'XLE': 57, '^GSPC': 5010, 'SGOV': 101}.get(symbol, 50 + seed % 290)
+        price = {'AMD': 105, 'XLK': 105, 'XLI': 57, '^GSPC': 5010, 'SGOV': 101}.get(symbol, 50 + seed % 290)
         opening = 100 if symbol in ('AMD', 'XLK') else round(price / (1 + ((seed % 17) - 8) / 350), 2)
         previous = 110 if symbol in ('AMD', 'XLK') else round(price / (1 + ((seed % 27) - 13) / 500), 2)
         rows = []
@@ -49,7 +49,7 @@ class SectorHistoryFixture(LiveFeed):
         for session in exchange_sessions('NASDAQ', '2026-03-02', '2026-11-25'):
             day = session.opened.date()
             weeks = (monday - (day - timedelta(days=day.weekday()))).days // 7
-            price = 57 - weeks / 4 if symbol == 'XLE' else 5010
+            price = 57 - weeks / 4 if symbol == 'XLI' else 5010
             rows.append(dict(date=session.label, open=price - 0.15, high=price + 0.3,
                              low=price - 0.4, close=price, volume=15000000 + 1000 * day.day))
         self.weekly = ProviderHistory(database.with_suffix('.' + symbol + '.json'), lambda: rows, symbol=symbol)
@@ -66,14 +66,14 @@ async def watchlist_lifespan(application):
     database = Path(os.environ['ARBITRADE_DATABASE'])
     assert not database.exists() and os.environ['ARBITRADE_LIVE_FEED'] == 'off'
     now = datetime(2026, 11, 25, 15, 1, 10, tzinfo=UTC)
-    prices = {'AAPL': 100, 'AMD': 151, 'XLE': 57, '^GSPC': 5010, 'SGOV': 101}
+    prices = {'AAPL': 100, 'AMD': 151, 'XLI': 57, '^GSPC': 5010, 'SGOV': 101}
     with ObservationStore(database) as store:
         for symbol, price in prices.items():
             store.record(dict(id=symbol, time=int(now.timestamp() * 1000), price=price,
                               day_volume=1500, test_data=True), now, source_time_utc=now.isoformat())
     async with lifespan(application):
         subscriptions = application.state.subscriptions
-        for symbol in ('XLE', '^GSPC'):
+        for symbol in ('XLI', '^GSPC'):
             # Keep fixture feeds across chart switches; each still serves genuine
             # socket snapshots and reads its own persisted minute observations.
             subscriptions.feeds[symbol] = SectorHistoryFixture(database, symbol)

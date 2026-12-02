@@ -44,7 +44,7 @@ class ReplayFeed(LiveFeed):
 
     def snapshot(self, timeframe='1m'):
         result = history_response(source='observations', database=self.database,
-                                  timeframe=timeframe, as_of=self.evaluation)
+                                  timeframe=timeframe, as_of=self.evaluation, extended_hours=True)
         return {**result, 'type': 'snapshot', 'interval': timeframe,
                 'source': self.source, 'feed': self.feed_state()}
 
@@ -137,6 +137,13 @@ async def verify(live, output, require_volume=False):
                             assert datetime.fromisoformat(last['timestamp']) == source, 'Latest quote is outside the chart session'
                             assert last['close'] == report['stored_observation']['payload']['price']
                         else:
+                            feed.add('2026-11-06T20:55:01+00:00', 97, 900)
+                            feed.add('2026-11-06T20:59:01+00:00', 98, 901)
+                            feed.add('2026-11-06T21:01:01+00:00', 150, 920)
+                            feed.add('2026-11-06T21:02:01+00:00', 149, 930)
+                            feed.add('2026-11-07T00:01:01+00:00', 148, 935)
+                            feed.add('2026-11-10T14:28:01+00:00', 95, 980)
+                            feed.add('2026-11-10T14:29:01+00:00', 96, 990)
                             feed.add('2026-11-10T14:59:59+00:00', 99, 1000)
                             feed.add('2026-11-10T15:00:01+00:00', 100, 1004)
                             feed.add('2026-11-10T15:00:20+00:00', 103, 1011)

@@ -1,5 +1,8 @@
 import DrawingLayer from './DrawingLayer.js'
+import MarketStructureLayer from './MarketStructureLayer.js'
+import RelativeStrengthLayer from './RelativeStrengthLayer.js'
 import { h } from 'vue'
+import { useSlidingSelector } from './useSlidingSelector.js'
 import { formatEastern, formatEasternTimestamp, price } from './chart-data.js'
 import { timeframes } from './chart-studies.js'
 
@@ -32,6 +35,7 @@ function replayControls(m) {
 function hoverCard(m) {
   const bar = m.hoveredCandle
   if (!bar) return null
+  const phase = m.coverage[bar.time]?.session_phase
   const rows = [['Open', price(bar.open)], ['High', price(bar.high)], ['Low', price(bar.low)], ['Close', price(bar.close)],
     ...(bar.volume == null ? [] : [[m.coverage[bar.time]?.volume_provenance === 'yahoo_quote_counter'
       ? 'Observed volume' : 'Volume', bar.volume.toLocaleString('en-US')]])]
@@ -39,6 +43,7 @@ function hoverCard(m) {
     style: { left: `clamp(4px, ${m.hover.x + 14}px, calc(100% - 178px))`,
       top: `clamp(4px, ${m.hover.y + 14}px, calc(100% - 166px))` } }, [
     h('strong', formatEastern(bar.time)),
+    phase ? h('div', phase === 'premarket' ? 'Premarket' : 'After hours') : null,
     h('dl', { class: 'facts' }, rows.flatMap(([key, value]) => [h('dt', key), h('dd', value)])),
   ])
 }
@@ -68,17 +73,25 @@ const ExecutionDescriptions = {
 }
 
 export default {
-  props: { market: Object, chartHost: Function, drawingOpen: Boolean },
+  props: { market: Object, chartHost: Function, drawingOpen: Boolean, mobile: Boolean },
   setup(props) {
+    function selectFrame(frame) {
+      if (props.market.timeframe === frame) return
+      props.market.timeframe = frame
+      props.market.connect()
+    }
+    const { preview: previewFrame, drag } = useSlidingSelector(selectFrame)
     return () => {
       const m = props.market
       const last = m.latest
       return h('section', { class: 'market-column', 'aria-labelledby': 'chart-title' }, [
         h('h2', { id: 'chart-title', class: 'sr-only' }, `${m.mode === 'replay' ? 'Replay · ' : ''}${m.symbol} · ${m.timeframe} candles`),
-        h('div', { id: 'timeframe', role: 'group', 'aria-label': 'Candle timeframe' }, [
+        h('div', { id: 'timeframe', ...(props.mobile ? { ...drag, style: {
+            '--frames': Object.keys(timeframes).length, '--frame-index': Object.keys(timeframes).indexOf(previewFrame.value ?? m.timeframe),
+          } } : {}), role: 'group', 'aria-label': 'Candle timeframe' }, [
           h('span', 'Timeframe'), ...Object.entries(timeframes).map(([value, label]) => h('button', {
-            'data-frame': value, 'aria-pressed': m.timeframe === value,
-            onClick: () => { if (m.timeframe !== value) { m.timeframe = value; m.connect() } },
+            value, 'data-frame': value, 'data-preview': props.mobile && previewFrame.value === value || undefined, 'aria-pressed': m.timeframe === value,
+            onClick: () => selectFrame(value),
           }, label)),
         ]),
         m.mode === 'replay' ? replayControls(m) : null,
@@ -87,10 +100,14 @@ export default {
         h('div', { class: 'plot-wrap' }, [
           h('div', { ref: props.chartHost, class: 'chart', role: 'img',
             'aria-describedby': m.executionGroups?.length ? 'paper-executions' : undefined,
-            'aria-label': `${m.symbol} candlesticks with aligned volume below. Hover for values or click a candle to pin it.` }),
-          h(DrawingLayer, { market: m, active: props.drawingOpen }),
+            'aria-label': `${m.symbol} candlesticks with ${m.relativeStrengthEnabled ? 'relative strength and ' : ''}aligned volume below. Hover for values or click a candle to select it.` }),
+          h(RelativeStrengthLayer, { market: m }),
+          h(MarketStructureLayer, { market: m }),
+          h(DrawingLayer, { market: m, active: props.drawingOpen, mobile: props.mobile }),
+          m.chartPreviewAt ? h('p', { class: 'chart-preview', role: 'status' },
+            'Cached chart as of ' + formatEasternTimestamp(m.chartPreviewAt) + ' · Awaiting verification') : null,
           m.failure ? h('p', { class: 'chart-empty chart-error', role: 'alert' }, m.failure)
-            : !last ? h('p', { class: 'chart-empty' }, m.mode === 'replay' ? 'No regular-session candles at this replay step.' : 'Waiting for stored or live observations in a regular exchange session.') : null,
+            : !last ? h('p', { class: 'chart-empty' }, m.mode === 'replay' ? 'No candles at this replay step.' : 'Waiting for stored or live observations.') : null,
           hoverCard(m),
         ]),
         h(ExecutionDescriptions, { groups: m.executionGroups, clipped: m.clippedExecutions }),

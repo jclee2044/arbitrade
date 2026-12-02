@@ -27,10 +27,11 @@ async function until(check, description, timeout = 10000) {
   throw new Error(`Timed out: ${description}`)
 }
 const browser = await chromium.launch({ executablePath: '/usr/bin/chromium', headless: true, chromiumSandbox: true })
-const context = await browser.newContext({ viewport: { width: 1280, height: 1000 } })
+const context = await browser.newContext({ viewport: { width: 1280, height: 1000 }, timezoneId: 'UTC' })
 const page = await context.newPage()
 const errors = []
 const checks = []
+const frames = ['1m', '5m', '15m', '30m', '1h', '1d', '1w']
 const sockets = new Set()
 page.on('pageerror', (error) => errors.push(error.message))
 page.on('websocket', (socket) => {
@@ -67,9 +68,93 @@ async function fillsViewport() {
     Math.abs(chart.getBoundingClientRect().bottom - innerHeight) <= 1 &&
     document.documentElement.scrollHeight <= innerHeight + 1), 'chart reaches the viewport bottom')
 }
+async function checkTimeframes() {
+  const buttons = page.getByRole('group', { name: 'Candle timeframe' }).getByRole('button')
+  assert.deepEqual(await buttons.evaluateAll(elements => elements.map(button => button.value)), frames)
+}
+async function shadedPanes(snapshot, expected) {
+  const rows = snapshot.coverage.map(row => [Date.parse(row.timestamp) / 1000, row.session_phase ?? 'regular'])
+  await until(async () => {
+    const panes = await page.locator('.chart').evaluate((el, rows) => {
+      const { scale, size } = el.closest('.market-column').__vueParentComponent.props.market.drawingAxes()
+      const colors = { premarket: '251,246,229,255', after_hours: '251,243,220,255' }
+      const xs = rows.map(([time]) => scale.timeToCoordinate(time))
+      if (xs.some(x => x == null || x < 0 || x >= size.width)) return null
+      const samples = rows.flatMap(([, phase], index) => {
+        const next = rows[index + 1]?.[1]
+        const center = [xs[index], colors[phase]]
+        if (!colors[phase] || !colors[next]) return [center]
+        return [center, [(xs[index] + xs[index + 1]) / 2, phase === next ? colors[phase] : undefined]]
+      })
+      return [...el.querySelectorAll('canvas')].filter(canvas => Math.abs(canvas.clientWidth - size.width) <= 1)
+        .map(canvas => {
+          return samples.map(([x, shade]) => {
+            const color = canvas.getContext('2d').getImageData(Math.floor(x * canvas.width / size.width),
+              Math.floor(canvas.height / canvas.clientHeight * 26), 1, 1).data.join(',')
+            return { shade, color: Object.values(colors).includes(color) ? color : undefined }
+          })
+        })
+    }, rows)
+    return panes?.length && panes[0].every(({ shade }, index) => {
+      const painted = panes.map(pane => pane[index].color).filter(Boolean)
+      return painted.length === (shade ? expected : 0) && painted.every(color => color === shade)
+    })
+  }, `shading behind every extended-hours candle on ${expected} panes, with a clear seam and regular hours`)
+}
+async function foregroundPixels() {
+  return page.locator('.chart').evaluate(el => {
+    const m = el.closest('.market-column').__vueParentComponent.props.market
+    const { prices, scale, size } = m.drawingAxes()
+    const canvas = [...el.querySelectorAll('canvas')]
+      .find(canvas => Math.abs(canvas.clientWidth - size.width) <= 1 && canvas.clientHeight === size.height)
+    const ratioX = canvas.width / canvas.clientWidth
+    const ratioY = canvas.height / canvas.clientHeight
+    const time = m.candles.find(candle => m.coverage[candle.time]?.session_phase === 'after_hours').time
+    const x = Math.round(scale.timeToCoordinate(time) * ratioX)
+    const y = Math.round(prices.priceToCoordinate(m.latest.close) * ratioY)
+    const ctx = canvas.getContext('2d')
+    function positions(pixels, color) {
+      const result = []
+      for (let i = 0; i < pixels.length; i += 4) {
+        if (color.every((value, index) => pixels[i + index] === value)) result.push(i / 4)
+      }
+      return result
+    }
+    const grid = positions(ctx.getImageData(x, 0, 1, canvas.height).data, [227, 226, 216, 255])
+    const halfBar = Math.floor(scale.options().barSpacing * ratioX / 2)
+    const priceLine = positions(ctx.getImageData(x - halfBar, y, halfBar * 2, 1).data, [8, 76, 61, 255])
+    return { grid, priceLine }
+  })
+}
+async function checkDaySeparators(snapshot, separatorTime = null) {
+  const times = snapshot.candles.map(row => Date.parse(row.timestamp) / 1000)
+  const boundary = separatorTime === null ? null : Date.parse(separatorTime) / 1000
+  await page.mouse.move(0, 0)
+  await until(() => page.locator('.chart').evaluate((el, { times, boundary }) => {
+    const { scale, size } = el.closest('.market-column').__vueParentComponent.props.market.drawingAxes()
+    const visible = times.map(time => ({ time, x: scale.timeToCoordinate(time) }))
+      .filter(({ x }) => x !== null && x >= 0 && x < size.width - 1)
+    if (!visible.length || (boundary !== null && !visible.some(({ time }) => time === boundary))) return false
+    const panes = [...el.querySelectorAll('canvas')]
+      .filter(canvas => Math.abs(canvas.clientWidth - size.width) <= 1 && canvas.clientHeight > 30)
+      .filter((canvas, index, canvases) => canvases.findIndex(other => other.parentElement === canvas.parentElement) === index)
+    return panes.length === 2 && panes.every(canvas => visible.every(({ time, x }) => {
+      const yPixels = Math.round(24 * canvas.height / canvas.clientHeight)
+      const pixels = canvas.getContext('2d').getImageData(Math.round(x * canvas.width / canvas.clientWidth), 0, 1, yPixels).data
+      let dots = 0
+      for (let i = 0; i < pixels.length; i += 4) {
+        if (pixels[i] === 138 && pixels[i + 1] === 151 && pixels[i + 2] === 143 && pixels[i + 3] === 255) dots++
+      }
+      return time === boundary ? dots >= 3 && dots < yPixels / 2 : dots === 0
+    }))
+  }, { times, boundary }), boundary === null ? 'day separators hidden on higher timeframes' : 'dotted Eastern day boundary at the first candle on both panes')
+}
+const firstNewDay = '2026-11-10T14:28:00Z'
 try {
   await page.goto(process.argv[4] || 'http://127.0.0.1:5173', { waitUntil: 'networkidle' })
-  assert.equal(await page.locator('#timeframe [aria-pressed=true]').getAttribute('data-frame'), '1m')
+  await checkTimeframes()
+  assert.equal(await page.locator('#timeframe [aria-pressed=true]').getAttribute('data-frame'), '1d')
+  await page.locator('[data-frame="1m"]').click()
   await fillsViewport()
   assert.equal(await page.locator('.market-column').locator('.history-navigation, .feed-strip, .feed-details').count(), 0)
   assert.equal(await page.getByRole('button', { name: /^(Previous day|Latest candles)$/ }).count(), 0)
@@ -89,6 +174,47 @@ try {
   let snapshots = await request('seed')
   await compare(snapshots['1m'])
   if (!live) {
+    assert(snapshots['1m'].coverage.some(status =>
+      Date.parse(status.timestamp) === Date.parse('2026-11-06T21:01:00Z') && status.session_phase === 'after_hours'))
+    assert(snapshots['1m'].coverage.some(status =>
+      Date.parse(status.timestamp) === Date.parse('2026-11-10T14:29:00Z') && status.session_phase === 'premarket'))
+    assert(snapshots['1d'].coverage.every(row => !row.session_phase))
+    await page.getByRole('tab', { name: 'Drawing Tools', exact: true }).click()
+    const shading = page.getByRole('button', { name: 'Extended Hours Shading', exact: true })
+    assert.equal(await shading.getAttribute('aria-pressed'), 'false')
+    await shadedPanes(snapshots['1m'], 0)
+    await checkDaySeparators(snapshots['1m'], firstNewDay)
+    const foreground = await foregroundPixels()
+    assert(foreground.grid.length > 0 && foreground.priceLine.length > 0, 'The grid and latest price line cross the band')
+    await shading.click()
+    assert.equal(await shading.getAttribute('aria-pressed'), 'true')
+    await shadedPanes(snapshots['1m'], 2)
+    assert.deepEqual(await foregroundPixels(), foreground, 'The shading leaves grid and price-line pixels unchanged')
+    await checkDaySeparators(snapshots['1m'], firstNewDay)
+    await market(page).evaluate(el => el.__vueParentComponent.props.market.drawingAxes().scale
+      .setVisibleLogicalRange({ from: -3, to: 11 }))
+    await shadedPanes(snapshots['1m'], 2)
+    await checkDaySeparators(snapshots['1m'], firstNewDay)
+    const priorX = await market(page).evaluate(async (el, boundary) => {
+      const m = el.__vueParentComponent.props.market
+      const index = m.candles.findIndex(candle => candle.time === boundary)
+      const { scale } = m.drawingAxes()
+      scale.setVisibleLogicalRange({ from: index, to: index + 5 })
+      await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))
+      return scale.logicalToCoordinate(index - 1)
+    }, Date.parse(firstNewDay) / 1000)
+    assert(priorX < 0, 'The prior day is offscreen')
+    await checkDaySeparators(snapshots['1m'], firstNewDay)
+    await market(page).evaluate(el => el.__vueParentComponent.props.market.drawingAxes().scale.fitContent())
+    const afterHours = await hoverCandle(page, '2026-11-06T21:01:00Z')
+    assert.equal(await afterHours.getByText('After hours', { exact: true }).count(), 1)
+    assert.equal((await hoverValues(afterHours)).Close, usd(150))
+    await page.screenshot({ path: resolve(output, 'extended-hours-shading.png'), fullPage: true })
+    await shading.click()
+    await shadedPanes(snapshots['1m'], 0)
+    await page.getByRole('tab', { name: 'Indicators', exact: true }).click()
+    checks.push('Both panes show the lighter bands. Price-pane grid and latest-price line pixels stay unchanged with shading on. Regular candles stay clear and zoom preserves the alignment.')
+    checks.push('Desktop dots track the first Eastern candle on price and volume with shading on or off and the previous day offscreen. UTC midnight adds no separator.')
     const recovery = await context.newPage()
     const attempts = { voice: 0, replay: 0 }
     try {
@@ -133,9 +259,10 @@ try {
     await page.screenshot({ path: resolve(output, 'prior-minute-ended.png'), fullPage: true })
     checks.push('Next minute adds a candle; preceding minute remains available for hover')
   }
-  for (const interval of ['5m', '15m', '30m', '1h', '1d', '1w', '1mo', '1m']) {
+  for (const interval of [...frames.slice(1), frames[0]]) {
     await page.locator('[data-frame="' + interval + '"]').click()
     await compare(snapshots[interval])
+    if (!live && (interval === '1d' || interval === '1w')) await checkDaySeparators(snapshots[interval])
     await page.screenshot({ path: resolve(output, `timeframe-${interval}.png`), fullPage: true })
   }
   checks.push('All timeframe selectors load matching backend history; daily included')
@@ -153,15 +280,34 @@ try {
   assert(box.width > 200 && box.height > 50, 'Rendered chart canvas has useful dimensions')
   await page.screenshot({ path: resolve(output, 'disconnected-desktop.png'), fullPage: true })
   await page.setViewportSize({ width: 390, height: 844 })
-  await page.getByRole('button', { name: 'Collapse sidebar' }).click()
+  await page.getByRole('navigation', { name: 'Mobile workspace' }).getByRole('button', { name: 'Chart' }).click()
+  await checkTimeframes()
+  await page.getByRole('button', { name: 'W', exact: true }).click()
+  await compare(snapshots['1w'])
+  await page.getByRole('button', { name: '1m', exact: true }).click()
+  checks.push('Desktop and mobile show exactly seven timeframe buttons, and mobile can select the final weekly option')
   await page.evaluate(() => window.scrollTo(0, 0))
-  await fillsViewport()
+  await until(() => page.evaluate(() => {
+    const actions = document.querySelector('.mobile-chart-actions').getBoundingClientRect()
+    const nav = document.querySelector('.mobile-nav').getBoundingClientRect()
+    return actions.bottom <= nav.top && nav.bottom === innerHeight
+  }), 'chart actions fit above mobile navigation')
   await compare(snapshots['1m'])
+  if (!live) {
+    await checkDaySeparators(snapshots['1m'], firstNewDay)
+    await page.getByRole('button', { name: 'Draw', exact: true }).click()
+    await page.getByRole('button', { name: 'Extended Hours Shading', exact: true }).click()
+    await page.getByRole('button', { name: 'Close chart tools', exact: true }).click()
+    await shadedPanes(snapshots['1m'], 2)
+    await checkDaySeparators(snapshots['1m'], firstNewDay)
+    checks.push('The mobile Draw sheet toggles Extended Hours Shading and the chart displays it after the sheet closes')
+    checks.push('Mobile price and volume show the same dotted Eastern day boundary with shading on or off')
+  }
   const mobileChart = await page.locator('.chart').boundingBox()
   assert(mobileChart.x >= 0 && mobileChart.x + mobileChart.width <= 391)
   await page.screenshot({ path: resolve(output, 'mobile.png'), fullPage: true })
   assert.deepEqual(errors, [], 'No uncaught browser JavaScript errors')
-  checks.push('Chart reaches the viewport bottom on desktop and collapsed mobile; screenshots saved; no uncaught browser errors')
+  checks.push('Desktop chart fills the viewport and mobile actions fit above navigation; screenshots saved; no uncaught browser errors')
   process.stdout.write(JSON.stringify({ action: 'done', checks }) + '\n')
 } catch (error) {
   if (live && checks.length > 0 && errors.length === 0 && await candleCount(page) === 0) {

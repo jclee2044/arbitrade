@@ -1,16 +1,18 @@
-import { pinCandle, selectedTime } from './chart-browser.mjs'
+import { openCrossovers, pinCandle, selectedTime } from './chart-browser.mjs'
 import assert from 'node:assert/strict'
 import { checkDrawings } from './drawing_smoke.mjs'
 import { resolve } from 'node:path'
 import { chromium } from '../frontend/node_modules/playwright-core/index.mjs'
-const output=process.argv[2], base='http://127.0.0.1:15173', checks=[], errors=[]
+const output=process.argv[2], checks=[], errors=[]
+const base = 'http://127.0.0.1:' + (process.env.ARBITRADE_FRONTEND_PORT || '15173')
+const backend = 'http://127.0.0.1:' + (process.env.ARBITRADE_BACKEND_PORT || '18000')
 const browser=await chromium.launch({...(process.env.ARBITRADE_CHROMIUM==='playwright'?{}:{executablePath:process.env.ARBITRADE_CHROMIUM || '/usr/bin/chromium'}), headless:true, chromiumSandbox:!process.env.CI})
 const page=await browser.newPage({viewport:{width:1400,height:1200},reducedMotion:'reduce'})
 page.on('pageerror',e=>errors.push(e.message))
 // Browser requests are local only, including WebSockets to Vite/FastAPI.
 await page.route('**/*',route=>['127.0.0.1','localhost'].includes(new URL(route.request().url()).hostname)?route.continue():route.abort())
 const button=name=>page.getByRole('button',{name,exact:true})
-async function api(path,body){const url=(path.startsWith('/fixture/')?'http://127.0.0.1:18000':base)+path;const r=body===undefined?await page.request.get(url):await page.request.post(url,{data:body});assert(r.ok(),await r.text());return r.json()}
+async function api(path,body){const url=(path.startsWith('/fixture/')?backend:base)+path;const r=body===undefined?await page.request.get(url):await page.request.post(url,{data:body});assert(r.ok(),await r.text());return r.json()}
 async function until(fn){for(let i=0;i<250;i++){if(await fn())return;await new Promise(r=>setTimeout(r,100))}throw Error('Timed out waiting for expected UI/state')}
 const state=()=>api('/api/paper/automation')
 const event=(now,price)=>api('/fixture/event',{now,...(price===undefined?{}:{price})})
@@ -30,7 +32,9 @@ async function balances(cash,shares,realized,unrealized){
 }
 try{
  await page.goto(base,{waitUntil:'networkidle'})
- await page.getByRole('tab', { name: 'Signals', exact: true }).click()
+ const minute = button('1m')
+ if (await minute.getAttribute('aria-pressed') !== 'true') await minute.click()
+ await openCrossovers(page)
  await page.getByText('Crossover windows', {exact:true}).click()
  await page.locator('#sma-short').fill('2');await page.locator('#sma-long').fill('3');await button('Apply SMA windows').click()
  // Open the recorded session and load every receipt through the real replay WebSocket.
@@ -39,24 +43,27 @@ try{
  await page.locator('#replay-end').fill('2026-11-10T15:07:00+00:00')
  await button('Load / restart replay').click();await button('Play replay').click()
  await until(async()=>(await page.locator('#replay-status').textContent()).includes('8 / 8'))
- await pinCandle(page, '2026-11-10T15:04:00Z')
  await checkDrawings(page, resolve(output, 'drawing-tools.png'))
- checks.push('Trend Line, Freehand, drag-sized ratio previews, locked resizing, contact eraser and drawing undo')
+ checks.push('Trend line endpoint selection, dragging and undo; freehand, Fibonacci retracements, risk/reward controls, overlay deletion and drag erasing')
  await page.getByRole('tab', {name:'Indicators', exact:true}).click()
- await page.locator('.custom-studies > summary').click()
- await page.locator('#indicator-type').selectOption('sma');await page.locator('#indicator-name').fill('Smoke SMA');await page.locator('#indicator-window').fill('2');await button('Add indicator').click()
- const entry=page.locator('[data-indicator-name="Smoke SMA"]')
- await until(async()=>(await entry.locator('.indicator-value').textContent())==='16') // (13+19)/2
- await entry.locator('input').fill('3');await entry.getByRole('button',{name:'Save window',exact:true}).click()
- await until(async()=>(await entry.locator('.indicator-value').textContent())==='13') // (7+13+19)/3
- checks.push('Recorded replay: added SMA2=(13+19)/2=16; edited same saved SMA to window3=(7+13+19)/3=13 on 15:04 candle')
+ await pinCandle(page, '2026-11-10T15:04:00Z')
+ const crossoverSummary=page.locator('.confirmed-crossovers > summary')
+ await crossoverSummary.click()
+ const preset=button('EMA 10 · 1m')
+ await preset.click()
+ await until(async()=>await preset.getAttribute('aria-pressed')==='true' &&
+   await page.locator('.overlay-legend').getByText('EMA 10 · 1m', {exact:true}).isVisible())
+ const crossovers=await openCrossovers(page)
+ await crossovers.getByText('Selected candle values', {exact:true}).click()
+ await until(async()=>JSON.stringify(await crossovers.locator('.sma-values dd').allTextContents())===JSON.stringify(['16','13','up']))
+ checks.push('Recorded replay: EMA 10 preset is selected and plotted. Crossover inspector shows SMA2=16, SMA3=13, up at 15:04 UTC')
  const pinnedTime = await selectedTime(page)
  await button('Collapse sidebar').click()
  assert.equal(await selectedTime(page), pinnedTime)
  await page.locator('.masthead').hover()
  await page.screenshot({path:resolve(output,'trading-desk.png')})
  await button('Expand sidebar').click()
- await page.locator('.configured-indicators').screenshot({path:resolve(output,'sma.png')})
+ await crossovers.locator('.sma-values').screenshot({path:resolve(output,'sma.png')})
  await page.getByRole('tab', {name:'AI', exact:true}).click()
  await page.getByRole('button', { name: 'Review paper proposal', exact: true }).click()
  await button('Ask about chart').click();await page.locator('#chart-preview').waitFor({state:'visible'})

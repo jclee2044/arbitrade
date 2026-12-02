@@ -2,7 +2,7 @@ import { computed, onBeforeUnmount, reactive, ref, shallowRef, watch } from 'vue
 import { buildCancelRequest, buildOrderRequest, createOrderDraft, orderFields } from './paper-order-draft.js'
 
 // A single account snapshot serves the ticket, portfolio, order list and chart.
-export function usePaperTrading(accountId, symbol) {
+export function usePaperTrading(accountId, symbol, mobile) {
   const state = shallowRef(null), last = shallowRef(null)
   const draft = reactive(createOrderDraft())
   const error = ref(''), connectionError = ref(''), message = ref(''), busy = ref(false)
@@ -27,7 +27,9 @@ export function usePaperTrading(accountId, symbol) {
     const account = accountId(), serial = mutation
     try {
       if (!account || busy.value) return
-      const response = await fetch(`/api/paper/account?${new URLSearchParams({ account_id: account })}`,
+      const query = new URLSearchParams({ account_id: account })
+      if (mobile()) query.set('include_pnl_history', 'false')
+      const response = await fetch('/api/paper/account?' + query,
         { signal: AbortSignal.timeout(10000) })
       const result = await response.json()
       if (!response.ok) throw new Error(result.detail || 'Could not load paper account')
@@ -58,7 +60,7 @@ export function usePaperTrading(accountId, symbol) {
     busy.value = true
     error.value = message.value = ''
     try {
-      const response = await fetch(command.path, {
+      const response = await fetch(command.path + (mobile() ? '?include_pnl_history=false' : ''), {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(command.body), signal: AbortSignal.timeout(15000),
       })

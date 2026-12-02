@@ -40,7 +40,7 @@ def verify(output):
                 receipts = [json.loads(r[0]) for r in c.execute('SELECT body FROM classroom_receipts')]
                 assert c.execute('SELECT COUNT(*) FROM decisions').fetchone()[0] == 0
                 assert c.execute('SELECT COUNT(*) FROM automation_attempts').fetchone()[0] == 0
-            assert len(rows) == len(receipts) == 6
+            assert len(rows) == len(receipts) == 7
             for (_, saved, png), body in zip(rows, receipts):
                 import base64
                 record = json.loads(saved); parts = body['input'][0]['content']
