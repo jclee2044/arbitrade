@@ -1,0 +1,42 @@
+{
+  "result": "PASS",
+  "data": "constructed two-symbol, 720-minute history per ticker",
+  "olderCount": 512,
+  "preview": {
+    "blocked": true,
+    "verified": false,
+    "completed": 0,
+    "retained": 512,
+    "plotted": 113.39,
+    "wire": {
+      "type": "validated",
+      "symbol": "AAPL",
+      "rows": 0,
+      "studyRows": 0
+    }
+  },
+  "tail": {
+    "wire": {
+      "type": "tail",
+      "symbol": "AAPL",
+      "rows": 1,
+      "studyRows": 1
+    },
+    "close": 120.1,
+    "volume": 10,
+    "average": 113.9795,
+    "coverage": true,
+    "rows": 514
+  },
+  "checks": [
+    "bounded chart LRU",
+    "exact paged preview and viewport",
+    "no preview capture or completed rows",
+    "row-free validation",
+    "stale revision replacement",
+    "exact tail update",
+    "superseded socket ignored",
+    "dropped initial frame requires authoritative resync"
+  ],
+  "processes_stopped": true
+}

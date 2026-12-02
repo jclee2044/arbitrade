@@ -1,0 +1,35 @@
+{
+  "before": {
+    "git_head": "2e9e5e50dab5447a5c901a178cd5b1d9a7387b02",
+    "application_sha256": "6bd3b96e77f4b71c54b29dc9ae53e14f9c0e334a128914f94fcec7a467f2d45c",
+    "workload_sha256": "969e71a5d717a5b2ff7760fbc0aa1befd19efad22817d6069b7d95ed1240b247"
+  },
+  "stages": [
+    "watch",
+    "chart",
+    "recorded"
+  ],
+  "chart_loops": 30,
+  "after": {
+    "git_head": "2e9e5e50dab5447a5c901a178cd5b1d9a7387b02",
+    "application_sha256": "6bd3b96e77f4b71c54b29dc9ae53e14f9c0e334a128914f94fcec7a467f2d45c",
+    "workload_sha256": "969e71a5d717a5b2ff7760fbc0aa1befd19efad22817d6069b7d95ed1240b247"
+  },
+  "runtime": {
+    "system": "Omarchy Linux x86_64",
+    "python": "3.14.8",
+    "sqlite": "3.54.0",
+    "node": "26.13.0",
+    "npm": "11.20.0",
+    "chromium": "155.0.8059.84",
+    "vite": "8.3.7",
+    "vue": "3.5.45",
+    "lightweight-charts": "5.3.0",
+    "playwright-core": "1.65.0",
+    "fastapi": "0.156.8",
+    "uvicorn": "0.54.0",
+    "exchange-calendars": "4.13.2"
+  },
+  "command": "/usr/bin/python -B -m scripts.retrieval_benchmark.run --output <new-directory> --stages watch chart recorded --loops 30",
+  "market_data": "Constructed watchlist and chart timings. Independent saved Yahoo chart fixture for the recorded stage."
+}

@@ -1,0 +1,393 @@
+{
+  "schemaVersion": 1,
+  "status": "pass",
+  "session": "2026-11-27",
+  "startedAt": "2026-11-27T15:50:54.670Z",
+  "finishedAt": "2026-11-27T15:51:03.920Z",
+  "transport": "push",
+  "watchlist": {
+    "status": "pass",
+    "reason": "New regular-session push tick matched five visible cells, timestamps and return shading",
+    "counts": {
+      "socketAttempts": 1,
+      "snapshots": 1,
+      "deltas": 2,
+      "httpResponses": 0,
+      "eligibleTicks": 1
+    },
+    "rows": {
+      "XLK": {
+        "asOf": "2026-11-27T14:35:00Z",
+        "source": "bar",
+        "freshness": "delayed",
+        "volumeAsOf": "2026-11-27T14:35:00Z",
+        "rvolAsOf": "2026-11-27T14:35:00Z",
+        "transport": "push"
+      },
+      "AMZN": {
+        "asOf": "2026-11-27T14:35:00Z",
+        "source": "bar",
+        "freshness": "delayed",
+        "volumeAsOf": "2026-11-27T14:35:00Z",
+        "rvolAsOf": "2026-11-27T14:35:00Z",
+        "transport": "push"
+      },
+      "^GSPC": {
+        "asOf": "2026-11-27T14:35:00Z",
+        "source": "bar",
+        "freshness": "delayed",
+        "volumeAsOf": null,
+        "rvolAsOf": null,
+        "transport": "push"
+      },
+      "SGOV": {
+        "asOf": "2026-11-27T14:35:00Z",
+        "source": "bar",
+        "freshness": "delayed",
+        "volumeAsOf": "2026-11-27T14:35:00Z",
+        "rvolAsOf": "2026-11-27T14:35:00Z",
+        "transport": "push"
+      },
+      "NVDA": {
+        "asOf": "2026-11-27T14:35:00Z",
+        "source": "bar",
+        "freshness": "delayed",
+        "volumeAsOf": "2026-11-27T14:35:00Z",
+        "rvolAsOf": "2026-11-27T14:35:00Z",
+        "transport": "push"
+      },
+      "SMCI": {
+        "asOf": "2026-11-27T14:35:00Z",
+        "source": "bar",
+        "freshness": "delayed",
+        "volumeAsOf": "2026-11-27T14:35:00Z",
+        "rvolAsOf": "2026-11-27T14:35:00Z",
+        "transport": "push"
+      },
+      "META": {
+        "asOf": "2026-11-27T14:35:00Z",
+        "source": "bar",
+        "freshness": "delayed",
+        "volumeAsOf": "2026-11-27T14:35:00Z",
+        "rvolAsOf": "2026-11-27T14:35:00Z",
+        "transport": "push"
+      },
+      "^NDX": {
+        "asOf": "2026-11-27T14:35:00Z",
+        "source": "bar",
+        "freshness": "delayed",
+        "volumeAsOf": null,
+        "rvolAsOf": null,
+        "transport": "push"
+      },
+      "UBER": {
+        "asOf": "2026-11-27T14:35:00Z",
+        "source": "bar",
+        "freshness": "delayed",
+        "volumeAsOf": "2026-11-27T14:35:00Z",
+        "rvolAsOf": "2026-11-27T14:35:00Z",
+        "transport": "push"
+      },
+      "NFLX": {
+        "asOf": "2026-11-27T14:35:00Z",
+        "source": "bar",
+        "freshness": "delayed",
+        "volumeAsOf": "2026-11-27T14:35:00Z",
+        "rvolAsOf": null,
+        "transport": "push"
+      },
+      "TSLA": {
+        "asOf": "2026-11-27T14:35:00Z",
+        "source": "bar",
+        "freshness": "delayed",
+        "volumeAsOf": "2026-11-27T14:35:00Z",
+        "rvolAsOf": "2026-11-27T14:35:00Z",
+        "transport": "push"
+      },
+      "FIG": {
+        "asOf": "2026-11-27T14:35:00Z",
+        "source": "bar",
+        "freshness": "delayed",
+        "volumeAsOf": "2026-11-27T14:35:00Z",
+        "rvolAsOf": "2026-11-27T14:35:00Z",
+        "transport": "push"
+      },
+      "XLV": {
+        "asOf": "2026-11-27T14:35:00Z",
+        "source": "bar",
+        "freshness": "delayed",
+        "volumeAsOf": "2026-11-27T14:35:00Z",
+        "rvolAsOf": "2026-11-27T14:35:00Z",
+        "transport": "push"
+      },
+      "CRWV": {
+        "asOf": "2026-11-27T14:35:00Z",
+        "source": "bar",
+        "freshness": "delayed",
+        "volumeAsOf": "2026-11-27T14:35:00Z",
+        "rvolAsOf": "2026-11-27T14:35:00Z",
+        "transport": "push"
+      },
+      "AAPL": {
+        "asOf": "2026-11-27T14:35:00Z",
+        "source": "bar",
+        "freshness": "delayed",
+        "volumeAsOf": "2026-11-27T14:35:00Z",
+        "rvolAsOf": "2026-11-27T14:35:00Z",
+        "transport": "push"
+      },
+      "XLF": {
+        "asOf": "2026-11-27T14:35:00Z",
+        "source": "bar",
+        "freshness": "delayed",
+        "volumeAsOf": "2026-11-27T14:35:00Z",
+        "rvolAsOf": "2026-11-27T14:35:00Z",
+        "transport": "push"
+      },
+      "AVGO": {
+        "asOf": "2026-11-27T14:35:00Z",
+        "source": "bar",
+        "freshness": "delayed",
+        "volumeAsOf": "2026-11-27T14:35:00Z",
+        "rvolAsOf": "2026-11-27T14:35:00Z",
+        "transport": "push"
+      },
+      "AMD": {
+        "asOf": "2026-11-27T14:35:00Z",
+        "source": "bar",
+        "freshness": "delayed",
+        "volumeAsOf": "2026-11-27T14:35:00Z",
+        "rvolAsOf": "2026-11-27T14:35:00Z",
+        "transport": "push"
+      },
+      "SPCX": {
+        "asOf": "2026-11-27T15:50:54Z",
+        "source": "tick",
+        "freshness": "current",
+        "volumeAsOf": "2026-11-27T15:50:54Z",
+        "rvolAsOf": "2026-11-27T14:35:00Z",
+        "transport": "push"
+      },
+      "ANT": {
+        "asOf": "2026-11-27T14:35:00Z",
+        "source": "bar",
+        "freshness": "delayed",
+        "volumeAsOf": "2026-11-27T14:35:00Z",
+        "rvolAsOf": null,
+        "transport": "push"
+      },
+      "XLE": {
+        "asOf": "2026-11-27T14:35:00Z",
+        "source": "bar",
+        "freshness": "delayed",
+        "volumeAsOf": "2026-11-27T14:35:00Z",
+        "rvolAsOf": "2026-11-27T14:35:00Z",
+        "transport": "push"
+      },
+      "^DJI": {
+        "asOf": "2026-11-27T14:35:00Z",
+        "source": "bar",
+        "freshness": "delayed",
+        "volumeAsOf": null,
+        "rvolAsOf": null,
+        "transport": "push"
+      },
+      "XLI": {
+        "asOf": "2026-11-27T14:35:00Z",
+        "source": "bar",
+        "freshness": "delayed",
+        "volumeAsOf": "2026-11-27T14:35:00Z",
+        "rvolAsOf": "2026-11-27T14:35:00Z",
+        "transport": "push"
+      },
+      "SPY": {
+        "asOf": "2026-11-27T14:35:00Z",
+        "source": "bar",
+        "freshness": "delayed",
+        "volumeAsOf": "2026-11-27T14:35:00Z",
+        "rvolAsOf": "2026-11-27T14:35:00Z",
+        "transport": "push"
+      },
+      "CBRS": {
+        "asOf": "2026-11-27T14:35:00Z",
+        "source": "bar",
+        "freshness": "delayed",
+        "volumeAsOf": "2026-11-27T14:35:00Z",
+        "rvolAsOf": "2026-11-27T14:35:00Z",
+        "transport": "push"
+      },
+      "MU": {
+        "asOf": "2026-11-27T14:35:00Z",
+        "source": "bar",
+        "freshness": "delayed",
+        "volumeAsOf": "2026-11-27T14:35:00Z",
+        "rvolAsOf": "2026-11-27T14:35:00Z",
+        "transport": "push"
+      },
+      "IBM": {
+        "asOf": "2026-11-27T14:35:00Z",
+        "source": "bar",
+        "freshness": "delayed",
+        "volumeAsOf": "2026-11-27T14:35:00Z",
+        "rvolAsOf": "2026-11-27T14:35:00Z",
+        "transport": "push"
+      },
+      "MSFT": {
+        "asOf": "2026-11-27T14:35:00Z",
+        "source": "bar",
+        "freshness": "delayed",
+        "volumeAsOf": "2026-11-27T14:35:00Z",
+        "rvolAsOf": "2026-11-27T14:35:00Z",
+        "transport": "push"
+      },
+      "SYM": {
+        "asOf": "2026-11-27T14:35:00Z",
+        "source": "bar",
+        "freshness": "delayed",
+        "volumeAsOf": "2026-11-27T14:35:00Z",
+        "rvolAsOf": "2026-11-27T14:35:00Z",
+        "transport": "push"
+      },
+      "^RUT": {
+        "asOf": "2026-11-25T21:00:00Z",
+        "source": "daily-close",
+        "freshness": "prior-close",
+        "volumeAsOf": null,
+        "rvolAsOf": null,
+        "transport": "push"
+      },
+      "GOOG": {
+        "asOf": "2026-11-27T14:35:00Z",
+        "source": "bar",
+        "freshness": "delayed",
+        "volumeAsOf": "2026-11-27T14:35:00Z",
+        "rvolAsOf": "2026-11-27T14:35:00Z",
+        "transport": "push"
+      }
+    },
+    "matched": {
+      "symbol": "SPCX",
+      "version": 2,
+      "asOf": "2026-11-27T15:50:54Z",
+      "source": "tick",
+      "freshness": "current",
+      "visibleCells": [
+        "131.65",
+        "+0.93%",
+        "+3.30%",
+        "28.9M",
+        "0.73×"
+      ],
+      "providerFields": {
+        "price": 131.6457,
+        "openChange": 0.9320765103780326,
+        "previousChange": 3.300139263986157,
+        "volume": 28867780,
+        "rvol": 0.7333185792644884
+      },
+      "returnClasses": [
+        "watch-gain-2",
+        "watch-gain-4"
+      ],
+      "returnBackgrounds": [
+        "rgb(203, 231, 195)",
+        "rgb(134, 200, 122)"
+      ],
+      "volumeAsOf": "2026-11-27T15:50:54Z",
+      "rvolAsOf": "2026-11-27T14:35:00Z",
+      "priceTitle": "Price as of 2026-11-27 10:50:54 ET",
+      "sourceToBrowserArrivalMs": 1831,
+      "browserArrivalToDomCheckMs": 28
+    },
+    "fallbackMatched": null,
+    "nullIndexVolume": {
+      "symbol": "^RUT",
+      "asOf": "2026-11-25T21:00:00Z",
+      "volume": null,
+      "rvol": null,
+      "displayed": [
+        "—",
+        "—"
+      ]
+    },
+    "lastMismatch": {
+      "symbol": "SPCX",
+      "asOf": "2026-11-27T15:50:54Z",
+      "failures": [
+        "price",
+        "openChange",
+        "previousChange",
+        "volume",
+        "return colors",
+        "price freshness",
+        "volume timestamp"
+      ]
+    }
+  },
+  "chart": {
+    "status": "pass",
+    "reason": "Cached revision changed while away; returned chart matched the authoritative replacement",
+    "visits": [
+      {
+        "symbol": "AAPL",
+        "socket": 1,
+        "serverMessage": "snapshot",
+        "snapshotRows": 256,
+        "revisionRequested": false,
+        "revisionReceived": true,
+        "sameRevision": false,
+        "previewObserved": false,
+        "canvasPrice": "358.89",
+        "candle": {
+          "timestamp": "2026-11-27T15:50:00Z",
+          "close": 358.89
+        },
+        "summary": "Latest price $358.89",
+        "socketToCheckMs": 2576
+      },
+      {
+        "symbol": "MSFT",
+        "socket": 2,
+        "serverMessage": "snapshot",
+        "snapshotRows": 256,
+        "revisionRequested": false,
+        "revisionReceived": true,
+        "sameRevision": false,
+        "previewObserved": false,
+        "canvasPrice": "491.28",
+        "candle": {
+          "timestamp": "2026-11-27T15:50:00Z",
+          "close": 491.2799987792969
+        },
+        "summary": "Latest price $491.28",
+        "socketToCheckMs": 3242
+      },
+      {
+        "symbol": "AAPL",
+        "socket": 3,
+        "serverMessage": "snapshot",
+        "snapshotRows": 257,
+        "revisionRequested": true,
+        "revisionReceived": true,
+        "sameRevision": false,
+        "previewObserved": true,
+        "canvasPrice": "358.92",
+        "candle": {
+          "timestamp": "2026-11-27T15:51:00Z",
+          "close": 358.92
+        },
+        "summary": "Latest price $358.92",
+        "socketToCheckMs": 2685
+      }
+    ]
+  },
+  "chartReceipt": {
+    "symbol": "AAPL",
+    "observationId": 166042,
+    "receiptId": 167301,
+    "sourceTime": "2026-11-27T15:50:56+00:00",
+    "receivedAt": "2026-11-27T15:50:56.751564+00:00",
+    "price": 358.89
+  },
+  "errors": []
+}

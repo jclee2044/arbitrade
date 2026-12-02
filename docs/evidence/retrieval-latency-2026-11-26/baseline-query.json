@@ -1,0 +1,94 @@
+{
+  "code_sha256": {
+    "live.py": "ac790a96a683d3d220cbec615d42fb609bc226fccec0cc6db49aefd6c414259b",
+    "timeframes.py": "6613a878a5a408d3e77913c9a3b6c624633b304c09811a94bddc57132562b205",
+    "watchlist_quotes.py": "8e0551322c81dfc14d12f44b6b3c5c3ba17efdb0609f2194fadd20f8a0b3bef1",
+    "watchlist_ticks.py": "13e361ae6d6131dc082ed7ff10b2182bd52b855d0acc962bf54efd39c36c2663"
+  },
+  "inputs_sha256": {
+    "observations.sqlite3": "56423c4276a6ae97604325d57bd127bc307739a8c05d69e9c99ab73b1476cbf8",
+    "observations.watchlist.json": "5508435787f71a1f2de192998a0eb7140f8b90727b0cd7a14ea7378d3aaee560"
+  },
+  "python": "3.14.8",
+  "sqlite": "3.54.0",
+  "startup_restore_sql": {
+    "max_receipt_id": 164703,
+    "observations": 163503,
+    "queries": {
+      "AAPL": {
+        "last_receipt_id": 164703,
+        "max_ms": 65.6835,
+        "median_ms": 64.5389,
+        "p95_ms": 65.6835,
+        "plan": [
+          "SEARCH o USING INDEX observations_source_time (ticker=?)",
+          "SEARCH r USING INDEX receipts_observation (observation_id=?)",
+          "USE TEMP B-TREE FOR ORDER BY"
+        ],
+        "samples": 9
+      },
+      "IBM": {
+        "last_receipt_id": null,
+        "max_ms": 0.0517,
+        "median_ms": 0.0301,
+        "p95_ms": 0.0517,
+        "plan": [
+          "SEARCH o USING INDEX observations_source_time (ticker=?)",
+          "SEARCH r USING INDEX receipts_observation (observation_id=?)",
+          "USE TEMP B-TREE FOR ORDER BY"
+        ],
+        "samples": 9
+      },
+      "NVDA": {
+        "last_receipt_id": 135719,
+        "max_ms": 0.0637,
+        "median_ms": 0.0515,
+        "p95_ms": 0.0637,
+        "plan": [
+          "SEARCH o USING INDEX observations_source_time (ticker=?)",
+          "SEARCH r USING INDEX receipts_observation (observation_id=?)",
+          "USE TEMP B-TREE FOR ORDER BY"
+        ],
+        "samples": 9
+      },
+      "SGOV": {
+        "last_receipt_id": 164465,
+        "max_ms": 0.0359,
+        "median_ms": 0.033,
+        "p95_ms": 0.0359,
+        "plan": [
+          "SEARCH o USING INDEX observations_source_time (ticker=?)",
+          "SEARCH r USING INDEX receipts_observation (observation_id=?)",
+          "USE TEMP B-TREE FOR ORDER BY"
+        ],
+        "samples": 9
+      },
+      "XYZ": {
+        "last_receipt_id": null,
+        "max_ms": 0.0373,
+        "median_ms": 0.0287,
+        "p95_ms": 0.0373,
+        "plan": [
+          "SEARCH o USING INDEX observations_source_time (ticker=?)",
+          "SEARCH r USING INDEX receipts_observation (observation_id=?)",
+          "USE TEMP B-TREE FOR ORDER BY"
+        ],
+        "samples": 9
+      }
+    }
+  },
+  "watchlist": {
+    "clock": "2026-11-25T19:37:00+00:00",
+    "cold_get_encode_ms": 474.3177,
+    "legacy_rows_without_session": 29,
+    "response_bytes": 5642,
+    "response_sha256": "3683e7c07f90cfaa34c07f9d01e25cbdfa03633b6752bf42a63a5b48d896944a",
+    "symbols": 31,
+    "warm_get_encode": {
+      "max_ms": 0.1454,
+      "median_ms": 0.1117,
+      "p95_ms": 0.117,
+      "samples": 100
+    }
+  }
+}

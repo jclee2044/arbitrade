@@ -1,0 +1,83 @@
+{
+  "session": "2026-11-27",
+  "state": "Finished with failed or unverified checks",
+  "startedAt": "2026-11-27T14:31:00.947460+00:00",
+  "updatedAt": "2026-11-27T09:33:18-05:00",
+  "targets": {
+    "checkout": {
+      "status": "pass",
+      "transport": "push",
+      "watchlist": "pass",
+      "chart": "pass",
+      "watchReason": "New regular-session push tick matched five visible cells, timestamps and return shading",
+      "chartReason": "Cached revision changed while away; returned chart matched the authoritative replacement",
+      "exitCode": 0,
+      "tick": {
+        "symbol": "CBRS",
+        "version": 7,
+        "asOf": "2026-11-27T14:31:01Z",
+        "source": "tick",
+        "freshness": "current",
+        "visibleCells": [
+          "93.63",
+          "\u2014",
+          "+4.40%",
+          "374.3K",
+          "\u2014"
+        ],
+        "providerFields": {
+          "price": 93.625,
+          "openChange": null,
+          "previousChange": 4.398976458496362,
+          "volume": 374340,
+          "rvol": null
+        },
+        "returnClasses": [
+          "",
+          "watch-gain-4"
+        ],
+        "returnBackgrounds": [
+          "rgba(0, 0, 0, 0)",
+          "rgb(134, 200, 122)"
+        ],
+        "volumeAsOf": "2026-11-27T14:31:01Z",
+        "rvolAsOf": null,
+        "priceTitle": "Price as of 2026-11-27 09:31:01 ET",
+        "sourceToBrowserArrivalMs": 3852,
+        "browserArrivalToDomCheckMs": 104
+      },
+      "fallback": null,
+      "browserFile": "checkout-browser.json",
+      "chartReceipt": {
+        "symbol": "AAPL",
+        "observationId": 2,
+        "receiptId": 2,
+        "sourceTime": "2026-11-27T14:31:00+00:00",
+        "receivedAt": "2026-11-27T14:31:03.945040+00:00",
+        "price": 358.275
+      },
+      "recorder": {
+        "status": "pass",
+        "symbol": "AAPL",
+        "receiptId": 2,
+        "observationId": 2,
+        "sourceTime": "2026-11-27T14:31:00+00:00",
+        "receivedAt": "2026-11-27T14:31:03.945040+00:00",
+        "recordedPrice": 358.275
+      }
+    },
+    "dashboard": {
+      "status": "failed",
+      "transport": "none",
+      "watchlist": "degraded",
+      "chart": "failed",
+      "watchReason": "No watchlist socket snapshot or successful HTTP fallback arrived",
+      "chartReason": "Confirmed chart sequence incomplete",
+      "exitCode": 1,
+      "tick": null,
+      "fallback": null,
+      "browserFile": "dashboard-browser.json",
+      "chartReceipt": null
+    }
+  }
+}

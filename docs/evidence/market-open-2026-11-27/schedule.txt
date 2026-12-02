@@ -1,0 +1,8 @@
+Triggers=arbitrade-market-open-20261127.service
+LoadState=loaded
+ActiveState=active
+SubState=waiting
+UnitFileState=enabled
+NextElapseUSecRealtime=Fri 2026-11-27 09:31:00 EST
+AccuracyUSec=1s
+Persistent=yes

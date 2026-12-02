@@ -1,0 +1,284 @@
+{
+  "smoke-review/recorded_volume": {
+    "result": "PASS",
+    "checks": [
+      "Read-only saved Yahoo database copy",
+      "Independent SQL counter difference equals HTTP and WebSocket volume",
+      "Visible candle volume and price match SQL",
+      "Observed-volume basis disclosed; screenshots saved; no page errors"
+    ],
+    "processes_stopped": true
+  },
+  "smoke-review/provider_history": {
+    "result": "PASS",
+    "checks": [
+      "Daily SMA 10 on a minute chart matches ten completed daily closes and toggles independently",
+      "D loads three months of daily candles; earliest date is visible on the chart",
+      "W loads three months of aggregated weekly candles and initially fits the full range",
+      "Provider outage preserves visible history and stored cache, and reports automatic retry",
+      "Monthly and all five intraday charts allow navigation to the earliest fixture period"
+    ],
+    "processes_stopped": true
+  },
+  "smoke-review/archive": {
+    "result": "PASS",
+    "checks": [
+      "Real Parquet reads and SQLite boundary match every loaded OHLCV and SMA",
+      "Damaged, repaired and late-corrected sessions yield correct visible candle and observed volume",
+      "Original receipt replay sees the original price and performs no archive read"
+    ],
+    "processes_stopped": true,
+    "verifiedBars": 720
+  },
+  "smoke-review/replay": {
+    "result": "PASS",
+    "checks": [
+      "Backend started with live Yahoo feed disabled",
+      "Replay starts and ends at the same saved receipts with Eastern offsets and microsecond precision",
+      "Two UI replays show identical OHLCV; close and volume match SQLite expectations",
+      "Late revision appears only at its receipt step; repeated payload does not change volume",
+      "5-minute, 30-minute, weekly and monthly replay preserve the recorded close",
+      "Empty selection visibly explains that no recorded observations exist"
+    ],
+    "before": [
+      4,
+      5
+    ],
+    "after": [
+      4,
+      5
+    ]
+  },
+  "smoke-review/history": {
+    "result": "PASS",
+    "checks": [
+      "Panning toward older candles pages in earlier history",
+      "A new streamed candle arrives while earlier-day viewport remains unchanged",
+      {
+        "zoom_release_samples": [
+          132,
+          147,
+          159,
+          170,
+          177,
+          183,
+          187,
+          189,
+          191
+        ],
+        "scroll_release_samples": [
+          128.23917525773197,
+          132.57268915742998,
+          137.52846304656242,
+          140.67358832755943,
+          143.38809136849758,
+          145.10932669041998,
+          146.59659669535696,
+          147.53965758979183,
+          148.35512112327814
+        ],
+        "result": "More sensitive zoom; zoom and horizontal scroll continue after release, decelerate, and stop. New pointer input cancels momentum; reverse pinch stays responsive."
+      },
+      "Dragging right scrolls into older candles and coasts after release",
+      {
+        "price_axis_candle_height_px": {
+          "before": 477,
+          "drag_down_30px": 333,
+          "drag_up_20px": 605
+        },
+        "result": "Sensitive vertical price drag/wheel, unchanged horizontal range, native double-click reset"
+      },
+      {
+        "volume_scroll_plot_widths": [
+          970
+        ],
+        "result": "Repeated volume scrolling preserves horizontal geometry"
+      },
+      {
+        "volume_axis": {
+          "before": {
+            "height": 162,
+            "bottomGap": 0,
+            "axisY": 986.5
+          },
+          "compressed": {
+            "height": 129,
+            "bottomGap": 0,
+            "axisY": 986.5
+          },
+          "expanded": {
+            "height": 162,
+            "bottomGap": 0,
+            "axisY": 986.5
+          },
+          "dragged": {
+            "height": 116,
+            "bottomGap": 0,
+            "axisY": 986.5
+          },
+          "reset": {
+            "height": 162,
+            "bottomGap": 0,
+            "axisY": 986.5
+          },
+          "plotScroll": {
+            "height": 129,
+            "bottomGap": 0,
+            "axisY": 986.5
+          }
+        },
+        "result": "Volume wheel over bars and axis leaves the price and time scales fixed and anchors volume at zero"
+      },
+      {
+        "close": 403,
+        "ticker_framing_px": {
+          "x": 235.25,
+          "top": 70.5,
+          "bottom": 71.5,
+          "height": 470,
+          "width": 270
+        }
+      },
+      {
+        "close": 115,
+        "ticker_framing_px": {
+          "x": 235.25,
+          "top": 70.5,
+          "bottom": 71.5,
+          "height": 470,
+          "width": 270
+        }
+      },
+      "Ticker validation, lowercase MSFT entry, matching stored candles and volume, timeframe, replay, and Go back to AAPL"
+    ],
+    "processes_stopped": true
+  },
+  "indicator-review": {
+    "result": "PASS",
+    "checks": [
+      "Wheel over the menu scrolls its content, keeps tabs stationary and contains scrolling at the bottom",
+      "User creates Range 2 and Range 3 from API-supplied catalog; third-candle values are 5 and 6",
+      "All twelve six-period rows render and the dashed EMA 10 overlay persists after reload",
+      "Refresh restores both names, settings and values",
+      "Zero window explains error in UI and HTTP; valid indicators/settings remain unchanged",
+      "EMA presets/custom lines are orange and SMA blue in rendered chart, legend and every interval/period selection key",
+      "SMA created through same catalog/settings interface; third-candle SMA 2 equals 14",
+      "All named indicators use replay-visible completed candles; forming gaps and final batch/replay values agree",
+      "Settings scoped to symbol/timeframe, return on reopening 1m; desktop/mobile render without page errors"
+    ],
+    "stored_database_unchanged": true
+  },
+  "quotes-review": {
+    "result": "PASS",
+    "checks": [
+      "Eye tab, headers, index and ETF order, five complete alphabetical rosters and six-column layout (306px)",
+      "All five sectors expanded together: 48 ticker rows, sector summaries, Market and Benchmark ETFs fit all six columns on one line without horizontal scrolling at six widths from 320 to 1560 px",
+      "AMD opened AMD with its own recorded candle (151)",
+      "SPX opened ^GSPC with its own recorded candle (5010)",
+      "Energy opened XLE with its own recorded candle (57)",
+      "Sector opens weekly and plotted 30-week mean and S&P 500 relative strength match completed fixture closes",
+      "SGOV opened SGOV with its own recorded candle (101)",
+      "A failed refresh preserved the quote cells, omitted the timestamp banner and recovered on retry",
+      "Per-symbol price, both signed returns, 1.5M volume and 1.5\u00d7 ten-session RVOL match fixture bars; index volume and unavailable stock are blank",
+      "Replay hides current-day watchlist quotes; Live restores them",
+      "Energy opened XLE with its own recorded candle (57)",
+      "All five menus share a width and all table columns fit at viewport width 1200px",
+      "All five menus share a width and all table columns fit at viewport width 390px",
+      "AMD opened AMD with its own recorded candle (151)",
+      "Phone ticker selection brings the main chart into view"
+    ],
+    "processes_stopped": true
+  },
+  "live-review": {
+    "result": "PASS",
+    "checks": [
+      "Two injected Yahoo-format AMD ticks updated the displayed price, both returns, cumulative volume and cell shading",
+      "Open-session quote requests pause outside Watchlist and in Replay, then resume in Live mode"
+    ],
+    "processes_stopped": true
+  },
+  "expanded-review": {
+    "result": "PASS",
+    "checks": [
+      "Both rosters matched their independently constructed rows; each latency sample was associated with the actual decoded HTTP body or WebSocket text bytes that contained its tick.",
+      "Matched every six-column row to constructed bars in the 31- and 59-symbol views, then compared 60 accepted ticks to two browser frames; volume and RVOL timestamps remained independent.",
+      "Two viewers with different rosters converged after a burst of 20 ticks while the active chart retained its fixture close. The second viewer received each quote delta with a controlled 120 ms delivery delay.",
+      "Leaving the watchlist, replay mode and a simulated hidden document closed the socket and paused HTTP; returning to Live resubscribed.",
+      "A skipped delta triggered a new subscription. During a simulated 503 the UI marked the dated row offline, recovered a delayed price from HTTP, then replaced it with the new epoch snapshot. Partial and unknown rows stayed visible."
+    ],
+    "processes_stopped": true
+  },
+  "cache-review": {
+    "result": "PASS",
+    "checks": [
+      "bounded chart LRU",
+      "exact paged preview and viewport",
+      "no preview capture or completed rows",
+      "row-free validation",
+      "stale revision replacement",
+      "exact tail update",
+      "superseded socket ignored",
+      "dropped initial frame requires authoritative resync"
+    ],
+    "processes_stopped": true
+  },
+  "range-before": {
+    "result": "PASS",
+    "processes_stopped": true
+  },
+  "range-after": {
+    "result": "PASS",
+    "processes_stopped": true
+  },
+  "chart-old-client-final": {
+    "result": "PASS",
+    "checks": [
+      "256 initial candles, 104 missing rows and their studies on scroll; both visible time endpoints preserved; all 360 retained during disconnect and reconnect; legacy socket expanded snapshot"
+    ],
+    "processes_stopped": true
+  },
+  "chart-legacy-audit-final": {
+    "result": "PASS",
+    "checks": [
+      "256 initial candles, 104 missing rows and their studies on scroll; both visible time endpoints preserved; all 360 retained during disconnect and reconnect; legacy socket expanded snapshot"
+    ],
+    "processes_stopped": true
+  },
+  "tests": {
+    "result": "PASS",
+    "tests": 187,
+    "seconds": 19.179
+  },
+  "provider_zero_audit": {
+    "1m": {
+      "raw_bars": 12090,
+      "ambiguous_raw_zeros": 3,
+      "eligible_chart_rows_checked": 3
+    },
+    "5m": {
+      "raw_bars": 5070,
+      "ambiguous_raw_zeros": 23,
+      "eligible_chart_rows_checked": 23
+    },
+    "15m": {
+      "raw_bars": 1690,
+      "ambiguous_raw_zeros": 0,
+      "eligible_chart_rows_checked": 0
+    },
+    "30m": {
+      "raw_bars": 842,
+      "ambiguous_raw_zeros": 0,
+      "eligible_chart_rows_checked": 0
+    },
+    "1h": {
+      "raw_bars": 462,
+      "ambiguous_raw_zeros": 1,
+      "eligible_chart_rows_checked": 0
+    },
+    "1d": {
+      "raw_bars": 129,
+      "ambiguous_raw_zeros": 0,
+      "eligible_chart_rows_checked": 0
+    }
+  }
+}

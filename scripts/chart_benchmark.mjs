@@ -1,3 +1,4 @@
+import { openCrossovers } from './chart-browser.mjs'
 import { verifyOlderCandles } from './chart-benchmark-checks.mjs'
 import assert from 'node:assert/strict'
 import { writeFile } from 'node:fs/promises'
@@ -33,7 +34,7 @@ function instrument(cold) {
       if (!String(url).includes('/api/live?')) return
       this.addEventListener('message', ({ data }) => {
         wire.push({ arrived: performance.now(), bytes: new TextEncoder().encode(data).byteLength,
-          symbol: params.get('symbol'), frame: params.get('timeframe') })
+          symbol: params.get('symbol'), frame: params.get('timeframe'), ack: data.includes('"type":"validated"') })
       })
     }
   }
@@ -42,7 +43,9 @@ function instrument(cold) {
     window.measurement = new Promise(resolve => {
       function start() {
         const began = event === 'navigation' ? 0 : performance.now()
+        let firstPaint, firstWasPreview = false, frames = 0
         function inspect() {
+          frames++
           const el = document.querySelector('.market-column')
           const m = el?.__vueParentComponent?.props.market
           const latest = m?.latest, lastAverage = m?.averages?.rows.at(-1)
@@ -59,11 +62,24 @@ function instrument(cold) {
             // Confirm chart-series data, not just the Vue model. Wait through a paint frame.
             const plotted = m.drawingAxes().prices.dataByIndex(m.candles.length-1)
             if (plotted?.close === latest.close && plotted.time === latest.time) {
-              const messages = wire.filter(row => row.arrived >= began && row.symbol === target.symbol && row.frame === target.frame)
-              const arrived = messages.at(-1)?.arrived
+              const pending = m.chartVerified === false
+              const firstFrame = frames
               requestAnimationFrame(() => {
                 const painted = performance.now()
+                if (!firstPaint) {
+                  firstPaint = { ms: painted-began, frames: firstFrame + 1 }
+                  firstWasPreview = pending
+                }
+                if (pending) {
+                  if (painted-began > 10000) resolve({ error: 'Chart preview never confirmed', target })
+                  else inspect()
+                  return
+                }
+                const messages = wire.filter(row => row.arrived >= began && row.symbol === target.symbol && row.frame === target.frame)
+                const arrived = messages.at(-1)?.arrived
                 resolve({ ms: painted-began, paintedEpoch: performance.timeOrigin+painted,
+                  firstPaintMs: firstPaint.ms, firstPaintFrame: firstPaint.frames, firstWasPreview,
+                  validated: messages.some(row => row.ack),
                   arrivalMs: arrived === undefined ? null : arrived-began,
                   renderMs: arrived === undefined ? null : painted-arrived,
                   bytes: messages.reduce((n, row) => n + row.bytes, 0) })
@@ -107,10 +123,11 @@ function stats(rows, field) {
 
 
 try {
-  await page.addInitScript(instrument, expected())
+  await page.addInitScript(instrument, expected('AAPL', '1d'))
   await page.goto('http://127.0.0.1:' + process.env.ARBITRADE_FRONTEND_PORT, { waitUntil: 'domcontentloaded' })
   await finish('cold_open')
-  await page.getByRole('tab', { name: 'Signals' }).click()
+  await page.locator('[data-frame="1m"]').click()
+  await openCrossovers(page)
   await page.getByText('Crossover windows', { exact: true }).click()
   const ticker = page.getByLabel('Ticker', { exact: true })
   async function changeTicker(symbol) {
@@ -165,7 +182,8 @@ try {
   const builds = await (await page.request.get(new URL('/api/benchmark/builds', page.url()).href)).json()
   await writeFile(resolve(output, 'timings.json'), JSON.stringify({ samples, builds }, null, 2))
   const summary = Object.fromEntries(Object.entries(samples).map(([name, rows]) => [name, {
-    ms: stats(rows, 'ms'), wsBytes: stats(rows, 'bytes'), arrivalMs: stats(rows, 'arrivalMs'), renderMs: stats(rows, 'renderMs') }]))
+    ms: stats(rows, 'ms'), firstPaintMs: stats(rows, 'firstPaintMs'), firstPaintFrames: stats(rows, 'firstPaintFrame'),
+    previewFirst: rows.filter(row => row.firstWasPreview).length, validated: rows.filter(row => row.validated).length, wsBytes: stats(rows, 'bytes'), arrivalMs: stats(rows, 'arrivalMs'), renderMs: stats(rows, 'renderMs') }]))
   let archive
   if (process.env.ARBITRADE_VERIFY_ARCHIVE === '1') {
     archive = await (await page.request.get(new URL('/api/benchmark/archive', page.url()).href)).json()

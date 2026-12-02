@@ -1,0 +1,890 @@
+{
+  "symbol": "AAPL",
+  "receipts": 162653,
+  "last_receipt": 164703,
+  "frozen_at": "2026-11-27T04:33:57.175828+00:00",
+  "provider_cache": true,
+  "page_sha256": {
+    "1m": "6ce51d64a54add6ebe95146cc485b0410d6ccb7facd42b0d0a90178814bf23f6",
+    "1d": "4a196a99573dc9d1180a836f5afa1cdffd7651f84e5c3c4e0faab68348fd0994"
+  },
+  "runs": [
+    {
+      "cycle": 1,
+      "frame": "1m",
+      "total_ms": 4379.0,
+      "stage_ms": {
+        "form_candles": 2963.7,
+        "derive_timeframe": 544.0,
+        "merge": 314.1,
+        "encode": 3.2
+      },
+      "excluded": 7172,
+      "unbucketed": 40,
+      "shared_hit": false,
+      "total_bars": 12090,
+      "page_bars": 256,
+      "payload_bytes": 353239
+    },
+    {
+      "cycle": 1,
+      "frame": "1d",
+      "total_ms": 916.5,
+      "stage_ms": {
+        "derive_timeframe": 150.5,
+        "merge": 256.7,
+        "encode": 1.3
+      },
+      "excluded": 7172,
+      "unbucketed": 40,
+      "shared_hit": false,
+      "total_bars": 65,
+      "page_bars": 65,
+      "payload_bytes": 212881
+    },
+    {
+      "cycle": 2,
+      "frame": "1m",
+      "total_ms": 665.8,
+      "stage_ms": {
+        "derive_timeframe": 62.7,
+        "merge": 70.5,
+        "encode": 3.2
+      },
+      "excluded": 7172,
+      "unbucketed": 40,
+      "shared_hit": false,
+      "total_bars": 12090,
+      "page_bars": 256,
+      "payload_bytes": 353239
+    },
+    {
+      "cycle": 2,
+      "frame": "1d",
+      "total_ms": 766.8,
+      "stage_ms": {
+        "derive_timeframe": 110.0,
+        "merge": 77.6,
+        "encode": 1.3
+      },
+      "excluded": 7172,
+      "unbucketed": 40,
+      "shared_hit": false,
+      "total_bars": 65,
+      "page_bars": 65,
+      "payload_bytes": 212881
+    },
+    {
+      "cycle": 3,
+      "frame": "1m",
+      "total_ms": 4.2,
+      "stage_ms": {
+        "encode": 3.1
+      },
+      "excluded": 7172,
+      "unbucketed": 40,
+      "shared_hit": true,
+      "total_bars": 12090,
+      "page_bars": 256,
+      "payload_bytes": 353239
+    },
+    {
+      "cycle": 3,
+      "frame": "1d",
+      "total_ms": 2.3,
+      "stage_ms": {
+        "encode": 1.3
+      },
+      "excluded": 7172,
+      "unbucketed": 40,
+      "shared_hit": true,
+      "total_bars": 65,
+      "page_bars": 65,
+      "payload_bytes": 212881
+    },
+    {
+      "cycle": 4,
+      "frame": "1m",
+      "total_ms": 4.1,
+      "stage_ms": {
+        "encode": 3.1
+      },
+      "excluded": 7172,
+      "unbucketed": 40,
+      "shared_hit": true,
+      "total_bars": 12090,
+      "page_bars": 256,
+      "payload_bytes": 353239
+    },
+    {
+      "cycle": 4,
+      "frame": "1d",
+      "total_ms": 2.3,
+      "stage_ms": {
+        "encode": 1.3
+      },
+      "excluded": 7172,
+      "unbucketed": 40,
+      "shared_hit": true,
+      "total_bars": 65,
+      "page_bars": 65,
+      "payload_bytes": 212881
+    },
+    {
+      "cycle": 5,
+      "frame": "1m",
+      "total_ms": 4.1,
+      "stage_ms": {
+        "encode": 3.1
+      },
+      "excluded": 7172,
+      "unbucketed": 40,
+      "shared_hit": true,
+      "total_bars": 12090,
+      "page_bars": 256,
+      "payload_bytes": 353239
+    },
+    {
+      "cycle": 5,
+      "frame": "1d",
+      "total_ms": 2.3,
+      "stage_ms": {
+        "encode": 1.3
+      },
+      "excluded": 7172,
+      "unbucketed": 40,
+      "shared_hit": true,
+      "total_bars": 65,
+      "page_bars": 65,
+      "payload_bytes": 212881
+    },
+    {
+      "cycle": 6,
+      "frame": "1m",
+      "total_ms": 4.3,
+      "stage_ms": {
+        "encode": 3.2
+      },
+      "excluded": 7172,
+      "unbucketed": 40,
+      "shared_hit": true,
+      "total_bars": 12090,
+      "page_bars": 256,
+      "payload_bytes": 353239
+    },
+    {
+      "cycle": 6,
+      "frame": "1d",
+      "total_ms": 2.4,
+      "stage_ms": {
+        "encode": 1.3
+      },
+      "excluded": 7172,
+      "unbucketed": 40,
+      "shared_hit": true,
+      "total_bars": 65,
+      "page_bars": 65,
+      "payload_bytes": 212881
+    },
+    {
+      "cycle": 7,
+      "frame": "1m",
+      "total_ms": 4.1,
+      "stage_ms": {
+        "encode": 3.2
+      },
+      "excluded": 7172,
+      "unbucketed": 40,
+      "shared_hit": true,
+      "total_bars": 12090,
+      "page_bars": 256,
+      "payload_bytes": 353239
+    },
+    {
+      "cycle": 7,
+      "frame": "1d",
+      "total_ms": 2.3,
+      "stage_ms": {
+        "encode": 1.3
+      },
+      "excluded": 7172,
+      "unbucketed": 40,
+      "shared_hit": true,
+      "total_bars": 65,
+      "page_bars": 65,
+      "payload_bytes": 212881
+    },
+    {
+      "cycle": 8,
+      "frame": "1m",
+      "total_ms": 4.3,
+      "stage_ms": {
+        "encode": 3.3
+      },
+      "excluded": 7172,
+      "unbucketed": 40,
+      "shared_hit": true,
+      "total_bars": 12090,
+      "page_bars": 256,
+      "payload_bytes": 353239
+    },
+    {
+      "cycle": 8,
+      "frame": "1d",
+      "total_ms": 2.3,
+      "stage_ms": {
+        "encode": 1.3
+      },
+      "excluded": 7172,
+      "unbucketed": 40,
+      "shared_hit": true,
+      "total_bars": 65,
+      "page_bars": 65,
+      "payload_bytes": 212881
+    },
+    {
+      "cycle": 9,
+      "frame": "1m",
+      "total_ms": 4.0,
+      "stage_ms": {
+        "encode": 3.0
+      },
+      "excluded": 7172,
+      "unbucketed": 40,
+      "shared_hit": true,
+      "total_bars": 12090,
+      "page_bars": 256,
+      "payload_bytes": 353239
+    },
+    {
+      "cycle": 9,
+      "frame": "1d",
+      "total_ms": 2.3,
+      "stage_ms": {
+        "encode": 1.3
+      },
+      "excluded": 7172,
+      "unbucketed": 40,
+      "shared_hit": true,
+      "total_bars": 65,
+      "page_bars": 65,
+      "payload_bytes": 212881
+    },
+    {
+      "cycle": 10,
+      "frame": "1m",
+      "total_ms": 4.3,
+      "stage_ms": {
+        "encode": 3.3
+      },
+      "excluded": 7172,
+      "unbucketed": 40,
+      "shared_hit": true,
+      "total_bars": 12090,
+      "page_bars": 256,
+      "payload_bytes": 353239
+    },
+    {
+      "cycle": 10,
+      "frame": "1d",
+      "total_ms": 2.3,
+      "stage_ms": {
+        "encode": 1.3
+      },
+      "excluded": 7172,
+      "unbucketed": 40,
+      "shared_hit": true,
+      "total_bars": 65,
+      "page_bars": 65,
+      "payload_bytes": 212881
+    },
+    {
+      "cycle": 11,
+      "frame": "1m",
+      "total_ms": 4.1,
+      "stage_ms": {
+        "encode": 3.1
+      },
+      "excluded": 7172,
+      "unbucketed": 40,
+      "shared_hit": true,
+      "total_bars": 12090,
+      "page_bars": 256,
+      "payload_bytes": 353239
+    },
+    {
+      "cycle": 11,
+      "frame": "1d",
+      "total_ms": 2.4,
+      "stage_ms": {
+        "encode": 1.4
+      },
+      "excluded": 7172,
+      "unbucketed": 40,
+      "shared_hit": true,
+      "total_bars": 65,
+      "page_bars": 65,
+      "payload_bytes": 212881
+    },
+    {
+      "cycle": 12,
+      "frame": "1m",
+      "total_ms": 4.2,
+      "stage_ms": {
+        "encode": 3.2
+      },
+      "excluded": 7172,
+      "unbucketed": 40,
+      "shared_hit": true,
+      "total_bars": 12090,
+      "page_bars": 256,
+      "payload_bytes": 353239
+    },
+    {
+      "cycle": 12,
+      "frame": "1d",
+      "total_ms": 2.5,
+      "stage_ms": {
+        "encode": 1.3
+      },
+      "excluded": 7172,
+      "unbucketed": 40,
+      "shared_hit": true,
+      "total_bars": 65,
+      "page_bars": 65,
+      "payload_bytes": 212881
+    },
+    {
+      "cycle": 13,
+      "frame": "1m",
+      "total_ms": 4.0,
+      "stage_ms": {
+        "encode": 3.1
+      },
+      "excluded": 7172,
+      "unbucketed": 40,
+      "shared_hit": true,
+      "total_bars": 12090,
+      "page_bars": 256,
+      "payload_bytes": 353239
+    },
+    {
+      "cycle": 13,
+      "frame": "1d",
+      "total_ms": 2.2,
+      "stage_ms": {
+        "encode": 1.2
+      },
+      "excluded": 7172,
+      "unbucketed": 40,
+      "shared_hit": true,
+      "total_bars": 65,
+      "page_bars": 65,
+      "payload_bytes": 212881
+    },
+    {
+      "cycle": 14,
+      "frame": "1m",
+      "total_ms": 4.1,
+      "stage_ms": {
+        "encode": 3.2
+      },
+      "excluded": 7172,
+      "unbucketed": 40,
+      "shared_hit": true,
+      "total_bars": 12090,
+      "page_bars": 256,
+      "payload_bytes": 353239
+    },
+    {
+      "cycle": 14,
+      "frame": "1d",
+      "total_ms": 2.5,
+      "stage_ms": {
+        "encode": 1.3
+      },
+      "excluded": 7172,
+      "unbucketed": 40,
+      "shared_hit": true,
+      "total_bars": 65,
+      "page_bars": 65,
+      "payload_bytes": 212881
+    },
+    {
+      "cycle": 15,
+      "frame": "1m",
+      "total_ms": 4.1,
+      "stage_ms": {
+        "encode": 3.1
+      },
+      "excluded": 7172,
+      "unbucketed": 40,
+      "shared_hit": true,
+      "total_bars": 12090,
+      "page_bars": 256,
+      "payload_bytes": 353239
+    },
+    {
+      "cycle": 15,
+      "frame": "1d",
+      "total_ms": 2.2,
+      "stage_ms": {
+        "encode": 1.2
+      },
+      "excluded": 7172,
+      "unbucketed": 40,
+      "shared_hit": true,
+      "total_bars": 65,
+      "page_bars": 65,
+      "payload_bytes": 212881
+    },
+    {
+      "cycle": 16,
+      "frame": "1m",
+      "total_ms": 4.0,
+      "stage_ms": {
+        "encode": 3.1
+      },
+      "excluded": 7172,
+      "unbucketed": 40,
+      "shared_hit": true,
+      "total_bars": 12090,
+      "page_bars": 256,
+      "payload_bytes": 353239
+    },
+    {
+      "cycle": 16,
+      "frame": "1d",
+      "total_ms": 2.2,
+      "stage_ms": {
+        "encode": 1.3
+      },
+      "excluded": 7172,
+      "unbucketed": 40,
+      "shared_hit": true,
+      "total_bars": 65,
+      "page_bars": 65,
+      "payload_bytes": 212881
+    },
+    {
+      "cycle": 17,
+      "frame": "1m",
+      "total_ms": 4.1,
+      "stage_ms": {
+        "encode": 3.1
+      },
+      "excluded": 7172,
+      "unbucketed": 40,
+      "shared_hit": true,
+      "total_bars": 12090,
+      "page_bars": 256,
+      "payload_bytes": 353239
+    },
+    {
+      "cycle": 17,
+      "frame": "1d",
+      "total_ms": 2.2,
+      "stage_ms": {
+        "encode": 1.2
+      },
+      "excluded": 7172,
+      "unbucketed": 40,
+      "shared_hit": true,
+      "total_bars": 65,
+      "page_bars": 65,
+      "payload_bytes": 212881
+    },
+    {
+      "cycle": 18,
+      "frame": "1m",
+      "total_ms": 3.9,
+      "stage_ms": {
+        "encode": 3.0
+      },
+      "excluded": 7172,
+      "unbucketed": 40,
+      "shared_hit": true,
+      "total_bars": 12090,
+      "page_bars": 256,
+      "payload_bytes": 353239
+    },
+    {
+      "cycle": 18,
+      "frame": "1d",
+      "total_ms": 2.2,
+      "stage_ms": {
+        "encode": 1.2
+      },
+      "excluded": 7172,
+      "unbucketed": 40,
+      "shared_hit": true,
+      "total_bars": 65,
+      "page_bars": 65,
+      "payload_bytes": 212881
+    },
+    {
+      "cycle": 19,
+      "frame": "1m",
+      "total_ms": 4.0,
+      "stage_ms": {
+        "encode": 3.1
+      },
+      "excluded": 7172,
+      "unbucketed": 40,
+      "shared_hit": true,
+      "total_bars": 12090,
+      "page_bars": 256,
+      "payload_bytes": 353239
+    },
+    {
+      "cycle": 19,
+      "frame": "1d",
+      "total_ms": 2.3,
+      "stage_ms": {
+        "encode": 1.3
+      },
+      "excluded": 7172,
+      "unbucketed": 40,
+      "shared_hit": true,
+      "total_bars": 65,
+      "page_bars": 65,
+      "payload_bytes": 212881
+    },
+    {
+      "cycle": 20,
+      "frame": "1m",
+      "total_ms": 4.0,
+      "stage_ms": {
+        "encode": 3.1
+      },
+      "excluded": 7172,
+      "unbucketed": 40,
+      "shared_hit": true,
+      "total_bars": 12090,
+      "page_bars": 256,
+      "payload_bytes": 353239
+    },
+    {
+      "cycle": 20,
+      "frame": "1d",
+      "total_ms": 2.3,
+      "stage_ms": {
+        "encode": 1.3
+      },
+      "excluded": 7172,
+      "unbucketed": 40,
+      "shared_hit": true,
+      "total_bars": 65,
+      "page_bars": 65,
+      "payload_bytes": 212881
+    },
+    {
+      "cycle": 21,
+      "frame": "1m",
+      "total_ms": 4.0,
+      "stage_ms": {
+        "encode": 3.1
+      },
+      "excluded": 7172,
+      "unbucketed": 40,
+      "shared_hit": true,
+      "total_bars": 12090,
+      "page_bars": 256,
+      "payload_bytes": 353239
+    },
+    {
+      "cycle": 21,
+      "frame": "1d",
+      "total_ms": 2.3,
+      "stage_ms": {
+        "encode": 1.3
+      },
+      "excluded": 7172,
+      "unbucketed": 40,
+      "shared_hit": true,
+      "total_bars": 65,
+      "page_bars": 65,
+      "payload_bytes": 212881
+    },
+    {
+      "cycle": 22,
+      "frame": "1m",
+      "total_ms": 4.0,
+      "stage_ms": {
+        "encode": 3.1
+      },
+      "excluded": 7172,
+      "unbucketed": 40,
+      "shared_hit": true,
+      "total_bars": 12090,
+      "page_bars": 256,
+      "payload_bytes": 353239
+    },
+    {
+      "cycle": 22,
+      "frame": "1d",
+      "total_ms": 2.2,
+      "stage_ms": {
+        "encode": 1.3
+      },
+      "excluded": 7172,
+      "unbucketed": 40,
+      "shared_hit": true,
+      "total_bars": 65,
+      "page_bars": 65,
+      "payload_bytes": 212881
+    },
+    {
+      "cycle": 23,
+      "frame": "1m",
+      "total_ms": 4.0,
+      "stage_ms": {
+        "encode": 3.1
+      },
+      "excluded": 7172,
+      "unbucketed": 40,
+      "shared_hit": true,
+      "total_bars": 12090,
+      "page_bars": 256,
+      "payload_bytes": 353239
+    },
+    {
+      "cycle": 23,
+      "frame": "1d",
+      "total_ms": 2.3,
+      "stage_ms": {
+        "encode": 1.3
+      },
+      "excluded": 7172,
+      "unbucketed": 40,
+      "shared_hit": true,
+      "total_bars": 65,
+      "page_bars": 65,
+      "payload_bytes": 212881
+    },
+    {
+      "cycle": 24,
+      "frame": "1m",
+      "total_ms": 4.1,
+      "stage_ms": {
+        "encode": 3.1
+      },
+      "excluded": 7172,
+      "unbucketed": 40,
+      "shared_hit": true,
+      "total_bars": 12090,
+      "page_bars": 256,
+      "payload_bytes": 353239
+    },
+    {
+      "cycle": 24,
+      "frame": "1d",
+      "total_ms": 2.2,
+      "stage_ms": {
+        "encode": 1.3
+      },
+      "excluded": 7172,
+      "unbucketed": 40,
+      "shared_hit": true,
+      "total_bars": 65,
+      "page_bars": 65,
+      "payload_bytes": 212881
+    },
+    {
+      "cycle": 25,
+      "frame": "1m",
+      "total_ms": 4.1,
+      "stage_ms": {
+        "encode": 3.1
+      },
+      "excluded": 7172,
+      "unbucketed": 40,
+      "shared_hit": true,
+      "total_bars": 12090,
+      "page_bars": 256,
+      "payload_bytes": 353239
+    },
+    {
+      "cycle": 25,
+      "frame": "1d",
+      "total_ms": 2.3,
+      "stage_ms": {
+        "encode": 1.3
+      },
+      "excluded": 7172,
+      "unbucketed": 40,
+      "shared_hit": true,
+      "total_bars": 65,
+      "page_bars": 65,
+      "payload_bytes": 212881
+    },
+    {
+      "cycle": 26,
+      "frame": "1m",
+      "total_ms": 4.1,
+      "stage_ms": {
+        "encode": 3.1
+      },
+      "excluded": 7172,
+      "unbucketed": 40,
+      "shared_hit": true,
+      "total_bars": 12090,
+      "page_bars": 256,
+      "payload_bytes": 353239
+    },
+    {
+      "cycle": 26,
+      "frame": "1d",
+      "total_ms": 2.2,
+      "stage_ms": {
+        "encode": 1.3
+      },
+      "excluded": 7172,
+      "unbucketed": 40,
+      "shared_hit": true,
+      "total_bars": 65,
+      "page_bars": 65,
+      "payload_bytes": 212881
+    },
+    {
+      "cycle": 27,
+      "frame": "1m",
+      "total_ms": 4.1,
+      "stage_ms": {
+        "encode": 3.1
+      },
+      "excluded": 7172,
+      "unbucketed": 40,
+      "shared_hit": true,
+      "total_bars": 12090,
+      "page_bars": 256,
+      "payload_bytes": 353239
+    },
+    {
+      "cycle": 27,
+      "frame": "1d",
+      "total_ms": 2.2,
+      "stage_ms": {
+        "encode": 1.3
+      },
+      "excluded": 7172,
+      "unbucketed": 40,
+      "shared_hit": true,
+      "total_bars": 65,
+      "page_bars": 65,
+      "payload_bytes": 212881
+    },
+    {
+      "cycle": 28,
+      "frame": "1m",
+      "total_ms": 4.0,
+      "stage_ms": {
+        "encode": 3.1
+      },
+      "excluded": 7172,
+      "unbucketed": 40,
+      "shared_hit": true,
+      "total_bars": 12090,
+      "page_bars": 256,
+      "payload_bytes": 353239
+    },
+    {
+      "cycle": 28,
+      "frame": "1d",
+      "total_ms": 2.3,
+      "stage_ms": {
+        "encode": 1.3
+      },
+      "excluded": 7172,
+      "unbucketed": 40,
+      "shared_hit": true,
+      "total_bars": 65,
+      "page_bars": 65,
+      "payload_bytes": 212881
+    },
+    {
+      "cycle": 29,
+      "frame": "1m",
+      "total_ms": 4.1,
+      "stage_ms": {
+        "encode": 3.1
+      },
+      "excluded": 7172,
+      "unbucketed": 40,
+      "shared_hit": true,
+      "total_bars": 12090,
+      "page_bars": 256,
+      "payload_bytes": 353239
+    },
+    {
+      "cycle": 29,
+      "frame": "1d",
+      "total_ms": 2.2,
+      "stage_ms": {
+        "encode": 1.3
+      },
+      "excluded": 7172,
+      "unbucketed": 40,
+      "shared_hit": true,
+      "total_bars": 65,
+      "page_bars": 65,
+      "payload_bytes": 212881
+    },
+    {
+      "cycle": 30,
+      "frame": "1m",
+      "total_ms": 4.0,
+      "stage_ms": {
+        "encode": 3.1
+      },
+      "excluded": 7172,
+      "unbucketed": 40,
+      "shared_hit": true,
+      "total_bars": 12090,
+      "page_bars": 256,
+      "payload_bytes": 353239
+    },
+    {
+      "cycle": 30,
+      "frame": "1d",
+      "total_ms": 2.3,
+      "stage_ms": {
+        "encode": 1.3
+      },
+      "excluded": 7172,
+      "unbucketed": 40,
+      "shared_hit": true,
+      "total_bars": 65,
+      "page_bars": 65,
+      "payload_bytes": 212881
+    },
+    {
+      "cycle": 31,
+      "frame": "1m",
+      "total_ms": 4.0,
+      "stage_ms": {
+        "encode": 3.1
+      },
+      "excluded": 7172,
+      "unbucketed": 40,
+      "shared_hit": true,
+      "total_bars": 12090,
+      "page_bars": 256,
+      "payload_bytes": 353239
+    },
+    {
+      "cycle": 31,
+      "frame": "1d",
+      "total_ms": 2.2,
+      "stage_ms": {
+        "encode": 1.3
+      },
+      "excluded": 7172,
+      "unbucketed": 40,
+      "shared_hit": true,
+      "total_bars": 65,
+      "page_bars": 65,
+      "payload_bytes": 212881
+    }
+  ]
+}

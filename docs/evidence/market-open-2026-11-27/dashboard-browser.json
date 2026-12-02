@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "status": "failed",
+  "session": "2026-11-27",
+  "startedAt": "2026-11-27T14:31:01.260Z",
+  "finishedAt": "2026-11-27T14:33:18.187Z",
+  "transport": "none",
+  "watchlist": {
+    "status": "degraded",
+    "reason": "No watchlist socket snapshot or successful HTTP fallback arrived",
+    "counts": {
+      "socketAttempts": 7,
+      "snapshots": 0,
+      "deltas": 0,
+      "httpResponses": 0,
+      "eligibleTicks": 0
+    },
+    "rows": {},
+    "matched": null,
+    "fallbackMatched": null,
+    "nullIndexVolume": null,
+    "lastMismatch": null
+  },
+  "chart": {
+    "status": "failed",
+    "reason": "Confirmed chart sequence incomplete",
+    "visits": [],
+    "incomplete": {
+      "symbol": "AAPL",
+      "serverMessage": null,
+      "revisionRequested": false,
+      "revisionReceived": false,
+      "candle": null,
+      "priceAxis": null,
+      "summary": "Awaiting a candle",
+      "previewVisible": false
+    }
+  },
+  "chartReceipt": null,
+  "errors": [
+    "Timed out waiting for dashboard or plotted chart evidence"
+  ]
+}

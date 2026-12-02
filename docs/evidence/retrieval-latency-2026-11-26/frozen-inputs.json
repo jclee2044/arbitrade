@@ -1,0 +1,14 @@
+{
+  "observations": 163503,
+  "receipts": 164703,
+  "sha256": {
+    "observations.history.15m.history.json": "ad0e128006d9ec146b624c309667b2dbcd839c3c59038f038195df44807b63c4",
+    "observations.history.1h.history.json": "252ee3908b57f11c9921f02edd6f4dc6bd9c462f3efe1c324e68407cbaeb2c3f",
+    "observations.history.1m.history.json": "3e6a071e6a2ac61dc1d3fa20cb84622700f1ec05e2aca33efb3ff957f95141f7",
+    "observations.history.30m.history.json": "39ecbd8a75b9295301c488ba76a8c8ba6b05e14b2dfd7f1a31efc376a9043326",
+    "observations.history.5m.history.json": "af2d11242bb2d2225535418973117adfc096a243e8914bc79b5b850bebad1e44",
+    "observations.history.json": "530108b526f91a699761856c3bdf24e169b11cf56675a9d8e033d6e15aaadb59",
+    "observations.sqlite3": "56423c4276a6ae97604325d57bd127bc307739a8c05d69e9c99ab73b1476cbf8",
+    "observations.watchlist.json": "5508435787f71a1f2de192998a0eb7140f8b90727b0cd7a14ea7378d3aaee560"
+  }
+}

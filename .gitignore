@@ -11,6 +11,7 @@ backend/data/*.sqlite3
 backend/data/*.sqlite3-*
 backend/data/*.history.json
 backend/data/*.watchlist.json
+backend/data/*.decision-history/
 backend/data/*.history.tmp
 backend/data/*.archive/
 
@@ -28,3 +29,7 @@ credentials
 
 # Local assignment report
 /report.md
+/report-part-41.md
+
+# Locally activated, pinned backend releases
+/.local-releases/

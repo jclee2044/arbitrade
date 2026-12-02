@@ -1,0 +1,14 @@
+[Unit]
+Description=Arbitrade market-open watchlist and recent-chart test
+
+[Service]
+Type=oneshot
+WorkingDirectory=/home/jlrj/Documents/arbitrade
+Environment=PATH=/home/jlrj/.local/share/mise/installs/node/latest/bin:/usr/local/bin:/usr/bin
+Environment=PYTHONDONTWRITEBYTECODE=1
+Environment=PYTHON_DOTENV_DISABLED=1
+ExecStart=/usr/bin/python -B -m scripts.market_open_check --session 2026-11-27 --output /home/jlrj/Documents/arbitrade/docs/evidence/market-open-2026-11-27
+TimeoutStartSec=7min
+KillMode=control-group
+StandardOutput=journal
+StandardError=journal

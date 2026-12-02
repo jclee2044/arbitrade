@@ -1,0 +1,13 @@
+[Unit]
+Description=Arbitrade API
+StartLimitIntervalSec=0
+
+[Service]
+WorkingDirectory=%h/Documents/arbitrade
+Environment=PYTHONPATH=backend/.packages
+ExecStart=/usr/bin/python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000 --app-dir %h/Documents/arbitrade/.local-releases/20261202-watchlist-market-analysis
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=default.target
