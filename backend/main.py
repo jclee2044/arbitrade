@@ -25,6 +25,8 @@ from backend.daily_history import daily_history
 from backend.daily_strategy import Mode, Variant, StrategySelection, backtest
 from backend.classroom_decisions import ChartCapture
 from backend.decision_provider import ProviderFailure
+from backend.market_analysis import MarketAnalysis, build_report, router as market_analysis_router
+from backend.decision_research import DecisionResearch, router as decision_research_router
 from backend.history import history_response
 from backend.indicators import with_averages, validate_windows, DEFAULT_SHORT, DEFAULT_LONG, indicator_types, configured_indicators
 from backend.indicator_store import IndicatorStore, DEFAULT_CONFIG_DATABASE
@@ -64,6 +66,7 @@ async def lifespan(app):
     app.state.feed = LiveFeed(Path(os.environ.get('ARBITRADE_DATABASE', str(DEFAULT_DATABASE))))
     setup_paper(app)
     enabled = os.environ.get('ARBITRADE_LIVE_FEED', 'on').lower() not in {'off', '0', 'false'}
+    app.state.decision_research = DecisionResearch(app.state.feed.database, enabled=enabled)
     app.state.watchlist_quotes = WatchlistQuotes(app.state.feed.database.with_suffix('.watchlist.json'), enabled=enabled)
     if enabled:
         app.state.feed.history = ProviderHistory(app.state.feed.database.with_suffix('.history.json'),
@@ -76,6 +79,9 @@ async def lifespan(app):
         quotes.set_connected(False)
     else:
         app.state.feed.status = 'disabled'
+    reports = app.state.market_analysis = MarketAnalysis(app.state.indicator_store.path,
+        lambda tickers, slot: build_report(app.state.decision_research, tickers, slot))
+    report_worker = asyncio.create_task(reports.run()) if enabled else None
     worker = None
     try:
         await app.state.subscriptions.track_paper(app.state.paper.tracked_symbols())
@@ -83,6 +89,10 @@ async def lifespan(app):
         yield
     finally:
         try:
+            if report_worker is not None:
+                report_worker.cancel()
+                with suppress(asyncio.CancelledError):
+                    await report_worker
             if worker is not None:
                 worker.cancel()
                 with suppress(asyncio.CancelledError):
@@ -95,7 +105,9 @@ async def lifespan(app):
 
 
 app = FastAPI(title="Arbitrade", lifespan=lifespan)
+app.include_router(market_analysis_router)
 app.include_router(watchlist_router)
+app.include_router(decision_research_router)
 
 
 @app.get("/api/health")
