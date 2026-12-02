@@ -2,15 +2,17 @@
 
 from dataclasses import dataclass
 from bisect import bisect_left
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 from functools import lru_cache
 from itertools import groupby
 from calendar import monthrange
 import math
+from zoneinfo import ZoneInfo
 
 from backend.candles import utc_datetime, utc_label
 
 TIMEFRAMES = {'1m': 1, '5m': 5, '15m': 15, '30m': 30, '1h': 60, '1d': None, '1w': None, '1mo': None}
+EASTERN = ZoneInfo('America/New_York')
 
 
 @dataclass(frozen=True)
@@ -25,6 +27,23 @@ class Session:
     opened: datetime
     closed: datetime
     minutes: tuple
+    phase: str = 'regular'
+
+
+def supports_extended_hours(symbol, calendar='NASDAQ'):
+    # The chart's US equity and ETF symbols are letters. Index and other
+    # Yahoo instruments should use their existing regular-session data.
+    return calendar == 'NASDAQ' and symbol.isascii() and symbol.isalpha()
+
+
+@lru_cache(maxsize=256)
+def extended_sessions(label, opened, closed):
+    day = date.fromisoformat(label)
+    first = datetime.combine(day, time(4), EASTERN).astimezone(UTC)
+    last_hour = 17 if closed.astimezone(EASTERN).hour < 16 else 20
+    last = datetime.combine(day, time(last_hour), EASTERN).astimezone(UTC)
+    bounds = (('premarket', first, opened), ('after_hours', closed, last))
+    return tuple(Session(label, start, end, (), phase) for phase, start, end in bounds if start < end)
 
 
 @lru_cache(maxsize=16)
@@ -79,7 +98,8 @@ def sessions_for_chart(calendar, timeframe, first, last):
     return period_sessions(exchange_sessions(calendar, start.isoformat(), end.isoformat()), timeframe)
 
 
-def derive_timeframe(versions, timeframe='1m', *, as_of=None, calendar='NASDAQ', sessions=None):
+def derive_timeframe(versions, timeframe='1m', *, as_of=None, calendar='NASDAQ', sessions=None,
+                     extended_hours=False):
     if timeframe not in TIMEFRAMES:
         raise ValueError('Unsupported timeframe')
     now = utc_datetime(as_of) if as_of is not None else datetime.now(UTC)
@@ -108,11 +128,18 @@ def derive_timeframe(versions, timeframe='1m', *, as_of=None, calendar='NASDAQ',
     else:
         sessions = period_sessions(sessions, timeframe)
     membership = {minute: session for session in sessions for minute in session.minutes}
+    extended_by_day = {session.label: (session.opened, session.closed) for session in sessions
+                       } if extended_hours and TIMEFRAMES[timeframe] and calendar == 'NASDAQ' else {}
     groups = {}
     excluded = []
     duration = TIMEFRAMES[timeframe]
     for timestamp, (_, candle) in sorted(latest.items()):
         session = membership.get(timestamp)
+        if session is None and extended_by_day:
+            day = timestamp.astimezone(EASTERN).date().isoformat()
+            if day in extended_by_day:
+                session = next((s for s in extended_sessions(day, *extended_by_day[day])
+                                if s.opened <= timestamp < s.closed), None)
         if session is None:
             excluded.append(utc_label(timestamp))
             continue
@@ -129,7 +156,9 @@ def derive_timeframe(versions, timeframe='1m', *, as_of=None, calendar='NASDAQ',
 
     candles, statuses = [], []
     for (_, start), (session, end, base) in sorted(groups.items(), key=lambda item: item[0][1]):
-        expected = bisect_left(session.minutes, end) - bisect_left(session.minutes, start)
+        extended = session.phase != 'regular'
+        expected = (int((end - start).total_seconds() // 60) if extended
+                    else bisect_left(session.minutes, end) - bisect_left(session.minutes, start))
         volume_known = all(c['volume'] is not None for c in base)
         label = utc_label(start)
         candles.append({
@@ -148,6 +177,8 @@ def derive_timeframe(versions, timeframe='1m', *, as_of=None, calendar='NASDAQ',
             'volume_known': volume_known,
             'volume_scope': 'available constituent minutes only',
         })
+        if extended:
+            statuses[-1]['session_phase'] = session.phase
     return {
         'timeframe': timeframe, 'calendar': calendar, 'as_of': utc_label(now),
         'candles': candles, 'coverage': statuses,

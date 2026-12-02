@@ -12,9 +12,9 @@ from backend.timeframes import MinuteVersion, derive_timeframe, exchange_session
 NOW = datetime(2026, 11, 12, 18, tzinfo=UTC)
 
 
-def fixture_rows():
+def fixture_rows(start='2026-05-12'):
     return [dict(date=s.label, open=100+i, high=103+i, low=99+i, close=102+i, volume=1000+i)
-            for i, s in enumerate(exchange_sessions('NASDAQ', '2026-05-12', '2026-11-12'))]
+            for i, s in enumerate(exchange_sessions('NASDAQ', start, '2026-11-12'))]
 
 
 class HistoryTests(unittest.TestCase):
@@ -39,6 +39,58 @@ class HistoryTests(unittest.TestCase):
             result = history.merge(self.empty, self.empty, '1m', NOW)
             intraday.assert_called_once_with('1m', None, symbol='MSFT')
             self.assertEqual(result['candles'], [minute])
+
+    def test_extended_minutes_are_separate_from_regular_ohlcv(self):
+        history = ProviderHistory(self.path, extended_hours=True)
+        history.intraday['1h'] = ProviderHistory(self.path.with_suffix('.hour.json'), timeframe='1h')
+        regular = dict(timestamp='2026-11-27T17:30:00Z', open=100, high=101, low=99, close=100, volume=800)
+        now = datetime(2026, 11, 28, tzinfo=UTC)
+
+        def minute(stamp, price, volume):
+            return dict(timestamp=stamp, open=price, high=price, low=price, close=price, volume=volume)
+
+        history.intraday['1h'].downloader = lambda: [regular]
+        rows = [minute('2026-11-27T14:29:00Z', 101, 10), minute('2026-11-27T17:59:00Z', 103, 50),
+                minute('2026-11-27T18:00:00Z', 110, 0), minute('2026-11-27T18:01:00Z', 108, 50),
+                minute('2026-11-27T22:00:00Z', 115, 20)]
+        with patch('backend.provider_history.download_extended_minutes', return_value=rows) as download:
+            result = history.merge_intraday(self.empty, '1h', now, None)
+            download.assert_called_once_with('AAPL')
+        pre, regular_bar, post = result['candles']
+        self.assertEqual(pre['timestamp'], '2026-11-27T14:00:00Z')
+        self.assertEqual(regular_bar, regular)
+        self.assertEqual(post, dict(timestamp='2026-11-27T18:00:00Z', open=110, high=110, low=108,
+                                    close=108, volume=None))
+        self.assertEqual([row.get('session_phase') for row in result['coverage']], ['premarket', None, 'after_hours'])
+        self.assertEqual(result['coverage'][0]['interval_end'], '2026-11-27T14:30:00Z')
+        self.assertEqual(result['coverage'][1]['interval_end'], '2026-11-27T18:00:00Z')
+        self.assertNotEqual(history.extended_minutes.path, history.intraday['1h'].path)
+        revision = history.snapshot_revision({'1h'}, now)
+        self.assertIsNotNone(revision)
+        history.extended_minutes.revision = object()
+        self.assertNotEqual(history.snapshot_revision({'1h'}, now), revision)
+
+    def test_daily_sma_uses_closes_before_visible_window_and_excludes_forming_day(self):
+        sessions = exchange_sessions('NASDAQ', '2025-10-01', '2026-11-12')
+        rows = [dict(date=s.label, open=i, high=i, low=i, close=i, volume=10)
+                for i, s in enumerate(sessions, 1)]
+        self.download.return_value = rows
+        daily = self.merge()
+        settings = {'window': 200}
+        line = self.history.daily_average(daily, 'sma', settings)
+        self.assertEqual([p['timestamp'] for p in line], [c['timestamp'] for c in daily['candles']])
+        for candle, point in zip(daily['candles'][:-1], line[:-1]):
+            self.assertEqual(point['value'], candle['close'] - 99.5)
+        self.assertIsNone(line[-1]['value'])
+
+        # Newly listed stock: all downloaded sessions are chartable, and the
+        # 200-day line must begin on the 200th close rather than at the IPO.
+        extended = self.history.merge(self.empty, self.empty, '1d', NOW, extended=True)
+        points = self.history.daily_average(extended, 'sma', settings)
+        self.assertEqual(len(points), len(rows))
+        self.assertTrue(all(point['value'] is None for point in points[:199]))
+        self.assertEqual(points[199]['value'], 100.5)
+        self.assertIsNone(points[-1]['value'])
 
     def test_ranges_weekly_ohlcv_dst_and_shared_cache(self):
         daily, weekly = self.merge(), self.merge('1w')
@@ -119,6 +171,59 @@ class HistoryTests(unittest.TestCase):
         self.assertEqual(revised['high'], 999)
         self.assertIsNone(revised['volume'])
         self.assertEqual(len(result['candles']), len(daily['candles']))
+
+    def test_ambiguous_downloaded_zero_survives_in_file_only(self):
+        current = dict(timestamp='2026-11-12T14:30:00Z', open=10, high=11, low=10, close=11, volume=0)
+        cache = ProviderHistory(self.path.with_name('minute.json'), lambda: [current], timeframe='1m')
+        self.history.intraday['1m'] = cache
+        for restart in (False, True):
+            if restart:
+                self.history.intraday['1m'] = ProviderHistory(cache.path, timeframe='1m')
+            result = self.merge('1m')
+            self.assertIsNone(result['candles'][-1]['volume'])
+            self.assertFalse(result['coverage'][-1]['volume_known'])
+            self.assertEqual(json.loads(cache.path.read_text())['rows'][0]['volume'], 0)
+        self.download.return_value = [dict(fixture_rows()[-1], volume=0)]
+        result = self.merge('1d')
+        self.assertIsNone(result['candles'][-1]['volume'])
+        self.assertFalse(result['coverage'][-1]['volume_known'])
+
+    def test_background_recent_window_visible_while_older_download_is_blocked(self):
+        from threading import Event
+        older_pending, release = Event(), Event()
+        latest = dict(timestamp='2026-11-12T14:30:00Z', open=10, high=11, low=10, close=11, volume=3)
+        prior = dict(latest, timestamp='2026-11-03T14:30:00Z')
+
+        def download(frame, *, symbol, publish_recent):
+            publish_recent([latest])
+            older_pending.set()
+            if not release.wait(5):
+                raise TimeoutError()
+            return [prior, latest]
+
+        cache = ProviderHistory(self.path.with_name('minute.json'), timeframe='1m', background=True)
+        self.history.intraday['1m'] = cache
+        with patch('backend.provider_history.download_intraday', download):
+            cache.refresh(NOW)
+            try:
+                self.assertTrue(older_pending.wait(3))
+                partial = self.merge('1m')
+                self.assertEqual(partial['candles'], [latest])
+                self.assertEqual(partial['historical']['status'], 'partial')
+                self.assertFalse(cache.path.exists())
+                # A rapid return after eviction must not start a second publisher
+                # for this path. Saturated background work has no pending queue.
+                other = ProviderHistory(cache.path, timeframe='1m', background=True)
+                other.refresh(NOW)
+                self.assertIsNone(other.worker)
+                with patch('backend.provider_history.MAX_BACKGROUND_DOWNLOADS', 1):
+                    busy = ProviderHistory(self.path.with_name('another.json'), background=True)
+                    busy.refresh(NOW)
+                    self.assertIsNone(busy.worker)
+            finally:
+                release.set()
+                cache.worker.join(5)
+            self.assertEqual(self.merge('1m')['candles'], [prior, latest])
 
     def test_invalid_download_cannot_replace_good_cache(self):
         self.merge()

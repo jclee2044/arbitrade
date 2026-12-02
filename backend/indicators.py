@@ -3,6 +3,7 @@
 from collections import deque
 from dataclasses import dataclass
 from fractions import Fraction
+from functools import lru_cache
 from typing import Callable
 
 DEFAULT_SHORT = 20
@@ -10,12 +11,18 @@ DEFAULT_LONG = 50
 WINDOW = {'window': dict(label='Window', type='integer', minimum=1, default=20)}
 
 
+@lru_cache(maxsize=4096, typed=True)
+def exact_price(value):
+    """Only memoize numeric conversion. Session, window and row order remain inputs to each study."""
+    return Fraction(str(value))
+
+
 def sma_values(completed, settings):
     """One exact mean or None per completed candle; input ordered oldest first."""
     size = settings['window']
     queue, total, values = deque(), Fraction(0), []
     for candle in completed:
-        price = Fraction(str(candle['close']))
+        price = exact_price(candle['close'])
         queue.append(price)
         total += price
         if len(queue) > size:

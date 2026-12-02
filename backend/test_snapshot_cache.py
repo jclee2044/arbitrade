@@ -47,7 +47,7 @@ class SnapshotTests(unittest.IsolatedAsyncioTestCase):
 
     async def snapshot(self, feed=None, build=None):
         feed = feed or self.feed
-        key = (feed.symbol, '1m', False, 20, 50)
+        key = (feed.symbol, '1m', False, 20, 50, False)
         return await main.shared_snapshot(feed, key, build or (lambda settings, source: self.build(feed, settings, source)))
 
     def assert_reference(self, actual):
@@ -84,6 +84,24 @@ class SnapshotTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(view['candles'][-1]['close'], 104)
             self.assertEqual(view['feed']['recording']['receipt_id'], 3)
         self.assertEqual(self.builds, 2)
+
+    async def test_compact_tokens_require_the_exact_build_and_page_bounds(self):
+        self.accept(-1, 100, 900)
+        view = await self.snapshot()
+        cache = main.app.state.chart_snapshots
+        address = self.feed.database.resolve(), ('AAPL', '1m', False, 20, 50, False)
+        built = view['indicators']
+        for n in range(13):
+            cache.page_token(address, built, (n, 'first'), str(n))
+        self.assertIsNone(cache.page_token(address, built, (0, 'first')))
+        self.assertIsNone(cache.page_token(address, built, (1, 'different')))
+        self.assertEqual(cache.page_token(address, built, (1, 'first')), '1')
+        self.assertEqual(len(cache.completed[address].page_tokens), 12)
+        self.accept(0, 105, 901)
+        changed = await self.snapshot()
+        self.assertIsNone(cache.page_token(address, changed['indicators'], (1, 'first')))
+        self.assertIsNone(cache.page_token(address, built, (1, 'first'), 'stale'))
+        self.assertEqual(cache.completed[address].page_tokens, {})
 
     async def test_same_minute_activation_quiet_boundary_and_outage(self):
         self.accept(0, 100, 1000)

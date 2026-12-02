@@ -8,6 +8,31 @@ from backend.replay import Replay, selections
 
 
 class ReplayTests(unittest.TestCase):
+    def test_extended_prices_appear_at_their_receipts_only_on_intraday_charts(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'test.sqlite3'
+            with ObservationStore(path) as store:
+                for stamp, price in [('14:29:05', 99), ('14:30:05', 100), ('21:05:05', 110)]:
+                    source = f'2026-11-10T{stamp}+00:00'
+                    store.record(dict(id='AAPL', time=source, price=price, test_data=True),
+                                 datetime.fromisoformat(source), source_time_utc=source)
+                before = store.snapshot()
+            bounds = selections(path)[0]
+            replay = Replay(path, 'AAPL', bounds['start'], bounds['end'])
+            try:
+                self.assertEqual(replay.snapshot()['candles'], [])
+                self.assertEqual(replay.step()['coverage'][0]['session_phase'], 'premarket')
+                self.assertEqual(len(replay.step()['candles']), 2)
+                after = replay.step()
+                self.assertEqual(after['candles'][-1]['close'], 110)
+                self.assertEqual(after['coverage'][-1]['session_phase'], 'after_hours')
+                self.assertEqual(replay.snapshot('1d')['candles'][0]['close'], 100)
+                self.assertEqual(len(replay.minute_snapshot()['candles']), 1)
+            finally:
+                replay.close()
+            with ObservationStore(path) as store:
+                self.assertEqual(store.snapshot(), before)
+
     def test_same_source_time_counter_increases_only_at_its_receipt_step(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / 'test.sqlite3'

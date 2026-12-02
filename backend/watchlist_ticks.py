@@ -101,7 +101,7 @@ def overlay_tick(base, tick, session):
     stamp = utc_label(tick['time'])
     in_session = bar_time is not None and session.opened <= bar_time <= session.closed
     rvol = finite(current.get('rvol')) if in_session and tick['symbol'] not in INDEX_SYMBOLS else None
-    return dict(price=price, asOf=stamp,
+    return dict(price=price, asOf=stamp, session=tick['session'], source='tick',
                 openChange=finite((price / opening - 1) * 100) if opening else None,
                 previousChange=finite((price / previous - 1) * 100) if previous else None,
                 volume=tick['volume'], volumeAsOf=stamp if tick['volume'] is not None else None,

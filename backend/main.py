@@ -1,6 +1,5 @@
 """Local FastAPI transport for Arbitrade."""
 
-from bisect import bisect_left
 import asyncio
 import json
 import logging
@@ -8,7 +7,7 @@ import os
 import sqlite3
 from pathlib import Path
 from contextlib import asynccontextmanager, suppress
-from datetime import datetime
+from datetime import UTC, datetime
 from functools import lru_cache
 from hashlib import sha256
 from typing import Annotated, Any, Literal
@@ -33,9 +32,11 @@ from backend.indicator_store import IndicatorStore, DEFAULT_CONFIG_DATABASE
 from backend.replay import Replay, selections
 from backend.live import LiveFeed, LiveSubscriptions
 from backend.provider_history import ProviderHistory
+from backend.relative_strength import RelativeStrengthHistory
 from backend.snapshot_cache import SnapshotCache
+from backend.chart_pages import compact_page, compact_update, live_page, older_page, page_status
 from backend.observations import DEFAULT_DATABASE
-from backend.watchlist_symbols import valid_chart_symbol
+from backend.watchlist_symbols import lookup_instrument_name, valid_chart_symbol
 from backend.watchlist_stream import WatchlistStream
 from backend.watchlist_quotes import WatchlistQuotes, router as watchlist_router
 from backend.timeframes import TIMEFRAMES
@@ -65,9 +66,14 @@ async def lifespan(app):
     enabled = os.environ.get('ARBITRADE_LIVE_FEED', 'on').lower() not in {'off', '0', 'false'}
     app.state.watchlist_quotes = WatchlistQuotes(app.state.feed.database.with_suffix('.watchlist.json'), enabled=enabled)
     if enabled:
-        app.state.feed.history = ProviderHistory(app.state.feed.database.with_suffix('.history.json'), background=True)
+        app.state.feed.history = ProviderHistory(app.state.feed.database.with_suffix('.history.json'),
+                                                 background=True, extended_hours=True)
+        app.state.relative_strength = RelativeStrengthHistory(app.state.feed.database)
         await app.state.feed.start()
-        app.state.watchlist_quotes.stream = WatchlistStream(app.state.watchlist_quotes.accept_tick)
+        app.state.relative_strength.benchmark.refresh(datetime.now(UTC))
+        quotes = app.state.watchlist_quotes
+        quotes.stream = WatchlistStream(quotes.accept_tick, on_connection=quotes.set_connected)
+        quotes.set_connected(False)
     else:
         app.state.feed.status = 'disabled'
     worker = None
@@ -95,6 +101,17 @@ app.include_router(watchlist_router)
 @app.get("/api/health")
 def health() -> dict[str, str]:
     return {"status": "ok"}
+
+
+@app.get('/api/instrument-name')
+def instrument_name(symbol: str) -> dict[str, str | None]:
+    symbol = symbol.strip().upper()
+    if not valid_chart_symbol(symbol):
+        raise HTTPException(status_code=422, detail='Enter a valid ticker')
+    try:
+        return {'name': lookup_instrument_name(symbol)}
+    except Exception as error:
+        raise HTTPException(status_code=503, detail='Instrument name unavailable') from error
 
 
 @app.get("/api/history")
@@ -144,43 +161,22 @@ async def benchmark_weeks(as_of: datetime | None = None):
             for row, status in zip(reference['candles'], reference['coverage']) if status['complete']]
 
 
-def chart_rows(snapshot, section):
-    def study_rows(study):
-        return dict(study, rows=study['rows'][section])
-    return dict(candles=snapshot['candles'][section], coverage=snapshot['coverage'][section],
-                moving_averages=study_rows(snapshot['moving_averages']),
-                indicators=[study_rows(item) for item in snapshot['indicators']],
-                presets=[study_rows(item) for item in snapshot['presets']])
-
-
-def live_page(snapshot, oldest=None, extend=False):
-    candles = snapshot['candles']
-    start = len(candles) if oldest is None else bisect_left(candles, oldest, key=lambda row: row['timestamp'])
-    if oldest is None or extend:
-        start = max(0, start - 256)
-    return {**snapshot, **chart_rows(snapshot, slice(start, None)), 'has_older': start > 0}
-
-
-def older_page(current, previous):
-    """Only prepend when the client's entire existing page still equals the same suffix."""
-    count = len(current['candles']) - len(previous['candles'])
-    if not previous['candles'] or count <= 0 or count > 256:
-        return current
-    if (current['source'] != previous['source']
-            or current['feed'].get('recording') != previous['feed'].get('recording')
-            or current.get('historical') != previous.get('historical')):
-        return current
-    suffix = chart_rows(current, slice(count, None))
-    if any(value != previous[key] for key, value in suffix.items()):
-        return current
-    return dict(type='older', symbol=current['symbol'], interval=current['interval'], source=current['source'],
-                feed=current['feed'], before=previous['candles'][0]['timestamp'], has_older=current['has_older'],
-                **chart_rows(current, slice(0, count)))
+@app.get('/api/relative-strength')
+def relative_strength(symbol: str, timeframe: str):
+    if not valid_chart_symbol(symbol) or timeframe not in TIMEFRAMES:
+        raise HTTPException(status_code=422, detail='Invalid chart symbol or timeframe')
+    service = getattr(app.state, 'relative_strength', None)
+    if service is None:
+        return dict(status='unavailable', rows=[])
+    subscriptions = app.state.subscriptions
+    feed = subscriptions.default if symbol == subscriptions.default.symbol else subscriptions.feeds.get(symbol)
+    return service.reference(getattr(feed, 'history', None), timeframe)
 
 
 @app.websocket('/api/live')
 async def live(websocket: WebSocket, paged: bool = False, oldest: str | None = None, symbol: str = 'AAPL', timeframe: str = '1m', matrix: bool = False,
-               short_window: int = DEFAULT_SHORT, long_window: int = DEFAULT_LONG, incremental_pages: bool = False):
+               mobile_presets: bool = False, short_window: int = DEFAULT_SHORT, long_window: int = DEFAULT_LONG, incremental_pages: bool = False,
+               compact: bool = False, revision: str | None = None):
     await websocket.accept()
     symbol = symbol.strip().upper()
     if not valid_chart_symbol(symbol) or timeframe not in TIMEFRAMES:
@@ -210,18 +206,42 @@ async def live(websocket: WebSocket, paged: bool = False, oldest: str | None = N
         averages = snapshot.get('moving_averages') or {}
         if (averages.get('short_window'), averages.get('long_window')) != (short_window, long_window):
             snapshot = with_averages(snapshot, short_window, long_window)
-        return named_indicators(snapshot, symbol, timeframe, source if matrix else None, settings=settings)
+        history = getattr(feed, 'history', None)
+        return named_indicators(snapshot, symbol, timeframe, source if matrix else None, settings=settings,
+                                daily_average=history.daily_average if history else None)
+
+    matrix = matrix or mobile_presets
+    key = (symbol, timeframe, matrix, short_window, long_window, mobile_presets)
+
+    async def prepare_page(full, oldest, extend=False):
+        if not paged:
+            return full
+        page = live_page(full, oldest, extend)
+        if not compact:
+            return page
+        candles = page['candles']
+        bounds = (len(candles), candles[0]['timestamp'] if candles else None)
+        cache = websocket.app.state.chart_snapshots
+        token = cache.page_token(address, full['indicators'], bounds)
+        if token is not None:
+            return compact_page(page, token)
+        compacted = await asyncio.to_thread(compact_page, page)
+        cache.page_token(address, full['indicators'], bounds, compacted['revision'])
+        return compacted
 
     try:
         validate_windows(short_window, long_window)
         feed = await subscriptions.open_chart(symbol)
+        address = Path(feed.database).resolve(), key
         feed.chart_listeners.add(listener)
         if paged:
             reader = asyncio.create_task(read_requests())
-        snapshot = await shared_snapshot(feed, (symbol, timeframe, matrix, short_window, long_window), live_snapshot)
-        if paged:
-            snapshot = live_page(snapshot, oldest)
-        await websocket.send_json(snapshot)
+        snapshot = await shared_snapshot(feed, key, live_snapshot)
+        compact = compact and paged
+        built_indicators = snapshot['indicators']
+        snapshot = await prepare_page(snapshot, oldest)
+        first = page_status(snapshot, 'validated') if compact and revision == snapshot['revision'] else snapshot
+        await websocket.send_json(first)
         studies = ('moving_averages', 'indicators', 'presets')
         previous_studies = {key: snapshot[key] for key in studies}
         previous = {c['timestamp']: (c, s) for c, s in zip(snapshot['candles'], snapshot['coverage'])}
@@ -238,9 +258,21 @@ async def live(websocket: WebSocket, paged: bool = False, oldest: str | None = N
             extend, older_requested = older_requested, False
             previous_page = snapshot
             oldest = snapshot['candles'][0]['timestamp'] if snapshot['candles'] else None
-            snapshot = await shared_snapshot(feed, (symbol, timeframe, matrix, short_window, long_window), live_snapshot)
-            if paged:
-                snapshot = live_page(snapshot, oldest, extend)
+            snapshot = await shared_snapshot(feed, key, live_snapshot)
+            if compact and not extend and snapshot['indicators'] is built_indicators:
+                # named_indicators creates a new list on every build. Identity
+                # survives only a validated SnapshotCache hit on the same page.
+                snapshot = dict(previous_page, feed=snapshot['feed'], as_of=snapshot['as_of'])
+                await websocket.send_json(page_status(snapshot, 'status'))
+                continue
+            built_indicators = snapshot['indicators']
+            snapshot = await prepare_page(snapshot, oldest, extend)
+            if compact:
+                packet = compact_update(snapshot, previous_page, extend, incremental_pages)
+                if extend:
+                    packet = dict(packet, older_ack=True)
+                await websocket.send_json(packet)
+                continue
             current = {c['timestamp']: (c, s) for c, s in zip(snapshot['candles'], snapshot['coverage'])}
             added = current.keys() - previous.keys()
             studies_sent = False
@@ -286,7 +318,7 @@ def replay_selections():
 
 @app.websocket('/api/replay')
 async def replay(websocket: WebSocket, symbol: str, start: str, end: str,
-                 timeframe: str = '1m', calendar: str | None = None, matrix: bool = False,
+                 timeframe: str = '1m', calendar: str | None = None, matrix: bool = False, mobile_presets: bool = False,
                  short_window: int = DEFAULT_SHORT, long_window: int = DEFAULT_LONG):
     await websocket.accept()
     session = None
@@ -295,7 +327,7 @@ async def replay(websocket: WebSocket, symbol: str, start: str, end: str,
                          short_window=short_window, long_window=long_window)
         account_id = websocket.app.state.paper.create_account('replay', now=session.start)
         websocket.app.state.paper_replays[account_id] = session
-        initial = named_indicators(session.snapshot(), symbol, timeframe, session.snapshot if matrix else None)
+        initial = named_indicators(session.snapshot(), symbol, timeframe, session.snapshot if matrix or mobile_presets else None, mobile=mobile_presets)
         initial['paper_account_id'] = account_id
         await websocket.send_json(initial)
         while True:
@@ -313,11 +345,14 @@ async def replay(websocket: WebSocket, symbol: str, start: str, end: str,
                     websocket.app.state.paper.observe(account_id, dict(receipt_id=row[0], observation_id=row[2],
                         received_at_utc=row[1], source_time_utc=row[6], payload=json.loads(row[7]),
                         supersedes=row[8], repeat=row[0] != first))
+            elif isinstance(command, dict) and command.get('action') == 'refresh' and type(command.get('mobile_presets')) is bool:
+                mobile_presets = command['mobile_presets']
+                snapshot = session.snapshot()
             elif command == {'action': 'refresh'}:
                 snapshot = session.snapshot()
             else:
                 raise ValueError('Expected next or refresh replay action')
-            snapshot = named_indicators(snapshot, symbol, timeframe, session.snapshot if matrix else None)
+            snapshot = named_indicators(snapshot, symbol, timeframe, session.snapshot if matrix or mobile_presets else None, mobile=mobile_presets)
             snapshot['paper_account_id'] = account_id
             await websocket.send_json(snapshot)
     except WebSocketDisconnect:
@@ -340,13 +375,13 @@ class IndicatorCreate(BaseModel):
     settings: dict
 
 
-def named_indicators(snapshot, symbol, timeframe, source_snapshot=None, *, settings=None):
+def named_indicators(snapshot, symbol, timeframe, source_snapshot=None, *, settings=None, mobile=False, daily_average=None):
     configured, presets = settings if settings is not None else app.state.indicator_store.snapshot_settings(
-        symbol, timeframe, bool(source_snapshot))
+        symbol, timeframe, bool(source_snapshot), mobile=mobile)
     if source_snapshot:
         for frame in dict.fromkeys(item['timeframe'] for item in presets):
             items = [item for item in presets if item['timeframe'] == frame]
-            if frame == '1d' and symbol == 'AAPL':
+            if frame == '1d' and symbol == 'AAPL' and daily_average is None:
                 daily = [i for i in items if i['settings']['window'] == 200]
                 for item in daily:
                     item.update(rows=daily_history().overlay(item['type'] + '200', snapshot),
@@ -355,8 +390,11 @@ def named_indicators(snapshot, symbol, timeframe, source_snapshot=None, *, setti
                 if not items:
                     continue
             source = snapshot if frame == timeframe else source_snapshot(frame)
-            for item, calculated in zip(items, configured_indicators(source, items)):
-                rows = calculated['rows']
+            for item in items:
+                if daily_average and frame == '1d':
+                    rows = daily_average(source, item['type'], item['settings'])
+                else:
+                    rows = configured_indicators(source, [item])[0]['rows']
                 if frame != timeframe:
                     # Sample the last known source close at each displayed candle's close.
                     completed = iter((status['interval_end'], row['value'])
@@ -388,20 +426,20 @@ class PresetSelection(BaseModel):
 
 
 @app.get('/api/indicator-presets')
-def active_presets(symbol: str = 'AAPL', timeframe: str = '1m', matrix: bool = False):
+def active_presets(symbol: str = 'AAPL', timeframe: str = '1m', matrix: bool = False, mobile_presets: bool = False):
     try:
-        if matrix:
-            return app.state.indicator_store.matrix_presets(symbol)
+        if matrix or mobile_presets:
+            return app.state.indicator_store.matrix_presets(symbol, mobile=mobile_presets)
         return app.state.indicator_store.presets(symbol, timeframe)
     except ValueError as error:
         raise HTTPException(status_code=422, detail=str(error)) from error
 
 
 @app.put('/api/indicator-presets/{kind}/{period}')
-def select_preset(kind: str, period: int, selection: PresetSelection, matrix: bool = False):
+def select_preset(kind: str, period: int, selection: PresetSelection, matrix: bool = False, mobile_presets: bool = False):
     try:
-        saved = app.state.indicator_store.set_preset(selection.symbol, selection.timeframe, kind, period, selection.enabled)
-        return app.state.indicator_store.matrix_presets(selection.symbol) if matrix else saved
+        saved = app.state.indicator_store.set_preset(selection.symbol, selection.timeframe, kind, period, selection.enabled, mobile=mobile_presets)
+        return app.state.indicator_store.matrix_presets(selection.symbol) if matrix and not mobile_presets else saved
     except ValueError as error:
         raise HTTPException(status_code=422, detail=str(error)) from error
 

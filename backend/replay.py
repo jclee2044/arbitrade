@@ -6,7 +6,7 @@ from pathlib import Path
 import sqlite3
 
 from backend.candles import form_candles, utc_datetime
-from backend.timeframes import MinuteVersion, derive_timeframe
+from backend.timeframes import MinuteVersion, derive_timeframe, supports_extended_hours
 from backend.indicators import with_averages, validate_windows, DEFAULT_SHORT, DEFAULT_LONG
 
 
@@ -86,7 +86,8 @@ class Replay:
         base = form_candles(self.connection, self.symbol, as_of=self.evaluation,
                             available_at=self.evaluation)
         versions = [MinuteVersion(c, self.evaluation) for c in base['candles']]
-        result = derive_timeframe(versions, timeframe, as_of=self.evaluation, calendar=self.calendar)
+        result = derive_timeframe(versions, timeframe, as_of=self.evaluation, calendar=self.calendar,
+                                  extended_hours=supports_extended_hours(self.symbol, self.calendar))
         for status in result['coverage']:
             status.update(volume_provenance='yahoo_quote_counter',
                           volume_scope='Observed cumulative-volume change; not Yahoo reported bar volume')

@@ -10,7 +10,20 @@ from backend.history import history_response
 from backend.indicators import with_averages
 from backend.observations import DEFAULT_DATABASE, ObservationStore
 from backend.provider_history import ProviderHistory
+from backend.timeframes import supports_extended_hours
 from backend.yahoo_stream import describe_update, listen_continuously
+
+
+def latest_receipt(connection, symbol):
+    # The busiest symbol often owns the last receipt. One primary-key lookup
+    # avoids sorting all its history; rare symbols retain the indexed lookup.
+    select = ("SELECT o.payload_json, r.received_at_utc, o.id, r.id "
+              "FROM receipts r JOIN observations o ON o.id=r.observation_id "
+              "WHERE o.ticker=? AND o.provider='yahoo' ")
+    latest = connection.execute(select + "AND r.id=(SELECT MAX(id) FROM receipts)", (symbol,)).fetchone()
+    if latest is not None:
+        return latest
+    return connection.execute(select + "ORDER BY r.id DESC LIMIT 1", (symbol,)).fetchone()
 
 
 class LiveFeed:
@@ -101,12 +114,7 @@ class LiveFeed:
 
     async def start(self):
         with ObservationStore(self.database) as store:
-            row = store.connection.execute(
-                "SELECT o.payload_json, r.received_at_utc, o.id, r.id "
-                "FROM receipts r JOIN observations o ON o.id=r.observation_id "
-                "WHERE o.ticker=? AND o.provider='yahoo' ORDER BY r.id DESC LIMIT 1",
-                (self.symbol,),
-            ).fetchone()
+            row = latest_receipt(store.connection, self.symbol)
             if row:
                 self.latest = describe_update(json.loads(row[0]), datetime.fromisoformat(row[1]))
                 self.recording = {'observation_id': row[2], 'receipt_id': row[3]}
@@ -121,7 +129,8 @@ class LiveFeed:
     def snapshot(self, timeframe='1m', *, quote_state=None, as_of=None):
         def observed(frame):
             return history_response(self.symbol, frame, source='observations',
-                                    calendar='NASDAQ', database=self.database, live_minutes=True)
+                                    calendar='NASDAQ', database=self.database, live_minutes=True,
+                                    extended_hours=supports_extended_hours(self.symbol))
 
         state = self.feed_state() if quote_state is None else quote_state
         result = observed(timeframe)
@@ -129,7 +138,7 @@ class LiveFeed:
             daily = observed('1d') if timeframe in ('1w', '1mo') else result
             source_time = state['source_time_utc']
             result = with_averages(self.history.merge(result, daily, timeframe, as_of or datetime.now(UTC),
-                datetime.fromisoformat(source_time) if source_time else None))
+                datetime.fromisoformat(source_time) if source_time else None, extended=True))
         return {**result, 'type': 'snapshot', 'interval': timeframe,
                 'source': result['source'] if self.history is not None else self.source,
                 'feed': dict(state, historical=result.get('historical'))}
@@ -153,7 +162,8 @@ class LiveSubscriptions:
                 path = feed.database.with_name(f'{feed.database.stem}-{symbol}.history.json')
                 history = self.recent_history.pop(symbol, None)
                 feed.history = (history if history is not None and history.matches_disk()
-                                else ProviderHistory(path, background=True, symbol=symbol))
+                                else ProviderHistory(path, background=True, symbol=symbol,
+                                                     extended_hours=supports_extended_hours(symbol)))
                 await feed.start()
             else:
                 feed.status = 'disabled'

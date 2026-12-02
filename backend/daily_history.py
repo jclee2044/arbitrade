@@ -14,6 +14,14 @@ HISTORY = Path(__file__).parent / 'data/research/aapl-daily-2026-11-16.json'
 DIGEST = '340ffdb8ed3685fd75f7192542b37b1bfd349a427e1de3917e60570d18396b99'
 
 
+def daily_studies(bars):
+    coverage = [dict(timestamp=bar['timestamp'], ended=True) for bar in bars]
+    cross = moving_averages(bars, coverage, 20, 50)['rows']
+    sma, ema = (indicator_rows(kind, bars, coverage, {'window': 200}) for kind in ('sma', 'ema'))
+    return [dict(sma20=row['short'], sma50=row['long'], crossover=row['signal'],
+                 sma200=s['value'], ema200=e['value']) for row, s, e in zip(cross, sma, ema)]
+
+
 class DailyHistory:
     def __init__(self, data, digest):
         import exchange_calendars
@@ -43,11 +51,7 @@ class DailyHistory:
 
     @cached_property
     def studies(self):
-        coverage = [dict(timestamp=b['timestamp'], ended=True) for b in self.bars]
-        cross = moving_averages(self.bars, coverage, 20, 50)['rows']
-        sma, ema = (indicator_rows(kind, self.bars, coverage, {'window': 200}) for kind in ('sma', 'ema'))
-        return [dict(sma20=row['short'], sma50=row['long'], crossover=row['signal'],
-                     sma200=s['value'], ema200=e['value']) for row, s, e in zip(cross, sma, ema)]
+        return daily_studies(self.bars)
 
     def index_at(self, cutoff):
         instant = utc_datetime(cutoff)

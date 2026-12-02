@@ -1,7 +1,7 @@
 """Share live chart builds and reuse only data from the same verified input."""
 import asyncio
 from collections import OrderedDict
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from functools import partial
 import json
@@ -23,6 +23,7 @@ class Entry:
     as_of: datetime
     data: dict
     rows: int
+    page_tokens: dict = field(default_factory=dict)
 
 
 class SnapshotCache:
@@ -30,6 +31,18 @@ class SnapshotCache:
         self.completed = OrderedDict()
         self.lock = Lock()
         self.pending = {}
+
+    def page_token(self, address, built_indicators, bounds, revision=None):
+        """Only exact pages of a validated build may skip re-hashing chart rows."""
+        with self.lock:
+            entry = self.completed.get(address)
+            if entry is None or entry.data['indicators'] is not built_indicators:
+                return None
+            if revision is not None:
+                if len(entry.page_tokens) >= 12 and bounds not in entry.page_tokens:
+                    del entry.page_tokens[next(iter(entry.page_tokens))]
+                entry.page_tokens[bounds] = revision
+            return entry.page_tokens.get(bounds)
 
     async def get(self, feed, key, store, build):
         # Each socket owns cancellation; another reader may still need this task.
@@ -51,18 +64,18 @@ class SnapshotCache:
         return await asyncio.shield(task)
 
     def _read(self, feed, key, store, build):
-        symbol, frame, matrix, _, _ = key
+        symbol, frame, matrix, _, _, mobile = key
         path = Path(feed.database).resolve()
         address = (path, key)
         for attempt in range(2):
-            settings = store.snapshot_settings(symbol, frame, matrix)
+            settings = store.snapshot_settings(symbol, frame, matrix, mobile=mobile)
             if type(feed).snapshot is not LiveFeed.snapshot:
                 # Custom providers/fixtures may implement a different clock or source.
                 return build(settings, feed.snapshot)
             config = json.dumps(settings, sort_keys=True, separators=(',', ':'))
             frames = {frame} | {p['timeframe'] for p in settings[1] if 'timeframe' in p
                                  and not (symbol == 'AAPL' and p['timeframe'] == '1d'
-                                          and p['settings']['window'] == 200)}
+                                          and p['settings']['window'] == 200 and feed.history is None)}
             with feed.receipt_lock:
                 now = history.datetime.now(UTC)
                 receipt = history.live_receipt_revision(feed.database)

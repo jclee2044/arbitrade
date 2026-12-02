@@ -25,10 +25,11 @@
     {
       "symbol": "XLK",
       "label": "Technology/AI",
+      "name": "State Street Technology Select Sector SPDR ETF",
       "stocks": [
         {
           "symbol": "AAPL",
-          "name": "Apple"
+          "name": "Apple Inc."
         },
         {
           "symbol": "AMD",
@@ -95,10 +96,6 @@
           "name": "SpaceX"
         },
         {
-          "symbol": "SYM",
-          "name": "Symbotic"
-        },
-        {
           "symbol": "TSLA",
           "name": "Tesla"
         },
@@ -111,6 +108,7 @@
     {
       "symbol": "XLI",
       "label": "Industrials",
+      "name": "State Street Industrial Select Sector SPDR ETF",
       "stocks": [
         {
           "symbol": "BA",
@@ -147,38 +145,9 @@
       ]
     },
     {
-      "symbol": "XLE",
-      "label": "Energy",
-      "stocks": [
-        {
-          "symbol": "COP",
-          "name": "ConocoPhillips"
-        },
-        {
-          "symbol": "CVX",
-          "name": "Chevron Corporation"
-        },
-        {
-          "symbol": "MPC",
-          "name": "Marathon Petroleum Corporation"
-        },
-        {
-          "symbol": "OXY",
-          "name": "Occidental Petroleum Corporation"
-        },
-        {
-          "symbol": "VLO",
-          "name": "Valero Energy Corporation"
-        },
-        {
-          "symbol": "XOM",
-          "name": "ExxonMobil"
-        }
-      ]
-    },
-    {
       "symbol": "XLF",
       "label": "Financials",
+      "name": "State Street Financial Select Sector SPDR ETF",
       "stocks": [
         {
           "symbol": "AXP",
@@ -213,6 +182,7 @@
     {
       "symbol": "XLV",
       "label": "Healthcare",
+      "name": "State Street Health Care Select Sector SPDR ETF",
       "stocks": [
         {
           "symbol": "CVS",
@@ -221,10 +191,6 @@
         {
           "symbol": "JNJ",
           "name": "Johnson & Johnson"
-        },
-        {
-          "symbol": "LLY",
-          "name": "Eli Lilly and Company"
         },
         {
           "symbol": "MRK",
@@ -253,6 +219,12 @@
     {
       "symbol": "SPY",
       "name": "State Street SPDR S&P 500 ETF Trust"
+    }
+  ],
+  "chartOnly": [
+    {
+      "symbol": "TTWO",
+      "name": "Take-Two Interactive Software, Inc."
     }
   ]
 }

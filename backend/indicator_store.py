@@ -56,6 +56,13 @@ class IndicatorStore:
                 )
             ''')
 
+            connection.execute('''
+                CREATE TABLE IF NOT EXISTS mobile_indicator_presets (
+                    timeframe TEXT NOT NULL, kind TEXT NOT NULL, period INTEGER NOT NULL,
+                    enabled INTEGER NOT NULL CHECK(enabled IN (0,1)), PRIMARY KEY(timeframe,kind,period)
+                )
+            ''')
+
     def presets(self, symbol, timeframe, *, connection=None):
         symbol, timeframe = chart_selection(symbol, timeframe)
         with (nullcontext(connection) if connection else closing(sqlite3.connect(self.path))) as connection:
@@ -67,13 +74,14 @@ class IndicatorStore:
                 for kind in ('sma', 'ema') for period in PRESET_PERIODS
                 if overrides.get((kind, period), (kind, period) in DEFAULT_PRESETS)]
 
-    def matrix_presets(self, symbol, *, connection=None):
+    def matrix_presets(self, symbol, *, mobile=False, connection=None):
         symbol, _ = chart_selection(symbol, '1m')
         frames = {'1m': '1m', '5m': '5m', '15m': '15m', '1h': '1hr', '1d': '1D', '1w': '1W'}
-        selected = {('1m', kind, period) for kind, period in DEFAULT_PRESETS}
+        selected = {('1d', 'sma', 200)}
         with (nullcontext(connection) if connection else closing(sqlite3.connect(self.path))) as connection:
-            for frame, kind, period, enabled in connection.execute(
-                    'SELECT timeframe,kind,period,enabled FROM indicator_presets WHERE symbol=?', (symbol,)):
+            rows = (connection.execute('SELECT timeframe,kind,period,enabled FROM mobile_indicator_presets') if mobile else
+                    connection.execute('SELECT timeframe,kind,period,enabled FROM indicator_presets WHERE symbol=?', (symbol,)))
+            for frame, kind, period, enabled in rows:
                 key = (frame, kind, period)
                 if enabled and frame in frames:
                     selected.add(key)
@@ -83,11 +91,16 @@ class IndicatorStore:
                      timeframe=frame, type=kind, settings={'window': period}, preset=True, pane='price')
                 for frame, kind, period in sorted(selected)]
 
-    def set_preset(self, symbol, timeframe, kind, period, enabled):
+    def set_preset(self, symbol, timeframe, kind, period, enabled, *, mobile=False):
         symbol, timeframe = chart_selection(symbol, timeframe)
         if kind not in ('sma', 'ema') or period not in PRESET_PERIODS:
             raise ValueError('Choose a supported SMA or EMA preset')
         with closing(sqlite3.connect(self.path)) as connection, connection:
+            if mobile:
+                connection.execute('''INSERT INTO mobile_indicator_presets (timeframe,kind,period,enabled) VALUES (?,?,?,?)
+                                      ON CONFLICT(timeframe,kind,period) DO UPDATE SET enabled=excluded.enabled''',
+                                   (timeframe, kind, period, int(enabled)))
+                return self.matrix_presets(symbol, mobile=True, connection=connection)
             connection.execute('''INSERT INTO indicator_presets VALUES (?,?,?,?,?)
                                   ON CONFLICT(symbol,timeframe,kind,period) DO UPDATE SET enabled=excluded.enabled''',
                                (symbol, timeframe, kind, period, enabled))
@@ -96,11 +109,11 @@ class IndicatorStore:
     def chart_indicators(self, symbol, timeframe):
         return self.list(symbol, timeframe) + self.presets(symbol, timeframe)
 
-    def snapshot_settings(self, symbol, timeframe, matrix):
+    def snapshot_settings(self, symbol, timeframe, matrix, *, mobile=False):
         # Read the named studies and presets at one SQLite revision.
         with closing(sqlite3.connect(self.path)) as connection:
             connection.execute('BEGIN')
-            presets = (self.matrix_presets(symbol, connection=connection) if matrix else
+            presets = (self.matrix_presets(symbol, mobile=mobile, connection=connection) if matrix else
                        self.presets(symbol, timeframe, connection=connection))
             return self.list(symbol, timeframe, connection=connection), presets
 

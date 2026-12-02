@@ -140,6 +140,7 @@ class WatchlistQuoteTests(unittest.TestCase):
             self.assertEqual(snapshot['status'], 'partial')
             self.assertEqual(snapshot['quotes']['AAPL']['rvol'], 1.5)
             self.assertNotIn('ANT', snapshot['quotes'])
-            saved = WatchlistQuotes(path, downloader=lambda *_: self.fail('Feed disabled'), enabled=False)
+            saved = WatchlistQuotes(path, downloader=lambda *_: self.fail('Feed disabled'),
+                                    clock=lambda: self.session.closed, enabled=False)
             self.assertEqual(saved.get(group), snapshot)
             self.assertEqual(saved.get(['ANT'])['status'], 'unavailable')

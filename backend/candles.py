@@ -25,6 +25,8 @@ def utc_label(value):
 
 
 def cumulative_volume(value):
+    if type(value) is int:
+        return value if value >= 0 else None
     if value is None or isinstance(value, bool):
         return None
     try:
@@ -111,7 +113,9 @@ def form_candles(connection, ticker, *, as_of=None, provider='yahoo', available_
                     if next_activation is None or activation < next_activation:
                         next_activation = activation
                 continue
-        row['payload'] = json.loads(row['payload_json'])
+        if cutoff is not None:
+            row['time'] = source_time
+        row['payload'] = json.loads(row.pop('payload_json'))
         if quote_filter is None or quote_filter(row['payload']):
             visible.append(row)
     superseded = {row['supersedes_observation_id'] for row in visible}
@@ -121,30 +125,27 @@ def form_candles(connection, ticker, *, as_of=None, provider='yahoo', available_
         if row['source_time_utc'] is None:
             unbucketed.append(row['id'])
             continue
-        row['time'] = utc_datetime(row['source_time_utc'])
+        if cutoff is None:
+            row['time'] = utc_datetime(row['source_time_utc'])
         price = row['payload'].get('price')
         if isinstance(price, bool) or not isinstance(price, (int, float)) or not math.isfinite(price):
             raise ValueError(f"Invalid price in observation {row['id']}")
         rows.append(row)
     rows.sort(key=lambda row: (row['time'], row['first_receipt'] or row['id'], row['id']))
     buckets = defaultdict(list)
-    totals_by_time = defaultdict(list)
     for row in rows:
         buckets[row['time'].replace(second=0, microsecond=0)].append(row)
-        totals_by_time[row['time']].append(cumulative_volume(row['payload'].get('day_volume')))
 
     candles = []
     statuses = []
     baseline = None
-    for minute, bucket in sorted(buckets.items()):
+    ambiguous_baseline = False
+    for minute, bucket in buckets.items():
         prices = [row['payload']['price'] for row in bucket]
         volume, reason = minute_volume(baseline, bucket)
         # Include all observations tied at the preceding baseline timestamp.
-        if baseline is not None:
-            tied = totals_by_time[baseline['time']]
-            if (any(value is None for value in tied)
-                    or any(current < previous for previous, current in zip(tied, tied[1:]))):
-                volume, reason = None, 'ambiguous pre-minute cumulative-volume baseline'
+        if ambiguous_baseline:
+            volume, reason = None, 'ambiguous pre-minute cumulative-volume baseline'
         label = utc_label(minute)
         candles.append({
             'timestamp': label,
@@ -162,6 +163,14 @@ def form_candles(connection, ticker, *, as_of=None, provider='yahoo', available_
             'price_order_ambiguous': any(len(values) > 1 for values in prices_by_time.values()),
         })
         baseline = bucket[-1]
+        # Only the last source instant can supply the next minute's baseline.
+        # Tied observations remain in first-receipt order within this bucket.
+        start = len(bucket) - 1
+        while start and bucket[start - 1]['time'] == baseline['time']:
+            start -= 1
+        tied = [cumulative_volume(row['payload'].get('day_volume')) for row in bucket[start:]]
+        ambiguous_baseline = (any(v is None for v in tied)
+                              or any(current < previous for previous, current in zip(tied, tied[1:])))
     result = {
         'ticker': ticker, 'provider': provider, 'as_of': utc_label(now),
         'candles': candles, 'minute_status': statuses,
