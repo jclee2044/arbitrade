@@ -32,9 +32,10 @@ next-quote simulator, P&L and SQLite writes are real. Backend outbound
 `socket.create_connection` is blocked; browser page requests are restricted to
 loopback. No provider credentials are passed or required.
 
-1. Open the recorded session in Replay. In Indicators, expand **Rolling price range & custom indicators**, add named SMA2 and inspect the 15:04 UTC candle.
-   `(13+19)/2 = 16`. Edit that same indicator to window3, save and verify
-   `(7+13+19)/3 = 13` visibly and in SQLite.
+1. Open the recorded session in Replay. Enable the **EMA 10 · 1m** preset and verify
+   its chart legend and SQLite setting. Expand **Confirmed crossovers** below
+   **Moving Averages**. At 15:04 UTC, check the upward crossover at SMA 2 = 16
+   and SMA 3 = 13 in **Selected candle values**.
 2. Open **Review decision proposal** beside the chart, ask about the chart, then analyze the native PNG. Open the resulting decision in **Voice chat** and return to the same captured chart. At the stub provider boundary,
    decode pixels and assert snapshot ID/symbol/candle/cutoff agree. Return
    wait/up/sufficient, check each visible answer and unchanged selected replay

@@ -1,0 +1,1 @@
+would it slow down the app at all to have a subtle spinning animation for the diamond accompanying AI? it would most likely be a couple frames that repeat over and over. can you show me what that would look like in a mockup?

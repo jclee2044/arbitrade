@@ -2,9 +2,9 @@
 
 The main **Decision API** button captures the actual visible chart, including
 volume and displayed overlays. It does not reconstruct a frozen chart from database
-rows. Pinned candle selection does not change the capture cutoff: context identifies
-the last visible candle, as in the classroom example. Scroll/zoom before capturing
-to choose the evidence. A forming candle is permitted.
+rows. The capture uses the last visible candle as its cutoff, as in the classroom
+example. Scroll or zoom before capturing to choose the evidence. A forming candle
+is permitted.
 
 ## Input and choice contract
 
@@ -84,3 +84,44 @@ checks all paper records and cleans up. It tests long/short/wait and controlled
 malformed/timeout/provider failures without loading `.env` or making a live model
 request. The automation browser check separately exercises the paper path.
 See [verification](verification.md) for observed results and limitations.
+
+## Ticker comparison and market overview
+
+In Live, expand **Compare tickers and market** in the AI panel. The screenshot
+picker accepts PNG, JPEG and WebP. Vue normalizes the upload to a bounded PNG.
+Use visible ticker labels in a watchlist, a screener or multiple chart headers.
+Confirm the suggested symbols in **Tickers to compare**. Add off-roster symbols
+manually and narrow the list to two through eight. Screenshots are processed in
+memory on Omarchy by Tesseract 5 with English language data. Market prices and
+signals come from Yahoo daily bars. Only ticker candidates come from the image.
+
+| Endpoint | Input | Output |
+| --- | --- | --- |
+| `POST /api/decisions/screenshot-tickers` | `{"image":"data:image/png;base64,…"}` | `tickers` recognized from the registered roster, with watchlist index aliases resolved |
+| `POST /api/decisions/compare` | `{"tickers":["AAPL","MSFT"]}` | Expected session, source, rule version, optional leader and per-ticker facts, rule verdicts and rank |
+| `GET /api/decisions/market-overview` | None | Expected session, source, four close-to-close percentage changes, market read and guidance |
+
+The screen evaluates each ticker from a hypothetical flat position. It applies
+the existing daily 20/50 baseline and the SMA 200 and EMA 200 variants to at
+least 200 consecutive completed sessions ending on the same expected date.
+Only a new upward crossover on that date can qualify. The two filtered
+variants require the close to be strictly above their respective averages.
+Entries rank by the number of variants passing, then by descending percentage
+spread between SMA 20 and SMA 50, then ticker alphabetically. A missing latest
+bar or missing warm-up leaves the symbol unranked. These ranks describe rule
+agreement at the stated close and carry no return estimate. The UI shows the
+top result among the tickers with usable history.
+
+The four benchmarks are equally counted. Three or more moves in one direction
+yield **broadly higher** or **broadly lower**, respectively. Four zero moves
+yield **flat**. Other complete readings yield **mixed**. Missing either close
+for any benchmark yields **incomplete**, with the available moves still visible.
+During open hours the latest completed session is generally the prior session.
+The screen can briefly show incomplete after the close while a post-close Yahoo
+download is pending. `as_of` is the expected session's scheduled close in UTC.
+
+This research path runs without a model call. Provider history is cached beside
+the observation database in its own directory. Screenshot bytes and comparison
+results are transient, and the research endpoints have no paper order actions.
+The classroom SmokeTest above exercises both views using constructed daily
+history and the installed local OCR binary.

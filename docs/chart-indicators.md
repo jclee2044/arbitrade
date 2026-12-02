@@ -1,12 +1,10 @@
 # Chart indicators
 
-In the **Indicators** tab, select any combination of 10, 20, 30, 50, 100 and 200 candles for SMA and EMA. The default chart has SMA 20, SMA 200 and EMA 30. A color identifies each period. SMA uses a solid line and EMA a dashed line. Selecting a period again removes it. Presets persist independently for each symbol and timeframe.
+In the **Indicators** tab, select any combination of 10, 20, 30, 50, 100 and 200 candles for SMA and EMA. The 200-day SMA is the only preset enabled by default on desktop and mobile. SMA is blue and EMA is orange. SMA uses a solid line and EMA a dashed line. Selecting a period again removes it. Desktop selections are saved per symbol. Mobile selections carry across symbols.
 
-Under **Rolling price range & custom indicators**, choose a type, enter a name, set its window, and click
-**Add indicator**. **Saved indicators** shows each instance's settings
-and its value for the selected candle. Selecting another candle updates the
-values. Unavailable means warm-up is incomplete or the candle is still forming.
-Names/settings return after refresh for the same symbol and timeframe.
+Use the indicator API to create or edit named SMA, EMA and rolling range instances.
+Saved instances plot whenever you reopen their symbol and timeframe. A gap means
+warm-up is incomplete or the candle is still forming.
 
 The available types and settings come from Python through FastAPI.
 
@@ -20,11 +18,31 @@ All three use a positive whole-number `window`, default 20. Each named instance 
 its validated settings. Window 2 and window 3 can coexist without affecting one
 another. Names are trimmed, 1–80 characters, unique within the symbol/timeframe
 (case-sensitive). Invalid settings or duplicate names produce an explanation
-and leave existing entries unchanged. To edit a saved window, enter its new value and choose **Save window**.
+and leave existing entries unchanged. Use `PATCH /api/indicators/{id}` to edit a saved window.
 
 The existing paired-SMA/crossover controls remain compatible, and their
 calculation now calls the same registered SMA implementation. Those paired
-query controls are in **Signals → Crossover windows**. Switching to Signals displays its short and long averages and confirmed events. Switching back restores the Indicators view.
+query controls are in **Indicators → Confirmed crossovers → Crossover windows**. Expanding Confirmed crossovers displays the short and long averages and confirmed events. Collapsing it restores the selected overlays.
+
+## Market Structure
+
+Turn on **Smart Money Concepts** in **Indicators** to show swing points, BOS and CHoCH. The indicator starts off on page load. Open **Overlays and recent signals** to show or hide each overlay. The indicator remembers those choices while the dashboard is open. The 20 most recent enabled break signals from loaded history appear newest first. Selecting a row opens its confirming candle. Green denotes a bullish break and rose a bearish break. BOS uses a solid line and CHoCH a dashed line. Each line spans the broken swing and its confirming candle. The label is centered over the visible part of that line.
+
+### Relative Strength
+
+The **Relative Strength** toggle sits under Smart Money Concepts and works independently of the price overlays. The panel shares the price and volume time axis. It shows the curve and percentage scale without a heading or status captions. The dashed zero line bisects the pane, and automatic scaling uses equal positive and negative bounds. Drag its right axis to rescale, or drag vertically inside the pane on a phone. Double-click the right axis to reset automatic scaling. Grab a horizontal divider with a mouse or finger to resize the two neighboring panes.
+
+Arbitrade divides the selected instrument's closed candle price by the official **S&P 100 Equal Weight Price Return Index** for that same interval. The plotted percentage is `100 × (ratio ÷ 52-week mean − 1)`. The mean uses the prior 51 completed weekly closing ratios plus the current candle's ratio. At zero the current ratio equals that mean. On an intraday chart this keeps a weekly baseline while letting the current ratio change at the selected interval's close. [S&P index specification](https://www.spglobal.com/spdji/en/indices/equity/sp-100-equal-weight-index/) · [Weinstein's Chart 4-13 and zero-line discussion](https://tfal.in/wp-content/uploads/2023/09/5_6303041528252072246.pdf#page=120)
+
+Yahoo's hourly `^SPOEXEUP` bars supply closing index levels on scheduled US equity sessions. The selected symbol's daily history supplies the weekly warm-up. Each warm-up week uses the last session with a close from both instruments. This handles occasional missing index closes on shortened sessions without pairing prices from different dates. Shorter chart intervals use corresponding Yahoo index bars. Live requests benchmark and candle data in parallel and retries promptly while the benchmark loads. Missing benchmark bars, incomplete candles and weeks with no matching pair leave gaps in the panel. The curve is blank in Replay because the Yahoo history download has no receipt-time versions.
+
+Run `env PYTHONPATH=backend/.packages /usr/bin/python -m scripts.relative_strength_smoke` to verify the chart on desktop and phone-sized Chromium with disposable services and prices.
+
+A swing high is strictly higher than the highs of the two ended candles on either side. A swing low uses the corresponding strict comparison of lows. Each new confirmed swing replaces the tracked level on its side. A later ended candle must close strictly beyond that level to break it, and consumes that swing. The first confirmed break seeds direction and is labeled BOS. Later breaks in the current direction are BOS. A break in the opposite direction is CHoCH and sets the new direction. The rules apply to the loaded bars in the selected symbol and timeframe. Loading additional earlier history can supply a prior swing or bias. Replay uses the candles available at its current receipt.
+
+Once both candles to its right have closed, a swing label appears at the pivot candle. The first confirmed high and low are labeled **H** and **L**. Later pivots compare with the previous confirmed swing on the same side. Highs use **HH**, **LH** or **EQH**, and lows use **HL**, **LL** or **EQL**. Equal highs and lows use exact price equality.
+
+The chart calculates these annotations from its verified candle snapshot. The same indicator SmokeTest below exercises them with a constructed MSFT replay. [TradingView reference for companion overlays](https://www.tradingview.com/script/CnB3fSph-Smart-Money-Concepts-SMC-LuxAlgo/).
 
 ## Calculation contract and extension
 
@@ -33,8 +51,8 @@ registry. A type contains a label, description, units, display pane (`price` or
 `separate`), settings metadata and a pure Python calculator. Supported setting
 metadata is an integer field with label, minimum and default. Validation is
 strict: booleans, fractions, strings, missing/extra fields and values below the
-minimum are rejected before persistence/calculation. Vue renders the supplied
-settings fields; it contains no SMA or range formula or hardcoded type list.
+minimum are rejected before persistence/calculation. Vue renders
+lines from the calculated rows.
 
 A calculator receives:
 
@@ -119,8 +137,9 @@ PYTHONPATH=backend/.packages /usr/bin/python -m scripts.indicator_smoke --output
 This starts feed-off FastAPI/Vite on 18000/15173 and system Chromium with the
 existing Playwright dependency. It creates a labeled fixture in one disposable
 SQLite database and saves settings to a **different** disposable database.
-It performs real UI creation/refresh/error/inspection operations and compares
-visible values, checks the saved settings and unchanged observation file, then
+It toggles a preset in the UI, creates named instances via HTTP and checks chart
+values, saved settings and the observation file. It tests Market Structure
+with a 48-receipt MSFT replay before it
 cleans up browser, services and both databases. The previous SmokeTest runners
 also isolate their configuration databases.
 

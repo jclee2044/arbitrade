@@ -1,5 +1,1380 @@
 # Verification record
 
+## Modular commit review · December 2, 2026
+
+Reused [Prompt 164](../prompts/164-review-modular-commits-and-push.md).
+Reviewed 87 modified and 235 untracked files against `a27f728`. The real
+index began empty. `git ls-remote --exit-code origin refs/heads/main`
+confirmed GitHub at `7019641`, three commits behind the local branch.
+Seven proposals cover market data, research APIs, paper trading, the Vue
+workspace, Omarchy and benchmarks, the fixture demo, and project records.
+The proposals split the shared FastAPI entry point across the first three
+commits. A temporary index verified patch replay and equality with the
+working tree. Whitespace checks preserved three lines of original prompt
+text, including two Markdown hard breaks.
+
+Omarchy reused system Python 3.14.8, project-local Python packages, Node
+26.13.0, npm 11.20.0, the frontend lockfile, installed Playwright and
+Chromium. No dependency changes were needed.
+
+| Check | Expected and observed |
+| --- | --- |
+| `PYTHONPATH=backend/.packages /usr/bin/python -m unittest discover -s backend` | 227 backend tests passed. pandas emitted timezone-conversion deprecation warnings. |
+| `npm --prefix frontend run build -- --outDir /tmp/arbitrade-review-build` | Production bundle built with 61 modules. |
+| `./scripts/smoke-test --output /tmp/arbitrade-review-workstation` | Drawings, recorded replay, chart analysis and reviewed orders passed. An independent SQLite audit confirmed the final $1,025 cash, zero shares and $25 realized P&L. |
+| `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.watchlist_smoke --output /tmp/arbitrade-review-watchlist` | Quote and RVOL fixture parity, watchlist rosters and Starred persistence and removal passed. |
+| `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.watchlist_smoke --stage stream --output /tmp/arbitrade-review-watchlist-stream` | WebSocket delivery, sequence-gap recovery and HTTP fallback passed for the 29- and 50-symbol views. |
+| `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.mobile_smoke` | Mobile gestures, sheets, refresh, navigation, and desktop and mobile preset assertions passed. |
+| `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.market_analysis_smoke` | Saved ticker selection, weekly and intraday cutoffs, report navigation and reload passed. |
+| `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.recorded_volume_smoke --output /tmp/arbitrade-review-recorded-volume` | The SQL counter difference matched HTTP, WebSocket and the visible browser candle. The runner used a frozen saved capture and disposable storage. |
+| `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.chart_benchmark --verify-cache --output /tmp/arbitrade-review-chart-cache` | Passed after the browser check panned past the loaded left edge. Confirmed 512 cached candles, row-free validation, authoritative replacement and a one-row tail update. |
+| `scripts.history_smoke.verify` with `driver='scripts/chart_latency_smoke.mjs'` on ports 18253 and 15453 | Verified the 104-row prepend, viewport stability, reconnect and legacy snapshot. The final viewport check now pans past the same left edge. |
+| Evidence | Parsed 35 plain JSON files and one compressed JSON file in the outgoing changes. A common credential-pattern scan reported no matches in changed text. FFmpeg decoded the 44.76-second fixture MP4. The README's separate submission link describes a 58-second recording. |
+
+Initial sandbox browser attempts could not open loopback sockets. The first
+mobile and saved-volume host runs collided on ports 18152 and 15252. Both
+passed when run sequentially. The first chart-cache run timed out because
+its browser viewport stayed within the loaded page. The adjusted chart
+cache and paging browser checks passed without application code changes.
+Passing browser runners reported cleaned-up services. The proposed API unit requires its configured, Git-ignored
+Omarchy release directory. Physical iPhone Safari and a fresh live-feed
+check remain outside this review.
+
+The student approved all seven patches and publication of all ten commits
+to `origin/main`. On resumption, the temporary index reproduced the
+approved patch trees. The GitHub ref still pointed to `7019641`.
+`node --check` passed for both adjusted chart checks. The command
+`PYTHONPATH=backend/.packages /usr/bin/python -m unittest backend.test_live_pages backend.test_market_analysis backend.test_pnl -q`
+passed all 16 tests. The publication check compares
+`git ls-remote --exit-code origin refs/heads/main` with `git rev-parse HEAD`.
+
+## Mobile Market analysis button color · December 2, 2026
+
+[Prompt 277](../prompts/277-market-analysis-button-color.md) requested the masthead green for the Watchlist button. The temporary-service browser check passed with `env PYTHONPATH=backend/.packages /usr/bin/python -m scripts.market_analysis_smoke`. It compared the button fill with the masthead and confirmed cream text on the label, new-report badge and chevron. Opening a report, saving its ticker list and reloading also passed. Both test services stopped.
+
+The scoped production build reproduced the previous live assets before applying the CSS change. On the private dashboard, `node scripts/market_analysis_deployed.mjs <private-dashboard-url> /tmp/arbitrade-paper-header-release.e9kscb7q/dist/index.html` passed in Chromium with an iPhone 13 viewport. Pulling down on the header loaded the new build. The button above Market matched the header at `#084c3d`, used `#faf8f2` text and opened the saved five-ticker report. Physical iPhone Safari remains unverified.
+
+## Mobile Paper trading header · December 2, 2026
+
+[Prompt 276](../prompts/276-mobile-paper-trading-header.md) reports a clipped
+heading when opening Trade on iPhone. The private deployment on
+`index-F3p8hoTG.js` reproduced the overlap in touch-enabled Chromium at
+390 px. The grip overlapped the title box by 12 CSS px on open. Scrolling
+70 px and reopening Trade preserved that scroll offset.
+
+- Confirmed Omarchy, system Python 3.14.8 with FastAPI 0.156.8, Node 26.13.0,
+  npm 11.20.0, Chromium, the existing Playwright installation, and the
+  frontend manifest and lockfile. Sandboxed Chromium failed with socket
+  EPERM. The host browser run reproduced the alignment issue.
+- `npm --prefix frontend run build -- --outDir /tmp/arbitrade-paper-header-build`
+  passed. `env PYTHONPATH=backend/.packages /usr/bin/python -m scripts.mobile_smoke`
+  passed against disposable local services, including the title alignment,
+  scroll and reopen assertions and the existing drag, dismissal and P&L
+  history checks. The runner stopped both services. Inspected
+  `/tmp/arbitrade-mobile-smoke/trade-sheet.png`.
+- `/usr/bin/python /tmp/arbitrade-paper-header-release.py` built an isolated
+  release from the active stationary navigation source. Compared source
+  directories and confirmed the only differences were the header changes
+  in `main.js` and `mobile.css`. Published `index-Cyhjuuoj.js` and
+  `index-BlbLRTve.css` by atomically replacing the served HTML.
+- `node /tmp/arbitrade-paper-header-check.mjs <private-dashboard-url> /assets/index-Cyhjuuoj.js`
+  passed at 390 × 844 and 320 × 600. The title started below the drag handle,
+  was centered within 0.01 CSS px, stayed visible during a 70 px scroll, and
+  reopened with a zero scroll offset. Physical iPhone Safari remains untested.
+
+## Starred watchlist · December 2, 2026
+
+[Prompt 276](../prompts/276-starred-watchlist.md). Starred sits between Market
+and Sector on both layouts. The current chart star and both row removal
+gestures share a confirmation. Existing mobile favorites and candle alerts
+use the same browser storage key.
+
+- Existing tools passed their version and import checks on Omarchy. Python
+  3.14.8 imported FastAPI 0.156.8 and Uvicorn 0.54.0. Node 26.13.0, npm
+  11.20.0, Vue 3.5.45, Playwright 1.65.0 and Chromium 155 were available.
+- The sandbox denied local socket creation. The first two layout attempts
+  exposed old test assumptions about the empty section having a table and
+  the layout fixture serving quotes. The test now measures rendered tables
+  and checks the AMD price in the quote stage.
+- `env PYTHONPATH=backend/.packages /usr/bin/python -m scripts.watchlist_smoke`
+  passed all 19 checks with disposable data. Desktop Chromium verified the
+  chart star, right-click Delete, Shift+F10 and Escape. Phone Chromium at
+  320 px verified the old storage entry, chart selection, left swipe,
+  Remove and swipe right to dismiss. The test checked canceled and accepted
+  removals, persistence after reload, and the AMD quote after its sector
+  collapsed. The same 19 checks passed after the concurrent mobile
+  navigation update. Both runs stopped their services.
+- `env PYTHONPATH=backend/.packages /usr/bin/python -m scripts.mobile_smoke`
+  first timed out after the Starred checks at a chart-tool sheet drag.
+  The rerun passed, including candle alerts, compact watchlist rows,
+  tool sheets and tab restoration. Both runs stopped their services.
+- `npm --prefix frontend run build -- --outDir /tmp/arbitrade-starred-build`,
+  syntax checks for both browser drivers, and `git diff --check` passed.
+  The build is staged outside the live frontend. The handoff probe found
+  that the private dashboard had moved from `index-BQ03HoG3.js` to
+  `index-F3p8hoTG.js` during this work. The probe passed browser reload,
+  pull refresh, and a simulated version reload on that newer live bundle.
+  Physical iPhone Safari and a Starred deployment remain open.
+
+## Stationary mobile tab highlight · December 2, 2026
+
+[Prompt 275](../prompts/275-stationary-mobile-tab-highlight.md) reports that the Chart icon briefly appears to move left on an iPhone, usually with no jolt between AI and Backtest. Touch-enabled Chromium frame samples on the previous private bundle found that the sliding background crossed the Chart SVG on Watchlist ↔ AI, Backtest → Chart and Chart → Watchlist. It stayed clear on AI ↔ Backtest. The SVG bounds stayed fixed in Chromium. The stroke changed on switches into or out of Chart. This matches the reported split between destinations, and the physical iPhone paint behavior is still unobserved.
+
+- Each tab now draws its own stationary background and the Chart SVG keeps a steady stroke color. `env PYTHONPATH=backend/.packages /usr/bin/python -m scripts.mobile_smoke` passed, including over half a second of frame sampling per tap, drag previews, scrolls and reloads. Disposable services stopped.
+- The first staging preflight stopped when the active HTML changed between inspection and staging. The isolated production build then applied only the navigation changes to the current Market analysis release. `npm --prefix /tmp/arbitrade-stationary-navigation.7n7p1oa6 run build` passed. Published `index-F3p8hoTG.js` and `index-CobV-3w4.css` on Omarchy and updated the Safari diagnostic alias to reference the same app.
+- `node /tmp/arbitrade-nav-highlight-frames.mjs --assert` verified six switches on the private URL with zero measured Chart icon displacement, one stroke color, and no moving background. A screenshot pixel check confirmed that the green highlight was confined to Watchlist when selected. Node syntax and `git diff --check` passed. Physical iPhone Safari remains open for confirmation.
+
+## Diagonal chevron spacing · December 2, 2026
+
+[Prompt 275](../prompts/275-diagonal-chevron-spacing.md) widens the outward
+pair and tightens the inward pair in `work/watchlist-diagonal-chevrons.html`.
+Re-rendered the mockup and ran `node /tmp/arbitrade-diagonal-check.mjs`.
+Chromium passed at 320 and 736 px. In both layouts, the outward centers are
+more than twice as far apart as the inward centers. Inspected the 736 px
+capture. The live app is outside the mockup scope.
+
+## Restored mobile Market analysis · December 2, 2026
+
+[Prompt 274](../prompts/274-restore-deployed-market-analysis.md) showed the Live Watchlist missing its analysis button.
+The private dashboard selected `index-BQ03HoG3.js`, which lacked the button.
+`/usr/bin/python /tmp/arbitrade-restore-analysis.py` reproduced its HTML and
+hashed assets byte for byte, added the Market analysis component, watchlist
+slot and mobile styles, and atomically published `index-azDo4p6r.js` and
+`index-CYSjePPf.css`. The source for that release is in
+`/tmp/arbitrade-restored-analysis-release.hoa71gbx`. The existing packages sufficed.
+
+`node scripts/market_analysis_deployed.mjs https://omarchy.tail18f12c.ts.net:8449/ /tmp/arbitrade-watchlist-chevrons-release.c26t736i/dist/index.html`
+passed. Touch-enabled Chromium started with the previous entry, pulled down
+on the green header, retained the Watchlist tab, saw the button above Market
+and opened the five-stock 10 am report and ticker settings. Omit the last
+argument for a fresh-visit deployment check. Physical iPhone confirmation
+remains open.
+
+## Watchlist diagonal chevron mockup · December 2, 2026
+
+[Prompt 273](../prompts/273-watchlist-diagonal-chevron-mockup.md) previews a
+45° chevron pair in the upper-right and lower-left corners. The mockup shows
+both directions as close-ups and lets the user toggle desktop and phone
+examples. The initial Chromium check found the host icon-size default moved
+the icons out of their intended corners. Set the host sizing token locally.
+After rendering `work/watchlist-diagonal-chevrons.html` with `render.py`,
+`node /tmp/arbitrade-diagonal-check.mjs` passed at 320 and 736 px. Checked icon
+placement, direction changes, row visibility, keyboard interaction and overflow.
+Inspected the 736 px capture. Application integration is outside this mockup.
+
+## Watchlist inward and outward chevrons · December 2, 2026
+
+[Prompt 272](../prompts/272-watchlist-inward-outward-chevrons.md) replaces
+the bulk Sector icon in both layouts. The phone uses an emerald icon and a
+44 × 36 px target. Checked Git status, Linux, system Python 3.14.8, Node
+26.13.0, npm 11.20.0, Chromium, installed Playwright, and the frontend
+manifest and lockfile. Existing tools and dependencies were sufficient.
+
+- `npm --prefix frontend run build -- --outDir /tmp/arbitrade-watchlist-chevrons-build`
+  passed the production compile.
+- `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.watchlist_smoke --output /tmp/arbitrade-watchlist-chevrons-smoke-2`
+  passed all 16 checks and stopped its disposable services. Desktop clicks and
+  keyboard, phone taps, both icon states, alignment, quote data and chart
+  selection passed. The sandbox initially denied the loopback socket. The
+  first authorized run found that the width check relied on the desktop
+  Watchlist tab after changing to phone width. The rerun entered Watchlist
+  through its mobile navigation and tested the intended phone table layout.
+- `/usr/bin/python /tmp/arbitrade-watchlist-chevrons-stage.py` produced an
+  isolated production build using the currently published mobile tab release
+  after that release replaced the initial baseline. Published only the icon
+  source and its desktop and mobile styles through hashed assets
+  `index-BQ03HoG3.js` and `index-CMFjSl8C.css` and an atomic HTML swap.
+  `node /tmp/arbitrade-watchlist-chevrons-live.mjs /assets/index-BQ03HoG3.js`
+  confirmed the new bundle and both toggle states in local desktop Chromium
+  and private HTTPS mobile Chromium. Physical iPhone Safari remains open.
+
+## Mobile tab restoration on reload · December 2, 2026
+
+[Prompt 271](../prompts/271-restore-mobile-tab-on-reload.md) keeps the selected
+mobile bottom tab across a browser reload, a same-version masthead refresh
+and a full reload for a new frontend bundle. The workspace remembers the tab
+in browser session storage and opens the daily strategy when restoring
+Backtest.
+
+- Omarchy, system Python 3.14.8, FastAPI 0.156.8, Uvicorn 0.54.0, Node
+  26.13.0, npm 11.20.0, Chromium 155 and the installed frontend dependencies
+  were checked. No dependency or lockfile changes were needed.
+- `env PYTHONPATH=backend/.packages /usr/bin/python -m scripts.mobile_smoke`
+  reproduced the bug before the fix. A browser reload returned to Chart
+  from Watchlist. Two workspace runs during concurrent source edits
+  stopped at tool-sheet checks after Vite reloaded the page. Another
+  sandboxed launch failed to create a socket. The first source-snapshot
+  run timed out at chart readiness and logged a missing backtest fixture.
+  After including the existing fixture data, the same driver passed with
+  `scripts.history_smoke.verify` on ports 18268 and 15268 using the snapshot
+  at `/tmp/arbitrade-mobile-tab-smoke.xEVPyw`. Chromium confirmed all four
+  tabs on browser reload, the AI page after an in-place refresh, and the
+  Backtest region after loading a simulated new entry bundle. A separate
+  run of those exact assertions passed as well. Disposable services stopped.
+- `npm --prefix frontend run build -- --outDir /tmp/arbitrade-mobile-tab-final-build.2rvAen`,
+  `node --check scripts/mobile_smoke.mjs` and `git diff --check` passed.
+  An isolated release applied the two workspace files to the intervening
+  subtle-shading build and preserved its stylesheet. It passed the
+  production preview check. The initial publish request was rejected by
+  automatic review because it would replace the live frontend entry.
+  After the student explicitly approved publication, the rollout verified
+  the served baseline and switched to `index-D1vOkzNI.js`. The localhost
+  HTML and JavaScript matched the staged build byte for byte.
+- `node /tmp/arbitrade-mobile-tab-live.mjs https://omarchy.tail18f12c.ts.net:8449/ index-D1vOkzNI.js`
+  passed on the private dashboard in iPhone 13 Chromium emulation.
+  Watchlist survived browser reload, AI survived a workspace refresh and
+  Backtest survived a simulated version reload. The same probe passed
+  again after the watchlist chevrons release switched the served entry
+  to `index-BQ03HoG3.js`. A phone running the old
+  bundle must load the update once before it can remember the selected
+  tab. Physical iPhone Safari remains unverified.
+
+## Subtle extended-hours shading · December 2, 2026
+
+[Prompt 270](../prompts/270-subtle-extended-hours-shading.md) lightens the
+premarket and after-hours backgrounds. The first Chromium run found that
+the old pane attachment painted over the grid even with bottom z-order.
+Attaching to the price and volume series uses the renderer's pass before
+the grid, candles and price lines.
+
+- Existing Omarchy, Python 3.14.8, FastAPI 0.156.8, Uvicorn 0.54.0,
+  Node 26.13.0, npm 11.20.0 and Chromium 155 were used. No dependency
+  or lockfile changes.
+- `env -u OPENAI_API_KEY ARBITRADE_BACKEND_PORT=18154 ARBITRADE_FRONTEND_PORT=15254 ARBITRADE_LIVE_FEED=off PYTHONPATH=backend/.packages /usr/bin/python -m scripts.ui_smoke --output /tmp/arbitrade-extended-hours`
+  passed all 13 checks after the layering correction. The price pane's
+  horizontal grid and latest-price line pixels were identical with
+  shading on and off. Both panes showed the lighter fills, and mobile
+  and desktop retained the day separators and regular-session backgrounds.
+  The runner cleaned up its temporary services, browser and SQLite data.
+- `/usr/bin/python /tmp/arbitrade-subtle-shading-release.py` built the
+  renderer, chart attachment and swatch changes on the exact served
+  frontend baseline. `/usr/bin/python /tmp/arbitrade-subtle-shading-publish.py`
+  published the bundle atomically and retained earlier assets.
+- `node /tmp/arbitrade-ttwo-subtle.mjs` verified the new asset through the
+  private HTTPS dashboard in iPhone-sized Chromium. Both chart panes
+  showed the new shades under the selected December 1 6:00 p.m. after-hours
+  and December 2 8:00 a.m. premarket candles. The December 2 10:30 a.m.
+  regular candle was clear. The live screenshot shows the price and grid
+  lines above the shading. [Screenshot](/tmp/arbitrade-ttwo-subtle-shading.png)
+- Node syntax checks and `git diff --check` passed. Physical Safari
+  was outside these checks.
+
+## Omarchy app release check · December 2, 2026
+
+[Prompt 269](../prompts/269-why-app-changes-are-missing.md) asks why changes are missing from the app. The sandbox blocked the systemd user bus and local HTTP connection. With host access, curl returned HTTP 200 from localhost port 5173 and the private dashboard. A private HTTPS read with `/usr/bin/python` confirmed that the root HTML and `index-DZrjd_cd.js` match `frontend/dist` byte for byte. The HTML responds with `Cache-Control: no-cache`.
+
+- The live navigation bundle excludes the workspace's mobile tab storage key and Market Analysis API calls. The Market Analysis API returned HTTP 200 through the dashboard. This accounts for the missing mobile tab restoration and Market Analysis view on a fresh page load.
+- The Chart icon diagnostic URL references the same bundle. `node /tmp/arbitrade-check-safari-probe.mjs` passed in Chromium with three transitions and 27, 24, and 23 frame samples. Physical iPhone behavior and a combined frontend release remain open.
+
+## iPhone Safari Chart icon diagnostic · December 2, 2026
+
+[Prompt 268](../prompts/268-iphone-safari-chart-icon.md) confirms the Chart icon still appears to jolt on a physical iPhone after reloading. Omarchy had no attached Apple USB device. Both USB and network lists from `idevice_id` were unavailable, with no local usbmuxd socket. No attached iOS session was available to inspect. Apple's physical-device Web Inspector workflow requires a connected or previously paired Mac. [Apple's iOS inspection instructions](https://developer.apple.com/documentation/safari-developer-tools/inspecting-ios)
+
+- Published the opt-in [Chart icon check](https://omarchy.tail18f12c.ts.net:8449/safari-chart-icon-check.html) on the private dashboard. The alternate HTML uses the same app assets and records the navigation and Chart SVG bounds, visual viewport, scroll positions, selected and preview tabs, highlight transform, painted SVG stroke property and pointer events. The panel can disable the highlight slide or keep the icon color fixed for comparison. The report stays in the browser until the user copies it. The normal entry and app bundle were preserved.
+- `node /tmp/arbitrade-check-safari-probe.mjs` passed on the private URL in touch-enabled Chromium. It matched the current app entry, recorded three tab switches at 26 snapshots each, verified both controls and copied the report. Geometry remained steady while the default highlight animated. Physical Safari capture and root cause remain outstanding.
+
+## More Watchlist toggle options · December 2, 2026
+
+[Prompt 268](../prompts/268-more-watchlist-toggle-options.md) adds opposing
+chevrons, an eye with a Stocks label, and flat and nested list icons to
+`work/watchlist-toggle-preview.html`. After wrapping the fragment with the
+visualize render helper, Chromium verified all eight previews by click and
+Enter at 320 and 736 px. All six additional icons rendered. No script errors or
+horizontal overflow occurred. Application integration awaits a design choice.
+
+## Watchlist toggle preview · December 2, 2026
+
+[Prompt 267](../prompts/267-watchlist-toggle-preview.md) previews five designs
+with sample rows in `work/watchlist-toggle-preview.html`. The visualize render
+helper wrapped the preview for a local check. Chromium initially encountered
+a sandbox `setsockopt` denial. The authorized Playwright retry verified all
+five controls by click and Enter, checked for overflow and script errors, and
+confirmed all ten icons rendered at 320, 736, and 1024 px. Inspected the 1024 px
+screenshot. Application integration and its existing watchlist smoke test
+are pending a design choice.
+
+## Mobile navigation screen jolt · December 2, 2026
+
+[Prompt 263](../prompts/263-mobile-navigation-screen-jolt.md) reported a residual jolt after the equal-column fix. On the prior bundle at the private HTTPS URL, a classic page scrollbar reduced the viewport's content width from 390 to 375 CSS px. The Chart icon moved 5.625 CSS px when the bar resized. Chromium with overlay scrollbars did not show that horizontal displacement, but Watchlist and AI still scrolled the browser document. Mobile content now scrolls inside `#desk`. The viewport and bottom navigation stay fixed, and navigation resets the destination's scroll position.
+
+- `env PYTHONPATH=backend/.packages /usr/bin/python -m scripts.mobile_smoke` passed, including scrolled Watchlist, AI and Backtest transitions with classic scrollbars, equal tab geometry with larger text, and the existing Chart, sheet and masthead gestures. Early test runs hit a wheel-consuming chart and an in-flight keyboard scroll. The final setup positions the workspace scroll before tapping and checks the destination after sampling the transition. All disposable services stopped.
+- The workspace Vite build succeeded. Another frontend release briefly served its own bundle, so the final navigation build applied only this change to the then-current pull-to-refresh release. `npm --prefix /tmp/arbitrade-nav-scroll-release.pdce31lp run build` passed. The deployment copied the hashed assets, verified the live baseline and atomically switched the HTML entry to `index-DZrjd_cd.js` and `index-B3VFsEsL.css`, preserving the prior assets.
+- `node /tmp/arbitrade-mobile-nav-scroll.mjs https://omarchy.tail18f12c.ts.net:8449/ --assert` measured zero icon displacement on the final assets for Watchlist → Chart, Backtest → Chart, AI → Backtest and Watchlist → AI, in both scrollbar modes. The offscreen WebKitGTK 2.54 check (`/usr/bin/python /tmp/arbitrade-webkit-nav.py` against the same URL with the active Wayland session) measured zero displacement across 84 samples. The earlier WebKit checks timed out waiting for the inner scroller while another build was in use. Physical phone Safari, including its native toolbar and existing home-screen instance, remains unverified.
+- Node syntax checks and `git diff --check` passed. Python 3.14.8, Node 26.13.0, npm 11.20.0, Chromium 155 and the installed WebKitGTK were reused.
+
+## Pull-to-refresh app version · December 2, 2026
+
+[Prompt 265](../prompts/265-pull-refresh-app-version.md) adds an app-version
+check to the existing phone masthead gesture. The check fetches the current
+document with browser caching bypassed and compares module and stylesheet
+URLs. A newer bundle triggers a full page reload. An unchanged or unavailable
+version check uses the existing workspace refresh and wheel animation.
+
+- Omarchy, Python 3.14.8, FastAPI 0.156.8, Uvicorn 0.54.0, Node 26.13.0,
+  npm 11.20.0, Chromium 155 and the current manifest and lockfile were
+  checked. No dependency changes were needed.
+- `env PYTHONPATH=backend/.packages /usr/bin/python -c "from pathlib import Path; from scripts.history_smoke import verify; verify(Path('/tmp/arbitrade-mobile-pull-update'), driver='scripts/mobile_smoke.mjs', ports=(18372, 15372))"`
+  passed the full mobile suite. A simulated replacement entry module
+  produced an HTML fetch followed by document navigation and a successful
+  module request. Same-version refresh still replaced the chart in place
+  and completed the wheel animation. The first full run stopped in an
+  existing mobile navigation scroll assertion while navigation edits were
+  in progress. A retry on default ports encountered a concurrent test.
+  The passing isolated run cleaned up all test processes and data.
+- `npm --prefix frontend run build -- --outDir /tmp/arbitrade-pull-update-build`
+  built the workspace. `/usr/bin/python /tmp/arbitrade-pull-update-bundle.py`
+  built the refresh change against the served frontend release, producing
+  `index-DLgNGmpO.js`. An intervening bundle publication tripped the
+  rollout guard. Omarchy then served the staged refresh bundle and its
+  local HTML matched byte for byte.
+- `node /tmp/arbitrade-pull-update-private.mjs` passed through the
+  private HTTPS URL in iPhone-sized Chromium. The same-version and
+  failed-check cases made one fetch and refreshed in place. The simulated
+  newer bundle caused a document reload and the replacement module loaded.
+  The initial private probe pinned one asset hash and encountered the
+  bundle switch between scenarios. The final probe read the live entry
+  from each document. A rerun against the successor bundle
+  `index-DZrjd_cd.js` passed all three paths again. Node syntax checks and
+  `git diff --check` passed.
+- Physical iPhone Safari remains unverified. An already-open copy from
+  before this change still needs to be reopened once to gain the version
+  check.
+
+## Omarchy deployment of dotted day separators · December 2, 2026
+
+[Prompt 266](../prompts/266-deploy-dotted-day-separators.md) deploys the
+dotted lines while excluding Market Analysis from the served frontend.
+The isolated production build removed the Market Analysis module, sidebar
+wiring and related scroll changes. The stylesheet matched the pre-analysis
+release byte for byte. A parallel publish replaced the first verified
+separator bundle. The final atomic HTML swap selected the staged bundle
+with separators and the separate pull-to-refresh update, `index-DLgNGmpO.js`.
+The Market Analysis API pin was already active and the deployment left it in
+place. Workspace source edits were preserved.
+
+- `node /tmp/arbitrade-separators-release.1tAEsA/verify-live.mjs` passed
+  through the private Omarchy HTTPS URL against the final bundle. Chromium
+  in iPhone 13 emulation rendered two aligned dotted lines through the
+  December 1 and 2 4:00 a.m. ET AAPL hourly candles. Desktop rendered seven
+  aligned dotted lines and the three sampled timestamps were the first bars
+  of their Eastern dates. Both sessions received 256 AAPL bars via the
+  production WebSocket. The mobile Watchlist had no Market Analysis button
+  and made no Market Analysis API requests. Neither layout logged page
+  errors. Physical Safari remains open.
+- The sandboxed browser launch hit a socket permission error. The first
+  host browser check missed antialiased dots with strict RGB matching. The
+  final check used a pixel tolerance and matched sampled hover timestamps
+  against the WebSocket bars. Screenshots `live-mobile.png` and
+  `live-desktop.png` are in the verification script's directory.
+- `git diff --check` passed. The final release build is staged at
+  `/tmp/arbitrade-pull-update-release/dist`. The previous HTML entries are
+  backed up in `/tmp/arbitrade-separators-release.1tAEsA`.
+
+## Scheduled watchlist market analysis · December 2, 2026
+
+[Prompt 261](../prompts/261-scheduled-watchlist-market-analysis.md) places the
+analysis and editable shared list on the mobile Live watchlist. The running API
+now wakes at 10 am, 1 pm and 4 pm Eastern every calendar day and stores each
+report by slot and list revision. A restart catches up the most recent slot.
+[Method, results and next improvements for each iteration](weinstein-market-analysis.md).
+
+- Extracted the supplied book using `pdftotext -layout`. Compared the long-entry
+  checks with PDF pp. 37–45, 105–111, 135–155 and 175. Fetched 17 Yahoo daily
+  series with the existing yfinance installation and froze complete exchange
+  weeks. The six evaluation runs in the method report reproduced rule-case
+  agreement of 5/13, 11/13 and 13/13. Four-week holdout gains were 174/328,
+  9/15 and 3/5. The sample represents 12 selected stocks. Forward testing
+  and independent human chart labels remain outstanding.
+- `env PYTHONPATH=backend/.packages /usr/bin/python -m unittest backend.test_market_analysis backend.test_daily_strategy -q`
+  passed seven tests covering ET slots, weekends, DST offsets, restart,
+  revision isolation, early close, incomplete weeks and existing daily rules.
+  Corrected a fixture connection warning. The existing pandas deprecation
+  warning remained.
+- `env PYTHONPATH=backend/.packages /usr/bin/python -m scripts.market_analysis_smoke`
+  passed in touch-enabled Chromium with disposable FastAPI, Vite and SQLite.
+  It opened the dark-framed button, checked unread/read state, changed the
+  list to IBM and TGT/XLP, reopened the persisted selection and verified that
+  a later intraday bar was excluded. The initial driver timed out looking
+  for a child of the ticker text and its chart fixture lacked an observations
+  database. Both were corrected. A later rerun caught a concurrent Vite
+  source reload. The final rerun passed and stopped both services.
+- `npm --prefix frontend run build -- --outDir /tmp/arbitrade-market-analysis-build`
+  passed. No packages were installed. The API release was staged from the
+  active extended-hours pin with just the research modules, shared daily
+  studies and report startup/routes. The prior unit was backed up.
+  `/usr/bin/python /tmp/arbitrade-market-analysis-activate.py` activated
+  `.local-releases/20261202-watchlist-market-analysis` and verified the
+  dashboard proxy. A separate frontend activation guard detected a changed
+  baseline and stopped before publishing. The concurrently built dashboard
+  already contained the feature. Both enabled systemd services were active.
+- `node /tmp/arbitrade-market-analysis-host.mjs` passed on the running dashboard
+  after scoping the evidence selector to the expanded ticker. The December 2
+  **10 am ET** report was generated on startup at approximately 12:25 pm ET
+  using prices cut off at 10 am and the completed week ending November 27.
+  Five configured stocks had price and weekly evidence. The API returned the
+  next slot at **1 pm ET**. No natural 1 pm or 4 pm timer firing or physical
+  phone was observed during these checks. [Watchlist](evidence/weinstein-analysis/mobile-watchlist.png) · [Latest report](evidence/weinstein-analysis/mobile-report.png)
+- `env PYTHONPATH=backend/.packages /usr/bin/python /tmp/arbitrade-verify-slot-prices.py`
+  compared the saved 10 am prices for all five stocks and SPY against a
+  separately retrieved Yahoo minute bar starting at 9:59 am ET. All six
+  absolute differences were zero to four decimal places. Both feeds came
+  from Yahoo. This verifies the price cutoff for one slot.
+- `git diff --check` passed. Existing uncommitted work was preserved.
+
+## Watchlist toggle icon options · December 2, 2026
+
+For [Prompt 264](../prompts/264-watchlist-toggle-icon-options.md), inspected
+Git status and the Watchlist component and styles. The Sector header uses a
+boxed plus/minus for all groups. Sector rows use individual disclosure arrows.
+This was a design review. Browser verification is pending an icon change. The
+existing `scripts.watchlist_smoke` driver covers both bulk actions.
+
+## TTWO phone shading · December 2, 2026
+
+[Prompt 262](../prompts/262-ttwo-phone-shading.md) supplied a physical phone
+screenshot of the December 1 6:00 p.m. ET TTWO hourly candle with the former
+yellow day-boundary stripes and without the After hours label. The screenshot
+matches the earlier frontend. The custom in-app pull refresh remounts the
+workspace and refetches data, so it can keep running an already loaded bundle.
+
+- Compared the browser HTML locally and through the private HTTPS Tailscale
+  entry point, including the `?chart=extended-hours` URL. All returned HTTP
+  200, `Cache-Control: no-cache` and the same bundle and ETag at the time of
+  comparison. The later browser check loaded the concurrently deployed
+  `index-BSV0Hs3O.js` bundle. No source edits or service changes were needed
+  for this diagnostic.
+- `node /tmp/arbitrade-ttwo-phone.mjs` opened the private URL in Chromium
+  emulating an iPhone 13. It selected TTWO and 1hr and enabled Extended Hours
+  Shading through Draw. The actual December 1 6:00 p.m. ET candle showed
+  “After hours,” the same $246.30 close as the screenshot and yellow on
+  both panes. The December 2 8:00 a.m. candle showed the premarket shade on
+  both panes and the 10:30 a.m. regular candle was clear. Chromium reported
+  no page errors. The browser closed after the check.
+  [Verified rendering](/tmp/arbitrade-ttwo-phone-1800.png)
+- Physical Safari and the existing home-screen app instance were outside
+  this browser run. The private URL with a query string was verified for
+  opening a fresh Safari tab.
+
+## Dotted day separators · December 2, 2026
+
+[Prompt 260](../prompts/260-dotted-day-separators.md) adds a vertical
+dotted line at each change of Eastern date on the shared intraday chart.
+The line runs through the first plotted candle on the price and volume
+panes, including a premarket candle when present.
+
+- `env -u OPENAI_API_KEY ARBITRADE_BACKEND_PORT=18154 ARBITRADE_FRONTEND_PORT=15254 ARBITRADE_LIVE_FEED=off PYTHONPATH=backend/.packages /usr/bin/python -m scripts.ui_smoke --output /tmp/arbitrade-extended-hours`
+  passed the 11 existing Chromium checks before the change and all 13
+  after it. Pixel checks covered desktop and mobile with shading on and
+  off, desktop zoom with the preceding date offscreen, absence of a
+  separator at UTC midnight within an Eastern trading date, and absence
+  of dots on daily and weekly. The stricter offscreen assertion initially
+  sampled the viewport before the range applied. It passed after waiting
+  for the chart to repaint. An invocation with a different output path
+  also hit a localhost socket permission error. The final permitted run
+  closed the browser and temporary services and removed its SQLite data.
+- `npm --prefix frontend run build -- --outDir /tmp/arbitrade-day-separators-build --emptyOutDir`
+  built 61 modules with the existing dependencies. Node syntax checks
+  and `git diff --check` passed. The dashboard health endpoint returned
+  OK. The build stayed separate from the served dashboard because the
+  workspace includes newer Market Analysis edits. Physical phone Safari
+  remains unverified.
+
+## Separate extended-hours bands · December 2, 2026
+
+[Prompt 259](../prompts/259-separate-extended-hours-bands.md) reports
+shading that looked like a calendar-day separator. The original hourly
+AAPL screenshot showed adjacent after-hours and next-day premarket bars
+with identical touching fills. The renderer now groups by session date
+and phase, shows two pale yellow shades and an unshaded seam, and
+labels the regions on the price pane when space permits.
+
+- The existing Omarchy environment supplied Python 3.14.8, FastAPI
+  0.156.8, Uvicorn 0.54.0, Node 26.13.0, npm 11.20.0 and Chromium 155.
+  No dependency or lockfile updates were required.
+- `env -u OPENAI_API_KEY ARBITRADE_BACKEND_PORT=18154 ARBITRADE_FRONTEND_PORT=15254 ARBITRADE_LIVE_FEED=off PYTHONPATH=backend/.packages /usr/bin/python -m scripts.ui_smoke --output /tmp/arbitrade-extended-hours`
+  passed all 11 checks with temporary FastAPI, Vite, Chromium and SQLite.
+  Test pixels confirmed the correct shade behind each extended-hours
+  candle, continuous fill within each phase, and clear regular hours
+  and overnight seam on both panes. Desktop zoom and the mobile toggle
+  passed. Temporary services and browser closed and SQLite was removed.
+- `npm --prefix frontend run build` compiled 59 modules.
+  `node /tmp/arbitrade-extended-hours-deployed.mjs` passed on the running
+  dashboard. The hourly AAPL WebSocket returned both Yahoo session phases.
+  Both chart panes showed the two shades and overnight seam. Switching
+  to daily cleared the shading. Screenshots in the SmokeTest output are
+  `extended-hours-shading.png` and `live-aapl-separated.png`.
+- Node syntax checks and `git diff --check` passed. Physical Safari
+  was outside these checks.
+
+## Daily stock summary and notifications scoping · December 2, 2026
+
+[Prompt 258](../prompts/258-daily-stock-summary-and-notifications.md) asks what
+the feature needs. Source inspection located the daily strategy screen and
+four-benchmark overview in `backend/decision_research.py`. The eight-symbol
+limit belongs to the manual comparison request. The mobile candle bell and
+favorites use browser storage and an open-chart listener in
+`frontend/src/MobileWorkspace.js`. `deploy/systemd/` contains the API and
+dashboard services. The configured `.local-releases/20261202-extended-hours`
+pin lacks the research module. There is no daily report runner, stored report
+or notification channel for this feature. No implementation checks ran.
+
+## Extended-hours candles · December 2, 2026
+
+[Prompt 257](../prompts/257-extended-hours-candles.md) replaces session-gap
+stripes with optional pale yellow shading behind actual premarket and
+after-hours trades on intraday charts. Live uses a separate Yahoo minute
+cache plus saved observations. Replay reveals stored observations in receipt
+order. Daily and weekly candles use regular-session trades. This covers
+the premarket and post-market day sessions, including early closes.
+[Nasdaq trading hours](https://www.nasdaq.com/market-activity/stock-market-holiday-schedule) ·
+[Early-close bulletin](https://www.nasdaqtrader.com/TraderNews.aspx?id=UTP2026-34)
+
+- Python 3.14.8, yfinance 1.8.0, exchange_calendars 4.13.2, FastAPI 0.156.8,
+  Uvicorn 0.54.0, Node 26.13.0, npm 11.20.0 and Chromium 155 were already
+  available. The existing manifest and lockfile sufficed.
+- `env PYTHONPATH=backend/.packages PYTHONWARNINGS=ignore /usr/bin/python -m unittest backend.test_timeframes backend.test_provider_history backend.test_replay backend.test_live_pages -q`
+  passed 36 tests. The new cases cover early-close hourly buckets, missing
+  extended-hours volume, snapshot invalidation, replay arrival order and
+  immutable saved data. The original combined restricted run stalled when
+  reaching the asyncio tests and was stopped. The cache suite
+  `env PYTHONPATH=backend/.packages PYTHONWARNINGS=ignore /usr/bin/python -m unittest backend.test_snapshot_cache -q`
+  then passed all eight tests with local socket access.
+- `env -u OPENAI_API_KEY ARBITRADE_BACKEND_PORT=18154 ARBITRADE_FRONTEND_PORT=15254 ARBITRADE_LIVE_FEED=off PYTHONPATH=backend/.packages /usr/bin/python -m scripts.ui_smoke --output /tmp/arbitrade-extended-hours`
+  passed all 11 checks in Chromium. Confirmed the extended-hours prices,
+  hover label, toggle, price and volume canvas pixels, zoom and mobile tools
+  sheet with constructed input. The runner stopped its services and browser
+  and removed disposable SQLite state.
+- `npm --prefix frontend run build` compiled 59 modules. The running API
+  was pinned to `.local-releases/20261202-extended-hours` using
+  `/usr/bin/python /tmp/arbitrade-extended-hours-rollout.py`. Both direct
+  and proxied API health returned HTTP 200. The user unit backup is
+  `arbitrade-api.service.before-extended-hours.bak`.
+- `node /tmp/arbitrade-extended-hours-deployed.mjs` passed on port 5173.
+  AAPL's Yahoo minute cache contained 247 premarket and 179 after-hours
+  rows for December 1 ET. The deployed hourly WebSocket and canvas check
+  verified Yahoo session tags including December 1 at 7 p.m. ET in
+  after-hours and December 2 at 9 a.m. ET in premarket. Shading appeared on
+  both panes when toggled, and the daily chart cleared it. Two earlier
+  probe attempts timed out when they used Vue development metadata that
+  is absent from the production bundle. The final probe used production
+  WebSocket messages and canvas pixels.
+- Node syntax checks and `git diff --check` passed. Physical phone Safari,
+  overnight-session support and new trade receipts during a post-market
+  window were outside this verification.
+
+## Decision API ticker comparison · December 2, 2026
+
+[Prompt 256](../prompts/256-decision-api-ticker-comparison.md) adds a screenshot
+intake, multi-ticker entry screen and market overview to Live AI. The API
+reuses the daily strategy calculations and uses a common completed-session
+cutoff. The OCR suggestions are editable, and unavailable tickers stay unranked.
+
+- `env PYTHONPATH=backend/.packages /usr/bin/python -m scripts.classroom_smoke --output /tmp/arbitrade-decision-research-final`
+  passed using existing Tesseract 5.5.3 and its English data. Desktop Chromium
+  uploaded a PNG and received five suggestions. The screen ranked AMD, AAPL,
+  and IBM, kept MSFT waiting despite a forming bar and excluded FIG's
+  pre-close receipt. It showed no leader for MSFT and FIG alone. Invalid PNGs
+  and duplicate symbols returned 422. Touch-enabled Chromium displayed the
+  four benchmark moves and corresponding guidance. The existing classroom
+  screenshot and result matched SQLite, paper rows were unchanged and all
+  disposable services stopped. The market and ranking browser inputs were
+  constructed. The sandbox initially blocked loopback sockets. Earlier
+  browser runs exposed a legacy chart audit check that lost its result after
+  resizing and an optional phone full-page screenshot that timed out. The
+  passing run uses dedicated browser contexts and compares phone UI text.
+- `env PYTHONPATH=.:backend/.packages /usr/bin/python /tmp/arbitrade-decision-yahoo-check.py`
+  passed against Yahoo using empty disposable history storage. Both AAPL and
+  AMD had enough daily data to evaluate the rules, and all four benchmarks
+  returned both required closes for December 1. The preliminary check against
+  existing files rejected the older AMD cache as expected.
+- `timeout 30s env PYTHONPATH=backend/.packages /usr/bin/python -m unittest backend.test_daily_strategy backend.test_classroom_decisions -v`
+  passed all nine tests outside the sandbox after the in-sandbox async unit
+  run stalled. Pandas emitted an existing timezone conversion deprecation warning.
+- `npm --prefix frontend run build -- --outDir /tmp/arbitrade-decision-research-build`,
+  `node --check scripts/classroom_smoke.mjs`, and `git diff --check` passed.
+  Used the installed Python 3.14.8, FastAPI 0.156.8, Uvicorn 0.54.0,
+  exchange-calendars 4.13.2, yfinance 1.8.0, Node 26.13.0, npm 11.20.0 and
+  Chromium 155. No dependency manifest or lockfile changes were needed.
+  Physical Safari and a rollout to the pinned Omarchy services remain open.
+
+## Stable mobile navigation · December 2, 2026
+
+[Prompt 255](../prompts/255-stable-mobile-navigation.md) reported a Chart icon that shifted when tapping other pages. With 14 px labels at 320 CSS px, the pre-fix Omarchy dashboard moved the icon 2.203 CSS px to the right on Watchlist and back on AI. The selected label's bold text could expand the grid's automatic minimum column width. The initial Chromium runs at the default label size showed no displacement. The mobile stylesheet now uses four equal tracks with a zero content minimum and reserves more room for each label by reducing horizontal button padding.
+
+- `env PYTHONPATH=backend/.packages /usr/bin/python -m scripts.mobile_smoke` passed with the existing Python and Chromium. At 320 and 390 CSS px it tapped all four destinations and sampled their buttons, icons and labels throughout each slide. Every center stayed within 0.05 CSS px of the equally spaced positions and the starting row heights. The first full run passed the new navigation assertions, then failed in an existing chart gesture assertion amid a Vite hot reload of `DecisionResearch.js`. The rerun passed the full suite. Both runs stopped their disposable services.
+- `npm --prefix frontend run build` succeeded. The running dashboard on port 5173 picked up the new bundle. `node /tmp/arbitrade-mobile-nav-check.mjs http://127.0.0.1:5173/ --assert` passed at 320, 375, 390, 430 and 700 CSS px. The same command with `--wide-labels` passed at 320 CSS px with 14 px labels. Both checks recorded zero Chart icon displacement and confirmed the tab positions across the sampled frames. The initial sandboxed browser launch was blocked by restricted socket operations and the approved rerun launched Chromium successfully.
+- `node --check scripts/mobile_smoke.mjs` and `git diff --check` passed. Physical phone Safari remains unverified.
+
+## Relative Strength labels and latency · December 2, 2026
+
+[Prompt 253](../prompts/253-relative-strength-labels-and-latency.md) removes
+the pane's heading, loading and selection captions. The curve, percentage
+axis and centered zero line remain. The browser previously waited for the
+price socket before requesting the benchmark, then waited ten seconds after
+each loading response. FastAPI also started the native intraday benchmark
+download only after the two daily histories were ready. Live now starts the
+reference alongside the chart, retries loading responses after 250 ms with
+bounded backoff, and starts the native interval while the weekly inputs
+load. API startup schedules the shared daily benchmark in the background.
+
+- Before the change the dashboard proxy returned 252 daily, 50 weekly and
+  438 hourly AAPL benchmark rows. Five-minute status was loading with zero
+  rows. The requests took 0.53 to 1.19 seconds and measured response time
+  independently of browser polling.
+- `env PYTHONPATH=backend/.packages /usr/bin/python -m scripts.relative_strength_smoke`
+  passed with disposable services in mobile and desktop Chromium. An
+  injected loading response recovered in 819 ms on mobile and 1,236 ms on
+  desktop, including plotting. The desktop test held the weekly candle
+  snapshot until the reference request had started. The driver also checked
+  numeric alignment, a missing close, the midpoint and the dividers. The
+  first weekly check timed out because Playwright treats an exactly flat
+  SVG polyline as zero-height. The rerun checked the attached polyline.
+  Both runners stopped their services.
+- The production Vite build passed. The 16 provider and chart-page tests
+  passed with existing pandas deprecation warnings. The existing Omarchy
+  packages supplied Python 3.14.8, Node 26.13.0, npm 11.20.0 and Chromium 155.
+  No dependencies were installed. An initial activation preflight detected
+  a newer frontend containing the same fix. A second attempt rolled back
+  when the live startup path hit a missing UTC import. The corrected import
+  passed a live-enabled lifespan check with disposable storage and a mocked
+  feed. Activation then passed the dashboard proxy health check, using the
+  existing frontend bundle and `.local-releases/20261202-relative-strength-latency`
+  as the API release.
+- `node /tmp/arbitrade-relative-strength-latency-live.mjs` passed on the
+  running Omarchy dashboard. AAPL's daily curve appeared in 1.51 seconds on
+  desktop and 0.90 seconds on mobile Chromium, measured from the toggle.
+  Both showed 62 plotted points, a centered zero line and no caption. The
+  desktop weekly switch plotted in 5.09 seconds. The hourly and five-minute
+  API requests returned 439 and 4,590 matching reference rows in 35 and
+  127 ms, respectively. These are individual live measurements. The
+  initial browser probe used development-only Vue internals and was
+  corrected to use the production chart-ready performance mark. Physical
+  Safari was outside these checks.
+
+## Closed market shading · December 2, 2026
+
+[Prompt 254](../prompts/254-closed-market-shading.md) adds the default-off
+Closed Market Shading toggle under Drawing Tools → Overlays. Pale yellow
+bands span the price and volume panes between plotted sessions. Their width
+follows the compressed chart scale. Yahoo provider requests use
+`prepost=False`, and Live and Replay aggregate regular-session minutes.
+
+- Checked Linux, Python 3.14.8, FastAPI 0.156.8, Uvicorn 0.54.0,
+  exchange_calendars 4.13.2, Node 26.13.0, npm 11.20.0, Chromium 155 and
+  the existing frontend manifest, lockfile and local Vite installation.
+  No dependency installation or manifest or lockfile change was needed.
+- `env -u OPENAI_API_KEY ARBITRADE_BACKEND_PORT=18154 ARBITRADE_FRONTEND_PORT=15254 ARBITRADE_LIVE_FEED=off PYTHONPATH=backend/.packages /usr/bin/python -m scripts.ui_smoke --output /tmp/arbitrade-closed-market`
+  passed all 11 checks with loopback access. The restricted run stopped at
+  socket creation with EPERM. Desktop and mobile Chromium verified the toggle.
+  Canvas pixels confirmed bands on both panes across a session break and
+  clear backgrounds across a same-session data gap, including after zoom and
+  after toggling off. The backend reported the constructed after-hours
+  minute as excluded. The disposable services, browser and SQLite storage
+  were cleaned up. Physical-device Safari and a new live Yahoo capture were
+  outside this test.
+- `npm --prefix frontend run build` passed with 58 modules. The running
+  Omarchy dashboard served the new bundle in its HTML on port 5173 via
+  `curl -fsS --max-time 5 http://127.0.0.1:5173/` with loopback access.
+  Node syntax checks for the renderer and UI driver and `git diff --check`
+  passed.
+
+## Off-watchlist ticker names · December 2, 2026
+
+[Prompt 252](../prompts/252-off-watchlist-ticker-names.md) expanded the
+name audit beyond the app roster. The running API returned names for stocks,
+ADRs, funds and share classes in the initial targeted checks. A further
+48-symbol sample from the U.S. listing directories showed that Yahoo's exact
+BNH result was an unrelated index and several funds, including CBXL and
+LYRI, had truncated names. EA and ETRN returned no name and were absent from
+the current listing directories after their acquisitions. [BNH registration](https://www.sec.gov/Archives/edgar/data/1001085/000100108526000006/bn-20251231.htm) · [EA merger and delisting](https://www.sec.gov/Archives/edgar/data/712515/000114036126031157/ef20079099_8k.htm) · [ETRN merger](https://www.sec.gov/Archives/edgar/data/1747009/000110465924081368/tm2419895d1_8k.htm)
+
+- Off-roster names now use the exact listed security name from Nasdaq
+  Trader when present. Yahoo remains the fallback for other symbols. The
+  directory cache retains the last complete copy in memory on refresh errors.
+  The manual chart field accepts letters. The API also resolves supported
+  share-class aliases such as BRK-B and BF-B. [Nasdaq Trader listing directories](https://www.nasdaqtrader.com/Trader.aspx?id=symboldirdefs)
+- `env PYTHONPATH=.:backend/.packages /usr/bin/python /tmp/arbitrade-listed-name-coverage.py`
+  exercised the endpoint handler against both December 2 directory files.
+  All 12,692 off-roster letter-only names and all 51 roster names matched
+  without Yahoo, two share-class aliases matched, and a simulated failed
+  refresh retained the last good directory until retry.
+- `env PYTHONPATH=backend/.packages /usr/bin/python -m scripts.history_smoke --output /tmp/arbitrade-off-watchlist-history`
+  passed with isolated services and real Chromium. The visible BNH heading
+  matched its security name. The Yahoo fixture still resolved TGT and
+  returned no name for an unknown symbol. All disposable services stopped.
+- Live directory download resolved 13,927 keys including aliases. The pinned
+  Omarchy API now runs `.local-releases/20261202-listing-directory`.
+  `node /tmp/arbitrade-off-roster-deployed.mjs` checked 48 exact exchange names
+  through the running dashboard proxy, the two share-class aliases, an
+  unknown symbol, and a live Yahoo fallback for Toronto-listed SHOP.TO.
+  Desktop and touch-enabled mobile Chromium both displayed the expected nine
+  off-roster headings, including BNH, CBXL and LYRI. These were name checks.
+  Physical-device Safari was outside the check.
+- Python 3.14.8, FastAPI 0.156.8, Uvicorn 0.54.0, yfinance 1.8.0,
+  Node 26.13.0, npm 11.20.0 and the installed Chromium were reused.
+  Python compile, Node syntax and `git diff --check` passed.
+
+## Registered ticker names · December 2, 2026
+
+[Prompt 251](../prompts/251-registered-ticker-names.md) reported a missing
+chart name for TTWO. The running dashboard proxy returned HTTP 404 for
+`/api/instrument-name?symbol=TTWO` and the AAPL control. The pinned API
+release was missing the route that existed in the workspace. TTWO also
+lacked a roster entry and therefore needed the failing lookup.
+
+- The roster now supplies the names that Vue displays and FastAPI returns.
+  TTWO is available through chart ticker entry. The existing 50 Watchlist
+  entries and TTWO account for 51 registered instruments. The four sector
+  funds now show their State Street names. Checked all 47 stock and ETF
+  symbols against both December 2 Nasdaq Trader directory files and checked
+  the four index names against their administrators. The SEC bulk directory
+  download returned HTTP 403. Take-Two's individual SEC filing confirmed the
+  exact name and TTWO symbol. [Nasdaq Trader directory](https://www.nasdaqtrader.com/Trader.aspx?id=symboldirdefs) · [State Street](https://www.ssga.com/us/en/intermediary/capabilities/equities/sector-investing/select-sector-etfs) · [S&P 500](https://www.spglobal.com/spdji/en/indices/equity/sp-500/) · [Dow Jones Industrial Average](https://www.spglobal.com/spdji/en/indices/equity/dow-jones-industrial-average/) · [Nasdaq-100](https://indexes.nasdaq.com/Index/Overview/NDX) · [Russell 2000](https://www.lseg.com/en/ftse-russell/indices/russell-2000-index) · [Take-Two 10-K](https://www.sec.gov/Archives/edgar/data/946581/000162828026037434/ttwo-20260331.htm)
+- `env PYTHONPATH=backend/.packages /usr/bin/python -m scripts.history_smoke --output /tmp/arbitrade-ticker-names-history-rerun`
+  passed. Earlier in the run, the added HTTP check failed because Playwright
+  needed an absolute URL. After correction Chromium displayed the TTWO
+  heading, all 51 HTTP responses matched the roster, and the exact-symbol
+  Yahoo fixture handled a name and a miss. All disposable services stopped.
+- `npm --prefix frontend run build -- --outDir /tmp/arbitrade-ticker-names-build`
+  passed with 57 modules. The active API release on Omarchy is
+  `.local-releases/20261202-instrument-names`, built from the previous release
+  with just the restored route and resolver changes. Installed the tested
+  bundle on the dashboard. Used existing Python 3.14.8, FastAPI 0.156.8,
+  Uvicorn 0.54.0, yfinance 1.8.0, Node 26.13.0, npm 11.20.0 and Chromium.
+  No dependency changes were required.
+- `node /tmp/arbitrade-ticker-names-dashboard.mjs` passed on the running
+  dashboard through port 5173. Health returned OK and all 51 registered names
+  matched the roster. An invalid symbol returned 422. Fresh desktop and
+  touch-enabled mobile Chromium contexts displayed TTWO, the renamed XLK
+  fund, and Target Corporation for the off-roster TGT through Yahoo.
+  Physical-device Safari was outside these checks.
+- `node --check scripts/history_smoke.mjs` and `git diff --check` passed.
+
+## Monthly timeframe option removal · December 1, 2026
+
+[Prompt 250](../prompts/250-remove-monthly-timeframe-option.md) removed
+`M` from the shared desktop and mobile chart selector. The seven visible
+options are 1m, 5m, 15m, 30m, 1hr, D and W. The backend still accepts
+`1mo`. The browser suites now exercise the available controls.
+
+- Existing Omarchy tools passed checks for Python 3.14.8, FastAPI 0.156.8,
+  Uvicorn 0.54.0, Node 26.13.0, npm 11.20.0 and Chromium 155. No dependency
+  installs or manifest or lockfile edits were required.
+- `env -u OPENAI_API_KEY ARBITRADE_BACKEND_PORT=18154 ARBITRADE_FRONTEND_PORT=15254 ARBITRADE_LIVE_FEED=off PYTHONPATH=backend/.packages /usr/bin/python -m scripts.ui_smoke --output /tmp/arbitrade-seven-frames-ui`
+  passed. Both layouts showed exactly seven choices. The desktop exercised
+  each interval against fixture OHLCV, and the mobile layout selected weekly
+  and matched its visible candle to the stored fixture.
+- `env PYTHONPATH=backend/.packages /usr/bin/python -m scripts.provider_history_smoke --output /tmp/arbitrade-seven-frames-provider`
+  and
+  `env PYTHONPATH=backend/.packages /usr/bin/python -m scripts.replay_smoke --constructed --output /tmp/arbitrade-seven-frames-replay`
+  passed. The replay observation and receipt counts matched before and after.
+  The restricted socket probe returned EPERM. Running the suites with local
+  socket access worked and all disposable services stopped.
+- `npm --prefix frontend run build` passed, compiling 57 modules. The
+  running Omarchy dashboard on port 5173 reported healthy before the build.
+  After the build, `node /tmp/arbitrade-seven-frames-dashboard.mjs` opened
+  the served dashboard in fresh desktop and touch-enabled mobile Chromium
+  contexts. Both showed the seven expected labels and accepted a weekly
+  selection. Physical-device Safari was outside these checks.
+- Node syntax checks for the three edited browser drivers and
+  `git diff --check` passed.
+
+## Schwab developer access · December 1, 2026
+
+[Prompt 249](../prompts/249-schwab-developer-access.md). Schwab's public
+[user guide](https://developer.schwab.com/user-guides) confirms developer
+registration, email verification, individual profile selection, and an access
+request before app creation. The [individual product page](https://developer.schwab.com/products/trader-api--individual)
+lists Market Data Production for charts and quotes. The in-app browser host
+was unavailable. Registration, access approval, and app creation remain
+unverified. This was a documentation check. No application SmokeTest ran.
+
+## Daily moving averages at the left edge · December 1, 2026
+
+[Prompt 248](../prompts/248-moving-average-history.md). The saved FIG file
+starts July 31, 2025. Its 200th daily close is May 15, 2026, the first
+possible 200-day value. The provider previously stopped at the same two-year
+boundary as the candle chart. Live daily SMA and EMA presets now use up to
+one extra year of closes before that boundary, and their values travel in
+the same page as the older candles.
+
+- The existing Python 3.14.8, FastAPI 0.156.8, yfinance 1.8.0, Uvicorn
+  0.54.0, Node 26.13.0, npm 11.20.0 and Chromium 155 passed version/import
+  checks. No dependencies or lockfiles changed.
+- `env PYTHONPATH=backend/.packages /usr/bin/python -W ignore -m unittest backend.test_provider_history backend.test_live_pages backend.test_snapshot_cache backend.test_indicator_instances`
+  passed all 31 tests with local socket access. The first restricted run was
+  interrupted while waiting for socket tests. Node syntax and Git whitespace
+  checks passed.
+- `env PYTHONPATH=backend/.packages /usr/bin/python -m scripts.provider_history_smoke --output /tmp/arbitrade-sma-backfill-final`
+  passed in Chromium. Panning to the left sent two requests and preserved the
+  viewport anchor. Both presets arrived with all expected older values, the
+  oldest candle displayed $253.50 for both in the inspector, and the forming
+  candle remained blank. The first run received the correct $253.50 and
+  failed on the test's unformatted expectation. Both runs stopped their
+  disposable services. Cache and outage checks used constructed prices.
+- A direct `download_daily`/validation probe with a temporary Yahoo cache
+  returned 752 daily rows for AAPL from December 1, 2023, and 337 for FIG
+  from July 31, 2025. Both included the December 1, 2026 provider row.
+- Staged only the two changed API modules on top of the running release.
+  The import and host unit checks passed. The live ledger had zero enabled
+  automation runs and zero pending paper orders. Installed the updated unit,
+  restarted the API and confirmed both user services were active and dashboard
+  proxy health returned ok. `node /tmp/arbitrade-chart-edge-host.mjs` panned the
+  deployed dashboard, received 256 older AAPL candles and hovered July 28
+  with zero page errors.
+- The first deployed cache probe timed out before the existing five-minute
+  cache expired. The rerun of
+  `env PYTHONPATH=backend/.packages /usr/bin/python /tmp/arbitrade-daily-ma-live-check.py`
+  observed the normal refresh to 752 AAPL daily rows. Two dashboard
+  WebSocket pages reached December 2, 2024, with an SMA of 206.1051 on that
+  oldest candle. The value matched the 200 corresponding cached closes.
+  FIG reached July 31, 2025, in two pages and had 199 warm-up gaps before
+  its first value on May 15, 2026. This checked downloaded daily history.
+  Mac and physical phone views were outside this run.
+
+## Persistent desktop server · December 1, 2026
+
+The prior dashboard was transient with Restart=no and the API was unmanaged. The user-mode offline unit verifier could not resolve RuntimeDirectory. Host `systemd-analyze verify` passed for both new units. Installed both units, enabled them, gracefully stopped the previous API and started the dashboard with its API dependency. `systemctl --user show` confirmed both active, enabled and Restart=always. `loginctl show-user jlrj -p Linger` returned yes. Private HTTPS health returned 502 briefly during startup, then ok. Opened the private URL on Omarchy. Two Chromium startup benchmark runs there passed the chart and visible connection checks without page errors. The first chart took 7.489 seconds and exceeded the five-second target. The repeat passed at 1.122 seconds. Boot and Mac-side access were not exercised.
+
+## December 1 server restart
+
+Reused prompt 58. Sent SIGTERM to the verified Uvicorn process, waited for exit and relaunched its existing command and settings with the same release. PID changed from 3167382 to 3390798. Ran `systemctl --user restart arbitrade-dashboard.service`. Both ports returned the expected ok status from `/api/health`. Desktop `xdg-open` succeeded. A separate Chromium check, `node scripts/startup_benchmark.mjs http://127.0.0.1:5173/ 0 1`, populated the chart in 1,819 ms and passed the visible connection check with zero page errors.
+
+## Plain chart dividers and menu layering
+
+[Prompt 246](../prompts/246-plain-chart-dividers.md) removed the visible pane grips and hover fill. The plain dividers still resize panes. The plot now has its own stacking context, and the chart library's drag shield ignores pointer events.
+
+- `env PYTHONPATH=backend/.packages /usr/bin/python -m scripts.relative_strength_smoke` initially failed the check for the visible grip and interactive drag shield. After the change, desktop mouse and phone-sized Chromium touch resized both dividers and kept zero centered. With the Indicators, Draw and Trade sheets covering both dividers, the sheets received the touch targets. The runner closed Chromium and stopped its disposable services.
+- `env PYTHONPATH=backend/.packages /usr/bin/python -m scripts.mobile_smoke` initially timed out while measuring a resized sheet in the concurrent run. The standalone rerun passed the existing indicator preset, drawing, P&L history, sheet sizing and dismissal, time and price gestures, volume scaling, and chart capture checks. Both runs stopped their disposable services.
+- The isolated Vite build, dashboard `npm --prefix frontend run build`, `node --check scripts/relative_strength_smoke.mjs`, and `git diff --check` passed with the existing Python 3.14.8, Node 26.13.0, and Chromium 155 tooling. `node /tmp/arbitrade-plain-divider-host.mjs` verified the running AAPL chart, its two bare dividers, and all three menu touch layers at phone dimensions. The update was frontend-only. Physical iPhone Safari remains untested.
+
+## Left-edge paging on the Omarchy dashboard
+
+[Prompt 245](../prompts/245-fill-left-edge-on-running-dashboard.md). `node /tmp/arbitrade-chart-edge-host.mjs --baseline` reproduced the issue in Chromium against port 5173. AAPL opened with 64 daily bars, the API returned `has_older=false`, and panning into blank space sent zero requests.
+
+- Staged only the paging and moving-average backend changes on top of the active Relative Strength release and syntax-checked the five staged modules. The first activation preflight stopped before restart because the dashboard's hashed frontend assets had changed. An HTTP read confirmed the new frontend already contained the chart paging trigger and acknowledgement handler, so the second preflight reused that served bundle. The read-only ledger check found zero enabled automation runs and zero pending live paper orders.
+- `env PYTHONPATH=backend/.packages /usr/bin/python /tmp/arbitrade-chart-edge-activate.py` started `.local-releases/20261130-chart-edge-history`. Health passed and the dashboard WebSocket returned 256 AAPL bars before the initial August 31 bar, alongside a populated provider-backed 200-day SMA in the initial page.
+- `node /tmp/arbitrade-chart-edge-host.mjs` then panned the running dashboard in Chromium. It sent one older request, received 256 bars after 558 ms, and hovering over the newly filled left area showed the July 27 candle. Chromium reported zero page errors. This checked cached real AAPL history, with no new market-feed observations claimed. The user's Mac tunnel and physical phone were outside this run.
+
+## Visible Relative Strength curve and centered zero
+
+[Prompt 244](../prompts/244-visible-centered-relative-strength.md) supplied an iPhone screenshot with the AAPL Relative Strength reading visible and the plot blank. The pane now renders its curve and dashed zero line as SVG at candle coordinates. Zero bisects the pane and the vertical domain is symmetric. Missing closes still split the curve. The same SVG is composited into chart captures.
+
+- `env PYTHONPATH=backend/.packages /usr/bin/python -m scripts.relative_strength_smoke` passed in desktop and 3× phone-sized Chromium. The driver checked plotted coordinates and the zero line against the pane midpoint before and after both scale directions and divider drags. The price and time ranges stayed fixed during the Relative Strength axis gesture. The existing `scripts.mobile_smoke` passed its chart navigation, price and volume gesture, and AI capture regression checks. The runners stopped their disposable services.
+- The isolated and dashboard `npm --prefix frontend run build` checks passed with the installed Vue, Vite and Chromium tooling. No dependencies or lockfiles changed. The dashboard continues using the existing benchmark API.
+- `node /tmp/arbitrade-strength-centered-host.mjs` opened the deployed AAPL daily chart in 3× phone-sized Chromium. The first probe used the nested SVG's `clientWidth`, which returned zero. The SVG's declared plot width confirmed 62 curve points inside view. The zero line measured 41.828125 px below the top of the 83.65625 px pane. Inspected the screenshot to verify the curve and dashed line visibly rendered. Physical iPhone Safari remains unverified.
+
+## Left-edge chart paging and daily moving averages
+
+[Prompt 243](../prompts/243-moving-averages-and-left-edge-history.md). The provider kept roughly two years of daily prices while the Live chart exposed only its recent window. The desktop AAPL 200-day SMA and EMA could also use frozen research data that ends on November 16, 2026. Daily-derived Live pages now include older cached bars, and Live daily studies use the provider when available.
+
+- `env PYTHONPATH=backend/.packages /usr/bin/python -m scripts.provider_history_smoke --output /tmp/arbitrade-chart-edge-provider-final` passed in Chromium with loopback access on disposable FastAPI and Vite services. The daily chart opened with 66 candles. Crossing the left edge requested 256 earlier bars, held the visible anchor within one CSS pixel, and a second request reached all 448 fixture bars. Panning past the end of the source sent no further request. The 200-day SMA agreed with the constructed completed closes across both pages, was first available on bar 200, and stayed unavailable on the forming bar. The browser also covered weekly/monthly ranges and a provider outage. The restricted run failed at socket creation. The runner stopped both disposable services.
+- `env PYTHONPATH=backend/.packages /usr/bin/python -m scripts.history_smoke --output /tmp/arbitrade-chart-edge-history` passed. Chromium paged while panning, retained the historical viewport during a live rollover, and passed existing gesture, ticker, Replay and stored-data checks. Temporary services stopped.
+- `env PYTHONPATH=backend/.packages /usr/bin/python -W ignore -m unittest backend.test_provider_history backend.test_live_pages backend.test_snapshot_cache` passed 24 tests with loopback access. The isolated frontend build, Node syntax check and `git diff --check` passed. The existing Linux Python 3.14.8, Node 26.13.0, npm 11.20.0, Chromium 155 and locked dependencies needed no changes.
+- These checks used constructed prices before rollout. The later [Omarchy dashboard verification](#left-edge-paging-on-the-omarchy-dashboard) tested the activated version with cached AAPL provider history.
+
+## Relative Strength panel
+
+[Prompt 241](../prompts/241-relative-strength-panel.md) adds the optional pane under Smart Money Concepts. It has a dashed zero line and omits the source label. [Indicator documentation](chart-indicators.md#relative-strength) records the benchmark and closing-ratio calculation.
+
+- On Omarchy 4.5.0, version and import checks confirmed Python 3.14.8, Node 26.13.0, npm 11.20.0, Vue 3.5.45, Lightweight Charts 5.3.0, Chromium 155, FastAPI 0.156.8, Uvicorn 0.54.0, yfinance 1.8.0, and exchange-calendars 4.13.2. No dependencies or lockfiles changed.
+- Real Yahoo requests returned one daily or weekly `^SPOEXEUP` bar and 3,471 hourly bars over nearly two years. The loader validated 494 regular-session index closes. A cold AAPL download had a missing close in its final row and failed the existing provider validation. The stored AAPL provider cache held 500 validated daily rows. The first strict 51-week warm-up failed on missing week-end index closes, including three shortened sessions. Using each week's last shared close yielded 251 daily, 50 weekly, 11 monthly, 444 hourly, and 4,644 five-minute benchmark rows in the disposable comparison. A missing benchmark close still leaves a gap at its own chart interval.
+- `env PYTHONPATH=backend/.packages /usr/bin/python -m scripts.relative_strength_smoke` passed with constructed ticker and index data. Chromium verified desktop and mobile opt-in, the FastAPI benchmark payload and plotted percentage, the visible zero line, a missing index close, both mouse and touch dividers, mobile axis expansion and contraction, and pane removal. Price and time scales stayed fixed during mobile relative-strength scaling. Initial attempts found a bad browser locator, an obscured caption, and races with pane and sheet transitions. The final runner stopped both disposable services. `env PYTHONPATH=backend/.packages /usr/bin/python -m scripts.mobile_smoke` passed the existing mobile gesture suite.
+- `npm --prefix frontend run build`, `node --check scripts/relative_strength_smoke.mjs`, and `git diff --check` passed. The provider-history, indicator-instance and snapshot-cache suites passed all 25 tests.
+- The Omarchy dashboard on port 5173 served the rebuilt frontend. A graceful upgrade copied the relative-strength backend change into `.local-releases/20261130-relative-strength`. The dashboard proxy returned 251 daily official-index rows for AAPL through November 30 after activation. `node /tmp/arbitrade-relative-strength-host.mjs` opened the running dashboard in isolated Chromium and verified AAPL displayed +15.13%, with two dividers and no page errors. Physical iPhone testing remains open. Replay shows an availability message because the downloaded benchmark lacks receipt-time history.
+
+## Desktop daily SMA default
+
+[Prompt 240](../prompts/240-desktop-daily-sma-default.md) gives both chart layouts the 200-day SMA as their sole default. Desktop still reads saved overrides per symbol.
+
+- The system Python import check found `/usr/bin/python` 3.14.8, FastAPI 0.156.8 and Uvicorn 0.54.0 using `backend/.packages`. `npm --prefix frontend ls --depth=0` and `chromium --version` confirmed the installed frontend dependencies and Chromium 155 on Omarchy. No packages or dependency files changed.
+- `env PYTHONPATH=backend/.packages /usr/bin/python -m scripts.mobile_smoke` initially needed loopback socket access. Chromium then reproduced the three old desktop defaults. After the change, the full run passed. A fresh desktop opened on daily candles with only SMA 200 · 1D. The browser enabled an EMA for MSFT and reopened the tab to verify both selections persisted. AAPL kept the single default after preset edits on mobile. The runner stopped both disposable services.
+- `env PYTHONPATH=backend/.packages /usr/bin/python -W ignore -m unittest -v backend.test_indicator_instances backend.test_provider_history backend.test_snapshot_cache` passed all 25 tests with loopback access after the restricted run stalled. `node --check scripts/mobile_smoke.mjs` and `git diff --check` passed.
+- The active API initially returned all three old presets for a symbol with no saved settings. The paper automation endpoint timed out, so the rollout checked the active ledger read-only and found zero enabled automation runs and zero pending live paper orders. `/usr/bin/python /tmp/arbitrade-desktop-sma-rollout.py` applied the one-line change in a successor of the pinned API and gracefully restarted it. Direct health and both preset layouts passed. The dashboard proxy on port 5173 returned only `1d-sma-200` for untouched desktop settings. The running release is `.local-releases/20261130-desktop-daily-sma`.
+
+## Desktop server availability
+
+The follow-up `systemctl --user show arbitrade-dashboard.service -p Restart -p UnitFileState -p ActiveState` returned `Restart=no`, `UnitFileState=transient`, and `ActiveState=active`. The [Mac access section](../README.md#access-from-the-mac) records the confirmed hosting preference. The Mac tunnel was not retested.
+
+The sandbox blocked the user service bus query. On the Omarchy host, `systemctl --user show arbitrade-dashboard.service -p ActiveState -p UnitFileState -p FragmentPath -p SubState` reported an active, running transient service. HTTP checks with curl returned the expected 200 for both `http://127.0.0.1:5173/` and its `/api/health` route. The frontend selects the phone layout at 700 px or narrower. Remote desktop access and reboot behavior were not exercised.
+
+## Ice-blue desktop trade row preview
+
+[Prompt 239](../prompts/239-ice-blue-desktop-trade-row.md). Inspected Git status, the previous desktop preview and the AI diamond SVG. Reused the existing Python, Node, Chromium and locked Playwright environment. `node /tmp/arbitrade-ticket-ice-preview.mjs` captured the pale diamond-blue row, blue selected controls and deep-blue Send in an isolated desktop tab. The 43 px row measured zero gap at the masthead, rail and right edge. The handle gap remained 6 px, the controls aligned and fit, and the risk example still read $3.30 and 1.27R. Verified the rendered colors and inspected the capture. No page errors, deployments or application changes. The previous maroon preview is available for comparison.
+
+## Flush desktop trade row preview
+
+[Prompt 238](../prompts/238-flush-desktop-trade-row.md). Reviewed Git status, the desktop capture, the professor’s row comparison and the book research on planned risk. Reused system Python 3.14.8, Node 26.13.0 and Chromium 155 with the installed Playwright dependency on Omarchy.
+
+`node /tmp/arbitrade-ticket-flush-preview.mjs` used an isolated 1,320 × 820 px desktop tab with paper endpoints and write methods blocked. Both captures passed. The final frame showed a 43 px trade row with zero gap against the masthead, green rail and right edge. The rail handle starts 6 px below the row. Controls align on one baseline and fit with 10 px at the right edge. The capture confirmed the rose button palette, maroon Send, Reset icon and $3.30 estimated risk with 1.27R planned reward from the example prices. Chromium reported zero page errors. The ticket remains a visual proposal without an application SmokeTest or deployment.
+
+## Desktop trade mockup comparison
+
+[Prompt 237](../prompts/237-desktop-trade-mockup-comparison.md). The standalone mockup recreates the workspace chrome and uses a responsive ticket. Chromium measured 529 px of ticket space in the 736 px preview viewport, which grouped exit and price fields under Terms. At a 1,024 px viewport, the 771 px ticket exposed all price fields. The mockup puts the company name before the symbol. The running dashboard puts the ticker field first and includes the native Trade button, watchlist columns and daily chart.
+
+Reused Omarchy 4.5.0, system Python 3.14.8, Node 26.13.0 and Chromium 155 with the installed Playwright dependency. The sandbox loopback health probe failed, and the host loopback probe returned OK. `node /tmp/arbitrade-ticket-desktop-comparison.mjs` rendered both preview widths, opened the running dashboard at 1,320 × 820 px and mounted the proposed row above the native instrument heading inside a temporary browser tab. The row measured 43 px high and 988 px wide, with all controls inside its bounds. Captured and inspected the desktop image. Chromium reported zero page errors. Paper endpoints and write methods were blocked in the capture browser. Application files and services were untouched, and there is no application SmokeTest for the proposed row yet.
+
+## Desktop trade row and short preview
+
+[Prompt 235](../prompts/235-desktop-trade-row-revision.md). Inspected Git status, the prior desktop and mobile preview, the classroom photos, and the paper engine’s position checks. Reused Omarchy 4.5.0, `/usr/bin/python` 3.14.8, Node 26.13.0, npm 11.20.0, Chromium 155 and the existing frontend dependencies. `node --test scripts/test_paper_order_draft.mjs` passed the existing draft test file.
+
+- The new desktop preview places the light-maroon 43 px row above the company name and symbol and uses the blank file glyph. Long and Short change the illustrative limit, stop and target. Real continues to show its disconnected lock. The current broker permits Sell only against held shares and stores nonnegative positions.
+- The professor’s row also shows a `BRK` option, number steppers, a reset arrow, a trash icon and a yellow control beside quantity. The photos do not establish the yellow control’s function. Draw appears by that row and is represented in the mockup by the sidebar pencil. The mockup exposes Stop and Stop-limit choices without a dedicated `BRK` shortcut.
+- The visualization renderer created a temporary preview. `node /tmp/arbitrade-desktop-ticket-qa.mjs` first exposed overflow at a 980 px viewport. Moved the compact menu breakpoint and reran. All seven widths from 320 to 1,280 px fit on one row. Chromium confirmed the tint, top placement, blank file glyph, both direction selections at desktop widths, sample order values, the mode lock and stable chart bounds during mode changes. Inspected the 1,024 px Long and Short captures. The preview has no order transport. The prior mockups and application source are separate, and no feature SmokeTest or deployment applies to this design pass.
+
+## Remember the last Live chart
+
+[Prompt 229](../prompts/229-remember-live-chart.md). `npm --prefix frontend run build` compiled 56 modules. `env PYTHONPATH=backend/.packages /usr/bin/python -m scripts.mobile_smoke` passed with disposable services and constructed data. Chromium submitted MSFT, checked browser storage, closed the tab and reopened the app in the same browser context. The heading showed Microsoft, the ticker showed MSFT, the first Live chart socket requested MSFT and the chart verified. A separate fresh context opened AAPL. The runner stopped its services.
+
+## One-row trade ticket preview
+
+November 29, 2026. [Prompt 228](../prompts/228-one-row-trade-ticket.md) requested a thin, professor-style row with a joined Paper/Real icon toggle. Reviewed the earlier mockup, the sketch and the supported order types. Checked Git status and reused Omarchy 4.5.0, `/usr/bin/python` 3.14.8, Node 26.13.0, npm 11.20.0, Chromium 155 and the locked frontend dependencies. `node --test scripts/test_paper_order_draft.mjs` passed the existing draft test file.
+
+- Wrapped the fragment with the visualization renderer and opened it with `node /tmp/arbitrade-one-row-qa.mjs`. Initial runs exposed control clipping at desktop and narrow widths. Shortened order labels and folded fields into Terms at smaller widths. A phone view also moved the chart with the account status change. Reserved the same status and order-count space in both modes.
+- The final Chromium run passed 13 configurations from 320 to 1,024 px, including three touch widths. The ticket remained one row at 43 px with a pointer and 66 px with simulated touch. Both icons rendered. Keyboard activation, click and touch changed the selected half, Real displayed the broker lock and cleared the visible paper order values, and returning to Paper restored them. The chart bounds matched through the switch. Inspected desktop and phone captures of both modes. The temporary browser closed with zero page errors.
+- This remains a preview with sample values. The account toggle is local to the preview. The live order controls, broker routing and implementation SmokeTest remain pending. No production code or services changed.
+
+## Dashboard launch on November 29
+
+Reused prompt 106. The sandbox systemd query was denied. On Omarchy, `systemctl --user list-units 'arbitrade*' --all` confirmed the dashboard was active. Both local ports (8000 and 5173) returned the expected `{"status":"ok"}` from `curl -fsS` to `/api/health`. The desktop command `xdg-open http://127.0.0.1:5173/` exited successfully. A separate Chromium run of `node scripts/startup_benchmark.mjs http://127.0.0.1:5173/ 0 1` populated the chart in 759 ms, passed the visible connection check and reported zero page errors.
+
+## Chart-only pinch zoom · November 29, 2026
+
+[Prompt 202](../prompts/202-chart-only-pinch-zoom.md). Expected pinch gestures over the masthead and watchlist to leave both page and chart scale unchanged, chart pinches to change the candle range, and ordinary scrolling and keyboard zoom to remain available.
+
+- `npm --prefix frontend run build` passed with 50 modules.
+- `env PYTHONPATH=backend/.packages /usr/bin/python -m scripts.history_smoke --output /tmp/arbitrade-pinch-202` initially hit the sandbox socket restriction. The host rerun passed and stopped its disposable services. Chromium observed canceled pinch-wheel and WebKit-style gesture-start events on the header and watchlist, an unchanged chart range there, and uncanceled scroll and Command-Plus events. On the plot, opposite pinch-wheel inputs narrowed and widened the candle range while viewport scale remained 1.
+- The events were simulated. Physical Mac trackpad behavior, native Safari gestures and browser-level keyboard magnification remain unverified.
+
+## Daily chart default · November 28, 2026
+
+Saved [prompt 200](../prompts/200-daily-chart-default.md). A fresh dashboard
+opens at AAPL 1D. The selected interval stays active when entering a ticker in
+the chart header or selecting a stock, index, or benchmark ETF in Watchlist.
+Sector overview links open their weekly studies.
+
+Reused Omarchy 4.5.0, `/usr/bin/python` 3.14.8 with FastAPI 0.156.8 and
+Uvicorn 0.54.0 in `backend/.packages`, Node 26.13.0, npm 11.20.0, Vue 3.5.45,
+Vite 8.3.7, Playwright Core 1.65.0 and Chromium 155.0.8059.84. The existing
+manifests and lockfile supplied everything needed.
+
+| Check | Expected | Observed |
+| --- | --- | --- |
+| `npm --prefix frontend run build` | Compile the Vue dashboard. | Passed, 50 modules. |
+| `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.history_smoke` | Open the daily chart. Select 30m and change ticker using Enter, click-away, and Watchlist. | Passed in Chromium with three constructed AAPL daily candles and MSFT 30m candles. The sandbox first denied socket creation. An intermediate Watchlist assertion waited for an expand button while Technology/AI was already open. Removing the redundant expansion and rerunning through `scripts.history_smoke.verify` on ports 18252/15452 after the default ports returned `EADDRINUSE` passed. The runner confirmed both services stopped. |
+| `./scripts/smoke-test` | Verify the workstation and disposable paper ledger with minute-specific steps. | Passed Chromium and the SQLite audit. |
+| `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.recorded_volume_smoke` | Verify saved Yahoo minute volume through SQL, HTTP, WebSocket and chart. | Passed with the frozen capture. |
+| `ARBITRADE_BACKEND_PORT=18241 ARBITRADE_FRONTEND_PORT=15441 PYTHONPATH=backend/.packages /usr/bin/python -m scripts.ui_smoke` | Verify daily startup, then compare minute and higher-interval candle data with the fixture. | Passed. The initial run stopped because the running dashboard occupied the default ports. |
+| `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.provider_history_smoke`, `scripts.replay_smoke`, and `scripts.indicator_smoke` | Check stored history, replay and indicators with the fixtures' 1m scenario selected explicitly. | All passed. |
+| `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.chart_benchmark --verify-cache` and `ARBITRADE_BENCH_REPEATS=1 PYTHONPATH=backend/.packages /usr/bin/python -m scripts.chart_benchmark` | Verify chart cache and paging with minute history and measure a cold open with daily history. | Both passed. |
+| `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.multi_ticker_paper_smoke` with and without `--markers`, and `/usr/bin/python -m scripts.desk_chat_smoke --conversation` with the same Python path | Verify the minute-specific ticker, execution marker, and replay chat flows. | All passed. |
+| `scripts.history_smoke.verify` with `driver='scripts/chart_latency_smoke.mjs'` on ports 18253/15453 | Check minute paging and reconnect without counting the startup daily frames. | Passed. The runner confirmed both services stopped. |
+| `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.watchlist_smoke` | Open charts from Watchlist and load the weekly sector studies. | Passed, including the independently calculated 30-week mean and relative strength. |
+| `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.chart_smoke`, `scripts.decision_smoke`, and `scripts.review_smoke` | Run the existing candle, decision, and review checks with minute data. | All passed. |
+| `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.sma_smoke` and `scripts.automation_smoke` | Verify minute crossovers, simulated fills and restart recovery. | Both passed. |
+| `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.chart_benchmark --verify-range` | Verify plotted minute candles on six paged ticker returns. | Passed. |
+| Chromium on port 5173 | Serve the new bundle, start at 1D, and keep 30m when entering MSFT. | Passed with `index-DWNlJOSj.js`. |
+| `node --check` for the updated browser drivers and `git diff --check` | Browser driver syntax and tracked-diff whitespace checks pass. | Passed. |
+
+New York was outside the regular trading session during this check. The
+regular-session market-open check needs a new session to verify fresh Yahoo ticks.
+
+## Trend line endpoints · November 28, 2026
+
+Saved [prompt 199](../prompts/199-trend-line-endpoints.md). Clicking a trend
+line in Drawing Tools shows two handles. Each drag changes one endpoint and
+adds one undo step. Reused Omarchy 4.5.0, system Python 3.14.8, FastAPI 0.156.8,
+Uvicorn 0.54.0, Node 26.13.0, npm 11.20.0, Vite 8.3.7 and Chromium
+155.0.8059.84 with the existing requirements and lockfile.
+
+| Check | Expected | Observed |
+| --- | --- | --- |
+| `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.workstation_smoke --output /tmp/arbitrade-trend-line-baseline` | Verify the existing drawing workflow before changes. | The sandbox denied socket creation. The loopback-enabled run passed Chromium and the disposable SQLite audit. Temporary services stopped. |
+| `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.workstation_smoke --output /tmp/arbitrade-trend-line-endpoints` | Select a line, show both handles, drag each endpoint independently, undo each drag and deselect by clicking away. | The drawing and Replay indicator checks passed. Vite reloaded when a separate edit changed `useMarketChart.js`, and the later sidebar assertion timed out. Temporary services stopped. |
+| `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.workstation_smoke --output /tmp/arbitrade-trend-line-endpoints-final` | Rerun the workstation checks after the Vite reload. | All drawing checks passed. The later minute-candle selection timed out because Replay was on the daily timeframe. The failure screenshot confirmed the selected timeframe. Temporary services stopped. |
+| `ARBITRADE_BACKEND_PORT=18131 ARBITRADE_FRONTEND_PORT=15231 PYTHONPATH=backend/.packages /usr/bin/python -m scripts.workstation_smoke --output /tmp/arbitrade-trend-line-endpoints-recheck` | Run the complete workstation check with the 1m timeframe explicitly selected and disposable storage. | Passed all Chromium checks and the SQLite audit. Dragging each handle moved only that endpoint, undo restored the original coordinates, and clicking away hid the handles. The temporary services stopped. |
+| `npm --prefix frontend run build` | Compile the updated drawing layer. | Passed with 50 modules. |
+| Dashboard HTTP check on port 5173 | Serve the rebuilt JavaScript and proxy API health. | The dashboard referenced `index-DWNlJOSj.js` and proxied health returned HTTP 200. |
+| `node --check frontend/src/DrawingLayer.js`, `node --check scripts/drawing_smoke.mjs`, `node --check scripts/workstation_smoke.mjs` and `git diff --check` | Syntax and tracked-diff whitespace checks pass. | Passed. |
+
+## Overlay keyboard, selection and labels · November 28, 2026
+
+[Prompt 197](../prompts/197-overlay-focus-delete-and-ratio-size.md) fixes the
+outline around the focused drawing layer, handles Backspace as well as
+forward Delete, and restores the inherited 15 px Risk/Reward button text.
+[Prompt 198](../prompts/198-remove-fibonacci-drag-label.md) removes the
+instruction that appeared when Fibonacci Retracement was armed. Reused
+Omarchy 4.5.0, system Python 3.14.8, FastAPI 0.156.8, Uvicorn 0.54.0, Node
+26.13.0, npm 11.20.0, Vite 8.3.7 and Chromium 155.0.8059.84 with the existing
+manifests and lockfile.
+
+| Check | Expected | Observed |
+| --- | --- | --- |
+| `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.workstation_smoke --output /tmp/arbitrade-overlay-key-fix` | Both deletion keys operate on selected overlays and remain ordinary editing keys in text fields. The selected overlay shows handles without a chart outline. Ratio text matches other drawing buttons. | Passed the full Chromium SmokeTest and disposable SQLite audit. Visually checked the selected overlay screenshot. Temporary processes stopped. |
+| Default workstation SmokeTest ports (18000 and 15173), checked with `ss -ltn` | Start isolated services and additionally verify the instruction is absent. | Both ports were already listening. The first two attempts stopped before starting services. |
+| Workstation SmokeTest on spare loopback ports (18097/15197, then 18119/15219) | Verify the complete drawing flow after label removal. | Source changes from overlapping work triggered Vite page reloads during replay and during a risk/reward gesture. Both runs stopped their services. The runner now allows port overrides. |
+| Temporary production-preview runs on ports 18137/15237 and 18149/15249 | Verify the drawing flow on the compiled dashboard without live reload. | The drawing check passed in both runs, including the label removal, ratio font size, focus outline and both deletion keys. The later crossover step timed out in both runs. It uses Vue's development-only component reference, which the compiled app does not expose. The second run explicitly selected 1m and confirmed the replay subscription. Removed the temporary preview flag after verification. Both runs stopped their services. |
+| `npm --prefix frontend run build` | Compile the dashboard with both changes. | Passed with 50 modules. |
+| Dashboard HTTP check on port 5173 | Healthy dashboard references the corrected script and stylesheet. | HTTP 200 with `index-DWNlJOSj.js` and `index-CMYUHOGU.css`. |
+| `git diff --check` | No whitespace errors. | Passed. |
+
+The full post-removal workstation suite still needs a development run with
+stable source files. Use `ARBITRADE_BACKEND_PORT=18149 ARBITRADE_FRONTEND_PORT=15249 PYTHONPATH=backend/.packages /usr/bin/python -m scripts.workstation_smoke`.
+
+## Delete selected overlay · November 28, 2026
+
+[Prompt 195](../prompts/195-delete-selected-overlay.md) adds Delete for
+selected Fibonacci Retracement and Risk/Reward overlays. Clicking an overlay
+focuses the drawing layer. Delete follows normal field behavior when an
+input has focus. Overlay deletion is recorded in drawing undo history.
+Reused Omarchy 4.5.0, system Python 3.14.8, FastAPI 0.156.8, Uvicorn 0.54.0,
+Node 26.13.0, npm 11.20.0, Vite 8.3.7 and Chromium 155.0.8059.84 with the
+existing manifests and lockfile.
+
+| Check | Expected | Observed |
+| --- | --- | --- |
+| `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.workstation_smoke --output /tmp/arbitrade-delete-overlay` | Delete removes only the selected overlay of either type, undo restores it, and Delete still edits a focused replay field. | Passed the browser checks and disposable SQLite audit. Temporary processes stopped. |
+| `npm --prefix frontend run build` | Compile the dashboard | Passed with 50 modules. |
+| Dashboard HTTP check on port 5173 | Healthy dashboard references the new JavaScript | HTTP 200 with `index-C4-eChAV.js`. |
+| `git diff --check` | No whitespace errors | Passed. |
+
+## Watchlist loading pill · November 28, 2026
+
+[Prompt 194](../prompts/194-remove-watchlist-loading-pill.md) removes the
+Watchlist pill from rows awaiting quote data. The checks reused Omarchy 4.5.0,
+system Python 3.14.8, FastAPI 0.156.8, Uvicorn 0.54.0, Node 26.13.0, npm 11.20.0,
+Chromium 155.0.8059.84 and the existing frontend lockfile.
+
+| Command or check | Expected result | Observed result |
+| --- | --- | --- |
+| `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.watchlist_smoke --stage stream --output /tmp/arbitrade-watchlist-no-loading-pill` | Open the Watchlist, toggle sectors, and check the pill during initial loading, resubscription and HTTP refresh. Confirm freshness and outage labels after state changes. | The sandbox blocked loopback socket creation. The host run passed in Chromium. Pending rows had no pill, retained values stayed visible, and closing-price, unknown and offline pills appeared in their respective states. The fixture used disposable storage and both services stopped. |
+| `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.watchlist_smoke --output /tmp/arbitrade-watchlist-no-loading-pill-quotes` | Verify watchlist layout, chart navigation, session metrics and recovery. | The first attempt found the stream check using the fixture ports. After it finished, all 17 Chromium checks passed and both services stopped. |
+| `npm --prefix frontend run build`, `node --check scripts/watchlist_stream_smoke.mjs`, and `git diff --check` | Compile Vue and validate test syntax and whitespace. | Passed. Vite built 50 modules. |
+| `curl -fsS --max-time 4 http://127.0.0.1:5173/` | Omarchy serves the updated build. | Served `index-3z_Wgd0_.js` and `index-D-AAEtAz.css` after the host loopback check. |
+
+The loading and recovery checks used controlled quote responses. Fresh live
+Yahoo loading behavior was not exercised.
+
+## Watchlist roster removals · November 28, 2026
+
+[Prompt 192](../prompts/192-remove-watchlist-entries.md) removed SYM, LLY and
+Energy, including XLE and its six stocks, from the shared roster. The
+[company chart](watchlist-company-chart.md) now matches the four-group
+roster. Reused Omarchy, Python 3.14.8, FastAPI 0.156.8, Uvicorn 0.54.0,
+Node 26.13.0, npm 11.20.0 and the existing Chromium and Vite installations.
+
+| Check | Expected | Observed |
+| --- | --- | --- |
+| `npm --prefix frontend run build` | Build the updated roster. | Passed. The dashboard served `index-Bl_pwPsV.js`. |
+| Inline `/usr/bin/python` comparison of the checkout roster, quote allowlist and Markdown chart | Match the 50 retained entries and preserve manual chart symbol validation. | Passed. An initial probe used the wrong helper name and was corrected to `valid_chart_symbol`. |
+| `PYTHONPATH=backend/.packages /usr/bin/python -m unittest backend.test_watchlist_quotes` | Quote logic passes. | Eight tests passed. An additional combined run with the low-level socket unit suite produced an error and stalled before a traceback. It was interrupted. |
+| `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.watchlist_smoke` | Expand all sectors, check the removed rows, chart a retained sector and verify the fixture quotes and mobile layout. | The initial browser run passed. The final rerun used ports 18392 and 15392 after the default port reported it was in use. All 17 checks passed, including HTTP 422 for the nine removed symbols. Temporary services stopped. |
+| `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.watchlist_smoke --stage stream` | Retain quotes across roster changes and stream updates for the 29- and 50-symbol views. | Earlier runs found stale roster counts and refresh-badge expectations. The final run used the equivalent fixture on ports 18354 and 15354. All six checks passed with no browser errors and temporary services stopped. |
+| Chromium at `http://127.0.0.1:5173/` | Expand every sector on the running dashboard and inspect the resulting roster. | Passed. All four groups expanded, all nine removed entries were absent, and 50 symbols were visible. |
+| `git diff --check` | No whitespace errors. | Passed. |
+
+The existing pinned production API still accepted a direct SYM watchlist
+quote request during verification. The rebuilt dashboard uses the updated
+roster for its displayed rows and subscriptions. The pinned release was
+left in service. No dependency or lockfile changes were made.
+
+## Smaller, centered Watchlist sector toggle · November 28, 2026
+
+[Prompt 193](../prompts/193-center-smaller-sector-toggle.md) reduces the
+button from 24 to 18 px per side. The Sector header centers the button
+vertically. The plus and minus strokes share the button's center on both axes.
+Reused Omarchy 4.5.0, system Python 3.14.8, FastAPI 0.156.8, Uvicorn 0.54.0,
+Node 26.13.0, npm 11.20.0 and Chromium 155.0.8059.84 with the existing lockfile.
+
+| Command or check | Expected result | Observed result |
+| --- | --- | --- |
+| `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.watchlist_smoke --stage layout` before edits | Verify the existing Watchlist layout. | A default port was occupied. The layout stage passed through `scripts.history_smoke.verify` on ports 18357 and 15357. The runner stopped its services. |
+| `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.watchlist_smoke --output /tmp/arbitrade-sector-size` | Measure an 18 px square, check the button and both icon centers, and exercise the toggle on desktop and the responsive layout down to 320 px. | All 17 fixture-backed checks passed on the default ports. Chromium measured alignment within 0.02 CSS px. Reviewed the phone screenshot. The runner cleaned up services and disposable databases. |
+| `npm --prefix frontend run build`, `node --check scripts/watchlist_smoke.mjs`, `git diff --check` | Compile the dashboard and validate test syntax and whitespace. | Passed. |
+| `curl --noproxy '*' -fsS --max-time 5 http://127.0.0.1:5173/` and served CSS check | The running dashboard serves the new button size and icon styles. | Served `index-BWy3RtOf.js` and `index-D-AAEtAz.css`. Verified the 18 px button and plus and minus stroke dimensions in the served CSS. |
+
+## Watchlist sector toggle · November 28, 2026
+
+[Prompt 191](../prompts/191-watchlist-expand-collapse-all-sectors.md) adds the
+Sector header button. A mixed state offers Expand all sectors. Reused Omarchy
+4.5.0, system Python 3.14.8 with existing backend packages, Node 26.13.0,
+npm 11.20.0 and Chromium 155.0.8059.84. The manifest and lockfile already
+matched the installed Vue, Vite and Playwright versions.
+
+| Command or check | Expected result | Observed result |
+| --- | --- | --- |
+| `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.watchlist_smoke --output /tmp/arbitrade-sector-toggle` | Expand from mixed and closed states, collapse from the open state by keyboard, sync after single-sector clicks and fit the frame from 320 to 1,560 px. | The sandbox blocked loopback socket creation. The same command with loopback access passed all 16 Chromium checks using fixture data and cleaned up its isolated services and disposable databases. Reviewed the phone screenshot. |
+| `npm --prefix frontend run build`, `node --check scripts/watchlist_smoke.mjs`, `git diff --check` | Compile the dashboard and validate test syntax and whitespace. | Passed. |
+| `curl --noproxy '*' -fsS --max-time 5 http://127.0.0.1:5173/` and served JavaScript check | The running Omarchy dashboard serves the new bundle. | HTML references `index-Bpvh6ZHw.js` and `index-D7Y-vzyI.css`. The served JavaScript contains both sector action labels. |
+
+## Smart Money Concepts swing points and centered labels · November 28, 2026
+
+[Prompt 190](../prompts/190-smc-swing-points-and-centered-labels.md) adds confirmed swing labels to the Smart Money Concepts overlay and centers BOS and CHoCH over the visible part of their break lines. Reused Omarchy 4.5.0, Python 3.14.8, Node 26.13.0, npm 11.20.0, Chromium 155.0.8059.84 and the locked project dependencies.
+
+| Command or check | Expected result | Observed result |
+| --- | --- | --- |
+| `node --input-type=module` with constructed high/low pivots | Classify first, higher, lower and equal swings on each side and ignore a forming confirmation candle. | All eight labels and forming-candle exclusion passed. |
+| `npm --prefix frontend run build`, `node --check scripts/indicator_smoke.mjs`, `git diff --check` | Compile the updated dashboard and validate check syntax and whitespace. | Passed. Final build emitted `index-BrNfOYzJ.js`. |
+| `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.indicator_smoke --output /tmp/arbitrade-smc-swings-final` | Confirm five swing labels at the expected replay receipts and candle positions, center two BOS labels and one CHoCH label, and check independent visibility. | Both Chromium runs passed. The first screenshot showed a swing high and BOS label close together. Increased vertical spacing and verified the clearance in the final Chromium run. Reviewed the final screenshot. All nine browser checks passed and temporary services and fixture databases were cleaned up. |
+| Running dashboard on port 5173 | Health responds and the served bundle contains the swing controls. | Health returned OK. HTML referenced the final bundle and its JavaScript contained the Swing points label. |
+
+Replay used 48 constructed MSFT receipts. Fresh live market signals remain unobserved.
+
+## Wordmark alignment with Watchlist · November 28, 2026
+
+[Prompt 185](../prompts/185-align-wordmark-with-watchlist.md) aligns the
+Arbitrade wordmark with the Watchlist eye icon. The header inset follows
+the expanded sidebar's tab layout. At 1,400 px the wordmark moves 3 px
+left. At 390 px the phone's full-width tab row places the eye farther in,
+so the logo follows it 30.75 px right. Reused Omarchy 4.5.0, system Python
+3.14.8, Node 26.13.0, npm 11.20.0, Vite 8.3.7, FastAPI 0.156.8,
+Uvicorn 0.54.0 and Chromium 155.0.8059.84. Version and import checks
+passed with the existing dependencies and lockfile.
+
+| Check | Expected | Observed |
+| --- | --- | --- |
+| `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.paper_smoke --output /tmp/arbitrade-wordmark-watchlist` | Match the logo and Watchlist icon left edges within 0.1 px at 1,400 px and 390 px widths. | Passed all 11 Chromium checks and the SQLite audit. The runner cleaned up temporary services, browser and data. |
+| `npm --prefix frontend run build` | Compile the dashboard. | Passed with 50 modules. |
+| `curl --noproxy '*' --fail --silent --show-error --max-time 5 http://127.0.0.1:5173/` | The running dashboard references the new bundle. | Served `index-B4bhsg5F.css` and `index-vUWOPoxu.js`. |
+| `git diff --check` | Detect whitespace errors. | Passed. |
+
+## Watchlist company chart · November 28, 2026
+
+[Prompt 184](../prompts/184-watchlist-company-chart.md) requested a
+[four-column reference chart](watchlist-company-chart.md) for every
+watchlist ticker. It follows the application roster and uses standard
+market sector names alongside the dashboard's groups. Index and ETF rows
+describe their exposure. Checked primary sources for recent listings,
+cross-sector classifications and benchmark definitions. The chart links to
+the sources used for those entries.
+
+| Check | Expected | Observed |
+| --- | --- | --- |
+| `/usr/bin/python -` with an inline JSON and Markdown comparison | Every displayed symbol in dashboard order, with four populated cells and no duplicates. | Matched all 59 entries, including 48 companies, seven ETFs and four indices. |
+| `git diff --check` | No whitespace errors. | Passed. |
+
+Reused Omarchy and system Python 3.14.8. Available frontend tools were Node
+26.13.0 and npm 11.20.0 with the existing manifest and lockfile. No
+dependency changes or browser SmokeTest were needed for the Markdown chart.
+The existing watchlist browser check remains
+`PYTHONPATH=backend/.packages /usr/bin/python -m scripts.watchlist_smoke`.
+
+## Compact Arbitrade header · November 28, 2026
+
+[Prompt 183](../prompts/183-compact-arbitrade-header.md) reduces the
+header from 68 px to 54.4 px on desktop and from 56 px to 44.8 px on phones.
+The wordmark scales to 80%, desktop control text uses 12 px, and phone
+controls retain their existing 12 px text. Both layouts use 32 px control
+minimum heights. The sidebar and drawer retain the shared header offset.
+Reused Omarchy 4.5.0, system Python 3.14.8, FastAPI 0.156.8, Uvicorn 0.54.0,
+Node 26.13.0, npm 11.20.0, Vite 8.3.7 and Chromium 155.0.8059.84. Version
+and import checks passed with the existing manifest and lockfile.
+
+| Check | Expected | Observed |
+| --- | --- | --- |
+| `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.paper_smoke --output /tmp/arbitrade-compact-header-baseline` | Run the existing Chromium test before changing the header. | The sandbox denied socket creation. The host rerun with output `/tmp/arbitrade-compact-header-baseline-host` passed and stopped its services. |
+| `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.paper_smoke --output /tmp/arbitrade-compact-header` | Measure the desktop and phone header and check the Trade drawer placement. | Header and wordmark dimensions passed. The drawer check measured `.paper-trading` inside the padded drawer and failed. Corrected the assertion to measure `#paper-workspace`. Inspected both header screenshots. Temporary services stopped. |
+| `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.paper_smoke --output /tmp/arbitrade-compact-header-final` | Verify the scaled header at 1400 px and 390 px viewport widths and the phone drawer's 12 px clearance. | Passed all 10 Chromium checks and the disposable SQLite audit. Temporary services stopped. |
+| `npm --prefix frontend run build` | Compile the dashboard. | Passed with 50 modules. |
+| `curl --noproxy '*' --fail --silent --show-error --max-time 5 http://127.0.0.1:5173/` | The local dashboard references the rebuilt stylesheet. | Served `index-G9hODFMf.css` and `index-D_Ju1LUi.js`. |
+| `git diff --check` | Detect whitespace errors. | Passed. |
+
+Browser coverage used Chromium at the desktop and phone sizes above.
+
+## Overlay corner handles and drag eraser · November 28, 2026
+
+[Prompt 182](../prompts/182-overlay-handles-and-drag-eraser.md) requests
+larger ratio text, click-to-select corner handles and drag-only erasing.
+The ratio text increased from 15 px to 22.5 px. The two overlay types
+can be moved by their filled areas. A corner drag holds the opposite
+corner fixed and preserves the risk/reward multiple or Fibonacci swing
+direction. A single undo restores all drawings erased in one drag.
+Reused Omarchy 4.5.0, system Python 3.14.8, FastAPI 0.156.8, Uvicorn 0.54.0,
+Node 26.13.0, npm 11.20.0, Vite 8.3.7 and Chromium 155.0.8059.84 with the
+existing manifests and lockfile.
+
+| Check | Expected | Observed |
+| --- | --- | --- |
+| `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.workstation_smoke --output /tmp/arbitrade-overlay-handles` | Exercise the drawing changes and the remaining workstation flow in Chromium with disposable data. | The drawing checks passed. The later crossover assertion timed out because the new click-away drawing check selected a different candle. Moved the test's crossover selection to after the drawing checks. Temporary services stopped. |
+| `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.workstation_smoke --output /tmp/arbitrade-overlay-handles-final` | Check font size, corner selection and geometry, preserved ratios and levels, no erasure on hover or stationary click, fast sweeps, and undo. Pass the workstation flow and disposable SQLite audit. | Passed. Inspected the selected Fibonacci overlay screenshot. The temporary services stopped. |
+| `npm --prefix frontend run build` and dashboard HTTP check on port 5173 | Compile the frontend and confirm the running dashboard references it. | Built 50 modules. Health returned HTTP 200 and the dashboard referenced `index-eh-aivJU.js` and `index-BFVfyzPP.css`. |
+| `git diff --check` | No whitespace errors. | Passed. |
+
+## Fibonacci Retracement button label · November 28, 2026
+
+[Prompt 181](../prompts/181-fibonacci-button-label.md) moves the Fibonacci
+Retracement text onto the button under Overlays and removes its separate
+heading. Reused Omarchy 4.5.0, system Python 3.14.8, FastAPI 0.156.8,
+Uvicorn 0.54.0, Node 26.13.0, npm 11.20.0, Vite 8.3.7 and Chromium
+155.0.8059.84 with the existing manifests and lockfile.
+
+| Check | Expected | Observed |
+| --- | --- | --- |
+| `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.workstation_smoke --output /tmp/arbitrade-fibonacci-button` | Chromium finds the button with the exact visible label and no separate heading, then draws Fibonacci retracements and uses the Risk/Reward controls. | Passed, including the workstation flow and disposable SQLite audit. Temporary services stopped. |
+| `npm --prefix frontend run build` | Compile the Vue dashboard | Passed with 50 modules. |
+| Dashboard HTTP check on port 5173 | Healthy dashboard references the rebuilt JavaScript | HTTP 200 with `index-BUbI10PO.js`. |
+| `git diff --check` | No whitespace errors | Passed. |
+
+## Drawing Tools overlays · November 28, 2026
+
+[Prompt 180](../prompts/180-drawing-tool-overlays.md) groups Fibonacci
+Retracement and Risk/Reward under Overlays. The two smaller headings sit
+above Draw and the 1:2, 1:3 and 1:4 presets, respectively. Git showed existing
+working changes. Reused Omarchy 4.5.0, system Python 3.14.8, FastAPI 0.156.8,
+Uvicorn 0.54.0, Node 26.13.0, npm 11.20.0, Vite 8.3.7 and Chromium
+155.0.8059.84 with the existing manifests and lockfile.
+
+| Check | Expected | Observed |
+| --- | --- | --- |
+| `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.workstation_smoke --output /tmp/arbitrade-drawing-overlays` | Chromium finds Overlays below the icon rows, sees two smaller headings and operates the Draw and ratio buttons. | The first sandboxed run failed at socket creation. The approved rerun passed the full workstation SmokeTest and disposable SQLite audit. Visually checked `drawing-tools.png`. Temporary services stopped. |
+| `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.paper_smoke --output /tmp/arbitrade-drawing-overlays-paper` | Sidebar slides to the regrouped Drawing Tools pane without clipping the outgoing Indicators pane. | Passed, including the desktop and mobile paper workflows. The runner cleaned up its services, browser and fixture data. |
+| `npm --prefix frontend run build` | Compile the Vue dashboard | Passed with 50 modules. |
+| Dashboard HTTP check on port 5173 | Healthy Omarchy dashboard references the rebuilt script and stylesheet | Passed with `index-vb_tqfCY.js` and `index-CSb--xXx.css`. |
+| `git diff --check` | No whitespace errors | Passed. |
+
+## Indicators to Drawing Tools slide · November 28, 2026
+
+Saved [prompt 179](../prompts/179-sidebar-slide-clipping.md). The outgoing pane retains its height during the horizontal transition. Once the slide ends, the viewport fits the selected pane. Git showed existing working changes. Reused Omarchy 4.5.0, system Python 3.14.8, FastAPI 0.156.8, Uvicorn 0.54.0, Node 26.13.0, npm 11.20.0, Chromium 155, and the installed packages from the existing manifests and lockfile.
+
+| Check | Expected | Observed |
+| --- | --- | --- |
+| `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.paper_smoke --output /tmp/arbitrade-sidebar-slide-before` | Chromium reproduces the clipped Indicators pane during the slide | The sandbox denied socket creation. With loopback access the new assertion found the clip boundary moved up before the slide completed. |
+| `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.paper_smoke --output /tmp/arbitrade-sidebar-slide-after` | Keep the outgoing pane height and viewport clip boundary during the slide. Fit the shorter Drawing Tools pane after the slide. | All nine checks passed, including the new frame-by-frame layout check, reduced motion, the phone layout and the paper SQLite checks. Temporary services, Chromium and disposable storage were cleaned up. |
+| `npm --prefix frontend run build` | Compile the Vue dashboard | Passed with 50 modules. |
+| Dashboard HTTP check on `127.0.0.1:5173` | Healthy dashboard serves the rebuilt stylesheet | Health returned 200 and the dashboard referenced `index-MucYHLgn.css`. |
+| `git diff --check` | No whitespace errors | Passed. |
+
+The animation was verified in Chromium. Other browser engines and the forwarded browser from the screenshot remain unverified.
+
+## Dashboard and API restart · November 28, 2026
+
+Reused [prompt 58](../prompts/58-restart-server-and-open.md). Git showed existing working changes. Checked Linux, system Python 3.14.8, FastAPI 0.156.8, Uvicorn 0.54.0, Node 26.13.0, npm 11.20.0, and the installed Vite 8.3.7. No installation or rebuild was needed for the restart. The sandbox blocked `ss` and access to the user service bus. Host checks found both listeners healthy before restart.
+
+| Command or check | Expected result | Observed result |
+| --- | --- | --- |
+| Graceful `SIGTERM` and relaunch of the existing `/usr/bin/python -m uvicorn` command | Port 8000 returns with the same pinned release, working directory and environment | `.local-releases/20261127-market-open` restarted from PID 1453583 to 2246181. |
+| `systemctl --user restart arbitrade-dashboard.service` | Dashboard service active with a new PID | PID changed from 2171479 to 2246220. |
+| `curl -fsS` to the dashboard root and `/api/health` on ports 8000 and 5173 | HTTP 200 at all three endpoints | All three returned 200. |
+| `xdg-open http://127.0.0.1:5173/` | Desktop Chromium accepts the dashboard URL | Exited 0. The desktop tab was not inspected directly. |
+| `node scripts/startup_benchmark.mjs http://127.0.0.1:5173/ 0 1` | Chromium populates the chart and **Check connection** reports the backend is connected | Passed. The chart populated in 1.604 seconds, with zero uncaught page errors. The temporary browser closed and both app services remained running. |
+
+## Combined Smart Money Concepts indicator · November 28, 2026
+
+[Prompt 178](../prompts/178-smart-money-concepts-indicator.md) groups BOS and CHoCH under one switch, with individual visibility settings. Reconciled the previous handoff and Git status. Reused the existing Omarchy tooling and project dependencies.
+
+| Command or check | Expected result | Observed result |
+| --- | --- | --- |
+| `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.indicator_smoke --output /tmp/arbitrade-smc` | One switch enables both overlays. Disabling removes all marks and re-enabling restores the previous overlay choices. Existing browser and database behavior passes. | All nine Chromium checks passed on constructed replay receipts. Temporary services, browser and fixture databases were cleaned up. |
+| `npm --prefix frontend run build`, `node --check scripts/indicator_smoke.mjs` and `git diff --check` | Build, script syntax and whitespace pass | Passed. |
+| Omarchy dashboard HTML and JavaScript on port 5173 | Served HTML references the build with the combined control | HTML referenced `index-CSuvjPp7.js`. The asset was served and contains the Smart Money Concepts label. |
+
+Fresh live market signals remain unobserved.
+
+## BOS and CHoCH in Indicators · November 28, 2026
+
+[Prompt 177](../prompts/177-bos-and-choch.md) adds two independent overlays to **Indicators → Market Structure**. Reviewed the workspace on local main, ahead three commits with existing changes. Reused Omarchy 4.5.0, Python 3.14.8, Node 26.13.0, npm 11.20.0, Chromium 155.0.8059.84, FastAPI 0.156.8, Uvicorn 0.54.0 and the locked frontend dependencies. No installations or manifest changes.
+
+| Command or check | Expected result | Observed result |
+| --- | --- | --- |
+| `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.indicator_smoke --output /tmp/arbitrade-market-structure-final` | Start isolated FastAPI and Vite. Toggle overlays, step through 48 MSFT receipts, compare signal timing and plotted levels, select a signal, check PNG capture and change timeframe. Preserve the named-indicator checks and fixture data. | The sandbox blocked socket creation. Approved runs passed. The final run checked BOS at $14 and $18 and bearish CHoCH at $8, no wick-only, equal-close, early or duplicate signals, both overlay colors in PNG capture, independent toggles and timeframe reset. Nine browser checks passed and all 54 constructed observations and receipts were byte-identical on disk. Temporary processes and databases were cleaned up. Screenshot visually checked. |
+| `npm --prefix frontend run build` | Compile the production frontend | Passed with 50 modules and generated `index-BIzOEo11.js`. |
+| Omarchy port 5173 health, served HTML and asset | Running dashboard serves the rebuilt client | `/api/health` returned OK. HTML referenced the new JavaScript and the asset returned HTTP 200. The bundle includes both control labels. |
+| `git diff --check` and `node --check scripts/indicator_smoke.mjs` | Clean whitespace and valid SmokeTest script syntax | Passed. |
+
+Browser evidence uses constructed replay data. Fresh live-session confirmation remains unobserved. See the [calculation contract](chart-indicators.md#market-structure).
+
+## Fibonacci retracement drawing · November 28, 2026
+
+[Prompt 175](../prompts/175-fibonacci-retracement.md) adds Fibonacci Retracement
+to the green Drawing Tools panel. Drag from the swing start (100%) to the
+swing end (0%) to preview six shaded bands with percentage and price labels.
+Drawings use the chart's existing in-memory mode, symbol and timeframe scope.
+
+| Command or check | Expected result | Observed result |
+| --- | --- | --- |
+| `/usr/bin/python --version`, `node --version`, `npm --version`, `chromium --version`, and existing FastAPI/Uvicorn imports and frontend dependency inspection | Reuse the installed Omarchy toolchain and locked frontend packages | Python 3.14.8, Node 26.13.0, npm 11.20.0, Chromium 155.0.8059.84, FastAPI 0.156.8, Uvicorn 0.54.0, and Lightweight Charts 5.3.0. No installations or dependency changes. |
+| `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.workstation_smoke --output /tmp/arbitrade-fibonacci-smoke` | Start a disposable API and frontend. In desktop Chromium, draw up and down, verify preview, all seven plotted levels and six distinct translucent bands, then erase and undo. Existing tool and workstation checks still pass. | The sandbox blocked socket creation on the first attempt. The approved rerun passed the drawing checks, the remaining workstation checks and the disposable SQLite audit. All temporary services stopped. Inspected the screenshot at `/tmp/arbitrade-fibonacci-smoke/fibonacci-retracement.png`. |
+| `npm --prefix frontend run build` | Compile the production frontend | Passed with 50 modules and generated `index-BIzOEo11.js`. |
+| HTTP check of the Omarchy dashboard on port 5173 | Healthy dashboard serves the compiled bundle containing Fibonacci Retracement | Health returned HTTP 200. The served HTML pointed to the new bundle and the bundle contained the tool label. |
+
+The drawing test used recorded fixture data. The run did not interact with the
+personal paper ledger or make a new live provider observation.
+
+## Compact paper trading mockups · November 28, 2026
+
+[Prompt 176](../prompts/176-compact-paper-trading-mockups.md) asked for static, chart-first alternatives inspired by the professor's one-row ticket. Reviewed the three photos, the Arbitrade chart and watchlist styling, the order draft, execution rules and deployment inventory. `git status --short --branch` showed local `main` ahead three with existing changes. Reused Omarchy 4.5.0, system `/usr/bin/python` 3.14.8, Node 26.13.0, npm 11.20.0, Chromium 155, `rsvg-convert` and locked Playwright Core 1.65.0. No dependencies or manifests changed.
+
+- The three alternatives show a one-row paper market ticket, a protection popover and a bottom dock with working orders. A fourth static state shows the inline ticket with Real selected and its broker disconnected. Quotes and order values are illustrative. The mockups use the project wordmark, parchment header, emerald watchlist and ivory chart. [Design notes](design-pipeline.md#compact-ticket-concepts-for-student-review)
+- The visualization wrapper rendered the fragment to a temporary local preview. `node /tmp/arbitrade-paper-layouts-qa.mjs` opened the preview in Chromium. The first run detected a clipped Trade control at 320 px and uneven stage heights at 1,024 px. The corrected run passed all four views at 320, 390, 736 and 1,024 px. It checked carousel order, visible control bounds, paint and logo loading, the one-row ticket at 736 and 1,024 px, hidden paper balances in Real mode and zero page errors. Inspected desktop renders of all views and the narrow popover and dock captures. Browser closed on both runs.
+- `node --test scripts/test_paper_order_draft.mjs` passed the existing order draft test file. No application SmokeTest applies to the proposed controls yet. The preview uses static order values and has no order transport or account connection. Working order counts, state changes, account isolation and order confirmation would require validation when a concept is implemented.
+
+## Stock relative strength scope · November 28, 2026
+
+Reviewed the weekly sector chart, watchlist roster and `/api/watchlist/benchmark-weeks` after checking Git status. The current path compares completed sector ETF weeks against `^GSPC`. The roster groups AAPL under XLK. On Omarchy with Node v26.13.0, a read-only `node --input-type=module` fixture imported `weeklySectorStudies` and expected `0.5`, `110 / 210`, and two gaps for an unmatched reference and a forming candle. All values matched. This checked existing code with constructed data. Stock-level relative strength remains proposed and has no runnable SmokeTest. No application, dependency or market-data changes.
+
+## Technology/AI watchlist volume · November 28, 2026
+
+[Prompt 174](../prompts/174-sector-volume-reliability.md) asked what the
+Technology/AI volume means and whether it is reliable. Git showed local main
+ahead three with existing changes. The roster maps the parent row to XLK,
+and the frontend renders its quote by symbol. The expanded rows form a
+cross-sector watchlist. Each instrument has its own traded share count.
+
+- A read-only Node assertion expected screenshot values to reproduce through
+  the Vue watchlist formatter. XLK, AAPL, NVDA, IBM and SYM matched the
+  screenshot for close, volume and RVOL. All 21 cached rows had a daily-close
+  source timestamp of November 27 at 1 p.m. ET. XLK's separate saved daily
+  history agreed with the watchlist cache at 7,026,200 shares. The cached
+  XLK RVOL was 0.681012640266098.
+- [Yahoo Finance's XLK history](https://finance.yahoo.com/quote/XLK/history/)
+  indexed the same close and volume. A direct page search also encountered
+  HTTP 429. [NYSE's holiday calendar](https://www.nyse.com/trade/hours-calendars)
+  confirms the 1 p.m. ET close. The backend uses the previous 10 sessions
+  through the matching time to calculate RVOL on the early close and displays
+  a dash when a comparable baseline is unavailable.
+- `PYTHONPATH=backend/.packages /usr/bin/python -B -m unittest backend.test_watchlist_quotes`
+  expected the watchlist quote checks, including early-close RVOL and missing
+  baselines, to pass. All eight passed with the existing pandas timezone
+  deprecation warning. Reused system Python 3.14.8 and Node 26.13.0.
+  This verifies the saved display against its provider and the calculation
+  rules. An exchange-tape reconciliation and a fresh live-feed check remain
+  outside this review. The watchlist browser SmokeTest was not rerun.
+
+## Platform and indicator research · November 28, 2026
+
+[Prompt 173](../prompts/173-platform-and-indicator-research.md) asked for a ranked roadmap using the four attached books and comparable platforms. `git status --short --branch` showed `main` ahead three with existing working changes. Inspected the current handoff, README, indicator registry, watchlist volume calculation, weekly sector studies, recorded-replay guide, daily simulation and advanced paper deployment record. CHECK confirmed Omarchy 4.5.0, system `/usr/bin/python` 3.14.8, Node 26.13.0, npm 11.20.0, Poppler 26.10.0 and existing dependency manifests and the frontend lockfile. No dependencies were installed.
+
+- `pdfinfo` and `pdftotext -layout` read the supplied McDowell, O’Neil, Weinstein and Grimes files at 280, 465, 442 and 234 PDF pages. Relevant text and selected page renders were readable. The attachment of Grimes jumps from Part I to Chapter 11 and also omits Chapter 12 in the main text. Verified the contents against Wiley. An initial `pdftoppm` attempt with an unsupported `-quiet` option printed usage. Removing the option produced the expected page images.
+- Reviewed vendor references for TradingView, StockCharts, thinkorswim, TC2000, Finviz, MarketSurge, TrendSpider and QuantConnect. A guessed TradingView relative-volume URL was unavailable and was replaced by its documented Relative Volume at Time page. The publisher fetch for a separate Fibonacci paper returned HTTP 403 and a repository fetch returned HTTP 500. The report uses Grimes’s documented Fibonacci test with its sample limitation.
+- `PYTHONPATH=backend/.packages /usr/bin/python -m unittest backend.test_indicators backend.test_daily_strategy backend.test_watchlist_quotes` expected the existing indicator, simulation and quote tests to pass. All 16 passed. Pandas emitted its existing timezone deprecation warning. The [ranked report](platform-and-indicator-research.md) describes proposed features. The current deployment inventory is from the earlier paper review. No new UI feature, market-data fetch, browser SmokeTest, backtest comparison or deployment ran for this research entry.
+- The `/usr/bin/python` Markdown check found 16 consecutively ranked entries, eight platform rows, six valid local report targets and all four project links to the report. `git diff --check` completed with no output. Student review remains before any commit or implementation.
+
+## Paper trading UI inventory · November 28, 2026
+
+[Prompt 171](../prompts/171-paper-trading-ui-inventory.md). `git status --short --branch` showed local `main` ahead three with existing working changes. Reviewed the broker, API, Vue order ticket, order history, automation and replay account selection. Reused Omarchy 4.5.0, `/usr/bin/python` 3.14.8 and `backend/.packages`, Node 26.13.0, npm 11.20.0, Chromium 155 and locked Vue and Playwright packages. Checked Python requirements and the frontend manifest and lockfile.
+
+- Expected either the legacy or v2 schema from the running API. The sandbox denied user bus and local network inspection. A host `/usr/bin/python` loopback probe got HTTP 200 from `/api/health` on 8000 and 5173. `/openapi.json` on 8000 listed only `account_id` on the account endpoint and omitted the v2 action and cancellation routes. The compiled bundle on 5173 contained `order_protocol_version`, Stop-limit, Attach to position and Cancel protection. GET requests through port 5173 returned 405 for `/api/paper/actions` and 404 for `/api/paper/v2/actions` and `/api/paper/orders/0/cancel`. The probe avoided the running account endpoint, which can process receipts.
+- `PYTHONPATH=backend/.packages /usr/bin/python -m unittest backend.test_conditional_orders backend.test_conditional_receipts backend.test_position_protection` passed all 24 tests. Pandas emitted its timezone deprecation warning. `node --test scripts/test_paper_order_draft.mjs` passed its test file.
+- `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.multi_ticker_paper_smoke --advanced --output /tmp/arbitrade-paper-ui-inventory-20261128` passed in Chromium. Expected controls for four order types, a cancellable triggered stop-limit, an entry bracket with a dollar trail and OCO, an attached percentage trail, matching SQLite fills and hidden advanced controls with a legacy account response. All passed on constructed receipts and a disposable ledger. The test stopped its services.
+- The checkout API exposes detailed order events with `include_events=true` and allows reads of prior replay accounts by known ID. Vue shows current order status and terms and the active account. It has no event timeline or past replay account picker. Broker execution, protective adjustments and restart recovery run in the background. Real-time execution on the running advanced API remains unverified. Application code, dependencies and running services were untouched.
+
+## Five-second dashboard startup · November 28, 2026
+
+[Prompt 168](../prompts/168-five-second-dashboard-startup.md) followed a reported 17-second white screen. Checked the working tree, handoff, Omarchy 4.5.0, system Python 3.14.8, Node 26.13.0, npm 11.20.0 and existing frontend dependencies. The client browser access host was unavailable. The forwarded client port 63712 also refused connections on Omarchy. All measurements below use Chromium on Omarchy and a running backend.
+
+- **Before.** Host `curl` received HTML in 1.5 ms. The document body contained an empty mount point. Three fresh Chromium contexts on port 5173 loaded 35 JS/CSS resources totaling 4,583,628 encoded bytes. Direct first contentful paint took 320–436 ms. The chart took 1.03 s, 1.27 s and 16.98 s. During the last visit, account and automation requests overlapped startup and individual requests lasted up to 10.73 s. The exact cause of that outlier and the time spent in the original user's tunnel were not established. Under CDP's 150 ms latency and 10 Mbps throughput profile, first contentful paint took 4.44–4.48 s, and one of three charts exceeded the target at 5.08 s.
+- **Delivery.** `npm --prefix frontend run build` passed. The compiled dashboard uses two compressed JS/CSS assets totaling 135,585 encoded bytes. The HTML contains visible startup feedback. Account and automation fetches start after the first chart response, on a Trade click or after three seconds. Existing paper processing remains on the backend. The new Feed details timing line reports HTML response, controls ready and first chart data relative to navigation start.
+- **Activation.** Six cold candidate visits passed on temporary port 15168. After confirming the old Vite listener's cwd and PID, switched only port 5173 to the compiled frontend using a transient Omarchy user service, `arbitrade-dashboard.service`. The service is active for this user session. A health request during the port switch initially encountered connection refusal, then the bundled HTML and proxied health check passed. The original pinned API remained on port 8000 with PID 1453583. Stopped the temporary frontend.
+- **Deployed timing.** `node scripts/startup_benchmark.mjs http://127.0.0.1:5173/ 150 15` used an empty browser cache each time. All 15 passed. First contentful paint took 336–356 ms, visible chart controls 556–587 ms and a populated chart 986–1,477 ms. All 15 opened Indicators, clicked Check connection and saw the connected result and timing line, with zero uncaught page errors. Six additional unthrottled visits passed with 379–2,610 ms to a populated chart. A further three visits with the 150 ms profile measured the document load event at 709–739 ms. These results measure opening the running workstation, excluding browser process launch. Actual forwarded navigation timing remains open. It is available on the client in **Indicators → Feed details → Check connection**.
+- **Regression checks.** `ARBITRADE_BACKEND_PORT=18168 ARBITRADE_FRONTEND_PORT=15168 PYTHONPATH=backend/.packages /usr/bin/python -m scripts.ui_smoke --output /tmp/arbitrade-startup-ui-168` passed all eight checks, including initial request recovery, replay and desktop/mobile chart layout. `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.multi_ticker_paper_smoke --advanced --output /tmp/arbitrade-startup-paper-168` and `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.automation_smoke --output /tmp/arbitrade-startup-automation-168` both passed, including comparing browser outcomes to disposable stored accounts. Test services were stopped. No dependencies were installed.
+
+## Dashboard opened on Omarchy · November 28, 2026
+
+Reused [prompt 106](../prompts/106-start-server-open-everything.md). Checked Git status, the handoff, README startup commands, Python manifests and the frontend lockfile. Omarchy 4.5.0 has system Python 3.14.8, Node 26.13.0 and npm 11.20.0. The existing dependencies reported FastAPI 0.156.8, Uvicorn 0.54.0, yfinance 1.8.0, OpenAI 3.52.0, Vite 8.3.7 and Playwright 1.65.0. No dependency changes were needed.
+
+- Sandbox `ss` and loopback `curl` failed. The host `ss -ltnp` found the existing FastAPI and Vite listeners on 8000 and 5173, and `curl -fsS` to `/api/health` on each port returned the expected `{"status":"ok"}`. The Vite root served the Arbitrade title. `xdg-open http://127.0.0.1:5173/` exited zero with Chromium as the desktop default. Both existing services were left running.
+- A temporary `node --input-type=module` Playwright check expected a visible chart, an AAPL one-minute WebSocket snapshot and a visible **Backend connected** message. The first check timed out because Feed details was in the inactive Indicators panel. The rerun selected **Indicators**, opened **Feed details** and clicked **Check connection**. It passed with 256 candles and zero uncaught page errors. The temporary browser closed. The desktop tab was opened separately and was not inspected directly. No fresh Yahoo quote was checked.
+
 ## Feature-only commit verification
 
 The isolated advanced-paper commit candidate passed 206 backend tests, 10 JavaScript tests, the production build, the Chromium marker fixture and frontend-closed restart recovery. A sandbox run of the focused suite stalled; the full suite passed with localhost access. The earlier 220-test result below also includes unrelated working-tree changes.
@@ -59,6 +1434,130 @@ Three additional protection checks passed with the existing order/receipt tests 
 [Ten browser reports](evidence/advanced-paper-2026-11-27/regression-results.json) · [Headless recovery](evidence/advanced-paper-2026-11-27/restart-without-frontend.json) · [Review map](advanced-paper-plan.md#review-map)
 
 **Verification boundary.** Execution scenarios used deterministic receipts. The volume regression used previously saved Yahoo data. Neither establishes the current live availability or individual timestamps of bid/ask quotes, exchange liquidity, or achievable fills. Mobile screenshots used a 390 × 844 Chromium viewport. As before, reconnecting or restarting replay creates a new independent account. The running dashboard’s pinned backend predates this feature. Migration and execution were tested only on disposable ledgers. The changes are uncommitted for student review.
+
+## Modular commit review · November 27, 2026
+
+Reviewed 92 changed paths against local `2e9e5e5`. The Git index began empty. A temporary Git index produced six patches and verified that their combined tree matched the worktree, including the new prompt and the watchlist test correction. Each patch reapplied in order and reproduced its exact tree. `git diff --check` passed for every proposed tree. `git ls-remote --exit-code origin refs/heads/main` returned `7019641192c76f50761415e40b8b52ef6d467d4f`. The two existing local watchlist commits are ahead of that remote tip.
+
+| Check | Expected and observed |
+| --- | --- |
+| `PYTHONPATH=backend/.packages /usr/bin/python -W ignore -m unittest discover -s backend` | 187 passing tests. The original sandboxed run stalled and was interrupted. The first host run exposed a cache assertion comparing the frozen November 25 session with the current session. Pinning the reload to the existing fixture clock restored the expected quote classification. The host rerun passed all 187 tests in 19.398 seconds. |
+| `npm --prefix frontend run build` | Production Vite build passed with the installed packages. |
+| `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.chart_benchmark --verify-cache --output /tmp/arbitrade-commit-review-chart` | Chromium confirmed 512 restored candles, a row-free validation, replacement after a stale revision, and an exact tail update. |
+| `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.watchlist_smoke --stage stream --output /tmp/arbitrade-commit-review-watchlist` | Chromium verified the 31- and 59-symbol rosters, push updates, sequence-gap recovery and HTTP fallback. |
+| `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.recorded_volume_smoke --output /tmp/arbitrade-commit-review-volume` | SQL counter differences matched HTTP, WebSocket and the visible candle. The receipt data remained in disposable storage. |
+| Evidence review | All 24 evidence JSON files parsed. FFmpeg decoded the 44.76-second Assignment 4.2 fixture video. A credential-pattern scan of changed text files and the two existing local commits' resulting files reported no matches. |
+
+The three browser commands initially failed on sandboxed socket creation. Their host runs passed and all reported that their temporary services stopped. The historical live market-open result still shows the running dashboard probe failed and the isolated checkout passed. See the [market-open report](evidence/market-open-2026-11-27/report.md).
+
+The six patches were presented for student review. Commit and push are pending approval.
+
+## Dashboard backend activated · November 27, 2026
+
+At approximately 5:58 a.m. Eastern, the checkout matched the overnight application's and workload's tested fingerprints. The configured SQLite ledger had zero enabled automation runs and zero pending, capturing, analyzing or reviewed automation attempts. The standalone localhost uvicorn process (PID 1218657) shut down gracefully and its replacement (PID 1355837) started with the same arguments, interpreter, working directory and environment. The port 8000 health endpoint returned OK.
+
+Through the existing Vite dashboard on port 5173, a real watchlist WebSocket returned an initial AAPL/MSFT snapshot. The AAPL one-minute chart delivered 256 rows. Reopening that range with its revision returned a validated acknowledgement and zero repeated rows. These checks were before the regular open. The 9:31 a.m. Eastern test remained scheduled. [Market-open report](evidence/market-open-2026-11-27/report.md) · [Measured gains and regressions](evidence/retrieval-latency-2026-11-26/execution-summary.md)
+
+## Market-open test scheduled · November 27, 2026
+
+[Prompt 162](../prompts/162-schedule-market-open-test.md) requested a test one minute after the regular open. Omarchy's user manager accepted a one-time calendar timer for **Friday, November 27 at 9:31:00 a.m. EST** (14:31 UTC). `systemctl --user show arbitrade-market-open-20261127.timer` returned enabled, active, waiting, persistent, with one-second accuracy and the expected service as its target. The unit files are linked under the user's systemd configuration. User lingering is enabled. The host needs to be awake and connected at the open. An invocation after the 9:31 minute records a missed window. [Live result](evidence/market-open-2026-11-27/report.md) · [Scheduler receipt](evidence/market-open-2026-11-27/schedule.txt) · [Service command](evidence/market-open-2026-11-27/arbitrade-market-open-20261127.service)
+
+The runner opens the existing dashboard on port 5173 and starts an isolated production build from the checkout, each with a fresh read-only browser context. The candidate receives live Yahoo data, stores new receipts in temporary SQLite and shuts down after the check. The browser looks for a regular-session push update that advances and matches price, return, volume, RVOL, source times and return colors on a visible row. It then reopens AAPL via MSFT and checks how the server validates the recent chart. An HTTP-only response, a missing live tick or a missing chart confirmation is reported separately. The candidate also looks up its chart socket's exact receipt ID, source time, observation, price and receipt time in SQLite. The checkout and dashboard have independent results.
+
+The existing Python 3.14.8, Node 26.13.0, frontend packages, Chromium 155, systemd 262 and project-local Yahoo and calendar packages were reused. The first calendar query supplied identical start and end dates and was rejected by the installed calendar library. A November 25–30 range confirmed the November 27 regular session runs 14:30–18:00 UTC. The user-unit validator required the manager's runtime directory. `XDG_RUNTIME_DIR=/run/user/1000 systemd-analyze --user verify` passed for both files. Offline candidate preflight verified health, serving its production JS, blocked writes and temporary database cleanup. The runner's early/missed-window and exact, absent and mismatched receipt checks passed on disposable data. The live result is pending. [NYSE hours and holidays](https://www.nyse.com/trade/hours-calendars)
+
+An independent production-build rehearsal with constructed ticks found a timing issue in the test observer when a cached price was already painted before an unchanged-revision acknowledgement. After correcting the observer, the positive control matched the live-format row, its return colors, AAPL → MSFT → AAPL, the acknowledged revision and the stored synthetic receipt. A control with the watchlist WebSocket unavailable still rendered its HTTP quote, reported degraded watchlist delivery and passed its chart check. Neither rehearsal contributes a live-market result. The scheduled report will use the actual observations at the open.
+
+## Overnight job status and paper trail · November 27, 2026
+
+The one-time Omarchy service started at **12:44:21 a.m. EST**. The [execution report](evidence/retrieval-latency-2026-11-26/execution-summary.md) was on disk by **1:11:56 a.m.** At **1:13:30 a.m.** systemd recorded the worker exiting with status **1**. The service discarded stdout and stderr, and the journal gives no application-level cause. The checkout's application and benchmark SHA-256 fingerprints independently matched the recorded post-change values. The API process listening on port 8000 at this follow-up started November 26 at 11:35:56 p.m., before the job. The implementation is uncommitted. [Scheduler journal](evidence/retrieval-latency-2026-11-26/scheduler-journal.txt) · [Matched before/after results](evidence/retrieval-latency-2026-11-26/comparison.json) · [Fingerprints](evidence/retrieval-latency-2026-11-26/after-run.json) · [Overnight test results](evidence/retrieval-latency-2026-11-26/after-checks.json)
+
+Two fresh Chromium checks passed in the shared checkout with disposable data and both stopped their test services. `PYTHONPATH=backend/.packages /usr/bin/python -B -m scripts.watchlist_smoke --stage stream` checked both rosters, push, reconnect and missed-update recovery. `PYTHONPATH=backend/.packages /usr/bin/python -B -m scripts.chart_benchmark --verify-cache` restored 512 bars, blocked decision capture during preview, validated the unchanged chart with zero candle or study rows and replaced a stale revision. Five tick unit tests also passed. [Fresh watchlist check](evidence/retrieval-latency-2026-11-26/followup-watch.json) · [Fresh chart check](evidence/retrieval-latency-2026-11-26/followup-chart.json)
+
+## Scheduled retrieval execution · November 27, 2026
+
+The scheduled job implemented watchlist push and validated reuse of recent Live charts. The production watchlist default and the expanded watchlist both met the 100 ms accepted-update target. AAPL validation met the 75 ms local budget. The chart’s committed-update latency distribution had a slower tail. [Execution summary](evidence/retrieval-latency-2026-11-26/execution-summary.md) · [Request](../prompts/160-execute-scheduled-retrieval.md)
+
+| Operation | n per revision | Before p50 / p95, ms | After p50 / p95, ms | Change p50 / p95, ms | Change p50 / p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 31-symbol watchlist tick → paint, production | 30 | 488.03 / 922.78 | 25.81 / 33.95 | -462.22 / -888.83 | -94.7% / -96.3% |
+| 59-symbol watchlist tick → paint, all sectors | 30 | 488.09 / 941.63 | 27.88 / 35.45 | -460.21 / -906.18 | -94.3% / -96.2% |
+| Cold watchlist navigation → correct AMD row | 5 | 1,339.7 / 1,423.4 | 605.6 / 717.7 | -734.10 / -705.70 | -54.8% / -49.6% |
+| Fresh browser against warm watchlist service | 11 | 274 / 292.1 | 278.3 / 298.4 | +4.30 / +6.30 | +1.6% / +2.2% |
+| AAPL return → first correct paint | 30 | 44.4 / 46.5 | 22.2 / 28.8 | -22.20 / -17.70 | -50.0% / -38.1% |
+| AAPL return → server-confirmed paint | 30 | 44.4 / 46.5 | 36.7 / 44.1 | -7.70 / -2.40 | -17.3% / -5.2% |
+| Committed minute → plotted candle | 30 | 63.2 / 73.53 | 62.37 / 98.56 | -0.83 / +25.03 | -1.3% / +34.0% |
+
+| Operation | n per revision | Before p50 / p95, ms | After p50 / p95, ms | Change p50 / p95, ms | Change p50 / p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 31-symbol tick in development build | 30 | 504.04 / 941.17 | 27.84 / 34.88 | -476.20 / -906.29 | -94.5% / -96.3% |
+| 31-symbol HTTP response body | 30 | 1.86 / 3.38 | 2.24 / 4 | +0.38 / +0.62 | +20.4% / +18.3% |
+| MSFT switch, including first visit | 30 | 34.8 / 47.3 | 36 / 36.6 | +1.20 / -10.70 | +3.4% / -22.6% |
+| Daily timeframe | 30 | 41.9 / 42.5 | 44.2 / 44.8 | +2.30 / +2.30 | +5.5% / +5.4% |
+| Return to one-minute timeframe | 30 | 46.5 / 47 | 46.5 / 46.7 | +0.00 / -0.30 | +0.0% / -0.6% |
+| Apply 12-period SMA | 30 | 44.9 / 45.3 | 44.8 / 45.2 | -0.10 / -0.10 | -0.2% / -0.2% |
+| Restore 20-period SMA | 30 | 45 / 45.4 | 44.9 / 45.2 | -0.10 / -0.20 | -0.2% / -0.4% |
+| Scroll → requested older coverage visible | 30 | 33.2 / 33.4 | 16.6 / 28.7 | -16.60 / -4.70 | -50.0% / -14.1% |
+| Saved Yahoo SQL query pair | 30 | 0.49 / 0.52 | 0.46 / 0.52 | -0.02 / +0.00 | -4.8% / +0.8% |
+| Saved Yahoo HTTP history | 30 | 4.82 / 5.18 | 4.49 / 4.8 | -0.33 / -0.38 | -6.8% / -7.3% |
+| Restore most recent AAPL receipt | 30 | 63.08 / 66.27 | 0.08 / 0.09 | -63.00 / -66.18 | -99.9% / -99.9% |
+| Empty sidecar → first one-minute page | 5 | 4,198.7 / 4,379.4 | 3,874.3 / 4,130.5 | -324.40 / -248.90 | -7.7% / -5.7% |
+| Disk ready → first one-minute page | 5 | 1,374.5 / 1,390.3 | 1,278.6 / 1,324.6 | -95.90 / -65.70 | -7.0% / -4.7% |
+| Watchlist under 40 ms simulated delay per leg | 30 | 571.15 / 1,007.36 | 67.56 / 75.73 | -503.59 / -931.63 | -88.2% / -92.5% |
+| AAPL confirmation under 40 ms per leg | 5 | 118.6 / 119.8 | 111.7 / 118.9 | -6.90 / -0.90 | -5.8% / -0.8% |
+| Chart receipt under 40 ms per leg | 5 | 106.91 / 187.08 | 103.48 / 238.17 | -3.43 / +51.09 | -3.2% / +27.3% |
+
+Nearest-rank percentiles use completed trials per revision. The chart driver reads the plotted series and advances an animation frame. The watchlist checks the DOM across two frames. With five samples, p95 is the maximum. Measurements use production Vue for the main watchlist and development Vue/Vite for chart state and both expanded-roster series. Payload sizes are application text before compression. Timing sources include browser performance time, host SQLite commit time and synthetic acceptance time. [Matched pre-change samples](evidence/retrieval-latency-2026-11-26/matched-before.json) · [Watchlist samples](evidence/retrieval-latency-2026-11-26/after-watch.json) · [Chart samples](evidence/retrieval-latency-2026-11-26/after-chart.json) · [Full comparison](evidence/retrieval-latency-2026-11-26/comparison.json)
+
+### Where time and bytes changed
+
+- Under a warm service, first price and all 30 available prices took 273.9/292.0 and 274.0/292.0 ms before, 278.1/298.3 and 278.1/298.4 ms after. The complete AMD row included price, both returns, volume and RVOL. Across five fresh services, first and all available prices landed within the same display frame at 605.4/717.6 ms after. With controlled 50 ms intraday and 250 ms daily requests the first service price improved from 301.54/301.69 to 50.58/51.14 ms. The full reference row took 301.39/301.72 ms after. Sampling source age separately, the 30 synthetic ticks were already 5.3–14 seconds old at the fixture clock.
+- In six equal-range returns, every one of the 512 chart OHLC rows was checked on the canvas series, with model coverage, volume and study comparisons. Baseline downloaded 358,131 bytes each time. The candidate used a single 378-byte acknowledgement. The normal switch loop’s cached first paint was within two observed animation frames at p95 for AAPL, MSFT, and the one-minute and daily frame changes. The returning AAPL’s 30 acknowledgements compared the exact page and included current feed status. The separate first MSFT visit took 94 → 78.8 ms. The single process-cold chart navigation took 1,014.8 → 1,071.4 ms. This one cold browser observation is descriptive.
+- The compact tail carried a median of 2,247 bytes (p95 2,250), down from 70,794 (p95 74,332). The plotted update retained the reader’s deeper page after paging. Commit-to-browser-arrival p50/p95 changed from 43.71/48.60 to 35.45/74.66 ms. Arrival-to-paint changed from 18.8/26.8 to 26.6/32.1 ms. The first committed update was the slowest on both runs, at 154.91 → 222.07 ms. Median full chart build time improved from 31.76 to 23.90 ms. Both runs built 34 charts. The shared-snapshot path recorded 239 hits of 273 calls before and 211 of 245 after, including periodic feed checks. For active views, the compact protocol validates suffixes and falls back to a full replacement for an incompatible historical change. The full response and its audit lists remain available.
+- Five empty and five disk-ready first one-minute chart reads used 163,503 frozen observations and 164,703 receipts. The first empty trial on each revision also included 31 reads per frame. All full-page SHA-256 digests matched across revisions and processes. The one-minute RAM-hit p50/p95 was 3.8/4.0 → 3.8/4.2 ms and the daily RAM-hit result was 2.1/2.1 → 2.1/2.4 ms (29 hits each). The cold fix avoids retaining a time-to-counters table for every tick, reuses normalized source times and memoizes exact numeric conversion for SMAs. Restoring an active symbol now tries the last receipt first. In each of 30 paired searches per symbol the full returned SQL row matched. Rare and absent symbols incurred an extra 0.029–0.031 ms at median. The recorder schema and write ordering are unchanged. [Frozen trials and stage timings](evidence/retrieval-latency-2026-11-26/after-frozen.json)
+- With a 40 ms synthetic newest-window request and 80 ms per older window, the first recent chart bar became available at 41.29/41.64 ms, down from 445.94/449.80 ms across five trials. Full coverage took 448.23/451.66 ms after. The current background provider publishes the verified recent page first, marks incomplete history partial and bounds background downloads to eight with one publisher per path. Existing studies keep their normal warm-up requirements.
+- The active chart/31-symbol watchlist burst used 32 commits and 32 ticks over six seconds. Timer lag p95 fell from 4.76 to 3.97 ms and commit-to-notification p95 from 0.373 to 0.145 ms. The hidden account and automation panels still issued 16 → 17 GETs against inert fixture responses. The watchlist issued 5 → 0 HTTP GETs in that window. These measurements did not justify changing paper or recorder scheduling. A separate 20-tick, two-viewer burst converged at 35.61 ms for the active viewer and 168.81 ms for the viewer with a 120 ms injected delivery delay. The AAPL chart retained its correct fixture close throughout. [Cold, delay, SQL, cache and load evidence](evidence/retrieval-latency-2026-11-26/after-scenarios.json)
+
+### Exactness and recovery
+
+The constructed watchlist oracle checked price, session-open and previous-close returns, cumulative volume and comparable-window RVOL across 31 and 59 instruments, including unknown ANT and volume-free index rows. The tests exercised duplicate and older ticks, equal-time counter increases and decreases, a revised close with the same timestamp, disconnected feeds, a quiet early close, a weekend and session rollover. Browser checks covered partial bootstrap, a 503, a skipped sequence, reconnect, two different rosters, a hidden tab and Replay. Each stream starts from a full snapshot with its own epoch. One coalesced notification per viewer and a write deadline bound the work for slow readers. Data cells keep independent as-of times, and prior close, fallback bar, delayed, disconnected and missing rows have visible and accessible indications.
+
+A held validation restored the exact paged viewport and plotted 113.39, with decision capture blocked and zero completed rows exposed to automation. A receipt while the view was inactive required a replacement. The next tail plotted 120.10, 10 observed shares and a 20-period SMA of 113.9795. Rapid ticker switches, a lost first snapshot, eviction and oversized views were exercised. Browser reuse is limited to six inactive views and 24,000 aggregate chart, coverage and study rows. Weekly sector comparisons bypass inactive caching because the independent reference has its own retrieval path. Global receipt and minute checks remain conservative on the server.
+
+The November 16 10:17 a.m. Eastern AAPL bar had a 354.04 close and 67,670 observed shares in SQL, the public history endpoint, the chart socket and the Chromium hover. The last counter receipt was 1.554 s after its Yahoo source time in this saved example. Indexed history and replay preserved the original receipt prefix, including a historical correction from 111.08 to 777.00 and the original replay price of 111.08. The installed yfinance parser fills absent volume with zero. The six frozen provider files contained 27 zeros among 20,283 downloaded bars. Each of the 26 inside the chart window became a null chart volume with `volume_known=false`. The hourly zero fell outside the display window. A separately constructed genuine streamed zero remained zero. No raw input was rewritten. [Saved SQL and chart evidence](evidence/retrieval-latency-2026-11-26/after-recorded.json)
+
+### Commands, failures and scope
+
+- Omarchy 4.5.0, system Python 3.14.8, SQLite 3.54.0, Node 26.13.0, npm 11.20.0 and Chromium 155.0.8059.84 matched the packaged workload. Existing backend packages and the frontend lockfile were sufficient. Git was on `2e9e5e50`, two commits ahead, with pre-existing unstaged and untracked work. Read-only systemd inspection found the one-time worker running. Port 5173 belonged to the Vite process with working directory `/home/jlrj/Documents/arbitrade/frontend`.
+- Recomputed the original paired application `6bd3b96e…` and workload `969e71a5…` hashes and validated all eight frozen file SHA-256s. Allowlisted source, fixtures and installed Node dependencies went to independent temporary trees. The revised driver records the first correct canvas paint separately from server confirmation, plus actual payload sizes. Its SHA-256 was `c338a5fc…` on both revisions. Pre-change application SHA matched the original, and the final SHA was `a2ae51ca…`. Git HEAD and both digests were stable at both ends of each measured run. Untracked and tracked application changes both contribute to this fingerprint. [Fingerprint and versions](evidence/retrieval-latency-2026-11-26/after-run.json)
+- From each isolated tree, `/usr/bin/python -B -m scripts.retrieval_benchmark.run --output <new-dir> --stages watch chart recorded --loops 30` passed. `GIT_DIR` referenced the source repository solely to read HEAD. Repeated with `scripts.retrieval_benchmark.cold` for five fresh processes and with `scripts.retrieval_benchmark.delay --stages watch chart --loops 5` for 40 ms per test transport leg. See the [benchmark instructions](../scripts/retrieval_benchmark/README.md). The byte counts cover decoded WebSocket text or decoded HTTP bodies. The separate range test includes 150 ms after the desired range has been verified.
+- `PYTHONPATH=backend/.packages /usr/bin/python -B -W ignore -m unittest discover -s backend -p 'test_*.py' -q` passed all **187 tests**. `npm --prefix frontend run build` built 44 modules successfully in the isolated final tree. `scripts.watchlist_smoke` passed the quotes, live and stream stages. `scripts.chart_benchmark --verify-cache` and `--verify-range` passed, as did `scripts.indicator_smoke`, `scripts.recorded_volume_smoke`, `scripts.provider_history_smoke`, `scripts.archive_smoke`, `scripts.replay_smoke --constructed` and `scripts.history_smoke`. All browser modules used `/usr/bin/python -B -m`, a separate output directory, the existing local packages, disposable market and configuration stores, and feed-off fixtures. A legacy client also received its expanded page and audit lists. `scripts.snapshot_benchmark <copied-market> --shared --iterations 31` passed on the checksum-verified frozen recorder. The five fresh-process trials repeated the cold followed by disk-ready comparison. No externally sourced quote was requested. [SmokeTest outcomes and downloaded-zero audit](evidence/retrieval-latency-2026-11-26/after-checks.json)
+- AutoLoop recorded an initial denied sandbox socket and user-bus check. Read-only service inspection and the ASGI tests passed with scoped host access. A scratch probe’s stripped PATH omitted npm; using the installed Node directory fixed startup. The first cache test picked up a superseded MSFT frame; matching the requested ticker fixed the check. A stream timing attempt caught a concurrent Vite reload in the disposable development copy; an immutable source copy removed the interference. The history driver raced an intentionally coasting pinch gesture before setting a historical viewport; ending the gesture normally fixed it. A separate load probe needed its missing fixture module copied into scratch. Final browser checks and process cleanup passed.
+- Profiling uncovered a 40 ms chart-open delay when showing the preview notice resized the chart. An overlay preserved its dimensions. An intermediate build met the row-free acknowledgement gate but recorded a committed-update p95 of 115.00 ms. A bounded cache of exact price conversions reduced repeated SMA build work, preserving decimal ties and exact comparisons. A warm-navigation A/B added immediate first-snapshot publication and bounded reuse of formatted timestamps. Across 12 observations per variant, wire-to-correct-DOM p95 fell from 27.1 to 8.3 ms. These intermediate trials are separate from the final paired comparison.
+- Source files were compared with their starting hashes before applying the verified edits to the shared checkout. The source update is visible to the normal Vite watcher. The live backend, service configuration, credentials and real ledger were outside the execution. No package, manifest, Git index or deployment was changed. This was a one-time job. Exchange completeness, trade-level accuracy, live provider delay, independent regular-session validation and latency on the user’s remote connection remain open.
+
+Post-copy verification matched the shared checkout to the final application and workload fingerprints, all supplemental hashes and all 55 transferred files. The new evidence parsed, report links resolved, and `git diff --check` passed. The index was empty and the dependency manifests matched HEAD. Disposable services exited. The job released its twelve temporary Node dependency copies and duplicate frozen inputs after saving the evidence.
+
+## Watchlist and chart retrieval baseline · November 26, 2026
+
+The [audit and execution plan](watchlist-latency-plan.md) and [repeatable benchmark](../scripts/retrieval_benchmark/README.md) accompany [prompt 159](../prompts/159-watchlist-and-chart-retrieval-latency.md). These observations precede the scheduled performance changes.
+
+| Check | Expected and observed |
+| --- | --- |
+| Environment and source | Omarchy 4.5.0, system Python 3.14.8, FastAPI 0.156.8, uvicorn 0.54.0, yfinance 1.8.0, Node 26.13.0, npm 11.20.0 and Chromium 155. Existing requirements, frontend lockfile and installed dependencies matched the workload. The shared checkout moved from `7e4b209` to `2e9e5e5` during analysis. The other work and its staging were preserved. |
+| Production watchlist | The offline driver observed a correct first AMD row at 1,636 ms, 30 accepted ticks at 489/927 ms p50/p95 and a 6,359-byte warm 31-symbol response at 5.16/8.66 ms. A second fresh run of `/usr/bin/python -B -m scripts.retrieval_benchmark.run --stages watch --output <new-directory>` verified the full roster, 30 available quotes, missing cells and fresh values in Chromium. Tick-to-paint was 505/925 ms. First navigation was 1,319 ms. Repeated navigation timings varied across runs. [First samples](evidence/retrieval-latency-2026-11-26/baseline-watch.json) |
+| Browser chart | On the frozen two-symbol fixture, Chromium read back the plotted series and checked 512 older rows, their volume and moving averages. Returning to AAPL took 37/51 ms p50/p95, but transferred 178,993 bytes. A new committed chart minute took 67/145 ms. First navigation took 1,174 ms in the development build. [Chart samples](evidence/retrieval-latency-2026-11-26/baseline-chart.json) |
+| Saved Yahoo, SQL to chart | The isolated 177-observation recorded-volume workload verified close 354.04 and 67,670 observed shares in SQL, HTTP, WebSocket and the visible hover. The query pair took 0.58 ms at p95 and HTTP history took 5.78 ms at p95 over 30 reads. [Recorded samples](evidence/retrieval-latency-2026-11-26/baseline-recorded.json) |
+| Frozen recorder and stored quote costs | Read-only SQLite backup plus copies of the relevant saved market JSON files. `PYTHONPATH=backend/.packages /usr/bin/python -B /tmp/arbitrade-retrieval-baseline-CZhsXqLV/probe.py` showed the original latest-receipt lookup sorting AAPL matches at 64.5 ms median. The first quote lookup/encode took 474 ms, and warm p95 was 0.117 ms. Of 31 saved quote rows, 29 lacked the newer session field. [Query plans and measurements](evidence/retrieval-latency-2026-11-26/baseline-query.json) |
+| Larger chart snapshot and exact repeatability | `PYTHONPATH=backend/.packages /usr/bin/python -W ignore -m scripts.snapshot_benchmark /tmp/arbitrade-audit158-market.BWwDrz/before-cold/observations.sqlite3 --shared --iterations 31` on a fresh copy with no sidecar. The initial sandboxed run stalled and was interrupted. The approved host run completed with one digest per timeframe across 31 reads. Cold 1m took 4,379 ms including 2,964 ms in candle formation. The second request rebuilt in 666 ms. The 29 one-minute RAM hits had p95 4.3 ms. Daily RAM hits had p95 2.5 ms. [Runs and page hashes](evidence/retrieval-latency-2026-11-26/baseline-snapshots.json) · [Frozen input hashes](evidence/retrieval-latency-2026-11-26/frozen-inputs.json) |
+| Focused regressions | A sandboxed async snapshot test run stalled and was interrupted. With local asyncio available, `PYTHONPATH=backend/.packages /usr/bin/python -W ignore -m unittest backend.test_watchlist_ticks backend.test_watchlist_quotes backend.test_watchlist_stream backend.test_snapshot_cache -q` passed all 22 tests in 5.964 s. |
+| Stale/partial behavior | Controlled Vue transport and backend clock probes reproduced prior-close retention at open, old ticks after close when the daily row was missing, a corrected closing price with the same timestamp, removal on partial/empty-loading responses and retention through transport failures. These cases motivate the proposed freshness and cache-invalidation gates. They are outstanding implementation checks. |
+
+The baseline used frozen or constructed inputs with local services. Upstream feed delay, a live-market reference comparison, forwarded-browser latency and optimized before/after times remain open. No package was installed. The scheduler preflight used the existing Omarchy user manager and verified CLI login, a one-word read-only model run, and the availability of Node, npm and Chromium in the service environment.
+
+The final packaged run of `/usr/bin/python -B -m scripts.retrieval_benchmark.run --output <fresh-directory>` passed all three stages with stable application and workload hashes on `2e9e5e5`. Use this run for comparison. Watchlist acceptance-to-paint was 488.30/925.56 ms at p50/p95. Whole-response quote HTTP was 1.82/3.46 ms. Returning to AAPL was 37.4/45.7 ms with 178,993 bytes. Time from committed chart receipt to plotted candle was 63.33/76.03 ms. Standalone `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.recorded_volume_smoke --output /tmp/arbitrade-audit158-market.BWwDrz/recorded-volume-direct` also passed all four checks and reported its disposable services stopped. All ten baseline evidence files parsed, document links resolved and frozen input hashes matched. [Paired run](evidence/retrieval-latency-2026-11-26/paired-run.json)
+
+**Execution schedule.** The plan was ready at November 26, 11:44:21 p.m. EST. A one-time systemd user timer targets November 27, 12:44:21 a.m. EST (05:44:21 UTC). A launch check caught incompatible redundant CLI sandbox flags before execution. The command using `codex exec --approve-for-me` alone passed its systemd launch check and wrote `READY`. The corrected unit retained the original scheduled time. `systemctl --user show arbitrade-retrieval-159.timer` returned active/waiting with the expected service and exact next fire time, at one-second scheduling accuracy. The service working directory, approved-runner options and output path were also verified. User lingering is enabled. A reboot can clear this transient unit. No implementation or after timings were reported during the audit. [Scheduled report](evidence/retrieval-latency-2026-11-26/execution-summary.md)
 
 ## Single-line watchlist · November 26, 2026
 
@@ -5915,6 +7414,27 @@ above are historical measurements and exclude rendering.
   bars and a validated read path from older Parquet partitions. New browser
   latency measurements, archive parity and recovery tests await implementation.
 
+## Part 4.2 report draft · November 19, 2026
+
+[Prompt 127](../prompts/127-part-42-report-draft.md) requested a Part 4.2
+draft in the Part 4.1 tone using the student's supplied wording. Updated
+the root `report.md` and kept the original as local `report-part-41.md`.
+Both report files are ignored by Git. Checked the
+book review, implemented strategy, paper execution and existing test evidence
+before describing the student's design and results.
+
+- `PYTHONPATH=backend/.packages /usr/bin/python -W ignore -m unittest backend.test_daily_strategy`
+  passed all four tests in the existing environment.
+- An inline Python check in the same environment verified all eight local
+  evidence paths and their heading anchors, compared the report's date window
+  and rounded metrics with `backtest('baseline')`, and checked the submitted
+  commit and video placeholders and pending CI statement. All checks passed.
+
+The final commit SHA, Part 4.2 push run and playable video still need to be
+added or confirmed. Evidence checks were against the working tree and public
+availability depends on the reviewed push. No application or dependency
+changes, fresh browser run, commit, push or Canvas upload in this drafting pass.
+
 
 ## Modular commit review · November 19, 2026
 
@@ -5931,6 +7451,68 @@ above are historical measurements and exclude rendering.
 
 Student review, committing, pushing and checking the remote SHA are pending at this review checkpoint.
 
+## Part 4.2 demo recording · November 19, 2026
+
+Saved [the request](../prompts/128-part-42-demo.md) and [captioned screen recording](../demos/Assignment%204.2%20Demo.mp4).
+Checked Omarchy, system Python 3.14.8, Node 26.13.0, npm 11.20.0, the existing frontend lockfile, Python manifests, Chromium, Playwright and FFmpeg. No installation.
+
+- `PYTHONPATH=backend/.packages /usr/bin/python -m unittest backend.test_daily_strategy` expected the frozen reference to pass. All four tests passed with pandas deprecation warnings.
+- `/usr/bin/python -m scripts.part42_demo` launched the existing workstation fixture with temporary databases on loopback. Chromium applied 2/3, enabled paper automation and selected the 10:08 ET up crossover (16/11). The account started at $1,000/0. The actual decision history row showed an accepted buy, filled 4 @ 20, cash 920, shares 4.
+- Chromium selected June 6, 2025 in the daily 20/50 baseline. The timeline showed entry June 9 at $204.39 and exit June 17 at $197.20. The full baseline returned 4.37% and ended at $1,043.70. The successful recording closed its browser and stopped its temporary services.
+- Initial sandbox launch could not start the loopback service. Recording retries exposed a missing signal on an in-progress attempt, browser timeouts and an EOF at the post-fill prompt. Guarded the optional field, isolated the recording on fresh ports and kept the server available until Ctrl+C. The corrected rehearsal and final recording both completed.
+- `ffprobe -v error -show_entries format=duration,size:stream=codec_name,width,height -of json 'demos/Assignment 4.2 Demo.mp4'` expected an MP4 lasting 30–60 seconds. Observed 44.76 s, H.264, 1440 × 998, 1,426,038 bytes. FFmpeg decoded the entire file without errors. A fresh Chromium session opened the local MP4, sought to 1 s, 15 s, 27 s and the final two seconds and confirmed playback advanced without a media error. Captions are burned in. There is no voice track.
+- External viewer playback is pending a sharing destination or URL. The report still has its shared-link placeholder.
+
+
+### Reviewed commits published
+
+The student approved all seven patches and the push to `jclee2044/arbitrade` on `main`. For each patch, `git apply --cached`, `git write-tree` and `git commit` produced a commit matching its reviewed tree. The resulting commits in order are `a8ae41b`, `44d8f05`, `e6d5fa9`, `46b5d63`, `d74b4a2`, `ee83fe2` and `c98c6dd`.
+
+`git push origin main:refs/heads/main` advanced GitHub from `e40aa4d` to `c98c6dd`. Both `git ls-remote --heads origin main` and `git rev-parse HEAD` returned `c98c6ddfb1b6ced8c1cf258555ae55ffb27a6742`. The post-push index was empty. Separate report and demo work remained local.
+
+`gh run watch 44653075815 --repo jclee2044/arbitrade --exit-status` returned zero. Both fresh-account workstation invocations, the daily strategy reference and evidence check, and evidence upload passed. The runner issued a Node.js action-runtime deprecation warning. [GitHub Actions run](https://github.com/jclee2044/arbitrade/actions/runs/44653075815)
+
+### Part 4.2 report commit reference
+
+`git show -s --format='%H %s' HEAD` and the same command for `origin/main`
+both returned `c98c6ddfb1b6ced8c1cf258555ae55ffb27a6742`. Added that commit
+and the verified passing run above to the local report. `ffprobe` reconfirmed
+the local demo duration at 44.76 seconds. A shared video link is pending.
+
+## Dashboard opened in Chromium · November 19, 2026
+
+Reused [prompt 106](../prompts/106-start-server-open-everything.md). Inspected
+Git status, the handoff, README Run, Python manifests and the frontend
+lockfile. `ffprobe` reconfirmed the local demo at 44.76 seconds. On Omarchy
+4.5.0, `/usr/bin/python --version` returned 3.14.8, `node --version`
+returned 26.13.0, and `npm --version` returned 11.20.0. The existing
+`backend/.packages` imports found FastAPI 0.156.8, Uvicorn 0.54.0,
+yfinance 1.8.0 and OpenAI 3.52.0. `npm --prefix frontend ls --depth=0`
+found the expected frontend dependencies, including Vite 8.3.7 and
+Playwright Core 1.65.0.
+
+- Sandbox netlink and loopback checks failed. Host
+  `ss -ltnp '( sport = :8000 or sport = :5173 )'` found the existing
+  Uvicorn and Vite listeners. Their working directories matched the project
+  root and frontend. Host `curl -fsS` returned `{"status":"ok"}` from
+  `/api/health` on both ports and the Vite root served the Arbitrade title.
+  Both services were reused and left running.
+- The Chrome automation surface was unavailable. The host default browser
+  was `chromium.desktop`, and `chromium --version` reported 155.0.8059.84.
+  Host `xdg-open http://127.0.0.1:5173/` returned zero.
+- A separate temporary `node --input-type=module` Playwright check expected
+  the AAPL one-minute chart, a nonempty chart WebSocket snapshot and the
+  visible Backend connected result after clicking **Check connection** in
+  **Feed details**. All passed in Chromium with 256 candles and zero
+  uncaught page errors. The verification browser closed at completion.
+  The opened desktop tab was not inspected directly.
+
+## Volume and candle accuracy · November 19, 2026
+
+- Checked the default AAPL one-minute chart. A read-only `node --input-type=module` probe opened `/api/live?symbol=AAPL&timeframe=1m&paged=true` on port 8000 and compared open, high, low, close and volume against `backend/data/observations.history.1m.history.json` by timestamp. Expected every provider bar to match. All 256 bars in the snapshot had Yahoo intraday provenance and matched on all five fields. The November 19 15:59 ET candle opened at $349.26, closed at $349.10 and had 895,594 shares.
+- `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.recorded_volume_smoke --output /tmp/arbitrade-volume-candle-check-20261119` checked the independent SQL difference against HTTP, WebSocket and Chromium hover for the frozen November 16 10:17 ET candle. The sandbox denied the local socket. With loopback access the check passed and stopped its services. Observed volume was 8,602,961 minus 8,535,291, or 67,670 shares. A read-only Python JSON lookup in the downloaded AAPL minute cache found 67,813 shares at the same timestamp. The difference was 143 shares. The check used saved data. Independent exchange-level totals remain unverified.
+- Inspected `adaptCandles` in `frontend/src/chart-data.js`. Both series use the same timestamp. A missing volume maps to a histogram gap. The histogram color follows the candle's close relative to its open. Sandbox health probes failed to connect. Host loopback `curl -fsS` returned OK from both existing dashboard health endpoints on 8000 and 5173.
+
 ## Center the candle on ticker change · November 19, 2026
 
 - `npm --prefix frontend run build` passed with 38 modules. Reused the installed dependencies on Omarchy 4.5.0 with Node 26.13.0, npm 11.20.0 and system Python 3.14.8.
@@ -5942,3 +7524,395 @@ Student review, committing, pushing and checking the remote SHA are pending at t
 - Rechecked the prior horizontal behavior with `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.history_smoke --output /tmp/arbitrade-vertical-baseline`. The sandbox denied the local socket. The baseline passed with loopback access.
 - `npm --prefix frontend run build` passed with 38 modules. `git diff --check` passed.
 - `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.history_smoke --output /tmp/arbitrade-vertical-history` passed. Chromium switched from a manually scaled AAPL chart to MSFT at one minute and back to AAPL at five minutes. Expected the latest candle 85–95% across the plot and top and bottom wick clearance within two pixels of each other. Both checks measured the latest candle at 235.25 of 270 pixels across, with 67.8 pixels above the highest wick and 68.8 below the lowest. History paging, gestures, volume scaling, replay and stored fixture values also passed. The runner stopped its temporary services.
+
+## Chart fix push and Part 4.2 report · November 19, 2026
+
+- The frontend build passed. The sandbox denied the history SmokeTest its local socket. With loopback access, `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.history_smoke --output /tmp/arbitrade-vertical-prepush` passed for both ticker switches and stopped its temporary services.
+- `git diff --cached --check` passed before committing. `git push origin main` succeeded. `git ls-remote --exit-code origin refs/heads/main` matched local HEAD at `041a1d8426be859a5deec9699df4c33f2bfb24fe`.
+- `gh run watch 44659114620 --repo jclee2044/arbitrade --exit-status` returned zero. The local Part 4.2 report links the pushed SHA and its [passing workflow](https://github.com/jclee2044/arbitrade/actions/runs/44659114620) and describes the ticker-switch problem and fix. The report content check passed and `git check-ignore -v report.md` confirmed its local-only status.
+
+## Part 4.2 submission links · November 19, 2026
+
+[Prompt 133](../prompts/133-part-42-submission-links.md) requested public links in the standalone Markdown report and replaced the first attachment with a recording within the time limit. Reused Omarchy, `/usr/bin/python` 3.14.8, Node 26.13.0, npm 11.20.0, FFmpeg 9.0.2, `gh` 2.103.3, and the existing locked Playwright and system Chromium. Inspected the existing Python dependency manifests and frontend lockfile. No installation or manifest change was needed.
+
+- `ffprobe` measured the replacement MOV at 58.072 seconds with one H.264 video stream at 3420 × 1682 and no audio. `ffmpeg -map 0:v:0 -c copy -movflags +faststart` repackaged it as a 58.117-second MP4 without editing or re-encoding the footage. `ffmpeg -c copy -f streamhash -hash sha256 -` produced the same video stream digest for both containers. FFmpeg decoded the MP4 fully with `-xerror` and no errors.
+- `gh release create assignment-4-2-demo … --target 041a1d8426be859a5deec9699df4c33f2bfb24fe --latest=false` published the [GitHub release](https://github.com/jclee2044/arbitrade/releases/tag/assignment-4-2-demo). `gh release view` confirmed the published state, commit, and uploaded asset size of 54,947,818 bytes. The reported SHA-256 matched the upload. The first sandboxed GitHub CLI lookup failed on network access. The network-enabled retry confirmed the public repository and successful Actions run 44659114620 for the submitted commit.
+- In a fresh Chromium browser context, clicking the [report’s MP4 link](https://github.com/jclee2044/arbitrade/releases/download/assignment-4-2-demo/assignment-4-2-demo.mp4) downloaded the complete video without signing in. Chromium opened it and playback advanced without errors after seeks to 2, 20, 31, 50, and 56 seconds. `cmp` matched the download to the upload byte for byte. Anonymous `curl -fsSL` separately returned HTTP 200 and the same bytes.
+- The final anonymous check returned HTTP 200 for all 14 report links. Verified the three deep links in `docs/verification.md` in signed-out Chromium after the initial raw-HTML check missed the browser-rendered anchors. GitHub returned HTTP 503 for its commit-diff page, so the report points to the repository snapshot at the same full SHA. All linked evidence files exist at that SHA. The report links the saved automated fill, paper accounting and SMA browser results, and the backtest entry and exit evidence. The submitted video shows the paper controls and an open historical trade. The saved screenshots supply the completed fill and exit.
+- `PYTHONPATH=backend/.packages /usr/bin/python -W ignore -m unittest backend.test_daily_strategy` passed four tests. The existing working changes were preserved. The report remains local and ignored. No source commit or Canvas upload was made. The Canvas copy is the root `report.md`.
+
+## Live watchlist and sector toggles · November 28, 2026
+
+Saved [prompt 169](../prompts/169-watchlist-live-quotes-and-sector-toggle.md). The running dashboard returned `ready` for AAPL, XLK and SPX with Yahoo `daily-close` data dated November 27 at 13:00 ET. The dashboard labels those regular-session closing prices `Close` and exposes their source time on hover. Friday’s [live browser check](evidence/market-open-2026-11-27/repaired-dashboard.json) matched a new Yahoo SPCX tick in all five watchlist cells. From the source timestamp to browser arrival took 1,831 ms, and the DOM matched 28 ms later. At that sample, several other rows, including XLK, AMZN and SPX, carried delayed five-minute bars. Saturday verification used closing quotes and constructed ticks.
+
+Reused Omarchy 4.5.0, `/usr/bin/python` 3.14.8, `backend/.packages` with FastAPI 0.156.8 and Uvicorn 0.54.0, Chromium 155, Node 26.13.0, npm 11.20.0 and the existing locked frontend packages. Reviewed existing Python manifests and the frontend lockfile. No dependency or service changes were needed.
+
+| Check | Expected | Observed |
+| --- | --- | --- |
+| `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.watchlist_smoke --stage stream --output /tmp/arbitrade-watchlist-toggle-before` | Populated rows remain visible during a replacement subscription | The first test run masked the failure with a pending response listener during browser shutdown. Removed the listener and reran. Expanding Energy replaced all five SPX cells with dashes before the snapshot arrived. Both runs stopped the disposable services. |
+| `npm --prefix frontend run build` | Compiled Vue bundle | Passed, 48 modules. The existing Omarchy service served `/assets/index-BaA6CpAN.js`. |
+| `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.watchlist_smoke --stage stream --output /tmp/arbitrade-watchlist-toggle-after` | Preserve all five quote cells during expand, collapse and incomplete HTTP fallback. Verify push updates, sequence recovery and Replay isolation | Passed. New rows received their prices from the replacement snapshot. All 60 fixture ticks reached the visible cells through WebSocket. Zero uncaught browser errors. The disposable services stopped. |
+| `PYTHONPATH=backend/.packages /usr/bin/python -m unittest backend.test_watchlist_quotes backend.test_watchlist_ticks backend.test_watchlist_stream backend.test_watchlist_socket` | Quote, tick and WebSocket suites pass | All 22 passed. Pandas emitted its timezone deprecation warning. |
+| `node --input-type=module` with Chromium against `http://127.0.0.1:5173/` | Keep existing prices visible during expand and collapse while holding each replacement snapshot and returning HTTP 503 in the verification browser | SPX 7,297.49, AAPL 358.54, XLK 160.15 and SGOV 100.71 stayed visible through both toggles. XOM received a closing price when its snapshot was released. AAPL showed November 27 at 13:00 ET. Zero uncaught browser errors. The temporary browser closed. |
+| `git diff --check` | No whitespace errors in the tracked diff | Passed. |
+
+The change keeps the displayed quote map until the new subscription delivers a replacement. The existing HTTP path can retain same-session prices during a partial refresh. Replay continues to hide live quotes. The pinned API and recorder stayed in service. Student review precedes any commit.
+
+## Market-open dashboard stall and live repair · November 27, 2026
+
+At 09:31 ET the scheduled production Chromium check received zero watchlist snapshots and zero successful HTTP fallbacks. The same browser probe passed against a disposable ledger. At 10:45 the old running API still timed out after 3 seconds. The recorder stored AAPL 359.06 at 10:45:37 for a Yahoo timestamp of 10:43:33. A receipt could be genuine and already stale. The process stack sampler was denied access. Code inspection and a controlled valuation comparison identified the synchronous paper-account callback as a bottleneck. Each recorded receipt called automation catch-up on the API event loop. An open position triggered full receipt-bounded chart derivation before control returned to the recorder.
+
+The production callback now wakes one background worker. The durable cursor preserves receipt ordering. Completed-close valuation reads from the latest relevant fill or marked minute, retaining the latest marked minute for revisions. Explicit correction links and non-indexable timestamps select the original full calculation. On separate SQLite backups of the real ledger, identical recorder cutoff 167262 produced identical complete P&L history. Full valuation took 3124.6 ms, bounded valuation including index-safety initialization took 315.3 ms, and a repeat took 20.5 ms.
+
+The workspace passed 32 paper, P&L, live, paper API and automation tests with the installed Python environment. The initial sandbox API test stalled and was stopped after the host rerun passed. The pinned release lacks the newer paper API test module, so a first test command reported an import error. The matching release command passed 44 tests: `PYTHONPATH=backend/.packages /usr/bin/python -m unittest backend.test_live backend.test_paper backend.test_pnl backend.test_automation backend.test_live_pages backend.test_watchlist_quotes`. The release uses the pre-existing reviewed source snapshot plus this repair so concurrent paper-order development was excluded from activation. The old backend gracefully exited after checking for enabled automation and pending paper work. The replacement PID 1453583 runs on the original port 8000 with Uvicorn's app directory set to `.local-releases/20261127-market-open`. The existing data directories, process environment and frontend are in use.
+
+Ran `node scripts/verify_market_open.mjs --url http://127.0.0.1:5173 --session 2026-11-27 --output <evidence-file>` twice against the running dashboard. Both checks passed. SPCX source-to-browser measured 1831 and 1854 ms with DOM matches at 28 and 20 ms after browser arrival. Both AAPL → MSFT → AAPL visits showed a cached preview on return and then accepted the changed authoritative revision. Six socket-open-to-confirmed-chart checks ranged from 767 to 3242 ms. Two AAPL chart receipts resolved via scripts.market_open_check.receipt_check with exact symbol, raw price, source and receipt timestamps. Concurrent health probes through Vite (20 requests) took median 2.2 ms, nearest-rank p95 2.4 ms, maximum 13.6 ms. At one sample both recorder and live paper cursor were at receipt 167322. The browser blocked paper actions. These short samples verify delivery and Yahoo receipt fidelity. Independent exchange prices, completeness during the stall, sustained latency and remote-client timings remain unverified.
+
+[Original scheduled report](evidence/market-open-2026-11-27/report.md) · [First repaired browser run](evidence/market-open-2026-11-27/repaired-dashboard.json) · [Repeat browser run](evidence/market-open-2026-11-27/repaired-dashboard-repeat.json) · [First recorder comparison](evidence/market-open-2026-11-27/repaired-receipt.json) · [Repeat recorder comparison](evidence/market-open-2026-11-27/repaired-receipt-repeat.json)
+
+## Candlestick selection review · November 28, 2026
+
+`git status --short --branch` showed an existing worktree with local changes. `rg` and `sed` checks of `CandleChart.js`, `useMarketChart.js`, `ChartSummary.js`, `IndicatorPanel.js` and `main.js` traced the hover values, persistent selection, crossover navigation and AAPL paper proposal inputs. The classroom capture uses the last visible candle timestamp. The initial documentation patch failed to match a link and was reapplied with the correct context. Application code was untouched. If the interaction changes, run the chart, SMA and paper proposal browser checks.
+
+## Confirmed crossovers in Indicators · November 28, 2026
+
+Saved [prompt 172](../prompts/172-confirmed-crossovers-in-indicators.md). The green
+panel now has Watchlist, Indicators, Drawing Tools and AI. Confirmed crossovers
+uses the former custom-indicator disclosure's typography and has no top rule.
+It starts closed below Moving Averages. Moving Averages measures 17 px and the
+SMA and EMA headings measure 11.9 px. The crossover pair and markers stay on the
+chart while the disclosure is open, including when another sidebar tab is
+selected. Closing the disclosure restores the chosen overlays and preserves the
+selected candle. Named settings remain available through the existing API and
+saved instances still plot on their matching charts.
+
+Reused Omarchy 4.5.0, system Python 3.14.8, FastAPI 0.156.8, Uvicorn 0.54.0, Node
+26.13.0, npm 11.20.0, system Chromium 155 and the installed Vue, Vite and
+Playwright packages. Reviewed the existing dependency files and frontend
+lockfile. No install, manifest change or service restart was needed.
+
+| Check | Expected | Observed |
+| --- | --- | --- |
+| `npm --prefix frontend run build` | Build the compiled Vue dashboard | Passed, 48 modules. |
+| `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.sma_smoke --output /tmp/arbitrade-confirmed-crossovers` | Four tabs, default-closed crossover section, correct heading sizes, no top rule, deterministic selection and replay | Passed with loopback access. The upward event selected the candle at 16/13 and the later downward event at 4/9. Closing restored the presets. Mobile and the fresh five-minute checks passed and the database stayed byte-identical. The sandbox attempt could not create a socket. An immediate rerun after the workstation check hit an address-in-use error during port preflight. |
+| `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.indicator_smoke --output /tmp/arbitrade-indicator-cleanup` | Preset selections persist. API-created named indicators still plot and preserve their values in Replay | Passed with loopback access, including chart colors, SQLite settings and immutable observations. |
+| `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.paper_smoke --output /tmp/arbitrade-paper-after-crossovers` | Four-tab sliding and keyboard focus, retained disclosures and unchanged paper workflow | Passed with loopback access, including mobile and independent SQLite checks. |
+| `./scripts/smoke-test --output /tmp/arbitrade-workstation-after-crossovers` | Replay, preset persistence, crossover values, chart capture and paper workflow | Passed with loopback access. SQLite confirmed the EMA 10 override and all three expected fills. |
+| `PYTHONPATH=backend/.packages /usr/bin/python -m unittest backend.test_indicators backend.test_indicator_instances backend.test_replay` | Indicator calculation, persisted instances and replay suites pass | All 13 passed. The first command used the nonexistent test module `backend.test_indicator_store`. The corrected command used the existing module and pandas emitted its timezone deprecation warning. |
+| Dashboard health and Chromium on `127.0.0.1:5173` | Existing Omarchy service serves the compiled bundle and the crossover disclosure operates | Health returned OK and the service served `index-D2bbLUh_.js`. Chromium found four tabs and opened and closed the default-collapsed disclosure with zero page errors. |
+| `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.sma_smoke --output /tmp/arbitrade-confirmed-crossovers-final` | Recheck the disclosure and replay on the combined source | A concurrent chart edit reloaded the Vite tab during the first rerun and reset it to Watchlist. Once the files settled, the repeat passed all nine checks, including both chart image comparisons. Inspected the settled desktop screenshot. |
+| Final build, dashboard health and temporary port check | Latest source builds and serves on 5173. Test services release ports 18000 and 15173 | Build passed, health returned OK, the dashboard served `index-BJmg4eds.js` and the temporary ports had no listeners. |
+| `git diff --check` | No whitespace errors | Passed. |
+
+Browser checks used the existing local service for the layout check and
+disposable services for replay and paper fixtures. The checks left the working
+tree ready for student review. Fresh market crossover accuracy and additional
+browser engines remain untested.
+
+## Removed candlestick selection markers · November 28, 2026
+
+Saved [prompt 171](../prompts/171-remove-pinned-marker.md). The chart no longer
+draws a selection dot or restyles a crossover arrow when its candle is selected.
+Clicking a candle still selects it for the summary and paper proposal. The
+summary calls it **Selected candle**.
+
+Reused Omarchy, `/usr/bin/python` 3.14.8, FastAPI 0.156.8, Uvicorn 0.54.0, Node
+26.13.0, npm 11.20.0, Chromium 155 and the installed frontend packages. Reviewed
+the existing manifests and lockfile. No installation or service restart was needed.
+
+| Check | Expected | Observed |
+| --- | --- | --- |
+| `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.sma_smoke --output /tmp/arbitrade-candle-marker-before` | The new visual assertion catches the existing selection marker | The sandbox denied socket creation. The local Chromium rerun failed at the expected chart image comparison after selecting a candle. The test cleaned up its browser, services and fixture. |
+| `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.sma_smoke --output /tmp/arbitrade-candle-marker-after` | Selecting a regular candle or a crossover keeps the plotted image pixel-identical and updates the selected candle | An initial retry hit a port conflict. After the ports cleared, the full suite passed, including both comparisons, replay, crossover values and the byte-identical SQLite fixture. |
+| `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.review_smoke --output /tmp/arbitrade-candle-marker-review` | The selected candle still drives paper proposal review and stored evidence | Passed with controlled analyst and reviewer responses. The snapshot stayed fixed, the disposable paper ledger was unchanged, and there were no page errors on desktop or mobile. |
+| `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.chart_smoke --output /tmp/arbitrade-candle-marker-capture` | The clicked timestamp matches the stored paper snapshot cutoff and the visible capture remains retrievable | Passed with controlled responses. The timestamp and saved PNG matched, and all disposable services stopped. |
+| `npm --prefix frontend run build` | Build the production dashboard | Passed, 48 modules. |
+| Dashboard HTTP check on `127.0.0.1:5173` | Health and the new bundle are available on Omarchy | Health returned HTTP 200 and the HTML referenced `index-BJmg4eds.js`. |
+| `git diff --check` | No whitespace errors | Passed. |
+
+## Chart ticker entry and names · November 28, 2026
+
+Saved [prompt 184](../prompts/184-chart-ticker-entry-and-names.md). Reused Omarchy
+4.5.0, system Python 3.14.8, the existing backend package directory with FastAPI
+0.156.8, Uvicorn 0.54.0 and yfinance 1.8.0, Chromium, Node 26.13.0 and npm
+11.20.0. Checked the installed packages, backend requirements and frontend
+lockfile. The default Python package path lacked yfinance. The existing
+`PYTHONPATH=backend/.packages` exposed it. No package installs were needed.
+
+| Check | Expected | Observed |
+| --- | --- | --- |
+| `npm --prefix frontend run build` | Build the Vue dashboard | Passed, 50 modules. The running dashboard served `index-CgnxWLyG.js` and `index-CinMGKla.css`. |
+| `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.history_smoke --output /tmp/arbitrade-chart-ticker-retry` | Desktop and mobile history, ticker field to the left without Go, Enter and click-away, matching chart and stored candles, Replay names and exact Yahoo name matching | Passed in Chromium using disposable FastAPI and Vite services and stubbed Yahoo results. MSFT showed Microsoft and stored closes of 400 and 403 with observed volume 15. Clicking outside switched to AAPL and displayed Apple Inc. TGT matched Target Corporation and a symbol with no exact result showed Name unavailable. All temporary services stopped. The sandbox attempt failed on socket creation. The first loopback run found that comparing top edges with a fixed 8 px tolerance was too strict. The revised check verifies vertical overlap and horizontal ordering. |
+| Direct `lookup_instrument_name("TGT")` in the existing Python environment | Yahoo resolves the exact ticker to Target Corporation | Passed with the live public metadata response. |
+| Chromium against `http://127.0.0.1:5173/` | Rebuilt dashboard has the field on the left and switches from AAPL to MSFT with Enter and to NVDA on click-away | Passed, showing Apple Inc., Microsoft and NVIDIA. The pinned API returned 200 for health and 404 for `/api/instrument-name?symbol=TGT`. Out-of-roster names in the running dashboard await activation of the new route. |
+| `git diff --check` | No whitespace errors | Passed. |
+
+[Yahoo lookup reference](https://ranaroussi.github.io/yfinance/reference/api/yfinance.Search.html) · [Sector ETF names](https://www.ssga.com/us/en/individual/capabilities/equities/sector-investing/select-sector-etfs)
+
+## Uppercase chart ticker entry · November 28, 2026
+
+Saved [prompt 186](../prompts/186-uppercase-chart-ticker.md). Checked Omarchy
+4.5.0, `/usr/bin/python` 3.14.8, FastAPI 0.156.8, Uvicorn 0.54.0, system
+Chromium, Node 26.13.0, npm 11.20.0 and the existing dependency files and
+frontend lockfile. Reused the installed packages.
+
+| Check | Expected | Observed |
+| --- | --- | --- |
+| `npm --prefix frontend run build` | Compile the updated ticker input | Passed with 50 modules. |
+| `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.history_smoke --output /tmp/arbitrade-uppercase-ticker` | Lowercase typing, a mid-field edit and a clipboard paste uppercase the value before submission. Enter and click-away load the respective chart. | Passed in Chromium. The mid-field insertion preserved the caret, and the pasted AAPL stayed in the field until click-away. Existing history, Replay and stored-candle checks passed. Temporary services stopped. |
+| `curl -fsS --max-time 4 http://127.0.0.1:5173/` | The Omarchy dashboard references the updated build | Served `index-CtVjh-_1.js`. |
+| `git diff --check` | No tracked-diff whitespace errors | Passed. |
+
+Input method composition and other browser engines remain untested.
+
+## Compact letters-only ticker field · November 28, 2026
+
+Saved [prompt 187](../prompts/187-letters-only-chart-ticker.md) and
+[prompt 188](../prompts/188-four-letter-ticker-field.md). Checked the available
+Omarchy 4.5.0, `/usr/bin/python` 3.14.8, FastAPI 0.156.8, Uvicorn 0.54.0,
+Chromium, Node 26.13.0, npm 11.20.0, backend requirements and frontend lockfile.
+Reused the existing environment.
+
+| Check | Expected | Observed |
+| --- | --- | --- |
+| `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.history_smoke --output /tmp/arbitrade-letters-only-ticker` | Verify letters-only input and the existing mobile layout | The initial run stopped at the mobile row assertion. The field and heading boxes were read separately while the viewport was scrolling. The field measured 80.34 px. The test services stopped. The rerun measured both boxes in one browser evaluation. |
+| `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.history_smoke --output /tmp/arbitrade-compact-letter-ticker` | Show a compact field to the left of the name, fit four capitals, filter typed and pasted input, preserve the caret, and submit with Enter and click-away | Passed. At 390 px viewport width the field measured 52.59 px, 65.5% of the prior width. The usable text width was 33 px and WWWW measured 30.60 px. An all-nonletter entry triggered validation while keeping the chart. Mixed typing produced MSFT and mixed paste produced AAPL, with both charts loading on submission. Existing history, stored-candle and Replay checks also passed. Temporary services stopped. |
+| `npm --prefix frontend run build` | Compile the updated field | Passed with 50 modules. |
+| Chromium against `http://127.0.0.1:5173/` | Serve the rebuilt field and switch to MSFT when typed text includes punctuation and digits | Passed at 1280 px viewport width with a 52.59 px field and the `index-CFxHA4GP.js` bundle. |
+| `git diff --check` | No tracked-diff whitespace errors | Passed. |
+
+Manual entry is limited to ASCII letters A–Z. Other browser engines remain
+untested.
+
+## Empty chart ticker restoration · November 28, 2026
+
+Saved [prompt 189](../prompts/189-restore-empty-ticker-field.md). Reused Omarchy
+4.5.0, `/usr/bin/python` 3.14.8, FastAPI 0.156.8, Uvicorn 0.54.0, Chromium,
+Node 26.13.0 and npm 11.20.0. Checked the backend requirements and frontend
+lockfile. No dependency changes were needed.
+
+| Check | Expected | Observed |
+| --- | --- | --- |
+| `npm --prefix frontend run build` | Compile the updated ticker behavior | Passed with 50 modules. |
+| `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.history_smoke --output /tmp/arbitrade-restore-empty-ticker` | Empty Enter and click-away restore the displayed ticker without a label. Valid entries still switch charts. | Passed in Chromium. Enter restored AAPL after filtering out all characters from the draft. Clicking away after clearing MSFT restored MSFT. Both chart headings stayed in place. The history, stored-candle, and Replay checks passed. Temporary services stopped. |
+| Chromium against `http://127.0.0.1:5173/` | Restore the ticker on the running dashboard with both submission methods | Passed with AAPL on Enter and MSFT on click-away. The chart header had no validation alert. |
+| `git diff --check` | No tracked-diff whitespace errors | Passed. |
+
+## Slash shortcut for ticker entry · November 28, 2026
+
+Saved [prompt 196](../prompts/196-slash-ticker-shortcut.md). Checked Omarchy
+4.5.0, `/usr/bin/python` 3.14.8, FastAPI 0.156.8, Uvicorn 0.54.0, Chromium,
+Node 26.13.0, npm 11.20.0, the existing backend requirements and the frontend
+lockfile. Reused the installed environment.
+
+| Check | Expected | Observed |
+| --- | --- | --- |
+| `npm --prefix frontend run build` | Compile the shortcut | Passed with 50 modules. |
+| `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.history_smoke --output /tmp/arbitrade-slash-ticker` | Slash focuses the ticker and selects its full value from the Live workspace and Backtest. Typing and Enter switch charts. Replay and other form controls keep their focus. | Passed in Chromium. The Live shortcut selected AAPL and keyboard input switched to Microsoft with stored closes 400 and 403. From Backtest it opened the chart, selected AAPL and allowed keyboard entry of TGT. Replay and the mode selector kept their focus. History, stored-candle and Replay checks passed. The disposable services stopped. |
+| Chromium against `http://127.0.0.1:5173/` | Serve the updated bundle and switch charts with slash, MSFT, Enter | Passed using `index-RAhgaSDv.js`. Chromium confirmed full selection, the Microsoft name and the MSFT chart heading. |
+| `git diff --check` | No tracked-diff whitespace errors | Passed. |
+
+## Mobile wireframe · November 29, 2026
+
+Reviewed Vue navigation, styling, roster and paper ticket against [the mobile concept](mobile-wireframe.png). `file docs/mobile-wireframe.png` confirmed a 1536 × 1024 PNG. Visually checked the three screens, daily chart selection and sample ticket arithmetic. Prices are illustrative. This design-only session did not run the application SmokeTest.
+
+## Mobile AI wireframe · November 29, 2026
+
+Reviewed the [revised concept](mobile-wireframe-ai.png) against DeskAgentChat and VoicePanel. Visually confirmed the compact chart header, removed share action, and AI tab with chart assessment, voice and text. The generated main chart repeats the 185 axis tick. `file docs/mobile-wireframe-ai.png` confirmed a 1536 × 1024 PNG. Design review only.
+
+## Mobile workspace · November 29, 2026
+
+On Omarchy, reused system Python 3.14.8, Node 26.13.0, npm 11.20.0 and the installed frontend packages. The working tree already contained uncommitted work. No dependency changes.
+
+| Check | Expected and observed |
+|---|---|
+| `npm --prefix frontend run build` | Vite compiled the frontend successfully. |
+| `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.mobile_smoke` | Chromium passed navigation, star and bell persistence across reload, new-candle in-app alert from a streamed fixture update, PNG capture from the AI tab, favorite and sector ticker selection, tools, paper sheet and responsive resizing. |
+| `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.history_smoke` (isolated alternate ports 18154/15254 via verify) | History, chart gestures, volume, ticker entry and symbol switching passed. Phone ticker input is above the name. |
+| `ARBITRADE_BACKEND_PORT=18156 ARBITRADE_FRONTEND_PORT=15256 PYTHONPATH=backend/.packages /usr/bin/python -m scripts.ui_smoke --output /tmp/arbitrade-mobile-ui` | Desktop chart fill, mobile controls, chart values and disposable database checks passed. |
+| `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.paper_smoke` | Verified sheet opening/closing, desktop interactions, three simulated fills and account restoration after restart. |
+| `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.indicator_smoke` | Passed on rerun. The driver initially assumed that choosing Indicators on mobile also selected the desktop rail. It now opens the desktop Indicators tab explicitly after resizing. |
+| Desktop before/after Chromium comparison | All seven rectangles at 1400 × 900 matched exactly, including chart, brand, instrument row and sidebar. Reports in /tmp/arbitrade-mobile-before and /tmp/arbitrade-mobile-after. |
+| Port 5173 preview | Served the built JS/CSS. A browser received 63 daily chart candles and rendered the [390 × 844 mobile chart](evidence/mobile-chart-2026-11-29.png). The first capture attempt timed out probing Vue component internals in the production build. Retried using its WebSocket and visible canvas. |
+
+Initial sandbox socket probes were denied. Approved localhost checks used disposable services and storage, then cleaned up. The production preview screenshot reads the existing chart. Physical iOS and Android interaction remains unverified.
+
+## Mobile watchlist columns · November 29, 2026
+
+The production build and `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.mobile_smoke` passed. Chromium verified five visible data cells per first row and both deltas, Vol and RVOL headers in every watchlist group at 320 and 390 px, without page-level overflow. Temporary test services stopped. `tailscale serve status` needed local socket approval and showed existing unrelated routes and no Arbitrade route. A local Host-header request on 5173 returned 403. A temporary preview on 5174 with the precise tailnet hostname in `__VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS` returned 200 for the app and API health with the phone Host header. Stopped that preview. Tailnet routing and physical phone access were not tested.
+
+## Mobile chart gestures · November 29, 2026
+
+- `npm --prefix frontend run build` passed with existing dependencies. The private HTTPS dashboard returned HTML referencing the final generated JS and CSS.
+- `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.mobile_smoke` passed in Chromium mobile emulation using two real browser touch contacts. Compared logical time span and price span after each pinch, checked page zoom stayed at 1 outside the plot, checked the ticker's 16px minimum, checked selection CSS and the scroll lock, and verified the gesture-triggered navigation on release from the masthead. Created, selected, held and deleted Trend Line, Freehand, Fibonacci and Risk/Reward drawings through the UI. A first run retained an old chart DOM handle after a successful refresh. The corrected check reacquires the chart after navigation and passed.
+- `scripts.history_smoke.verify` on ports 18154/15254 passed desktop chart scaling, touchpad inertia, volume and mobile ticker checks. `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.paper_smoke` passed the paper workflow and layout checks. Tests used disposable services and storage.
+- Physical phone verification, including Safari focus magnification and system gesture handling, remains open. Pull-to-refresh performs a full reload and clears session-only drawings.
+
+## Mobile motion and timeframes · November 29, 2026
+
+The production build passed and the private HTTPS route served the new bundle. Ran `env PYTHONPATH=backend/.packages /usr/bin/python -m scripts.mobile_smoke`. Chromium verified chart displacement and a visible wheel before refresh, changing volume pixels with stable time coordinates and plot width over five vertical pinch samples, and dragging across 1m and 5m to select 15m. Verified bottom sheet position after its entrance animation and inspected the drawing-sheet screenshot. An initial assertion sampled the previous preview before the browser had painted the next pointer move. Waiting for the target preview fixed the test. Disposable services stopped. Physical Safari interaction remains unverified.
+
+## Mobile header concept and volume drag · November 29, 2026
+
+The production build passed and the private HTTPS address served the rebuilt assets. The [780 × 1688 inverted-header concept](mobile-inverted-header.png) was rendered in a temporary browser session using the actual wordmark and chart. Only the preview page received the header override.
+
+Ran `env PYTHONPATH=backend/.packages /usr/bin/python -m scripts.mobile_smoke`. The original pinch-only test missed single-finger volume drags. The expanded Chromium check used two-touch compression and expansion, then single-finger drags with sideways drift starting inside the volume pane and on its right scale. Volume bar pixels changed while plot width and the x coordinate of a reference bar stayed constant across sampled animation frames. Timeframe dragging, navigation and the existing phone smoke checks passed. Test services stopped. Physical Safari gesture and tap-feedback checks remain open.
+
+## Live mobile header and volume drag · November 29, 2026
+
+The old mobile code reproduced a 7 CSS pixel horizontal jump with an initial movement of 7 px sideways and 3 px down. It prematurely classified that small movement as a pan. The updated `env PYTHONPATH=backend/.packages /usr/bin/python -m scripts.mobile_smoke` passed the same gesture across volume bars and their right axis, checking the plot width and reference bar x position over animation frames. The volume pane now uses a 0.40 stretch factor against the price pane's 1.0 on mobile (0.25 on desktop). The smoke also checks the wordmark assets on mobile and desktop and the spinner's position above the header. `npm --prefix frontend run build` passed, the private HTTPS URL returned the rebuilt bundle, and a screenshot of the local production dashboard confirmed the approved header variant. Physical iPhone verification remains open.
+
+## Mobile chart, sheets and sliding navigation · November 29, 2026
+
+- `npm --prefix frontend run build` succeeded. The private phone URL on port 8449 returned the matching final JS and CSS and the emerald mobile opening status. The [780 × 1688 palette preview](mobile-parchment-navigation.png) is a Chromium capture of the chart with its bottom-bar colors overridden for that capture.
+- `env PYTHONPATH=backend/.packages /usr/bin/python -m scripts.mobile_smoke` passed on disposable services with the installed Chromium. Sandbox socket access initially failed. The permitted local-service run exposed a Trade backdrop tap that delivered pointer-up without a timely click. Handling the touch release directly fixed dismissal. The final test closed each of Draw, Indicators and Trade by tapping the backdrop and by dragging the handle.
+- The mobile smoke followed a candle timestamp during horizontal pinches in both directions and during reversible time-axis drags in historical data. Its x coordinate stayed within 0.6 CSS px of its starting point. Independent frame samples checked fixed plot width and bar x throughout volume pinch/drag, including a 23 px diagonal start. Volume pixels changed. The volume stretch factor is 0.32 against 1 for price, down from 0.40. Tests also exercised navigation on initial touch, sliding through another tab and releasing on the destination, and timeframe selection. First data rows measured at most 36 px at 320 and 390 px viewport widths with full quote columns.
+- `scripts.history_smoke.verify(Path('/tmp/arbitrade-compact-ticker'), ports=(18154,15254))` passed using the system Python with `PYTHONPATH=backend/.packages`. This covered desktop chart behavior and the mobile ticker/name row. `env PYTHONPATH=backend/.packages /usr/bin/python -m scripts.paper_smoke` passed its disposable paper workflow, backend restart, desktop and mobile UI checks. Services started by these checks stopped.
+- Reviewed the AI screen capture for parchment controls and readable New chat text. Physical iPhone Safari and installed-PWA gesture feel still require device review.
+
+## Mobile response and chart tools · November 29, 2026
+
+[Prompt 212](../prompts/212-mobile-response-and-chart-tools.md). Reused the existing Omarchy system Python 3.14.8, locked Vue frontend, Node 26.13.0, npm 11.20.0 and installed Chromium. Git already showed local changes. No dependency changes or commit.
+
+- The local paper-account endpoint returned 7,277,670 bytes with 13,444 P&L ledger rows. The previous phone polled again 700 ms after a response finished and rendered its closed ledger. The live compact response measured 4,397 bytes. Its summaries matched the full account. Through the private HTTPS dashboard, Chromium opened Trade, opened P&L history, paged older and newer, and matched both 50-row pages to the original ledger with zero page errors. The desktop API default still returns the full history.
+- On the same local production dashboard, a 390 × 844 Chromium touch viewport with 4× CPU throttling cycled through AI, Watchlist and Chart four times. The benchmark measured pointer-down handler entry to a task posted from the next animation frame. Across those 12 presses the median went from 106.5 ms to 47 ms. The chart height stayed at 466 px in both runs. These are browser measurements; physical iPhone/Safari latency has not been measured.
+- `env PYTHONPATH=backend/.packages /usr/bin/python -m unittest backend.test_pnl backend.test_paper` passed 15 tests, including compact/full valuation equivalence, two history pages and symbol/account isolation. The pinned release passed its 24 existing paper, P&L and automation tests with local socket access. A sandbox-only automation test stalled and was stopped after that run succeeded.
+- `env PYTHONPATH=backend/.packages /usr/bin/python -m scripts.mobile_smoke`, `scripts.paper_smoke` and `scripts.pnl_smoke` passed their disposable Chromium and database checks. The mobile flow checked short pulls on 48 px handles, matching dark backgrounds, direct Backtesting navigation, access to the TradingView credit in Feed details, and lazy P&L loading. The desktop/history Chromium driver passed on isolated ports 18154/15254, including the phone Backtesting-to-ticker shortcut.
+- Attribution uses the existing Feed details notice and link. Checked the installed library README, [TradingView's attribution instructions](https://tradingview.github.io/lightweight-charts/docs#license-and-attribution) and the [v5.3.0 notice](https://raw.githubusercontent.com/tradingview/lightweight-charts/v5.3.0/NOTICE).
+- The API previously used the pinned November 27 release. Only main.py, pnl.py and paper.py changed in its November 29 successor. A first rollout preflight stopped before signaling the API because there was a historical automation run. Checked the ledger against the running API and verified zero enabled runs. The old process exited gracefully and the replacement passed health and compact-account probes on port 8000. `npm --prefix frontend run build` passed. The private HTTPS dashboard on 8449 served the updated bundle.
+- A final mobile SmokeTest enabled six moving averages in the disposable fixture and verified all six chips shared one row at 320 px, kept their text together, and could be scrolled horizontally.
+
+## Mobile sheets, shared studies and navigation · November 29, 2026
+
+[Prompt 213](../prompts/213-mobile-sheet-height-and-shared-studies.md). Reused the Omarchy installation, system Python 3.14.8, Node 26.13.0, npm 11.20.0 and existing locked packages. Git already contained local changes. No install or commit.
+
+- `env PYTHONPATH=backend/.packages /usr/bin/python -m scripts.mobile_smoke` passed with disposable services. Chromium dragged each of Indicators, Draw and Trade down by 60 CSS pixels, paused, and released. The measured height stayed 60 px shorter, the bottom edge stayed fixed, and an upward drag restored 36 px. A fast downward pull closed each panel. The test also exercised backdrop dismissal and access to the sheet contents.
+- Starting on Chart, vertical and diagonal swipes from the bottom of another tab left Chart selected. A tap activated AI, a horizontal drag previewed an intermediate tab and selected Watchlist on release, and tapping Backtest opened the strategy.
+- In a fresh mobile layout only SMA 200 on 1-minute bars was active. The browser enabled five additional averages, verified the desktop API still had its original defaults, then verified six labels after switching to AMD, after refresh and on a recorded MSFT replay. Widening the replay restored the desktop layout in the same replay account. Mobile weekly sector charts use the chosen overlays too.
+- `env PYTHONPATH=backend/.packages /usr/bin/python -m unittest backend.test_snapshot_cache backend.test_indicator_instances` passed 15 tests in both the workspace and staged release. An initial cache assertion used the old five-field address. Updating its test address to include the preset layout fixed the failure. A sandbox-only cache test stalled and was stopped after the loopback-enabled run passed. The history browser test via `scripts.history_smoke.verify` on ports 18154/15254 and `scripts.indicator_smoke` both passed. Temporary services stopped.
+- Activated the isolated successor of the previously pinned API after checking that paper automation was stopped. Health, compact account reads and the fresh mobile preset response passed. `npm --prefix frontend run build` and `git diff --check` passed. Chromium on the private HTTPS phone URL displayed SMA 200 alone, measured a 38 × 4 px grip with a 48 px touch target and opened Backtest. Physical Safari and installed-PWA gesture feel remain unverified.
+
+## Mobile daily SMA default
+
+[Prompt 214](../prompts/214-mobile-daily-sma-default.md) corrects the initial mobile study and uses up to two years of daily closes to cover its warm-up in Live. Replay continues to read its own historical inputs. Fresh mobile settings have one daily preset and saved overrides still apply.
+
+- `env PYTHONPATH=backend/.packages /usr/bin/python -m scripts.mobile_smoke` passed. A fresh phone view opened on daily candles with SMA 200 · 1D. Switching to 1m kept the daily source. The fixture also checked saved presets across tickers, reload and Replay, and desktop settings. Its local services stopped.
+- `env PYTHONPATH=backend/.packages /usr/bin/python -W ignore -m unittest -v backend.test_provider_history backend.test_snapshot_cache` passed all 18 tests with local socket access after the restricted run stalled. Constructed daily closes checked the full 200-session window, exclusion of a forming day and insufficient history.
+- The local API switched from `20261129-mobile-studies` to `20261129-mobile-daily-sma` after confirming paper automation was idle. Health and the fresh mobile preset response passed.
+- A 390 × 844 Chromium browser on the private HTTPS dashboard showed the daily timeframe and the expected legend. The initial probe tried a Vue development property unavailable in the production bundle. The revised probe compared the actual chart socket payload against the corresponding arithmetic means from the 500 cached AAPL daily closes. All 63 visible values agreed within 1e-8. The November 27 value was 304.8173501586914. Device testing used emulation. `git diff --check` passed.
+
+## Mobile zoom at the live edge and in history
+
+[Prompt 215](../prompts/215-mobile-zoom-anchor.md) changes the anchor for horizontal zoom on the mobile chart. The gesture records the candle's time and initial horizontal position. At the live edge it uses the latest candle. In history it uses the candle in the middle of the plot.
+
+- Rechecked the prior daily SMA with `env PYTHONPATH=backend/.packages /usr/bin/python -W ignore -m unittest backend.test_provider_history.HistoryTests.test_daily_sma_uses_closes_before_visible_window_and_excludes_forming_day`. It passed.
+- `env PYTHONPATH=backend/.packages /usr/bin/python -m scripts.mobile_smoke` passed with disposable services and Chromium touch emulation. Pinching at the live edge held the latest candle. Dragging the time axis in history held the middle candle. Starting one candle behind the latest, a pinch brought it onscreen and reversed direction while the middle candle stayed within 0.6 CSS pixels of its starting position. A separate wheel zoom retained that historical anchor during momentum. The services stopped.
+- `npm --prefix frontend run build` and `git diff --check` passed. The private HTTPS dashboard served a byte-for-byte match of the built JavaScript. Gesture testing used phone-sized Chromium. Physical iPhone behavior remains for device review.
+
+## Mobile one-finger chart panning
+
+[Prompt 216](../prompts/216-mobile-chart-pan.md) addresses lost drags in the price plot. The mobile chart now accepts drags that initially move vertically and releases long-press crosshair tracking on touch end.
+
+- The first sandboxed start of the smoke harness was unable to open a local socket. With local service access the existing mobile smoke passed. Extending the smoke reproduced the bug on the prior implementation. After a tap, a drag starting 2 px sideways and 9 px down and continuing 52 px sideways moved the reference candle 0 px.
+- `env PYTHONPATH=backend/.packages /usr/bin/python -m scripts.mobile_smoke` passed after the chart option change. Chromium dragged in both directions starting from two different plot positions, once after tapping and once after inspecting with a 650 ms hold. Both moved a reference candle over 24 px in the drag direction while preserving the horizontal zoom and page position. Zoom, volume scaling and drawing interactions passed in the same run. The temporary services stopped.
+- `npm --prefix frontend run build` and `git diff --check` passed. The phone dashboard served the same JS bytes as the local build. Interaction tests used mobile Chromium emulation. Physical iPhone behavior remains unverified.
+
+## AI diamond spin mockup · November 29, 2026
+
+Used the existing mobile chart screenshot and brand SVG sparkle for a cropped navigation mockup. System Python lacked Pillow. Rendering succeeded with installed rsvg-convert and ImageMagick. Ran `magick identify -format '%s %T %W %H\n' docs/ai-diamond-spin.gif` and confirmed the expected eight 390 × 122 frames at 25 centiseconds each. Visually checked the first frame. This design preview has no application runtime measurements.
+
+## Revised AI diamond mockup
+
+Ran `node /tmp/arbitrade-updated-diamond.mjs` against the local dashboard. Chromium selected AI and reported Watchlist, Chart, AI, Backtest with selector background rgb(193, 218, 188). Captured the navigation in twelve poses using the current brand SVG fills. ImageMagick identify confirmed 12 frames, 780 × 144 at 16 centiseconds each. Only the preview was modified in the browser.
+
+## Continuous left-to-right AI diamond preview
+
+Ran `node /tmp/arbitrade-one-way.mjs` against the local dashboard. Chromium captured the AI-selected navigation with the current pale green selector. Facet angles increase by one facet spacing per loop and are clipped at the visible edges. ImageMagick identify confirmed the GIF has 16 frames at 10 centiseconds each and a 780 × 144 canvas.
+
+## AI diamond sparkle twinkle
+
+Ran `node /tmp/arbitrade-twinkle.mjs` to capture the AI-selected navigation with the crown sparkle changing size and opacity. ImageMagick identify confirmed 16 frames at 10 centiseconds each on a 780 × 144 canvas. Compared the opening frame with the previous spin preview to check the location of the edit.
+
+## Animated AI navigation diamond
+
+Exported the approved mockup's 16 transparent diamond poses to a 96 px animated PNG at 10 fps. Both Vue navigation controls share a picture element that selects the static SVG when reduced motion is enabled. Used installed Node, rsvg-convert and FFmpeg with no package changes.
+
+- `npm --prefix frontend run build` and `git diff --check` passed.
+- `env PYTHONPATH=backend/.packages /usr/bin/python -m scripts.mobile_smoke` passed with disposable services, including image selection for both motion preferences, AI navigation and chart capture. Services stopped.
+- `node /tmp/arbitrade-check-ai-spin.mjs` selected AI on the built dashboard at 127.0.0.1:5173 in 390 px and 1440 px Chromium windows. Icon screenshots 420 ms apart differed in normal mode and matched under reduced motion for both layouts.
+
+## Larger AI diamond
+
+The pre-change Chromium check passed on both layouts. After scaling the diamond, `npm --prefix frontend run build` and `git diff --check` passed. On the built dashboard, `node /tmp/arbitrade-check-ai-size.mjs` selected AI and confirmed the expected 28.8 px mobile and 30 px desktop icon sizes, moving frames in normal mode and a static image under reduced motion.
+
+## Mobile navigation alignment
+
+Ran `node /tmp/arbitrade-nav-alignment.mjs` in Chromium against the built Omarchy dashboard at widths 320, 375, 390, 430 and 700 CSS pixels, selecting every tab at each width. Initially the icon centers shared a horizontal line but the label rows varied by 0.5 px. Set an explicit 24 px icon row in mobile.css. After `npm --prefix frontend run build`, all 20 combinations measured zero vertical spread within each row and less than 0.01 px horizontal error from the equal-column centers for buttons, icon boxes, text ranges and the settled highlight. `git diff --check` passed.
+
+## Smaller AI diamond
+
+Chromium confirmed the previous mobile and desktop sizes of 28.8 and 30 px. After the shared CSS scale changed to 1.08, `npm --prefix frontend run build` and `git diff --check` passed. On the running dashboard, `node /tmp/arbitrade-check-smaller-ai.mjs` verified 25.92 and 27 px with animation and reduced motion. `node /tmp/arbitrade-nav-alignment.mjs` confirmed level rows and less than 0.01 px horizontal centering error for all four tab selections at five mobile widths.
+
+## Mobile launch icon
+
+The old PNGs had transparent corners at every install size. Removed the SVG background's corner radius and exported fresh 180, 192 and 512 px PNGs with the installed rsvg-convert. System Python lacked Pillow, so the pixel check used ImageMagick via /usr/bin/python. Across all three built icons every pixel was opaque and every perimeter pixel was exactly #084c3d. The launch background and inline mobile opening background use the same color.
+
+`npm --prefix frontend run build` and `git diff --check` passed. The sandboxed localhost request could not connect. An approved localhost check compared the dashboard's HTML, manifest and three PNG responses on port 5173 with the build and all five matched byte for byte. The native iPhone Home Screen animation still needs a device check.
+
+`env PYTHONPATH=backend/.packages /usr/bin/python -m scripts.mobile_smoke` passed the browser operations with disposable data and reported all test processes stopped.
+
+## Mobile ticker selection
+
+`env PYTHONPATH=backend/.packages /usr/bin/python -m scripts.mobile_smoke` initially failed at the new tap assertion. The caret was at position 2 in AAPL and the expected selection spanned positions 0 through 4. After enabling text selection on the mobile ticker input and selecting its contents on tap, the same Chromium smoke passed. Typing `msft` after the first tap showed `MSFT`, and tapping the still-focused field and typing `aapl` showed `AAPL`. The smoke runner reported all disposable services stopped.
+
+`uname -sm`, `/usr/bin/python --version`, `node --version`, `npm --version`, `npm --prefix frontend ls --depth=0`, and `chromium --version` confirmed the existing Linux x86_64, Python 3.14.8, Node v26.13.0, npm 11.20.0, installed frontend dependencies and Chromium 155. The FastAPI and Uvicorn import check with `PYTHONPATH=backend/.packages` reported versions 0.156.8 and 0.54.0. `npm --prefix frontend run build` and `git diff --check` passed. A localhost check using system Python on dashboard port 5173 found that the served HTML, JavaScript and CSS matched the build byte for byte. A physical iPhone check remains open.
+
+## Desktop ticker selection
+
+[Prompt 227](../prompts/227-desktop-ticker-select-all.md). The existing system Python 3.14.8 imported FastAPI 0.156.8 and Uvicorn 0.54.0 with `PYTHONPATH=backend/.packages`. Node v26.13.0, npm 11.20.0, installed frontend dependencies and Chromium 155 were available. Both local `/api/health` endpoints on ports 8000 and 5173 returned `{"status":"ok"}`.
+
+`env PYTHONPATH=backend/.packages /usr/bin/python -m scripts.mobile_smoke` first reproduced the desktop failure. Clicking AAPL and typing `msft` produced `AAMSFTPL` instead of `MSFT`. With the shared click handler enabled, the same command passed. Desktop Chromium showed `MSFT` after the first click and typing, then `AAPL` after clicking the focused field and typing again. The mobile tap checks also passed and all disposable services stopped.
+
+`npm --prefix frontend run build` and `git diff --check` passed. A system Python localhost check confirmed that the dashboard on port 5173 served HTML, JavaScript and CSS matching the build byte for byte.
+
+## Segmented reload wheel
+
+For prompt 230, `npm --prefix frontend run build` passed using the existing dependencies. `env PYTHONPATH=backend/.packages /usr/bin/python -m scripts.mobile_smoke` passed on the initial pull-to-refresh check and again with the opening-screen check included. Chromium showed the wheel on a desktop reload held before Vue startup, retrieved the twelve-spoke asset, and found the wheel above the masthead during a mobile pull. Its animation used twelve steps and stopped under reduced motion. Releasing the pull reopened the chart. The runner confirmed all disposable services stopped. Physical iPhone appearance remains unverified.
+
+## Mobile horizontal zoom anchors
+
+[Prompt 231](../prompts/231-mobile-pinch-pivot.md) uses the exact time at the plot center by default and the time under a stationary finger during a horizontal pinch. The browser check follows a candle timestamp plus its fractional bar offset and compares its projected screen position after each move. The tolerance is 0.6 CSS pixels.
+
+On Omarchy, `npm --prefix frontend ls --depth=0`, `chromium --version` and the existing system Python import check confirmed Lightweight Charts 5.3.0, Playwright 1.65.0, Chromium 155, Python 3.14.8, FastAPI 0.156.8 and Uvicorn 0.54.0. The production build passed before and after the change with `npm --prefix frontend run build`.
+
+`env PYTHONPATH=backend/.packages /usr/bin/python -m scripts.mobile_smoke` needs localhost socket access. Sandboxed runs stopped at socket creation with EPERM. With socket access, the pre-change browser run showed the live-edge center moving from x=156 to x=188.4 on the first horizontal zoom step. The updated handler passed the same check and the stationary-left and stationary-right cases, including a one-pixel wobble and direction reversals. A second passing run also checked planting a finger midway through a historical pinch and returning to centered zoom within the same gesture. The suite covered zoom across the live edge, time-axis dragging, wheel momentum, vertical price and volume scaling, and one-finger panning. The runner reported all disposable services stopped.
+
+`git diff --check` passed. A system Python HTTP read of the dashboard on port 5173 needed localhost access and then confirmed that the served HTML and JavaScript matched the production build byte for byte. Physical iPhone touch behavior remains unverified.
+
+## Reload wheel finish
+
+For prompt 232, `npm --prefix frontend run build` passed. The first `env PYTHONPATH=backend/.packages /usr/bin/python -m scripts.mobile_smoke` run stopped at the chart wheel-zoom momentum check before reaching refresh. A rerun with the final frontend passed all checks. Chromium sampled distinct wheel rotations during the closing gesture and recorded a strip height of zero when the outgoing page was hidden. The chart reopened and the disposable services stopped. Physical iPhone timing remains unverified.
+
+## Mobile refresh settling after reload
+
+For prompt 233, the production build passed with `npm --prefix frontend run build`. Two `env PYTHONPATH=backend/.packages /usr/bin/python -m scripts.mobile_smoke` runs stopped before refresh at the chart pinch-release check (78.37 px shift). The refresh assertions from the same driver were then run independently with `scripts.history_smoke.verify`, temporary driver `/tmp/arbitrade-refresh-finish.mjs`, and ports 18154/15254. Chromium reloaded the page via touch, measured 17 frames from 54 px to zero on the incoming page, observed multiple wheel rotations and intermediate heights, and found the Chart tab after settling. Disposable services stopped. Physical Safari timing remains unverified.
+
+## Mobile pinch release
+
+[Prompt 234](../prompts/234-mobile-zoom-release.md) reported an intermittent position jump when lifting after zoom. The Chromium test dispatches split touch releases on the chart canvas. It measures the same candle’s screen position and bar spacing after each trailing finger move and on frames for 300 ms after release.
+
+`env PYTHONPATH=backend/.packages /usr/bin/python -m scripts.mobile_smoke` first reproduced 78.37 CSS pixels of drift after a pan turned into a pinch and the second finger lifted first. Keeping the remaining contact with the pinch passed the staggered releases. A faster pan-to-pinch case still drifted 567.15 pixels from momentum queued by the chart library during touch-end cleanup. Reapplying the final zoom range when that earlier pan ends cleared the queued animation before paint.
+
+The full mobile SmokeTest passed with the final handler. All three release sequences stayed within 0.6 CSS pixels of the pre-release candle position and within 0.01 pixels of the pre-release bar spacing. The candle selection also held, a fresh tap selected the expected candle, and subsequent one-finger pans worked in both directions. All disposable services stopped. Physical iPhone release behavior remains unverified.
+
+`npm --prefix frontend run build`, `node --check scripts/mobile_smoke.mjs` and `git diff --check` passed. A system Python HTTP check compared the HTML and JavaScript served on dashboard port 5173 with the production build and found a byte-for-byte match.
+
+## Smooth mobile refresh exit
+
+Prompt 236. The production build passed with `npm --prefix frontend run build`. A sandboxed smoke launch could not bind local sockets. With local service access, the first Chromium run exposed an early wheel removal during workspace replacement. Keeping the strip mounted throughout refresh fixed it. The final `env PYTHONPATH=backend/.packages /usr/bin/python -m scripts.mobile_smoke` passed. Frame sampling followed the original wheel from the release height through intermediate opacity values to under 2% opacity and under one pixel of height before removal. The chart remounted, shared studies returned, and disposable services stopped. Physical iPhone timing remains unverified.
+
+## Mobile watchlist RVOL diagnosis
+
+[Prompt 242](../prompts/242-mobile-watchlist-rvol.md) asked about the mobile watchlist. The shared formatter displays a dash for an unavailable quote value. The FastAPI calculation requires complete, same-length volume windows from each of the previous ten trading sessions. November 27 closed at 1:00 p.m. ET and supplies 42 five-minute windows. November 30 had 78. A system Python fixture with complete bars through each session’s scheduled close produced 1.0× at 1:00 p.m. ET and null at 1:05 p.m. and at the close, with volume available at all three times.
+
+`env PYTHONPATH=backend/.packages /usr/bin/python -m unittest backend.test_watchlist_quotes -q` passed all eight tests on Omarchy with Python 3.14.8. The saved cache had 25 November 30 stock and ETF rows, all with null RVOL. A sandboxed local health request failed to connect. With local socket access, dashboard health returned OK and `GET /api/watchlist/quotes?symbols=AAPL,MSFT,XLK,%5EGSPC` returned November 30 quotes. The three stock and ETF rows had volume and null RVOL as of 2:15 p.m. ET. The cash index had null volume and RVOL by design. The API status was loading during the sample. No fresh Yahoo capture or physical phone test was performed.

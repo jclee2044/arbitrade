@@ -1,0 +1,111 @@
+<div id="watchlist-diagonal-chevrons" class="viz-dotted-background" aria-label="Diagonal Watchlist chevron mockup">
+  <div class="icon-comparison" aria-label="Chevron close-ups">
+    <div>
+      <span class="diagonal-pair large" aria-hidden="true"><i data-lucide="chevron-up"></i><i data-lucide="chevron-down"></i></span>
+      <span>Expand all</span>
+    </div>
+    <div>
+      <span class="diagonal-pair large inward" aria-hidden="true"><i data-lucide="chevron-up"></i><i data-lucide="chevron-down"></i></span>
+      <span>Collapse all</span>
+    </div>
+  </div>
+  <div class="watchlist-examples">
+    <section class="desktop"><h2>Desktop</h2></section>
+    <section class="phone"><h2>Mobile</h2></section>
+  </div>
+  <template>
+    <div class="sector-preview">
+      <header>
+        <strong>Sector</strong>
+        <button class="cursor-interaction" type="button" aria-label="Expand all sectors" aria-expanded="false">
+          <span class="diagonal-pair" aria-hidden="true"><i data-lucide="chevron-up"></i><i data-lucide="chevron-down"></i></span>
+        </button>
+      </header>
+      <table aria-label="Sample watchlist sectors">
+        <thead><tr><th scope="col">Name</th><th scope="col">Price</th></tr></thead>
+        <tbody>
+          <tr class="sector-row"><th scope="row">Technology/AI</th><td>128.42</td></tr>
+          <tr class="stock-row" hidden><th scope="row">AAPL</th><td>265.18</td></tr>
+          <tr class="sector-row"><th scope="row">Financials</th><td>53.61</td></tr>
+          <tr class="stock-row" hidden><th scope="row">JPM</th><td>310.24</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </template>
+</div>
+<style>
+  #watchlist-diagonal-chevrons { padding: 14px; }
+  #watchlist-diagonal-chevrons .icon-comparison { display: flex; gap: 20px; margin: 0 0 16px; }
+  #watchlist-diagonal-chevrons .icon-comparison div { display: grid; justify-items: center; gap: 4px; }
+  #watchlist-diagonal-chevrons .watchlist-examples {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 12px;
+  }
+  #watchlist-diagonal-chevrons h2 { margin: 0 0 5px; font: 500 13px/1.4 system-ui, sans-serif; }
+  #watchlist-diagonal-chevrons .sector-preview {
+    --green: light-dark(#174f40, #235747);
+    --row: light-dark(#f6f8f4, #273832);
+    --stock: light-dark(#e6eee4, #303f37);
+    --rule: light-dark(#a6bba8, #54776a);
+    background: var(--green); color: #f5faf5; font: 13px/1.35 system-ui, sans-serif;
+    border: 1px solid var(--rule); border-radius: 5px; overflow: hidden;
+  }
+  #watchlist-diagonal-chevrons header {
+    display: flex; align-items: center; justify-content: space-between; min-height: 27px; padding: 0 4px 0 7px;
+  }
+  #watchlist-diagonal-chevrons header strong { font-size: 16px; font-weight: 650; }
+  #watchlist-diagonal-chevrons button {
+    display: grid; place-items: center; width: 18px; height: 18px; padding: 0;
+    color: inherit; background: transparent; border: 0; border-radius: 4px;
+  }
+  #watchlist-diagonal-chevrons button:hover { background: color-mix(in srgb, currentColor 12%, transparent); }
+  #watchlist-diagonal-chevrons button:focus-visible { outline: 2px solid currentColor; }
+  #watchlist-diagonal-chevrons .diagonal-pair {
+    --size: 14px; --icon-size: calc(var(--size) * .72); --corner-inset: -9%; --angle: 45deg;
+    position: relative; display: block; width: var(--size); height: var(--size);
+  }
+  #watchlist-diagonal-chevrons :is(.inward, [aria-expanded="true"] .diagonal-pair) {
+    --corner-inset: 4%; --angle: 225deg;
+  }
+  #watchlist-diagonal-chevrons .diagonal-pair.large { --size: 36px; }
+  #watchlist-diagonal-chevrons .diagonal-pair svg {
+    position: absolute; stroke-width: 2.6; transform: rotate(var(--angle));
+  }
+  #watchlist-diagonal-chevrons .diagonal-pair svg:first-child { top: var(--corner-inset); right: var(--corner-inset); }
+  #watchlist-diagonal-chevrons .diagonal-pair svg:last-child { bottom: var(--corner-inset); left: var(--corner-inset); }
+  #watchlist-diagonal-chevrons table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  #watchlist-diagonal-chevrons :is(th, td) { padding: 3px 7px; text-align: left; }
+  #watchlist-diagonal-chevrons tr > :last-child { text-align: right; }
+  #watchlist-diagonal-chevrons thead th { font-weight: 550; }
+  #watchlist-diagonal-chevrons tbody { color: light-dark(#162a21, #e3eee7); }
+  #watchlist-diagonal-chevrons .sector-row { border-top: 1px solid var(--rule); background: var(--row); }
+  #watchlist-diagonal-chevrons .sector-row th::before { content: '▸' / ''; margin-right: 6px; }
+  #watchlist-diagonal-chevrons .is-open .sector-row th::before { content: '▾' / ''; }
+  #watchlist-diagonal-chevrons .stock-row { background: var(--stock); }
+  #watchlist-diagonal-chevrons .stock-row th { padding-left: 22px; font-weight: 400; }
+  #watchlist-diagonal-chevrons .phone .sector-preview { background: light-dark(#f7f1e4, #23322b); color: light-dark(#174f40, #d5ecdc); }
+  #watchlist-diagonal-chevrons .phone header strong { font: 22px Georgia, serif; }
+  #watchlist-diagonal-chevrons .phone button { width: 44px; height: 36px; }
+  @media (pointer: coarse) {
+    #watchlist-diagonal-chevrons button { min-width: 44px; min-height: 44px; }
+  }
+</style>
+<script>
+  (() => {
+    const root = document.getElementById('watchlist-diagonal-chevrons');
+    const template = root.querySelector('template');
+    for (const section of root.querySelectorAll('section')) {
+      section.append(template.content.cloneNode(true));
+      const preview = section.querySelector('.sector-preview');
+      const button = section.querySelector('button');
+      const stocks = section.querySelectorAll('.stock-row');
+      function setExpanded(expanded) {
+        button.setAttribute('aria-expanded', String(expanded));
+        button.setAttribute('aria-label', expanded ? 'Collapse all sectors' : 'Expand all sectors');
+        preview.classList.toggle('is-open', expanded);
+        for (const stock of stocks) stock.hidden = !expanded;
+      }
+      setExpanded(section.classList.contains('phone'));
+      button.addEventListener('click', () => setExpanded(button.getAttribute('aria-expanded') === 'false'));
+    }
+  })();
+</script>

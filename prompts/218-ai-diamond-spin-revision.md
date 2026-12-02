@@ -1,0 +1,1 @@
+why does the nav bar look different for you? it looks like the old design without the highlight box. also i think the bottom left corner of the diamond is a bit too white, it should more closely match the static version. can i see an updated mockup?

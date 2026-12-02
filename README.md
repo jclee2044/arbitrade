@@ -4,21 +4,42 @@ A local trading workstation with a Vue frontend, a Python/FastAPI backend, and S
 
 Search the [swing chart-review knowledge base](docs/swing-knowledge.md) for 33 research lessons from 20 videos, source evidence, risk checks and example chart assessments.
 
+See the [proposed platform and indicator priorities](docs/platform-and-indicator-research.md) for the daily and weekly swing-trading workflow.
+
 ## Demonstration
+
+[Download the submitted Part 4.2 demo (58 seconds)](https://github.com/jclee2044/arbitrade/releases/download/assignment-4-2-demo/assignment-4-2-demo.mp4).
+To reproduce the paper-fill example from the [45-second test recording](demos/Assignment%204.2%20Demo.mp4) with disposable AAPL data, run `/usr/bin/python -m scripts.part42_demo` from the project root and follow the terminal prompts.
 
 [Watch or download the Assignment 4.1 demo](demos/Assignment%204.1%20Demo.mov)
 (QuickTime `.mov`, about 72.4 MiB). The submission report is maintained locally
 as `report.md` and excluded from Git.
 
+## Mobile workspace
+
+At 700 px wide and below, use Watchlist, Chart, AI, and Backtest along the bottom. The bell beside the chart star enables an in-app notification when the open starred Live chart advances to a new candle. Trade on the chart opens the paper account in a charcoal sheet. The phone loads P&L history when you open it and offers older entries in 50-row pages. AI uses the current chart for assessments, chat and recorded-decision voice discussions. Backtest opens the daily strategy directly.
+
+On the mobile Chart tab, pinch with fingers stacked to scale prices or side by side to scale time. Horizontal zoom keeps the center of the plot fixed, including at the latest candle. Hold one finger in place and move the other to zoom around the time under the stationary finger. If one finger lifts first, the chart holds its position until both fingers are up. A fresh drag pans again. Tap a bottom tab or swipe horizontally along the bar and release on a destination. Upward and diagonal swipes keep the current page. The mobile moving-average layout starts with the 200-day SMA on the daily chart. Added or removed presets carry across tickers in Live and Replay. Plotted indicator labels occupy one horizontally scrollable row. Indicators, Draw and Trade slide up from the bottom. Drag the handle slowly up or down to resize a sheet and release to keep its height. Flick down, tap the handle, or tap the dimmed chart to dismiss it. To remove a drawing, tap it, hold it, then tap **Delete drawing**. Touch drags on the volume bars and their right axis scale volume vertically. Drag the candlestick plot with one finger to pan through time. A long press inspects a candle until you lift your finger. Drag across the timeframe row and release to load the highlighted interval. Pull down from the emerald masthead to reveal the segmented refresh wheel above the logo, then release after a full pull. The app checks for a new version and reloads itself when one is available. Otherwise the wheel stays in place while the chart reconnects and fades as the masthead settles. Browser reloads and masthead refreshes restore the selected bottom tab in the same browser tab. Reloading clears session-only drawings.
+
+The phone navigation highlight appears directly on the selected tab as you tap or drag across the row. Mobile watchlist tables show the desktop fields in order: price or index level, change since open, change since previous close, volume, and RVOL. Wide rows scroll horizontally inside the table.
+
+The mobile Trade sheet opens at the top and keeps the Paper trading title centered below the drag handle as the account scrolls.
+
+Run the isolated workspace SmokeTest with `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.mobile_smoke`. It checks the initial 200-day SMA on both layouts, desktop preset persistence, mobile gestures and stable alignment of the four bottom tabs, including switches from scrolled screens. It also checks the Trade heading and tab restoration after a browser reload, a workspace refresh and a simulated app update.
+
 ## Around the desk
 
-Click the Arbitrade logo to return to the chart home view.
+Click the Arbitrade logo above the Watchlist icon to return to the chart home view.
 
-- **Chart** opens with AAPL candlesticks and volume. In Live mode, enter a U.S. stock ticker in the field beside the instrument name and press Enter or click **Go**. Hover for OHLC and reported volume. Click a candle to pin it for review. The chart fills the screen below the timeframe controls. Open **Feed details** at the bottom of **Indicators** for source timestamps, status, age and the connection check.
-- **Watchlist** is the leftmost eye tab. Click the arrow or any sector metric to show or hide its stocks. Select a stock, index or ETF to load it in the main chart. Sector names open the fund’s weekly chart with a 30-week average and relative strength against the S&P 500. During regular trading hours the visible Watchlist checks the shared Yahoo stream for changes every second. Prices, session returns, trading volume and return colors follow incoming quotes. Completed five-minute bars supply fallback quotes and RVOL comparisons against the same interval in the previous ten sessions. The close uses daily data. Hover a row for its quote time. A temporary refresh failure preserves the last received quotes. Dashes indicate unavailable data. Replay hides current quotes. [Roster](docs/watchlist-roster.md) · [Desktop screenshot](docs/screenshots/watchlist/desktop.png).
-- **Indicators** in the emerald sidebar has a **Moving Averages** grid for SMA and EMA. Toggle 10, 20, 30, 50, 100 or 200 candles independently for 1m, 5m, 15m, 1hr, 1D and 1W. All EMA lines are orange and all SMA lines are blue, including custom averages, Signals and saved chart images. Selections stay on the chart when its timeframe changes. Lines start once the source interval has enough completed candles. Selected buttons have a checkmark and a border matching the chart line. Expand **Rolling price range & custom indicators** to add a named indicator or edit its window. Selections are saved per symbol.
-- **Signals**, beside Indicators, shows confirmed SMA crossovers newest first. Choose one to bring its candle into view and inspect both averages. **Crossover windows** sets the strategy pair, initially 20 and 50.
-- **Drawing Tools**, the pencil between Signals and AI, has separate icon rows for Trend Line, Freehand and Eraser. Select a drawing tool and drag on the price chart. Select 1:2, 1:3, or 1:4, then drag between opposite corners on the price chart to size the box. Drag the filled box to move it. The upper and lower handles resize both zones at the selected ratio, and the side handle changes width. Select Eraser and sweep across a drawing to remove it. Command-Z on Mac or Ctrl-Z on Windows and Linux undoes the latest drawing, move, resize, or erasure. Drawings stay with their symbol, timeframe, and mode until page reload.
+- **Chart** opens the last Live ticker selected in this browser, with AAPL as the first-visit default. In Live mode, enter a ticker to the left of the instrument name and press Enter or click outside the field to load its chart. The field keeps only letters A–Z and converts them to uppercase. Submitting an empty field restores the current ticker. Press `/` to focus the ticker field and select its contents. Click or tap the ticker field to select the whole symbol for replacement. The app includes names for all watchlist instruments and chart-only entries such as TTWO. FastAPI checks the U.S. exchange listing directories for other exact symbols, with Yahoo Finance as a fallback. Hover for OHLC and reported volume. Click a candle to select it for review. The chart fills the screen below the timeframe controls. Open **Feed details** at the bottom of **Indicators** for source timestamps, status, age and the connection check.
+- **Watchlist** is the leftmost eye tab. Click the arrow or any sector metric to show or hide its stocks. The Sector table covers Technology/AI, Industrials, Financials and Healthcare. Use the plus or minus button in the top-right corner of the Sector frame to expand or collapse all four groups. Existing rows keep their quotes while the new subscription connects. Pending rows show no price-status pill. Select a stock, index or ETF to load it in the main chart. Sector names open the fund’s weekly chart with a 30-week average and relative strength against the S&P 500. The visible Watchlist subscribes to its current roster and receives changed rows from FastAPI. It reconnects from a full snapshot after a sequence gap and can fall back to HTTP. Prices, session returns, trading volume and return colors follow incoming quotes. Completed five-minute bars supply fallback quotes and RVOL comparisons against the same interval in the previous ten sessions. **Close** marks a regular-session closing price from Yahoo’s daily data. Row labels also identify prior, delayed, disconnected and unknown prices. Hover the price, volume and RVOL cells for their separate source times. A temporary refresh failure preserves the last received quotes. Dashes indicate unavailable data. Replay hides current quotes. [Roster](docs/watchlist-roster.md) · [Company chart](docs/watchlist-company-chart.md) · [Desktop screenshot](docs/screenshots/watchlist/desktop.png).
+- **Indicators** in the emerald sidebar has a **Moving Averages** grid for SMA and EMA. On desktop and mobile, only the 200-day SMA starts enabled by default. Toggle 10, 20, 30, 50, 100 or 200 candles independently for 1m, 5m, 15m, 1hr, 1D and 1W. All EMA lines are orange and all SMA lines are blue, including custom averages, the crossover pair and saved chart images. Selections stay on the chart when its timeframe changes. Lines start once the source interval has enough completed candles. Selected buttons have a checkmark and a border matching the chart line. Selections are saved per symbol.
+- **Smart Money Concepts** in Indicators turns on swing points, BOS and CHoCH. Swing labels sit above highs or below lows. BOS and CHoCH labels sit at the center of their visible break lines. **Overlays and recent signals** lets you choose which marks are visible and select a signal to inspect its confirming candle. [Calculation and browser check](docs/chart-indicators.md#market-structure)
+- **Relative Strength**, under **Indicators → Smart Money Concepts**, opens a Mansfield-style curve and percentage scale between price and volume. Drag within the panel vertically on a phone to scale around zero. Drag either divider to resize neighboring panes. [Benchmark and calculation](docs/chart-indicators.md#relative-strength)
+- **Confirmed crossovers** starts collapsed below Moving Averages in Indicators. Expand it to plot the strategy pair and see confirmed SMA crossovers newest first. Choose one to select its candle. **Crossover windows** sets the pair, initially 20 and 50. Closing the disclosure restores your selected overlays.
+- **Drawing Tools**, the pencil between Indicators and AI, has icon rows for Trend Line, Freehand and Eraser. After drawing a trend line, click it to show two handles, then drag either handle to adjust that endpoint. Under **Overlays**, select **Fibonacci Retracement**, then drag from the start of a price swing to its end. The chart previews six shaded bands with percentage and price labels. The swing end is 0% and the start is 100%. For risk/reward, select 1:2, 1:3, or 1:4 and drag between opposite corners to size the box. Click either overlay to show its four corner handles. Drag a corner to resize the overlay, drag the filled area to move it, or press Delete or Backspace to remove the selected overlay. Risk/Reward keeps the chosen ratio and also offers handles for width and for resizing around the entry price. Select Eraser, then press and drag across drawings to remove them. One undo restores the drawings removed by a single sweep. Command-Z on Mac or Ctrl-Z on Windows and Linux undoes the latest drawing, move, resize, or erasure. Drawings stay with their symbol, timeframe, and mode until page reload.
+- **Drawing Tools → Overlays → Extended Hours Shading** highlights actual premarket and after-hours candles with a faint yellow background behind the price and volume charts. The price chart labels each region when space permits. Choose an intraday interval from **1m** through **1hr**. Live uses recent Yahoo extended-hours history and stored quotes when available. Replay uses only receipts revealed so far. Daily and weekly candles use regular-session trades.
+- On desktop and mobile intraday charts, a vertical dotted line runs through the first plotted candle of each new Eastern trading day, including premarket when available.
 - **AI**, the blue diamond in the sidebar, opens the AI summary and voice chat. The summary shows observed candle evidence. In its default **Chart image** mode, **Decision API** captures the visible chart and asks for **long**, **short**, or **wait** using only the PNG and identifying context. The choice and data quality appear first; audit metadata stays under Decision details. Captures are saved without an on-page screenshot. **Review paper proposal** opens the separate position-aware workflow used by paper automation. **Voice chat** discusses those saved paper decisions.
 - **Backtest** opens on the latest AAPL daily 20/50 crossover. Use **Previous signal** to step back and see which averages crossed, why the strategy acted, and whether it placed a simulated order. Under **What else must be true before buying?**, try a close above the 200-day simple or exponential average. The selected date stays in place so you can compare the decisions.
   Returning to Backtest keeps your selected variant and session. The browser
@@ -31,9 +52,13 @@ Click the Arbitrade logo to return to the chart home view.
 The main chart is 20% taller across desktop and phone layouts. Timeframe controls
 sit directly below the instrument heading; the separate last-price/change row is removed.
 
-All five tabs share the same sidebar width. Scroll over the green sidebar to move through its controls while the tab bar stays in place. Use the green edge handle to collapse the sidebar to a 4.6 px strip or open it again. The menus slide horizontally beneath the fixed icons. A thin underline identifies the selected tab. Panel transitions honor the device’s reduced-motion setting. On phones the sidebar starts collapsed and Trade opens a drawer beneath the header. [AI and paper trading](docs/screenshots/chart-trade/ai-and-paper.png) · [Expanded chart](docs/screenshots/chart-trade/expanded-chart.png).
+All four tabs share the same sidebar width. Scroll over the green sidebar to move through its controls while the tab bar stays in place. Use the green edge handle to collapse the sidebar to a 4.6 px strip or open it again. The menus slide horizontally beneath the fixed icons. A thin underline identifies the selected tab. Panel transitions honor the device’s reduced-motion setting. On phones the sidebar starts collapsed and Trade opens a drawer beneath the header. [AI and paper trading](docs/screenshots/chart-trade/ai-and-paper.png) · [Expanded chart](docs/screenshots/chart-trade/expanded-chart.png).
 
-Run the repeatable watchlist browser check with `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.watchlist_smoke`. It starts and stops isolated services and checks chart selection, quote calculations, weekly studies and phone layout with disposable data.
+**Starred** appears between Market and Sector on desktop and phone. Click or tap the star in the chart header to save a ticker in this browser. Use the star again to remove it, swipe left on its Starred row and tap **Remove** on a phone, or right-click its row and choose **Delete** on desktop. Each removal asks for confirmation. Starred rows use the available watchlist quotes for roster instruments.
+
+In the Watchlist Sector header, outward chevrons open all sectors and inward chevrons close them on desktop and phone. Run the repeatable watchlist browser check with `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.watchlist_smoke`. It starts and stops isolated services and checks Starred, the sector toggle, chart selection, quote calculations, weekly studies and phone layout with disposable data.
+
+Run `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.paper_smoke` to check that Indicators stays visible through the slide to Drawing Tools. The check also covers sidebar keyboard navigation, reduced motion, and paper trades in disposable storage.
 
 ## Run
 
@@ -43,11 +68,26 @@ Use the existing `/usr/bin/python` environment and approved local packages:
 PYTHONPATH=backend/.packages /usr/bin/python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
 ```
 
-In a second terminal:
+For the Omarchy dashboard, build the browser bundle and serve it on port 5173.
+The frontend proxies HTTP and WebSocket requests under `/api` to the backend.
 
 ```bash
-npm --prefix frontend run dev
+npm --prefix frontend run build
+npm --prefix frontend run preview
 ```
+
+Rebuild after frontend edits to update the served bundle. For development with
+hot reload alongside the dashboard, use
+`ARBITRADE_FRONTEND_PORT=5174 npm --prefix frontend run dev`.
+The current Omarchy session runs the bundled frontend as the user service
+`arbitrade-dashboard.service`. Check it with `systemctl --user status arbitrade-dashboard`
+before starting another listener.
+
+To measure three empty-cache Chromium visits with 150 ms simulated latency
+and 10 Mbps throughput, run `node scripts/startup_benchmark.mjs http://127.0.0.1:5173/ 150 3`.
+The check fails if either document load or the populated chart takes over five seconds. On a forwarded
+browser, **Indicators → Feed details → Check connection** shows the timing of
+that particular navigation, including time to the first HTML byte.
 
 Open [the dashboard](http://127.0.0.1:5173). Stop both commands with Ctrl+C. Run one backend
 worker. Its lifespan keeps the AAPL Yahoo subscription recording continuously
@@ -57,11 +97,12 @@ or an open position. Startup restores subscriptions from the saved paper
 account. Independent backend workers would each subscribe.
 No authentication or credentials are used for Yahoo quotes.
 
-The live chart defaults to AAPL and one-minute candles. It supports
-1m, 5m, 15m, 30m, 1hr, daily, weekly and monthly candles. Switching ticker or timeframe
+The live chart opens on AAPL with daily candles on the first visit. The desktop
+and mobile chart selectors offer 1m, 5m, 15m, 30m, 1hr, daily and weekly candles. Switching ticker or timeframe
 opens a new WebSocket with matching stored history, followed by backend-derived
-updates. Changing ticker places its latest candle near the right edge and centers
-the visible candles vertically, with equal space above the highest wick and
+updates. Entering a ticker or selecting a stock, index, or benchmark ETF in the
+Watchlist keeps the selected timeframe. Changing ticker places its latest candle
+near the right edge and centers the visible candles vertically, with equal space above the highest wick and
 below the lowest wick. Feed details displays the source, latest source timestamp and age,
 and upstream feed status separately from the browser connection. The AI summary
 shows interval and coverage status for the selected candle. Unavailable volume
@@ -99,7 +140,8 @@ cleans up. The November 16 run verified price354.385 and observed volume1,030.
 
 Drag the chart right to look back and load earlier candles. Vertical scrolling over
 the price plot and trackpad pinch zoom the shared time axis with a pointer-centered
-response. Horizontal swipes pan.
+response. Outside the chart, two-finger pinches leave the dashboard at its current size.
+Command/Ctrl plus or minus still zooms the whole page. Horizontal swipes on the chart pan.
 Quick zooms and swipes continue after release with a moderate, gradual slowdown,
 and mouse/touch dragging has momentum too. A new gesture interrupts the release motion. Drag the right-hand price labels up or down
 to expand or compress candles vertically; scrolling over those labels also scales
@@ -114,8 +156,8 @@ Replay exposes only candles revealed so far.
 Downloaded history uses a rolling three-calendar-month window, with separate caches
 for each ticker and the U.S. regular-session calendar. Older locally recorded
 minutes remain available when scrolling back. Hourly provider bars come
-from Yahoo. Daily bars also supply the weekly and monthly charts, whose first
-and last periods can be partial. The five intraday charts use unadjusted Yahoo
+from Yahoo. Daily bars also supply weekly chart candles and the backend's
+monthly interval. Their first and last periods can be partial. The five intraday charts use unadjusted Yahoo
 bars at their native resolution. Yahoo supplies a shorter initial archive for
 1m and 5m–30m. Refreshes retain
 older intraday bars within the window. Pan the chart to inspect those candles. Replay and paper execution use recorded observations.
@@ -130,13 +172,28 @@ It uses constructed provider data, starts local services, verifies chart/date
 selection and outage behavior in Chromium, checks the cache, and cleans up.
 Repeat the isolated history UI check with
 `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.history_smoke`.
+It verifies the daily startup chart and 30-minute interval retention when
+switching tickers through the chart header and Watchlist.
 
 ### Chart storage and latency
 
-The chart initially receives up to 256 candles. Zooming out or scrolling
-near the left edge loads up to 256 more. A stable page adds only the missing
-candles and study rows. A concurrent revision can trigger a full refresh of
-the loaded range to keep prices, volume and indicators aligned.
+The [November 26 retrieval audit and execution plan](docs/watchlist-latency-plan.md) measures first load, accepted watchlist ticks, repeat chart visits and recovery from saved market data. The [benchmark instructions](scripts/retrieval_benchmark/README.md) describe how to repeat the comparison on Omarchy.
+
+Recent Live charts retain their viewport, candles and studies within a six-view, 24,000-row limit. Returning to a chart shows a dated preview until the server verifies its revision. Decisions and captures wait for verification. Weekly sector charts refetch their independent benchmark. Run the isolated recovery checks with `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.chart_benchmark --verify-cache` and `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.watchlist_smoke --stage stream`. [Measured before and after](docs/evidence/retrieval-latency-2026-11-26/execution-summary.md)
+
+The chart initially receives up to 256 candles. Daily, weekly and monthly
+charts open on the recent window and can page through up to two years of
+downloaded daily prices, alongside any older stored observations. When you
+scroll or zoom past the first loaded candle, the chart immediately asks
+FastAPI for up to 256 earlier candles if more are available. A stable page
+adds only the new candles and study rows while keeping the visible candles
+in place. A concurrent revision can refresh the loaded range to keep prices,
+volume and indicators aligned.
+
+Live daily SMA and EMA presets use up to one additional year of downloaded
+closes for warm-up, and their values arrive with the older candles. A ticker
+with fewer than 200 completed trading sessions still has a gap before its
+first 200-day average.
 
 FastAPI keeps active chart results in bounded memory and verifies the receipt
 position, provider data, clock and study settings before reuse. On a memory
@@ -206,7 +263,7 @@ repeat handling. The replay feature passed 44 backend tests and the frontend bui
 
 ## Moving averages
 
-In **Signals → Crossover windows**, choose positive whole numbers for the short and long SMA windows,
+In **Indicators → Confirmed crossovers → Crossover windows**, choose positive whole numbers for the short and long SMA windows,
 with short smaller than long, then click **Apply SMA windows**. Defaults are
 20/50; applying changes restarts a replay. Python calculates both lines from
 ended candle closes. Warm-up and forming candles show Unavailable. Ties retain
@@ -227,7 +284,7 @@ This uses isolated services on 18000/15173 and a labeled disposable test databas
 
 ## Named chart indicators
 
-Open **Indicators → Rolling price range & custom indicators** to choose a type, name an instance and set its window.
+Use the chart indicator API to choose a type, name an instance and set its window. Saved instances appear on their matching chart.
 SMA, EMA and rolling price range share a Python calculation interface. Each instance
 keeps its own settings in `backend/data/chart-config.sqlite3`, separately from
 recorded observations, and returns when the same symbol/timeframe is reopened.
@@ -235,10 +292,9 @@ recorded observations, and returns when the same symbol/timeframe is reopened.
 the selected candle; warm-up/forming candles remain Unavailable. Range lines
 use a separate pane, with values in quote-price difference units.
 
-The API supplies type/settings metadata to Vue. The constructed browser check
-passed: **Range 2 = 5**, **Range 3 = 6** at the third candle; refresh restored
-both, and zero-window validation kept the valid instances. The named-indicator feature passed 52 backend tests, the frontend build and its UI SmokeTest when added. The existing
-SMA crossover browser regression also passes.
+The API provides type and settings metadata. The constructed browser check
+verifies **Range 2 = 5** and **Range 3 = 6** at the third candle after reloading
+the chart. The API check verifies that a zero window leaves valid instances intact.
 
 ```bash
 PYTHONPATH=backend/.packages /usr/bin/python -m scripts.indicator_smoke --output /tmp/arbitrade-indicator-results
@@ -247,6 +303,11 @@ PYTHONPATH=backend/.packages /usr/bin/python -m scripts.indicator_smoke --output
 [Indicator inputs, units, extension contract, persistence and API](docs/chart-indicators.md).
 
 ## Paper trading
+
+The advanced ticket and cancellation controls require a backend that advertises
+paper order protocol version 2. The running Omarchy dashboard was verified on
+November 28 with the older API, so its ticket still shows the market-order
+controls. [Deployment check](docs/verification.md#paper-trading-ui-inventory--november-28-2026)
 
 Open **Trade → Orders** to submit whole-share market, limit, stop and stop-limit
 orders or protect a position. A buy can carry a take-profit paired with a fixed
@@ -310,7 +371,7 @@ Current offline workstation SmokeTest (free ports 18000/15173):
 ./scripts/smoke-test
 ```
 
-Starts FastAPI/Vue and real Chromium, opens recorded replay, adds/edits an SMA,
+Starts FastAPI/Vue and real Chromium, opens recorded replay, selects an EMA preset and inspects a confirmed crossover,
 checks chart PNG questions plus provider failure, then runs reviewed paper
 buy4@100/sell1@110/close3@105. Expected UI and independent SQLite result:
 **cash1,025 / shares0 / realized25 / unrealized0**. Vetoes, duplicates and Stop
@@ -336,7 +397,7 @@ and mobile screenshots were inspected. A visual viewport issue found during
 that inspection was fixed: the first streamed candles now fit an initially
 empty chart and new intervals remain visible while following the latest bar.
 
-The current UI SmokeTest checks the full-height chart on desktop and mobile, Feed details under Indicators, and Eastern hover timestamps and visible OHLCV across all eight timeframes. It uses free ports 8000/5173 by default. Set `ARBITRADE_BACKEND_PORT` and `ARBITRADE_FRONTEND_PORT` to use other local ports.
+The current UI SmokeTest checks the full-height chart and seven timeframe buttons on desktop and mobile, Feed details under Indicators, and Eastern hover timestamps and visible OHLCV across all seven selectable timeframes. It uses free ports 8000/5173 by default. Set `ARBITRADE_BACKEND_PORT` and `ARBITRADE_FRONTEND_PORT` to use other local ports.
 
 ```bash
 PYTHONPATH=backend/.packages /usr/bin/python -m scripts.ui_smoke --output /tmp/arbitrade-ui-results
@@ -435,6 +496,31 @@ This command starts disposable services, exercises Chromium, checks the actual
 provider payload and stored capture/result, verifies unchanged paper records and
 cleans up. It uses controlled responses and makes no live model request.
 See [assignment implementation](docs/classroom-decisions.md).
+
+### Scheduled mobile market analysis
+
+In Live, open **Watchlist → Market analysis**. **Edit tickers** sets the shared scan list.
+Omarchy saves a report at 10 am, 1 pm and 4 pm Eastern every calendar day. The
+watchlist shows an in-app new-report badge. Expand a stock to see its weekly
+breakout evidence and timestamped regular-session price. On closed days the
+report carries the latest regular close. [Method and three-iteration evaluation](docs/weinstein-market-analysis.md).
+
+### Compare tickers and read the market
+
+In Live, open **AI → Compare tickers and market**. Upload a watchlist or
+multi-chart screenshot with readable ticker labels, review the suggested
+symbols, and select **Compare tickers**. You can also enter two to eight
+symbols directly. Arbitrade uses the latest completed daily session and its
+existing 20/50 crossover rules with the baseline, SMA 200 and EMA 200 entry
+filters. The result shows which rules passed, which tickers are waiting,
+and where history is unavailable. The top rank is a paper-research signal.
+
+**Market overview** shows the latest completed regular-session change from
+the previous close for the S&P 500, Dow, Nasdaq-100 and Russell 2000. It
+summarizes their direction and gives a paper-research next step. Screenshot
+reading runs locally with Tesseract and its English language data. Both
+research views work without an OpenAI key.
+[Research API and ranking rules](docs/classroom-decisions.md#ticker-comparison-and-market-overview).
 
 ## Review a paper decision proposal
 
@@ -582,7 +668,10 @@ for the real OpenAI check with constructed chart data.
 
 ## Access from the Mac
 
-With the Omarchy development servers running, forward Vite (including its API/WebSocket proxy):
+Omarchy runs the dashboard and API as enabled systemd user services. User lingering starts them at boot. Both retry five seconds after an unexpected exit. Check them with `systemctl --user is-active arbitrade-api arbitrade-dashboard`. The installed units are copied from `deploy/systemd/`. When deploying a new API release, update the unit's pinned app directory and installed copy, reload the user manager, and restart the API.
+
+On a desktop connected to the private Tailscale network, open [Arbitrade](https://omarchy.tail18f12c.ts.net:8449/). Omarchy must be awake and reachable. For SSH access, open the tunnel
+from the Mac to forward the dashboard and its API and WebSocket traffic:
 
 ```bash
 ssh -fN -M -S /tmp/arbitrade-mac-tunnel.sock -o ExitOnForwardFailure=yes -o ServerAliveInterval=30 -o ServerAliveCountMax=3 -L 127.0.0.1:5173:127.0.0.1:5173 omarchy
@@ -597,7 +686,7 @@ session-specific. Yahoo is enabled by default unless `ARBITRADE_LIVE_FEED=off`.
 Noninteractive SSH needs the existing Node runtime on PATH:
 `export PATH=/home/jlrj/.local/share/mise/installs/node/26.13.0/bin:$PATH`.
 
-The live chart initially requests up to 256 recent candles. Scroll toward the
-left edge to load earlier candles. Matching browser connections share candle and
+The live chart initially requests up to 256 recent candles. Scroll past the
+left edge of the loaded candles to request earlier candles. Matching browser connections share candle and
 indicator calculations. Existing historical prices remain available during a
 provider refresh, and the chart retains its loaded range during a reconnect.

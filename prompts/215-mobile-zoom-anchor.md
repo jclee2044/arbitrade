@@ -1,0 +1,1 @@
+make it so the scroll behavior only keeps the rightmost candlestick fixed if the chart is scrolled so the actual most recent candlestick is the rightmost one. otherwise, it should scroll with the middle candlestick fixed

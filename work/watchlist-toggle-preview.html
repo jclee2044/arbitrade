@@ -1,0 +1,154 @@
+<div id="watchlist-toggle-preview" class="viz-dotted-background" aria-label="Watchlist sector toggle designs">
+  <div class="watchlist-examples">
+    <section data-option="fold"><h2>Inward / outward chevrons</h2></section>
+    <section data-option="visibility"><h2>Eye + Stocks</h2></section>
+    <section data-option="tree"><h2>Flat list / nested list</h2></section>
+    <section data-option="chevrons"><h2>Double chevrons</h2></section>
+    <section data-option="text"><h2>Text label</h2></section>
+    <section data-option="arrow"><h2>Arrow + All</h2></section>
+    <section data-option="rows"><h2>Rows + chevron</h2></section>
+    <section data-option="boxed"><h2>Current +/−</h2></section>
+  </div>
+  <template>
+    <div class="sector-preview">
+      <header>
+        <strong>Sector</strong>
+        <button type="button" aria-label="Expand all sectors" aria-expanded="false">
+          <span class="expand" aria-hidden="true"></span>
+          <span class="collapse" aria-hidden="true"></span>
+        </button>
+      </header>
+      <table aria-label="Sample watchlist sectors">
+        <thead><tr><th scope="col">Name</th><th scope="col">Price</th></tr></thead>
+        <tbody>
+          <tr class="sector-row"><th scope="row"><span class="row-arrow" aria-hidden="true"></span>Technology/AI</th><td>128.42</td></tr>
+          <tr class="stock-row"><th scope="row">AAPL</th><td>265.18</td></tr>
+          <tr class="sector-row"><th scope="row"><span class="row-arrow" aria-hidden="true"></span>Financials</th><td>53.61</td></tr>
+          <tr class="stock-row"><th scope="row">JPM</th><td>310.24</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </template>
+</div>
+<style>
+  #watchlist-toggle-preview { padding: 16px; }
+  #watchlist-toggle-preview .watchlist-examples {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(174px, 100%), 1fr));
+    gap: 18px 12px;
+  }
+  #watchlist-toggle-preview section { display: grid; align-content: start; gap: 8px; }
+  #watchlist-toggle-preview h2 { font: 500 13px/1.35 system-ui, sans-serif; margin: 0; }
+  #watchlist-toggle-preview .sector-preview {
+    --sector-green: light-dark(#174f40, #1b4e41);
+    --sector-white: #f5faf5;
+    --sector-border: light-dark(#a6bba8, #54776a);
+    background: var(--sector-green);
+    border: 1px solid var(--sector-border);
+    border-radius: 5px;
+    overflow: hidden;
+    color: var(--sector-white);
+    font: 13px/1.35 system-ui, sans-serif;
+  }
+  #watchlist-toggle-preview header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0 4px 0 7px;
+    min-height: 27px;
+  }
+  #watchlist-toggle-preview header strong { font-size: 16px; font-weight: 650; }
+  #watchlist-toggle-preview button {
+    display: grid;
+    place-items: center;
+    min-width: 24px;
+    min-height: 24px;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    color: inherit;
+    padding: 0 3px;
+    font: 600 11px/1 system-ui, sans-serif;
+  }
+  #watchlist-toggle-preview button:hover { background: #276451; }
+  #watchlist-toggle-preview button:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+  #watchlist-toggle-preview button > span { display: inline-flex; align-items: center; gap: 2px; white-space: nowrap; }
+  #watchlist-toggle-preview button svg { width: 14px; height: 14px; }
+  #watchlist-toggle-preview [data-option="rows"] button svg:first-child { width: 12px; }
+  #watchlist-toggle-preview [data-option="rows"] button svg:nth-child(2) { width: 10px; }
+  #watchlist-toggle-preview [data-option="boxed"] button span {
+    justify-content: center;
+    box-sizing: border-box;
+    width: 18px;
+    height: 18px;
+    border: 1px solid var(--sector-border);
+    border-radius: 4px;
+  }
+  #watchlist-toggle-preview [data-option="boxed"] button svg { width: 12px; height: 12px; }
+  #watchlist-toggle-preview .collapse,
+  #watchlist-toggle-preview .stock-row,
+  #watchlist-toggle-preview .is-open .expand { display: none; }
+  #watchlist-toggle-preview .is-open .collapse { display: inline-flex; }
+  #watchlist-toggle-preview .is-open .stock-row { display: table-row; }
+  #watchlist-toggle-preview table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  #watchlist-toggle-preview th, #watchlist-toggle-preview td { padding: 3px 7px; text-align: left; }
+  #watchlist-toggle-preview tr > :last-child { text-align: right; }
+  #watchlist-toggle-preview thead th { font-weight: 550; }
+  #watchlist-toggle-preview tbody { color: light-dark(#162a21, #e3eee7); }
+  #watchlist-toggle-preview .sector-row {
+    border-top: 1px solid var(--sector-border);
+    background: light-dark(#f6f8f4, #273832);
+  }
+  #watchlist-toggle-preview .stock-row { background: light-dark(#e6eee4, #303f37); }
+  #watchlist-toggle-preview .stock-row th { padding-left: 22px; font-weight: 400; }
+  #watchlist-toggle-preview .row-arrow { display: inline-block; margin-right: 6px; }
+  #watchlist-toggle-preview .row-arrow::before { content: '▸'; }
+  #watchlist-toggle-preview .is-open .row-arrow::before { content: '▾'; }
+  @media (pointer: coarse) {
+    #watchlist-toggle-preview button { min-width: 44px; min-height: 44px; }
+  }
+</style>
+<script>
+  (() => {
+    const root = document.getElementById('watchlist-toggle-preview');
+    const template = root.querySelector('template');
+    const options = {
+      fold: [['chevrons-up-down'], ['chevrons-down-up']],
+      visibility: [['eye'], ['eye-off'], 'Stocks', 'Stocks'],
+      tree: [['list-tree'], ['list']],
+      chevrons: [['chevrons-down'], ['chevrons-up']],
+      text: [[], [], 'Expand all', 'Collapse all'],
+      arrow: [['arrow-down'], ['arrow-up'], 'All', 'All'],
+      rows: [['list', 'chevron-down'], ['list', 'chevron-up']],
+      boxed: [['plus'], ['minus']],
+    };
+
+    for (const section of root.querySelectorAll('[data-option]')) {
+      section.append(template.content.cloneNode(true));
+      const preview = section.querySelector('.sector-preview');
+      const button = section.querySelector('button');
+      const [expandIcons, collapseIcons, expandText = '', collapseText = ''] = options[section.dataset.option];
+
+      for (const [state, icons, label] of [['expand', expandIcons, expandText], ['collapse', collapseIcons, collapseText]]) {
+        const content = button.querySelector(`.${state}`);
+        for (const name of icons) {
+          const icon = document.createElement('i');
+          icon.dataset.lucide = name;
+          content.append(icon);
+        }
+        content.append(label);
+      }
+
+      button.addEventListener('click', () => {
+        const expanded = preview.classList.toggle('is-open');
+        button.setAttribute('aria-expanded', String(expanded));
+        const action = section.dataset.option === 'visibility'
+          ? (expanded ? 'Hide stocks' : 'Show stocks')
+          : (expanded ? 'Collapse all sectors' : 'Expand all sectors');
+        button.setAttribute('aria-label', action);
+      });
+
+      if (section.dataset.option === 'visibility') button.setAttribute('aria-label', 'Show stocks');
+    }
+  })();
+</script>

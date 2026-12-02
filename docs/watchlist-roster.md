@@ -1,6 +1,8 @@
 # Arbitrade watchlist roster
 
-Five watchlist groups, with 20 proposed Technology/AI stocks first and two benchmark ETFs last. A company can appear in the theme and in its sector.
+[Company chart for every watchlist ticker](watchlist-company-chart.md).
+
+The Sector table has four groups. Technology/AI comes first with 19 stocks. Two benchmark ETFs follow the sector table.
 
 Market, Sector and Benchmark ETFs each have their own column headers. Each sector dropdown displays the corresponding fund’s price, percentage moves since open and previous close, session share volume and relative volume on one row. Click anywhere on the sector row outside its name to show or hide the stocks. Selecting its name shows the fund’s weekly chart and relative strength against the S&P 500.
 
@@ -40,7 +42,6 @@ XLK provides the Technology sector comparison. The expanded list is a cross-sect
 | **NVDA** | NVIDIA | AI accelerators |
 | **SMCI** | Super Micro Computer | AI servers |
 | **SPCX** | SpaceX | Space, connectivity and AI |
-| **SYM** | Symbotic | Warehouse robotics |
 | **TSLA** | Tesla | Electric vehicles, autonomy and robotics |
 | **UBER** | Uber Technologies | Mobility and delivery platforms |
 
@@ -60,19 +61,6 @@ Sector ETF **XLI**. [Holdings](https://stockanalysis.com/etf/xli/holdings/)
 | **LMT** | Lockheed Martin Corporation | Defense and aerospace |
 | **UPS** | United Parcel Service, Inc. | Package delivery |
 | **WM** | Waste Management, Inc. | Waste collection and recycling |
-
-## Energy
-
-Sector ETF **XLE**. [Holdings](https://stockanalysis.com/etf/xle/holdings/)
-
-| Ticker | Company | Business to watch |
-|---|---|---|
-| **COP** | ConocoPhillips | Oil and gas production |
-| **CVX** | Chevron Corporation | Integrated oil and gas |
-| **MPC** | Marathon Petroleum Corporation | Refining and fuel logistics |
-| **OXY** | Occidental Petroleum Corporation | Oil and gas production |
-| **VLO** | Valero Energy Corporation | Oil refining and renewable fuels |
-| **XOM** | ExxonMobil | Integrated oil and gas |
 
 ## Financials
 
@@ -96,7 +84,6 @@ Sector ETF **XLV**. [Holdings](https://stockanalysis.com/etf/xlv/holdings/)
 |---|---|---|
 | **CVS** | CVS Health Corporation | Pharmacies, benefits and health insurance |
 | **JNJ** | Johnson & Johnson | Pharmaceuticals and medical technology |
-| **LLY** | Eli Lilly and Company | Prescription medicines |
 | **MRK** | Merck & Co., Inc. | Pharmaceuticals and vaccines |
 | **MRNA** | Moderna | Biotech and mRNA medicines |
 | **PFE** | Pfizer Inc. | Pharmaceuticals and vaccines |

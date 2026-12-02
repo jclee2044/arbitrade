@@ -1,3 +1,1034 @@
+## Modular commit review · December 2, 2026
+
+Arbitrade is the Vue/FastAPI trading workstation at
+`/home/jlrj/Documents/arbitrade` on Omarchy. Reused
+[Prompt 164](../prompts/164-review-modular-commits-and-push.md). The student
+approved the seven reviewed patches and publication of all ten commits to
+`origin/main`. The remote pointed to `7019641` before publication.
+The backend, frontend build, workstation, watchlist, mobile, report,
+chart-cache, paging and saved-volume checks passed. Updated two
+chart browser checks to pan beyond the loaded left edge. See the
+[verification record](../docs/verification.md#modular-commit-review--december-2-2026).
+On resumption inspect the working tree and compare the GitHub `main` ref
+with local HEAD. The versioned Omarchy service pins an ignored release
+directory. Physical iPhone Safari and a fresh live-feed check remain open.
+
+## Mobile Market analysis button color · December 2, 2026
+
+Arbitrade at `/home/jlrj/Documents/arbitrade` serves the green Watchlist button on the private Omarchy dashboard. [Prompt 277](../prompts/277-market-analysis-button-color.md) changed the button fill and foreground in `frontend/src/mobile.css`. The local and deployed market analysis browser checks now compare its colors with the masthead palette. Both checks passed, including a pull-to-refresh from the previous live release. See the [verification record](../docs/verification.md#mobile-market-analysis-button-color--december-2-2026). On resumption inspect Git status and the current served assets before another release. Physical iPhone Safari remains unverified. Student review precedes a commit.
+
+## Starred watchlist · December 2, 2026
+
+Arbitrade is the Vue and FastAPI workstation at
+`/home/jlrj/Documents/arbitrade` on Omarchy.
+[Prompt 276](../prompts/276-starred-watchlist.md) adds Starred between Market
+and Sector, a shared chart star, phone swipe-to-remove and desktop
+right-click Delete. Every removal asks for confirmation. Updated the
+Vue watchlist and chart header, styles, both browser SmokeTests, README
+and design pipeline. Existing per-browser favorites and alerts carry over.
+The production build in `/tmp/arbitrade-starred-build`, all 19 watchlist
+checks and the full mobile suite passed. See the
+[verification record](../docs/verification.md#starred-watchlist--december-2-2026).
+On resumption check Git status and rerun the isolated watchlist SmokeTest.
+The live dashboard still uses a separate bundle. Physical iPhone Safari
+and a Starred release remain open. Student review precedes a commit.
+
+## Stationary mobile tab highlight · December 2, 2026
+
+Arbitrade is the Vue and FastAPI workstation at
+`/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 275](../prompts/275-stationary-mobile-tab-highlight.md)
+reported that the Chart icon jolts mostly on switches involving Chart or
+Watchlist. The old moving highlight crossed Chart on those paths and
+stayed clear on AI ↔ Backtest. The new tab-local highlight and steady
+Chart stroke passed the mobile SmokeTest and deployed Chromium frame
+and screenshot checks. The scoped live bundle preserves Market analysis.
+See [verification](../docs/verification.md#stationary-mobile-tab-highlight--december-2-2026).
+On resumption inspect the served bundle and check the physical iPhone
+result. Student review precedes a commit.
+
+## Mobile Paper trading header · December 2, 2026
+
+Arbitrade is the Vue and FastAPI workstation at
+`/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 276](../prompts/276-mobile-paper-trading-header.md)
+fixes the clipped Trade heading. The title now sits centered in the same
+sticky header as the drag handle. Opening Trade resets its scroll position.
+Updated `main.js`, `mobile.css`, the mobile SmokeTest, README and design
+pipeline. The full isolated SmokeTest passed and cleaned up its services.
+The private dashboard now serves `index-Cyhjuuoj.js` and
+`index-BlbLRTve.css` with only this change applied to the previous release.
+Private Chromium verification passed at 320 and 390 CSS px.
+See the [verification record](../docs/verification.md#mobile-paper-trading-header--december-2-2026).
+On resumption verify the served entry and run the recorded phone-width
+check. Physical iPhone Safari confirmation and student review remain open.
+
+## Restored mobile Market analysis · December 2, 2026
+
+Arbitrade is the Vue and FastAPI workstation at `/home/jlrj/Documents/arbitrade`
+on Omarchy. [Prompt 274](../prompts/274-restore-deployed-market-analysis.md) reported the missing button on the deployed
+mobile watchlist. The new dashboard release layers the analysis button onto
+the watchlist chevrons release. Its HTML selects `index-azDo4p6r.js`.
+The new read-only deployed browser check passed the old-to-new pull refresh
+and opened the report. On resumption check the private HTTPS URL with
+`scripts/market_analysis_deployed.mjs`. See the
+[verification record](../docs/verification.md#restored-mobile-market-analysis--december-2-2026).
+Physical iPhone confirmation remains open. Student review precedes a commit.
+
+## Watchlist diagonal chevron mockup · December 2, 2026
+
+Arbitrade is the Vue and FastAPI workstation at
+`/home/jlrj/Documents/arbitrade` on Omarchy.
+[Prompt 273](../prompts/273-watchlist-diagonal-chevron-mockup.md) previews a
+diagonal bulk Sector icon in `work/watchlist-diagonal-chevrons.html`.
+The [verification record](../docs/verification.md#watchlist-diagonal-chevron-mockup--december-2-2026)
+covers both mockups at 320 and 736 px. [Prompt 275](../prompts/275-diagonal-chevron-spacing.md)
+adds state-specific spacing, verified with the same browser check. The deployed Watchlist uses the vertical
+pair described below. Diagonal integration awaits a request. Student review
+precedes a commit.
+
+## Watchlist inward and outward chevrons · December 2, 2026
+
+Arbitrade is the Vue and FastAPI workstation at
+`/home/jlrj/Documents/arbitrade` on Omarchy.
+[Prompt 272](../prompts/272-watchlist-inward-outward-chevrons.md) applies the
+chosen bulk Sector icon to desktop and mobile. Updated the shared Watchlist
+component, both stylesheets, the Watchlist SmokeTest, README and design
+pipeline. The [verification record](../docs/verification.md#watchlist-inward-and-outward-chevrons--december-2-2026)
+lists the passing build, 16 isolated browser checks and deployed desktop and
+mobile Chromium checks. The private app serves `index-BQ03HoG3.js` from an
+isolated build based on the active mobile tab release. On resumption verify
+the served bundle and rerun `scripts.watchlist_smoke` if this control changes.
+Physical iPhone Safari remains open. Student review precedes a commit.
+
+## Mobile tab restoration on reload · December 2, 2026
+
+Arbitrade is the Vue and FastAPI workstation at
+`/home/jlrj/Documents/arbitrade` on Omarchy.
+[Prompt 271](../prompts/271-restore-mobile-tab-on-reload.md) restores the active
+mobile bottom tab after browser reload or masthead refresh. Updated
+`frontend/src/main.js`, `frontend/src/MobileWorkspace.js`, the mobile
+SmokeTest, README and design pipeline. The workspace build, full isolated
+Chromium suite and production preview passed. With student approval, the
+tested two-file change was published on top of the subtle-shading build as
+`index-D1vOkzNI.js`. iPhone-sized Chromium verified the private deployment
+and the successor watchlist chevrons bundle `index-BQ03HoG3.js`.
+See [verification](../docs/verification.md#mobile-tab-restoration-on-reload--december-2-2026).
+On resumption inspect Git status and the served entry, then rerun the
+recorded private Chromium probe. Physical iPhone Safari remains open.
+Student review precedes any commit.
+
+## Subtle extended-hours shading · December 2, 2026
+
+Arbitrade is the Vue and FastAPI workstation at
+`/home/jlrj/Documents/arbitrade` on Omarchy.
+[Prompt 270](../prompts/270-subtle-extended-hours-shading.md) lightens
+premarket and after-hours backgrounds and renders them through the price
+and volume series beneath the grid and price lines. Updated the chart
+renderer, series attachments, swatch, UI SmokeTest, README and design
+pipeline. The change is live on Omarchy. [Verification](../docs/verification.md#subtle-extended-hours-shading--december-2-2026)
+records 13 passing Chromium checks and deployed TTWO phone-size pixels.
+On resumption inspect Git status and rerun the recorded UI SmokeTest.
+Physical phone Safari remains outside the run. Review precedes commit.
+
+## Omarchy app release check · December 2, 2026
+
+Arbitrade is the Vue and FastAPI workstation at
+`/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 269](../prompts/269-why-app-changes-are-missing.md)
+asked why changes were missing. The private dashboard served the isolated
+navigation bundle from `frontend/dist`. The mobile tab restoration and
+Market Analysis view are in source but absent from that bundle. The API
+route returned HTTP 200, and the separate Safari diagnostic passed its
+Chromium check. See [verification](../docs/verification.md#omarchy-app-release-check--december-2-2026).
+On resumption compare the live entry and assets with the intended release.
+A combined frontend release and physical iPhone check remain open.
+Student review precedes a commit.
+
+## iPhone Safari Chart icon diagnostic · December 2, 2026
+
+Arbitrade is the Vue and FastAPI workstation at
+`/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 268](../prompts/268-iphone-safari-chart-icon.md)
+reports a Chart icon jolt in iPhone Safari after a reload. There was no
+attached iOS inspection session. The private dashboard has an opt-in
+diagnostic alias built from the live HTML, with a frame report and two
+rendering comparisons. The deployed alias passed the Chromium capture
+and clipboard check. See [verification](../docs/verification.md#iphone-safari-chart-icon-diagnostic--december-2-2026).
+On resumption verify that the alias still points to the running bundle
+and analyze the user's phone report and screen recording when available.
+The production app and its normal entry did not change. Student review
+precedes a commit.
+
+## Mobile navigation screen jolt · December 2, 2026
+
+Arbitrade is the Vue and FastAPI workstation at
+`/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 263](../prompts/263-mobile-navigation-screen-jolt.md)
+moves mobile scrolling into the workspace so gaining or losing the root
+scrollbar cannot shift the tab row. Updated the phone layout, navigation
+reset, pull-to-refresh guard, SmokeTest, README and design pipeline.
+The running private dashboard serves the isolated navigation build on
+top of the pull-to-refresh release. The isolated SmokeTest, production
+build, Chromium and WebKitGTK checks passed. See [verification](../docs/verification.md#mobile-navigation-screen-jolt--december-2-2026).
+On resumption inspect Git status and recheck the served bundle and
+`scripts.mobile_smoke`. Physical phone Safari remains open. Student
+review precedes a commit.
+
+## Pull-to-refresh app version · December 2, 2026
+
+Arbitrade is the Vue and FastAPI workstation at
+`/home/jlrj/Documents/arbitrade` on Omarchy.
+[Prompt 265](../prompts/265-pull-refresh-app-version.md) adds a
+fresh HTML check when the phone masthead pull is released. A changed
+bundle reloads the document. The existing workspace refresh handles
+matching versions or unavailable checks. Updated the app root,
+phone gesture, mobile browser suite, README and design pipeline.
+[Verification](../docs/verification.md#pull-to-refresh-app-version--december-2-2026)
+records the passing isolated mobile suite, matching deployed bundle and
+private Chromium test of all three outcomes. On resumption inspect Git
+status and rerun the mobile SmokeTest. The existing phone instance
+needs one reopen to load the new behavior. Physical Safari remains open.
+Student review precedes any commit.
+
+## Scheduled watchlist market analysis · December 2, 2026
+
+Arbitrade is the Vue and FastAPI workstation at
+`/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 261](../prompts/261-scheduled-watchlist-market-analysis.md)
+adds the mobile Watchlist report, shared ticker selection, in-app new-report badge
+and daily 10 am, 1 pm and 4 pm ET scheduler. The deployed API pins
+`.local-releases/20261202-watchlist-market-analysis`. Updated the weekly
+screen, storage, API, Vue view, tests and research documentation. The
+[three-iteration evaluation](../docs/weinstein-market-analysis.md) and
+[verification record](../docs/verification.md#scheduled-watchlist-market-analysis--december-2-2026)
+cover the passing browser and numerical checks. The startup report used all
+five default tickers. On resumption check service health and the newest stored
+slot, and rerun `scripts.market_analysis_smoke`. Prospective validation,
+independent chart labels and physical phone Safari remain open. Student review
+precedes a commit.
+
+## Watchlist toggle icon options · December 2, 2026
+
+Arbitrade is the Vue and FastAPI workstation at
+`/home/jlrj/Documents/arbitrade` on Omarchy.
+[Prompt 267](../prompts/267-watchlist-toggle-preview.md) produced the interactive
+comparison in `work/watchlist-toggle-preview.html`. The
+[preview checks](../docs/verification.md#watchlist-toggle-preview--december-2-2026)
+passed at 320, 736, and 1024 px with sample prices.
+[Prompt 268](../prompts/268-more-watchlist-toggle-options.md) adds three options.
+The [follow-up preview checks](../docs/verification.md#more-watchlist-toggle-options--december-2-2026)
+passed at 320 and 736 px. Await the user's design choice before applying a
+change to the Watchlist.
+[Prompt 264](../prompts/264-watchlist-toggle-icon-options.md) requests design
+options for the bulk Sector disclosure button. The current plus/minus and
+individual sector arrows were reviewed in source. Double chevrons are the
+recommended icon treatment. See the [verification record](../docs/verification.md#watchlist-toggle-icon-options--december-2-2026).
+An icon choice and subsequent browser verification are open. Student review
+precedes any commit.
+
+## TTWO phone shading · December 2, 2026
+
+Arbitrade is the Vue and FastAPI workstation at
+`/home/jlrj/Documents/arbitrade` on Omarchy.
+[Prompt 262](../prompts/262-ttwo-phone-shading.md) supplied a phone screenshot
+of the old yellow date-boundary stripes on TTWO. The [verification record](../docs/verification.md#ttwo-phone-shading--december-2-2026)
+documents matching local and private HTML and the deployed mobile Chromium
+check of the same 6:00 p.m. ET candle, premarket and regular-session bars.
+The in-app pull refresh remounts the workspace and does not fetch a new
+frontend bundle. A fresh tab at the verified private URL with
+`?chart=extended-hours` loads the current bundle. Physical Safari and the
+user's existing home-screen app instance remain unverified. On resumption
+inspect Git status and rerun `node /tmp/arbitrade-ttwo-phone.mjs` if the
+display issue persists. Student review precedes any commit.
+
+## Dotted day separators · December 2, 2026
+
+Arbitrade is the Vue and FastAPI workstation at
+`/home/jlrj/Documents/arbitrade` on Omarchy.
+[Prompt 260](../prompts/260-dotted-day-separators.md) adds a dotted line
+through the first intraday candle of each new Eastern date on the shared
+desktop and mobile price and volume panes. The changes cover the pane
+renderer, chart composable, UI smoke fixture and driver, README and
+design pipeline. [Verification](../docs/verification.md#dotted-day-separators--december-2-2026)
+records 13 passing Chromium checks and an isolated production build.
+The final Omarchy frontend bundle `index-DLgNGmpO.js` serves the separators
+and the separate pull-to-refresh update. It excludes the Market Analysis UI.
+The previously deployed API pin remains in place. [Prompt 266](../prompts/266-deploy-dotted-day-separators.md)
+and the [deployment verification](../docs/verification.md#omarchy-deployment-of-dotted-day-separators--december-2-2026)
+record the passing iPhone 13 emulation and desktop Chromium checks through
+the private Omarchy URL. On resumption inspect Git status and rerun
+`node /tmp/arbitrade-separators-release.1tAEsA/verify-live.mjs`.
+Physical phone Safari remains open. Student review precedes any commit.
+
+## Separate extended-hours bands · December 2, 2026
+
+Arbitrade is the Vue and FastAPI workstation at
+`/home/jlrj/Documents/arbitrade` on Omarchy.
+[Prompt 259](../prompts/259-separate-extended-hours-bands.md) fixes the
+appearance of a single stripe between dates on the compressed time
+axis. The extended-hours renderer groups by phase and session date,
+uses two pale yellow tones and an unshaded seam, and labels regions
+on the price pane when space permits. Updated the renderer, chart
+composable, browser fixture and driver, README and design pipeline.
+[Verification](../docs/verification.md#separate-extended-hours-bands--december-2-2026)
+records 11 passing Chromium checks, a successful production build and
+a passing deployed AAPL WebSocket and canvas check. On resumption,
+inspect Git status and rerun the UI SmokeTest. Physical Safari was
+outside the browser tests. Student review precedes any commit.
+
+## Daily stock summary and notifications scoping · December 2, 2026
+
+Arbitrade is the Vue and FastAPI workstation at
+`/home/jlrj/Documents/arbitrade` on Omarchy.
+[Prompt 258](../prompts/258-daily-stock-summary-and-notifications.md) asks
+for the work needed to add a daily report and notifications. Inspected
+the daily strategy screen, chart bell, favorites and service units.
+The proposed sequence is a server-side report for a saved list, a Vue
+summary and in-app alert, then the selected closed-app delivery channel.
+The configured extended-hours release lacks the existing research module.
+See [verification](../docs/verification.md#daily-stock-summary-and-notifications-scoping--december-2-2026).
+Implementation is pending. On resumption confirm the delivery channel and
+the initial ticker list, then verify the configured pin. Student review
+precedes any commit.
+
+## Extended-hours candles · December 2, 2026
+
+Arbitrade is the Vue and FastAPI workstation at
+`/home/jlrj/Documents/arbitrade`, hosted on Omarchy.
+[Prompt 257](../prompts/257-extended-hours-candles.md) adds Live and Replay
+premarket and after-hours candles on 1m through 1hr charts. Drawing Tools →
+Overlays → Extended Hours Shading highlights the actual candles across price
+and volume. Daily and weekly charts use regular-session trades. Updated
+session aggregation, the Yahoo cache and chart/replay adapters, the panel
+and chart renderer, tests, README and design pipeline. Market observations,
+receipts and volume provenance were preserved.
+
+The pinned API serves `.local-releases/20261202-extended-hours` and the
+production Vue bundle is serving on port 5173. The [verification record](../docs/verification.md#extended-hours-candles--december-2-2026)
+lists 44 passing backend tests, 11 passing Chromium checks, both health
+checks and the deployed AAPL Yahoo candle and shading evidence. On resumption
+inspect Git status, verify the API pin and rerun the UI SmokeTest. Physical
+Safari and observing new receipts during a live post-market window remain
+open. Overnight trading is outside the implemented premarket and after-hours
+windows. Student review precedes any commit.
+
+## Decision API ticker comparison · December 2, 2026
+
+Arbitrade is the Vue and FastAPI workstation at
+`/home/jlrj/Documents/arbitrade` on Omarchy.
+[Prompt 256](../prompts/256-decision-api-ticker-comparison.md) adds Live AI
+screenshot intake through local OCR, a two-to-eight ticker daily-rule
+comparison and a completed-close overview of four market benchmarks.
+Updated the FastAPI router and daily studies, AI panel, classroom fixture
+and browser checks, README and design pipeline. The isolated Chromium
+suite, nine backend tests, production build and separate Yahoo check passed.
+Review the [verification record](../docs/verification.md#decision-api-ticker-comparison--december-2-2026)
+and rerun the classroom SmokeTest on resumption. The pinned Omarchy rollout
+and physical Safari check remain open. Student review precedes any commit.
+
+## Stable mobile navigation · December 2, 2026
+
+Arbitrade is the Vue and FastAPI workstation at
+`/home/jlrj/Documents/arbitrade`, hosted on Omarchy. [Prompt 255](../prompts/255-stable-mobile-navigation.md)
+fixed the phone Chart icon shift by reserving four equal navigation
+columns in `frontend/src/mobile.css`. Updated the mobile SmokeTest,
+README and design pipeline. The production build is serving on port 5173.
+Chromium measured zero Chart icon drift at five viewport widths and with
+larger labels on the narrowest viewport. The isolated mobile SmokeTest
+passed on rerun. [Verification](../docs/verification.md#stable-mobile-navigation--december-2-2026)
+records the reproduction, commands and the initial interruption.
+On resumption inspect Git status and rerun `env PYTHONPATH=backend/.packages /usr/bin/python -m scripts.mobile_smoke`.
+Physical phone Safari remains open. Student review precedes a commit.
+
+## Relative Strength labels and latency · December 2, 2026
+
+Arbitrade is the Vue and FastAPI workstation at
+`/home/jlrj/Documents/arbitrade` on Omarchy.
+[Prompt 253](../prompts/253-relative-strength-labels-and-latency.md)
+removes the pane captions and starts benchmark retrieval alongside chart
+loading. The browser uses short retries while the data loads and the API
+starts intraday and weekly inputs in parallel. The changes cover the Vue
+chart and overlay, FastAPI lifespan and history providers, indicator
+documentation and the focused SmokeTest. The dashboard served the
+updated frontend and the API pinned `.local-releases/20261202-relative-strength-latency`.
+The isolated desktop and mobile browser suite and live Omarchy checks
+passed. See the [verification record](../docs/verification.md#relative-strength-labels-and-latency--december-2-2026)
+for the rollout recovery and timings. On resumption check dashboard health
+and rerun the focused SmokeTest with `/usr/bin/python` and
+`backend/.packages`. Physical Safari remains open. Student review
+precedes any commit.
+
+## Closed market shading · December 2, 2026
+
+Arbitrade is the Vue and FastAPI market workstation at
+`/home/jlrj/Documents/arbitrade`, hosted on Omarchy.
+[Prompt 254](../prompts/254-closed-market-shading.md) added a default-off
+Closed Market Shading toggle to Drawing Tools → Overlays on desktop and
+mobile. A native chart layer draws pale yellow bands between plotted
+sessions across price and volume. Live and Replay display regular-session
+candles. Changes cover the renderer, chart composable, Drawing Tools panel,
+stylesheet, UI smoke fixture and browser driver, README and design pipeline.
+[Verification](../docs/verification.md#closed-market-shading--december-2-2026)
+records the passing Chromium SmokeTest and production bundle served on
+Omarchy. On resumption, inspect Git status and rerun the UI SmokeTest from
+the verification record. Physical-device Safari was outside these checks.
+Preserve the existing worktree, interpreter and market records. Review the
+changes before committing.
+
+## Off-watchlist ticker names · December 2, 2026
+
+Arbitrade is the Vue and FastAPI workstation at
+`/home/jlrj/Documents/arbitrade` on Omarchy.
+[Prompt 252](../prompts/252-off-watchlist-ticker-names.md) expanded the lookup
+check to manually entered tickers. The new backend listing directory uses
+official U.S. security names first for off-roster listings. The resolver,
+history fixture and Chromium SmokeTest changed, and the active API pins
+`.local-releases/20261202-listing-directory`. The coverage check matched
+12,692 off-roster chart names to the captured files. The deployed API
+matched 48 sampled name responses, and desktop and mobile Chromium matched
+the nine visible headings including the corrected BNH. See
+[verification](../docs/verification.md#off-watchlist-ticker-names--december-2-2026).
+On resumption check the BNH endpoint and rerun the history SmokeTest with
+the existing Python environment. Student review precedes a commit.
+
+## Registered ticker names · December 2, 2026
+
+Arbitrade is the Vue and FastAPI workstation at
+`/home/jlrj/Documents/arbitrade`, hosted on Omarchy.
+[Prompt 251](../prompts/251-registered-ticker-names.md) traced the missing
+TTWO heading to an API release without the instrument-name route. The
+shared roster now includes TTWO for chart entry and supplies both Vue and
+FastAPI with names for all 51 registered instruments. The Omarchy API pins
+`.local-releases/20261202-instrument-names` and port 5173 serves the tested
+bundle. The isolated history SmokeTest and the running dashboard passed
+all 51 HTTP name checks. Desktop and mobile Chromium displayed TTWO, XLK
+and the off-roster TGT through Yahoo. See
+[verification](../docs/verification.md#registered-ticker-names--december-2-2026)
+for commands and the initial check failure. On resumption check API health
+and rerun the history SmokeTest. Physical-device Safari remains untested.
+Student review precedes any commit.
+
+## Monthly timeframe option removal · December 1, 2026
+
+Arbitrade is the Vue and FastAPI workstation at
+`/home/jlrj/Documents/arbitrade`, hosted on Omarchy. [Prompt 250](../prompts/250-remove-monthly-timeframe-option.md)
+removed the monthly option from the shared chart selector in
+`frontend/src/chart-studies.js`. The backend still supports `1mo`. Updated
+the UI, Replay and provider browser drivers, README and design pipeline.
+[Verification](../docs/verification.md#monthly-timeframe-option-removal--december-1-2026)
+records three passing Chromium suites, a passing production build, and seven
+visible buttons with weekly selectable in both layouts on the running
+dashboard. On resumption inspect Git status and rerun the UI SmokeTest from
+the verification record. Physical Safari was outside these checks. The
+selector change is ready for student review before any commit.
+
+## Schwab developer access · December 1, 2026
+
+Arbitrade is the Vue/FastAPI workstation at `/home/jlrj/Documents/arbitrade`
+on Omarchy. [Prompt 249](../prompts/249-schwab-developer-access.md) covers
+individual Schwab developer registration for potential market data access.
+Verified the public portal instructions and recorded them in
+[verification](../docs/verification.md#schwab-developer-access--december-1-2026).
+The browser host was unavailable. Resume from the user's developer portal
+status. Existing Yahoo integration is in place. Student review precedes any
+commit.
+
+## Daily moving averages at the left edge · December 1, 2026
+
+Arbitrade is the Vue/FastAPI workstation at `/home/jlrj/Documents/arbitrade`
+on Omarchy. [Prompt 248](../prompts/248-moving-average-history.md) adds an
+extra year of daily closes for Live SMA and EMA presets before the oldest
+pageable provider candle. FIG still first shows SMA 200 on May 15, 2026,
+its 200th daily close. Updated provider assembly, Live study selection, the
+focused browser fixture/test, and documentation. The 31 focused backend
+tests and the isolated provider browser SmokeTest passed.
+
+The API unit now pins `.local-releases/20261201-daily-ma-warmup`, staged
+from the previous release with only the two API module changes. API and
+dashboard health and the deployed AAPL Chromium pan passed. After the normal
+cache refresh, live WebSocket checks verified the first AAPL candle's SMA
+and FIG's 199 gaps before its first SMA. On resumption, check service health
+and rerun the focused provider SmokeTest. See
+[verification](../docs/verification.md#daily-moving-averages-at-the-left-edge--december-1-2026).
+Student review precedes any commit.
+
+## Persistent desktop server · December 1, 2026
+
+Prompt 247 moved the existing Omarchy API and dashboard under enabled user services. Reuse the private desktop URL in the README. Unit sources are in deploy/systemd and the API unit pins the chart-edge-history release. On resumption check both units and private health. Boot and Mac-side verification remain open. See the [verification record](../docs/verification.md#persistent-desktop-server--december-1-2026). Ready for review.
+
+## December 1 server restart
+
+Restarted the existing chart-edge-history API and dashboard on Omarchy and reopened the dashboard. Both health endpoints and the browser chart check passed. On resumption check service health. See the [verification record](../docs/verification.md#december-1-server-restart).
+
+## Plain chart dividers and menu layering
+
+Arbitrade is the Vue/FastAPI workstation at `/home/jlrj/Documents/arbitrade`, hosted on Omarchy. [Prompt 246](../prompts/246-plain-chart-dividers.md) removed the visible chart divider grips while preserving mouse and touch resizing. Chart layers sit below Indicators, Draw, and Trade. Updated the chart styles, focused browser smoke and design pipeline. Both Chromium suites and the deployed frontend build passed. [Verification](../docs/verification.md#plain-chart-dividers-and-menu-layering) records the checks. On resumption rerun the focused smoke and check physical Safari when available. Student review precedes any commit.
+
+## Left-edge paging on the Omarchy dashboard
+
+Arbitrade is the Vue and Python/FastAPI workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 245](../prompts/245-fill-left-edge-on-running-dashboard.md) reproduced missing pages on port 5173 and activated the chart fix in `.local-releases/20261130-chart-edge-history` behind the already updated frontend. [Verification](../docs/verification.md#left-edge-paging-on-the-omarchy-dashboard) records the baseline, graceful restart and real AAPL Chromium pan. One request returned 256 older bars and July 27 was visible in the formerly blank area. On resumption verify health and rerun `node /tmp/arbitrade-chart-edge-host.mjs` if available. The Mac tunnel and physical phone remain open for device verification. Student review precedes any commit.
+
+## Visible Relative Strength curve and centered zero
+
+Arbitrade remains the Vue/FastAPI workstation hosted on Omarchy at `/home/jlrj/Documents/arbitrade`. [Prompt 244](../prompts/244-visible-centered-relative-strength.md) fixes the blank phone pane using SVG for the line and midpoint zero reference. The pane uses the shared candle time scale and supports the existing vertical and divider gestures. Updated the chart overlay, SVG capture, focused smoke, and indicator documentation. [Verification](../docs/verification.md#visible-relative-strength-curve-and-centered-zero) records the desktop and high-density mobile Chromium results, production build, and the running AAPL chart with 62 visible curve points and zero exactly at mid-height. On resumption verify the dashboard and check physical iPhone Safari when available. Student review precedes any commit.
+
+## Left-edge chart paging and daily moving averages
+
+Arbitrade is the Vue and Python/FastAPI workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 243](../prompts/243-moving-averages-and-left-edge-history.md) adds immediate left-edge paging and uses provider daily prices for the Live 200-day studies. Updated provider assembly, WebSocket paging and cache dependencies, the Vue chart, provider SmokeTest and app documentation. [Verification](../docs/verification.md#left-edge-chart-paging-and-daily-moving-averages) records two Chromium suites, 24 backend tests and a production build. Prompt 245 records the subsequent rollout. On resumption inspect Git status and rerun the provider SmokeTest with the existing environment. Student review precedes any commit.
+
+## Mobile watchlist RVOL diagnosis
+
+Arbitrade is the Vue and Python/FastAPI workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 242](../prompts/242-mobile-watchlist-rvol.md) asked why mobile RVOL showed dashes. The shared watchlist backend requires ten complete matching windows. The November 27 early close leaves a missing comparison after 1:00 p.m. ET on November 30. The local API returned volume with null RVOL for AAPL, MSFT and XLK. See [verification](../docs/verification.md#mobile-watchlist-rvol-diagnosis) for the reproduction and command results. Application code was outside the scope of this diagnosis. If a calculation change is requested, settle how to select replacement sessions for shortened trading days before editing.
+
+## Relative Strength panel
+
+Arbitrade is the Vue and FastAPI workstation hosted on Omarchy at `/home/jlrj/Documents/arbitrade`. [Prompt 241](../prompts/241-relative-strength-panel.md) added the optional Relative Strength pane under Smart Money Concepts. It compares the active chart with the official equal-weight S&P 100, uses a 52-week Mansfield-style zero line, and supports mobile scaling and mouse or touch divider resizing. The pane omits the source label. Updated the chart and gestures, FastAPI benchmark loader, focused browser SmokeTest and chart documentation. The existing mobile suite, focused desktop and mobile smoke, production build and 25 Python tests passed. [Verification](../docs/verification.md#relative-strength-panel) records the provider checks and rollout.
+
+The Omarchy API now runs `.local-releases/20261130-relative-strength`. The dashboard proxy returned 251 AAPL daily benchmark rows, and Chromium displayed +15.13% on the running dashboard. The official download lacks receipt-time versions for Replay. On resumption check the active dashboard on port 5173 and rerun the focused smoke with `/usr/bin/python` and `backend/.packages`. Physical iPhone testing remains open. Student review precedes any commit.
+
+## Desktop daily SMA default
+
+Arbitrade is the Vue and Python/FastAPI workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 240](../prompts/240-desktop-daily-sma-default.md) sets the desktop chart default to the 200-day SMA, matching mobile. Desktop keeps saved choices per ticker. Updated the indicator store, existing Chromium SmokeTest and chart documentation. [Verification](../docs/verification.md#desktop-daily-sma-default) records the passing smoke, 25 backend tests and the local API activation. On resumption, check health and the untouched desktop preset through port 5173. The pinned release is `.local-releases/20261130-desktop-daily-sma`. Student review precedes any commit.
+
+## Omarchy host and Mac access
+
+Omarchy is the always-on host for Arbitrade. The Mac is the primary browser client. The [documented Mac connection](../README.md#access-from-the-mac) uses an SSH tunnel to Omarchy. The [last service check](../docs/verification.md#desktop-server-availability) found a transient dashboard with `Restart=no`. Automatic app startup and restart remain pending, and this session did not exercise the Mac connection.
+
+## Desktop server availability
+
+The dashboard and proxied API on Omarchy responded to local requests. The dashboard runs as a transient user service. See the [verification record](../docs/verification.md#desktop-server-availability). This feasibility check changed only the verification and handoff records. Persistent startup remains an option.
+
+## Ice-blue desktop trade row preview
+
+Arbitrade is the Vue and Python/FastAPI workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 239](../prompts/239-ice-blue-desktop-trade-row.md) applied the AI diamond’s palette to a second desktop comparison image. [Verification](../docs/verification.md#ice-blue-desktop-trade-row-preview) records the Chromium color and geometry checks. The blue and maroon previews are available for student review. The proposed row has no application implementation or deployment yet. Preserve the current workspace and installed environment on resumption.
+
+## Flush desktop trade row preview
+
+Arbitrade is the Vue and Python/FastAPI workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 238](../prompts/238-flush-desktop-trade-row.md) aligned the proposed row with the desktop header, watchlist and right edge, lowered the watchlist handle, and previewed rose buttons, Reset and estimated risk/reward. [Verification](../docs/verification.md#flush-desktop-trade-row-preview) records the 43 px Chromium capture and zero-gap measurements. Next is student review of the mockup. The proposed controls have no application implementation yet. Preserve the working tree and existing services on resumption.
+
+## Desktop trade mockup comparison
+
+Arbitrade is the Vue and Python/FastAPI workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 237](../prompts/237-desktop-trade-mockup-comparison.md) compared the compact in-chat ticket with the running desktop app. Captured the proposed 43 px trade row above the dashboard’s native ticker and company name in an isolated Chromium tab. [Verification](../docs/verification.md#desktop-trade-mockup-comparison) records the responsive widths and capture check. The trade row remains a visual proposal. Preserve the existing worktree, app services and package environment for review.
+
+## Smooth mobile refresh exit
+
+Arbitrade at `/home/jlrj/Documents/arbitrade` uses Vue and FastAPI. Prompt 236 updated the app shell, mobile refresh gesture and CSS, opening HTML, mobile SmokeTest, README and design pipeline. The workspace now remounts under one continuous spinner. The production build and full mobile Chromium smoke passed. See [verification](../docs/verification.md#smooth-mobile-refresh-exit) for the initial failure and final frame checks. Ready for student review, including the feel on iPhone, before commit.
+
+## Desktop trade row and short preview
+
+Arbitrade is the Vue and Python/FastAPI workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 235](../prompts/235-desktop-trade-row-revision.md) revised the desktop trade mockup with a blank paper icon, a light-maroon row above the symbol and selectable Long and Short examples. The [verification record](../docs/verification.md#desktop-trade-row-and-short-preview) lists seven passing Chromium widths and differences from the professor’s visible controls. The paper engine remains long-only. Application implementation and student review are pending. Preserve existing work and use the installed environment on resumption.
+
+## Mobile pinch release
+
+Arbitrade is the Vue and Python/FastAPI workstation at `/home/jlrj/Documents/arbitrade`. [Prompt 234](../prompts/234-mobile-zoom-release.md) updated the chart gesture handler, candle tap handling, mobile SmokeTest, README and design pipeline. Lifting one finger ends scaling. The remaining contact stays with the pinch until release, and an earlier pan cannot start momentum during cleanup.
+
+The production build passed and the Omarchy dashboard served the matching bundle. Chromium reproduced the release jumps and passed both lift orders and a rapid pan-to-pinch release after the fix. See [verification](../docs/verification.md#mobile-pinch-release) for the commands and measurements. Physical iPhone feel remains open. Ready for student review before commit. On resumption inspect the existing worktree and use system Python with the existing packages to rerun the mobile SmokeTest.
+
+## Safari-style mobile refresh finish
+
+Arbitrade at `/home/jlrj/Documents/arbitrade` uses Vue and FastAPI. Prompt 233 updated the mobile gesture, opening HTML, workspace render, mobile CSS and Chromium check to retract the wheel after the refreshed page loads. README and the design pipeline describe the timing. The build and focused refresh test passed. The broader mobile suite stopped at a chart pinch-release assertion. See [verification](../docs/verification.md#mobile-refresh-settling-after-reload). Ready for student review, including timing on a physical iPhone, before commit.
+
+## Reload wheel finish
+
+Arbitrade at `/home/jlrj/Documents/arbitrade` uses Vue and FastAPI. Prompt 232 updated MobileWorkspace.js, index.html and the mobile SmokeTest so pull-to-refresh finishes closing the animated strip before navigation. The design pipeline records the interaction. The production build and final Chromium run passed. See [verification](../docs/verification.md#reload-wheel-finish) for the initial zoom-check failure and successful rerun. Ready for student review before commit. Physical iPhone timing remains open.
+
+## Mobile horizontal zoom anchors
+
+Arbitrade is the Vue and Python/FastAPI workstation at `/home/jlrj/Documents/arbitrade`. [Prompt 231](../prompts/231-mobile-pinch-pivot.md) updated `frontend/src/chart-gestures.js`, its caller in `frontend/src/useMarketChart.js`, the mobile browser SmokeTest, README and design pipeline. Mobile horizontal zoom centers on the plot even at the live edge. Either finger can hold a specific time in place while the other moves.
+
+The production build passed and the running Omarchy dashboard serves the matching bundle. Chromium reproduced the old center drift and passed the new anchor checks, including a mid-gesture pivot change. See [verification](../docs/verification.md#mobile-horizontal-zoom-anchors) for commands and results. The changes are ready for student review before commit. Physical iPhone feel remains open. On resumption, inspect the working tree and rerun the mobile SmokeTest using system Python and the existing packages.
+
+## Segmented reload wheel
+
+Arbitrade is the Vue and FastAPI workstation at `/home/jlrj/Documents/arbitrade`. [Prompt 230](../prompts/230-segmented-reload-wheel.md) updated the opening screen and mobile pull-to-refresh using a shared reload-wheel.svg mask. The HTML, main.js, mobile.css, mobile smoke driver, README and design pipeline reflect the new wheel. The production build and Chromium SmokeTest passed with existing packages. See [verification](../docs/verification.md#segmented-reload-wheel). Ready for student review before commit. Physical iPhone appearance remains unverified.
+
+## Remember the last Live chart
+
+Arbitrade is the Vue and Python/FastAPI workstation at `/home/jlrj/Documents/arbitrade`. Prompt 229 updated `frontend/src/useMarketChart.js` to persist the selected Live ticker in browser storage. The mobile smoke driver now covers closing and reopening a desktop tab. README and the design pipeline describe the startup behavior. The frontend build and browser SmokeTest passed with the existing packages. See [verification](../docs/verification.md#remember-the-last-live-chart). Changes are ready for student review before commit.
+
+## One-row trade ticket preview · November 29, 2026
+
+Arbitrade is the Vue and Python/FastAPI workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 228](../prompts/228-one-row-trade-ticket.md) revised the inline concept into a single thin row with a joined Paper/Real icon toggle. The conversation preview uses sample orders. The Paper and Real display states passed 13 Chromium layout checks. See [verification](../docs/verification.md#one-row-trade-ticket-preview). Next is student review of the row. Preserve the worktree and use the existing interpreters and packages if asked to implement it. The application and running services were untouched.
+
+## Desktop ticker selection · November 29, 2026
+
+Arbitrade is the Vue and Python/FastAPI workstation at `/home/jlrj/Documents/arbitrade`. [Prompt 227](../prompts/227-desktop-ticker-select-all.md) makes the Live ticker select its contents on a desktop click or mobile tap. The shared handler in `frontend/src/main.js`, desktop Chromium coverage in `scripts/mobile_smoke.mjs`, README and design pipeline were updated. The browser smoke passed and the Omarchy dashboard serves the new build. See [verification](../docs/verification.md#desktop-ticker-selection). Use system Python and preserve the working tree for student review before committing.
+
+## Dashboard launch on November 29
+
+The Arbitrade workstation at `/home/jlrj/Documents/arbitrade` is running on Omarchy. Reused prompt 106 and the existing API and dashboard. Opened the dashboard in the desktop browser and verified the chart and backend connection. See the [launch verification](../docs/verification.md#dashboard-launch-on-november-29). On resumption, recheck both health endpoints before starting services.
+
+## Mobile ticker selection · November 29, 2026
+
+Arbitrade is the Vue and Python/FastAPI workstation at `/home/jlrj/Documents/arbitrade`. [Prompt 226](../prompts/226-mobile-ticker-select-all.md) updates `frontend/src/main.js` and `frontend/src/mobile.css` so a tap selects the full ticker on phones. The mobile smoke driver checks replacement on the first tap and a second tap while focused. [Verification](../docs/verification.md#mobile-ticker-selection) records the regression, passing browser run and deployed bundle. Use the existing system Python and preserve the working tree for student review before committing. A physical iPhone check remains open.
+
+## Mobile launch icon · November 29, 2026
+
+[Prompt 225](../prompts/225-mobile-launch-icon.md) changed the app icon SVG, three install PNGs, HTML and web app manifest. The Omarchy dashboard serves the new opaque emerald assets. See [verification](../docs/verification.md#mobile-launch-icon) for checks. Next check is launching the Home Screen app on the iPhone. Ready for student review before commit.
+
+## Smaller AI diamond · November 29, 2026
+
+[Prompt 224](../prompts/224-smaller-ai-diamond.md) reduced the shared icon scale in frontend/src/style.css. The built dashboard passed [size, motion and alignment checks](../docs/verification.md#smaller-ai-diamond). Ready for student review.
+
+## Mobile tab alignment · November 29, 2026
+
+[Prompt 223](../prompts/223-mobile-tab-alignment.md) aligned the label row in frontend/src/mobile.css. The production build and [five-width navigation checks](../docs/verification.md#mobile-navigation-alignment) passed. Ready for student review.
+
+## Larger AI diamond · November 29, 2026
+
+[Prompt 222](../prompts/222-larger-ai-diamond.md) scales the shared AI icon in frontend/src/style.css. The build and [mobile and desktop size checks](../docs/verification.md#larger-ai-diamond) passed. Ready for student review before commit.
+
+## Animated AI diamond in the app · November 29, 2026
+
+[Prompt 221](../prompts/221-ai-diamond-app.md) added the approved loop to both AI navigation controls with a reduced-motion fallback. The shared renderer, animated brand image, navigation components, icon styling and mobile smoke cover the change. The production build and mobile and desktop Chromium checks passed on Omarchy. See [verification](../docs/verification.md#animated-ai-navigation-diamond). Ready for student review before commit.
+
+## AI diamond sparkle twinkle · November 29, 2026
+
+[Prompt 220](../prompts/220-ai-diamond-twinkle.md) added a twinkle to the [spinning diamond mockup](../docs/ai-diamond-twinkle.gif) for review. See [verification](../docs/verification.md#ai-diamond-sparkle-twinkle).
+
+## Continuous AI diamond preview · November 29, 2026
+
+[Prompt 219](../prompts/219-continuous-ai-diamond.md) produced the [one-direction loop](../docs/ai-diamond-spin-right.gif) for student review. See [verification](../docs/verification.md#continuous-left-to-right-ai-diamond-preview).
+
+## Revised AI diamond preview · November 29, 2026
+
+[Prompt 218](../prompts/218-ai-diamond-spin-revision.md) produced the [updated loop](../docs/ai-diamond-spin-revised.gif) for review using the actual AI-selected mobile navigation. See [verification](../docs/verification.md#revised-ai-diamond-mockup). Next step is student motion review.
+
+## AI diamond motion preview · November 29, 2026
+
+[Prompt 217](../prompts/217-ai-diamond-spin-mockup.md) produced a [looping mockup](../docs/ai-diamond-spin.gif) for review. [Verification](../docs/verification.md#ai-diamond-spin-mockup--november-29-2026) records the frame check. Next step is student review of the motion before any app change.
+
+# Mobile one-finger chart panning · November 29, 2026
+
+The Arbitrade chart in `/home/jlrj/Documents/arbitrade` accepts diagonal starts to one-finger pans on mobile. Lifting after a long press releases crosshair tracking. [Prompt 216](../prompts/216-mobile-chart-pan.md) changed mobile viewport options in `frontend/src/useMarketChart.js` and added bidirectional drag checks to `scripts/mobile_smoke.mjs`. The mobile smoke reproduced the old failure and passed with the fix. The frontend build is live on the private dashboard. [Verification](../docs/verification.md#mobile-one-finger-chart-panning) records the commands and device coverage. Physical iPhone feel is available for review. Review before committing.
+
+# Mobile zoom at the live edge and in history · November 29, 2026
+
+Arbitrade's mobile chart in `/home/jlrj/Documents/arbitrade` uses the newest candle as its zoom anchor when visible, and the middle candle when viewing history. [Prompt 215](../prompts/215-mobile-zoom-anchor.md) changed the chart gesture handler, passed the latest candle time from chart state, and extended the mobile browser checks. The frontend build is live on the private dashboard. [Verification](../docs/verification.md#mobile-zoom-at-the-live-edge-and-in-history) records the browser checks and build. Next device check is the gesture feel on an iPhone. Review the changes before committing.
+
+# Mobile daily SMA default · November 29, 2026
+
+[Prompt 214](../prompts/214-mobile-daily-sma-default.md) corrects the mobile preset to the 200-day SMA. Arbitrade's active API in this workspace is `.local-releases/20261129-mobile-daily-sma`. The preset, live calculation, daily data request, and snapshot cache changed. The two-year daily download supplies the study before the first visible candle. Recheck with the mobile smoke and provider tests in [verification](../docs/verification.md#mobile-daily-sma-default). All 63 daily AAPL points on the phone URL matched an independent mean. Device verification used mobile Chromium emulation. Review before committing.
+
+# Mobile sheets, shared studies and navigation · November 29, 2026
+
+Arbitrade is the Python/FastAPI and Vue workstation at `/home/jlrj/Documents/arbitrade`. [Prompt 213](../prompts/213-mobile-sheet-height-and-shared-studies.md) restores the earlier small handle with the larger hit target, enables slow drag-to-resize, renames Backtest, and limits navigation scrubbing to horizontal movement. The mobile moving-average layout starts with SMA 200 and carries the user's choices across tickers. Changed frontend mobile controls, CSS and chart setup, backend indicator settings, live and replay routes, snapshot cache and browser/cache tests. [Verification](../docs/verification.md#mobile-sheets-shared-studies-and-navigation--november-29-2026) records the checks and deployment. The active API release is `.local-releases/20261129-mobile-studies`, derived from the previous mobile-account release. Recheck with the mobile SmokeTest and system Python. Physical iPhone gesture feel remains for review. Preserve prior changes and review before committing.
+
+# Mobile responsiveness and chart tools · November 29, 2026
+
+Arbitrade is the Vue and Python/FastAPI workstation at `/home/jlrj/Documents/arbitrade`. [Prompt 212](../prompts/212-mobile-response-and-chart-tools.md) ships direct Backtesting navigation, a one-row study legend, sensitive sheet handles, charcoal Trade, and the mobile chart credit in Feed details. Compact mobile account reads and on-demand paged P&L address the measured large ledger render. Changes span backend/{main,paper,pnl,test_pnl}.py, mobile Vue components and styling, chart setup, shared sliding selector and smoke drivers. See [verification](../docs/verification.md#mobile-response-and-chart-tools--november-29-2026) for release details, timings, and commands. The active API is the prior pinned Nov 27 code plus the scoped paper read changes in `.local-releases/20261129-mobile-account`; the dashboard serves the compiled frontend. The previous release is available for rollback. Recheck with the system Python, mobile SmokeTest and the private phone URL. Physical iPhone latency remains for user review. Preserve existing work and obtain student review before a commit.
+
+# Mobile chart, sheets and sliding navigation · November 29, 2026
+
+Arbitrade is the Python/FastAPI and Vue workstation at `/home/jlrj/Documents/arbitrade`. [Prompt 210](../prompts/210-mobile-chart-sheets-and-palette.md) and [prompt 211](../prompts/211-mobile-zoom-navigation-and-watchlist.md) cover the compact ticker and watchlist, right-candle zoom anchor, vertical-only volume gestures, shared sliding selectors, stationary page fade, refresh and AI palette, and sheet dismissal. The alternative bottom bar is a [mockup for review](../docs/mobile-parchment-navigation.png). Production changes are in frontend/index.html, frontend/src/{mobile.css,main.js,CandleChart.js,MobileWorkspace.js,useSlidingSelector.js,useMarketChart.js,chart-gestures.js}. Browser coverage lives in scripts/{mobile_smoke.mjs,history_smoke.mjs}. See [verification](../docs/verification.md#mobile-chart-sheets-and-sliding-navigation--november-29-2026) for checks, transient failures and the private route check. Next review is on a physical iPhone and selection of the proposed bottom-bar palette. Use the system Python and preserve existing changes. No commit was made.
+
+# Live mobile header and volume · November 29, 2026
+
+Arbitrade is the Python/FastAPI and Vue workstation at `/home/jlrj/Documents/arbitrade`. [Prompt 209](../prompts/209-live-mobile-header-and-volume.md) ships the dedicated on-emerald SVG, refresh above the logo, touch-down navigation, revised transitions, and a taller volume pane with more deliberate drag classification. Updated frontend branding, navigation, mobile CSS, chart logic, smoke driver and docs. [Verification](../docs/verification.md#live-mobile-header-and-volume-drag--november-29-2026) records the reproduced drift, build, phone route and Chromium results. Recheck with the system Python and mobile SmokeTest. Next check is physical iPhone use. Preserve existing edits and review before committing.
+
+# Mobile header concept and volume drag · November 29, 2026
+
+Arbitrade is the local Vue/FastAPI workstation at `/home/jlrj/Documents/arbitrade`. [Prompt 208](../prompts/208-mobile-header-and-volume-drag.md) includes a header color mockup. Implemented cream navigation, updated active tint and transitions, iPhone bottom spacing, timeframe motion and volume touch handling in mobile.css, CandleChart.js and chart-gestures.js. Updated the mobile smoke driver and project docs. See [verification](../docs/verification.md#mobile-header-concept-and-volume-drag--november-29-2026) for the build, browser checks and remaining physical-device review. On resumption use the system Python and mobile SmokeTest. Review before committing.
+
+# Mobile motion and timeframes · November 29, 2026
+
+Arbitrade is the local Python/FastAPI and Vue workstation at `/home/jlrj/Documents/arbitrade`. [Prompt 207](../prompts/207-mobile-motion-and-timeframes.md) updates the mobile refresh gesture, navigation, sheet motion and styling, volume scaling and timeframe selection. Changed the corresponding frontend components and mobile CSS, mobile smoke driver and project docs. The build and mobile Chromium smoke passed, and the phone URL serves the bundle. [Verification](../docs/verification.md#mobile-motion-and-timeframes--november-29-2026) records the checks and physical-device follow-up. Recheck using the system Python and disposable mobile SmokeTest. Preserve existing changes and review before committing.
+
+# Mobile chart gestures · November 29, 2026
+
+Arbitrade is the local Python/FastAPI and Vue workstation at `/home/jlrj/Documents/arbitrade`. [Prompt 206](../prompts/206-mobile-chart-gestures.md) updates mobile touch behavior, right-axis sizing, the drawing layer and tool sheets. Updated the corresponding Vue components, mobile CSS, chart gesture handling, mobile/history/paper test drivers and project docs. [Verification](../docs/verification.md#mobile-chart-gestures--november-29-2026) records the production build, browser checks, and physical phone checks still open. On resumption run `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.mobile_smoke`. Preserve existing work and data. Student review precedes a commit.
+
+# Mobile watchlist columns · November 29, 2026
+
+Arbitrade is the local Python/FastAPI and Vue workstation at `/home/jlrj/Documents/arbitrade`. [Prompt 205](../prompts/205-mobile-watchlist-columns.md) restored all quote columns on mobile. Updated mobile.css, WatchlistPanel.js, mobile_smoke.mjs and the project docs. The build and mobile SmokeTest passed. [Verification](../docs/verification.md#mobile-watchlist-columns--november-29-2026) records the Tailscale route inspection and the loopback hostname checks. Next check is physical phone access after enabling a private route. Preserve existing edits and review before committing.
+
+# Mobile workspace · November 29, 2026
+
+Arbitrade is the Python/FastAPI and Vue workstation at `/home/jlrj/Documents/arbitrade`. [Prompt 204](../prompts/204-mobile-workspace.md) implements the phone navigation, favorites and candle alerts in MobileWorkspace.js, mobile.css, main.js and IndicatorPanel.js. Updated the project docs and responsive smoke drivers. [Verification](../docs/verification.md#mobile-workspace--november-29-2026) records commands, desktop measurements and the disposable-data checks. Run `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.mobile_smoke` to recheck the phone workflow. Physical-device review remains open. Preserve existing working edits and data, reuse the system Python, and review before committing.
+
+# Mobile AI wireframe · November 29, 2026
+
+Arbitrade is the local Vue and FastAPI workstation at `/home/jlrj/Documents/arbitrade`. Saved [prompt 203](../prompts/203-mobile-wireframe-ai.md) and [the revised wireframe](../docs/mobile-wireframe-ai.png). [Verification](../docs/verification.md#mobile-ai-wireframe--november-29-2026) records visual and format checks. Next step is student design review. Preserve working changes and review before committing.
+
+# Chart-only pinch zoom · November 29, 2026
+
+Arbitrade is the local Python/FastAPI and Vue workstation at `/home/jlrj/Documents/arbitrade`. [Prompt 202](../prompts/202-chart-only-pinch-zoom.md) changed gesture handling in frontend/src/main.js, style.css and chart-gestures.js. Updated scripts/history_smoke.mjs, README and the design pipeline. The production build and isolated Chromium history smoke passed after granting local socket access. See [verification](../docs/verification.md#chart-only-pinch-zoom--november-29-2026) for the commands and physical Mac checks still open. Review alongside existing working changes before committing.
+
+# Mobile wireframe · November 29, 2026
+
+Arbitrade is the local Python, FastAPI and Vue workstation at `/home/jlrj/Documents/arbitrade`. Added [prompt 201](../prompts/201-mobile-wireframe.md), a [mobile design concept](../docs/mobile-wireframe.png) and [verification](../docs/verification.md#mobile-wireframe--november-29-2026). The image was visually reviewed and its format checked with `file`. The proposed navigation and order sheet await student design review. Preserve existing working changes and review before committing.
+
+# Daily chart default · November 28, 2026
+
+Arbitrade is the local Python, FastAPI and Vue workstation at
+`/home/jlrj/Documents/arbitrade` on Omarchy.
+[Prompt 200](../prompts/200-daily-chart-default.md) opens the chart at AAPL 1D
+and keeps the selected interval when changing tickers through the header or
+Watchlist. Sector overview links open their weekly studies. Updated the Vue
+chart, history SmokeTest, drivers that expect minute data, README and the
+design pipeline. The production build and Chromium checks passed on
+disposable services and the dashboard on port 5173.
+[Commands and results](../docs/verification.md#daily-chart-default--november-28-2026).
+On resumption inspect Git status, reuse `/usr/bin/python` and rerun
+`PYTHONPATH=backend/.packages /usr/bin/python -m scripts.history_smoke`
+after chart interval or ticker changes. Preserve existing work, observations
+and the paper ledger. Student review precedes a commit.
+
+# Overlay keyboard, selection and labels · November 28, 2026
+
+Arbitrade is the local Python, FastAPI and Vue workstation at
+`/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 197](../prompts/197-overlay-focus-delete-and-ratio-size.md)
+removes the blue chart outline, enables Delete and Backspace for selected
+overlays, and restores the original Risk/Reward button text size.
+[Prompt 198](../prompts/198-remove-fibonacci-drag-label.md) removes the
+Fibonacci instruction. Changed DrawingLayer, IndicatorPanel, styles,
+the workstation SmokeTest and project docs. The first full Chromium run
+passed before the label removal. The final compiled dashboard passed the
+drawing checks and is served on port 5173. Later replay checks in the
+production preview timed out. [Verification](../docs/verification.md#overlay-keyboard-selection-and-labels--november-28-2026)
+records the results and the development rerun command. On resumption
+inspect Git status and rerun the workstation SmokeTest with stable source
+files. Preserve existing edits, market records and the paper ledger.
+Student review precedes a commit.
+
+# Trend line endpoints · November 28, 2026
+
+Arbitrade is the Python, FastAPI and Vue workstation at
+`/home/jlrj/Documents/arbitrade` on Omarchy.
+[Prompt 199](../prompts/199-trend-line-endpoints.md) makes trend line endpoints
+editable. Click the line in Drawing Tools and drag either handle. Each drag
+has one undo step. Updated DrawingLayer.js, the drawing and workstation browser
+checks, README and the design pipeline. The final Chromium workstation
+SmokeTest, disposable SQLite audit and production build passed. Port 5173
+served the updated bundle and proxied health returned HTTP 200.
+[Commands and results](../docs/verification.md#trend-line-endpoints--november-28-2026).
+On resumption inspect Git status and rerun the workstation SmokeTest after
+drawing changes. Reuse `/usr/bin/python` and preserve existing work and data.
+Next step is student review before a commit.
+
+# Slash shortcut for ticker entry · November 28, 2026
+
+Arbitrade is the Python, FastAPI and Vue workstation at
+`/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 196](../prompts/196-slash-ticker-shortcut.md)
+adds `/` in Live mode to open the chart, focus the ticker field, and select
+its contents. Type a replacement and press Enter to switch charts. Updated
+the Vue workspace, history SmokeTest, README and design pipeline. The build,
+isolated Chromium history SmokeTest and running-dashboard check all passed.
+[Verification](../docs/verification.md#slash-shortcut-for-ticker-entry--november-28-2026).
+On resumption inspect Git status and rerun the history SmokeTest after ticker
+changes. Preserve existing work and stored data. Student review precedes a
+commit.
+
+# Delete selected overlay · November 28, 2026
+
+Arbitrade is the local Python, FastAPI and Vue workstation at
+`/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 195](../prompts/195-delete-selected-overlay.md)
+adds Delete for selected Fibonacci Retracement and Risk/Reward overlays.
+Undo restores a deleted overlay. Changed DrawingLayer, the existing drawing
+and workstation browser checks, README and the design pipeline. The full
+Chromium workstation SmokeTest passed. The dashboard on port 5173 serves the
+new build. [Verification](../docs/verification.md#delete-selected-overlay--november-28-2026).
+On resumption inspect Git status and rerun the workstation SmokeTest after
+drawing changes. Preserve working edits, original market records and the
+paper ledger. Student review precedes a commit.
+
+# Watchlist roster removals · November 28, 2026
+
+Arbitrade is the local Python, FastAPI and Vue workstation at
+`/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 192](../prompts/192-remove-watchlist-entries.md)
+removed SYM, LLY and the Energy group from the application roster.
+The production bundle is served on port 5173. Chromium verified all
+50 remaining rows after expanding all four groups. Updated the
+[company chart](../docs/watchlist-company-chart.md), README, design notes
+and browser fixtures. The 17 browser quote checks and six stream checks passed. [Verification](../docs/verification.md#watchlist-roster-removals--november-28-2026).
+
+The running pinned API still has its earlier direct quote allowlist.
+On resumption inspect Git status and check the dashboard roster. Reuse the
+system Python, preserve the existing data and leave changes for student
+review before committing.
+
+# Watchlist loading pill · November 28, 2026
+
+Arbitrade is the Python, FastAPI and Vue workstation at
+`/home/jlrj/Documents/arbitrade` on Omarchy.
+[Prompt 194](../prompts/194-remove-watchlist-loading-pill.md) removes the pill
+from rows that are still loading or refreshing. Updated the Watchlist renderer,
+quote state, stream SmokeTest, README and design pipeline. The production build
+and both isolated Chromium Watchlist SmokeTests passed. Port 5173 serves the new
+bundle. [Commands and results](../docs/verification.md#watchlist-loading-pill--november-28-2026).
+On resumption inspect Git status and rerun
+`PYTHONPATH=backend/.packages /usr/bin/python -m scripts.watchlist_smoke --stage stream`
+after changes to quote loading. Preserve existing edits and market records,
+reuse `/usr/bin/python`, and leave changes for student review before committing.
+
+# Smaller, centered Watchlist sector toggle · November 28, 2026
+
+Arbitrade is the Python, FastAPI and Vue workstation at
+`/home/jlrj/Documents/arbitrade` on Omarchy.
+[Prompt 193](../prompts/193-center-smaller-sector-toggle.md) reduces the Sector
+button from 24 to 18 px per side and centers the button and both icons.
+Updated the Watchlist component, stylesheet, existing SmokeTest and design
+pipeline. The build and all 17 fixture browser checks passed. Port 5173
+serves the rebuilt bundle.
+[Commands and results](../docs/verification.md#smaller-centered-watchlist-sector-toggle--november-28-2026).
+On resumption inspect Git status and rerun
+`PYTHONPATH=backend/.packages /usr/bin/python -m scripts.watchlist_smoke`
+after Watchlist changes. No checks are outstanding for this adjustment.
+Preserve existing work and stored data, reuse system Python, and leave
+changes for student review before committing.
+
+# Watchlist sector toggle · November 28, 2026
+
+Arbitrade is the Python, FastAPI and Vue workstation at
+`/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 191](../prompts/191-watchlist-expand-collapse-all-sectors.md)
+adds a square plus or minus button in the Sector header. Mixed states offer
+Expand all sectors. Updated the Watchlist component, stylesheet, existing
+browser SmokeTest, README and design pipeline. The production build and all
+16 fixture browser checks passed, and port 5173 serves the rebuilt bundle.
+[Commands and results](../docs/verification.md#watchlist-sector-toggle--november-28-2026).
+On resumption inspect Git status and rerun
+`PYTHONPATH=backend/.packages /usr/bin/python -m scripts.watchlist_smoke`
+after changes to the Watchlist. No outstanding sector toggle checks. Preserve
+existing work and stored data, reuse system Python, and leave changes for
+student review before committing.
+
+# Smart Money Concepts swing points · November 28, 2026
+
+Arbitrade is the Python, FastAPI and Vue workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 190](../prompts/190-smc-swing-points-and-centered-labels.md) adds confirmed swing labels above the high or below the low of the pivot candle and centers BOS and CHoCH over the visible break line. The Swings overlay defaults to visible when Smart Money Concepts is turned on. The build and Chromium replay SmokeTest passed, the final screenshot was reviewed and the running dashboard on port 5173 serves the final bundle. [Commands and observed results](../docs/verification.md#smart-money-concepts-swing-points-and-centered-labels--november-28-2026). Fresh live confirmation remains unobserved. On resumption check Git status, reuse `/usr/bin/python`, and rerun `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.indicator_smoke` after changes to this overlay. Preserve existing edits and market records. Student review precedes a commit.
+
+# Empty chart ticker restoration · November 28, 2026
+
+Arbitrade is the Python, FastAPI and Vue workstation at
+`/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 189](../prompts/189-restore-empty-ticker-field.md)
+restores the current ticker when the empty field is submitted by Enter or
+click-away and removes its validation message. Updated the Vue header,
+stylesheet, history SmokeTest, README and design pipeline. The build, full
+Chromium history SmokeTest and running-dashboard check passed.
+[Verification](../docs/verification.md#empty-chart-ticker-restoration--november-28-2026).
+On resumption inspect Git status and rerun the history SmokeTest after ticker
+changes. Preserve existing work and stored data. Student review precedes a
+commit.
+
+# Compact letters-only ticker field · November 28, 2026
+
+Arbitrade is the Python, FastAPI and Vue workstation at
+`/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 187](../prompts/187-letters-only-chart-ticker.md)
+limits manual ticker entry to uppercase A–Z. [Prompt 188](../prompts/188-four-letter-ticker-field.md)
+narrows the field from 80.34 to 52.59 px. Four capitals fit, and Enter and
+click-away apply the symbol. Updated the Vue header and stylesheet, existing
+history SmokeTest, README and design pipeline. The build, isolated Chromium
+SmokeTest and running-dashboard check passed.
+[Verification](../docs/verification.md#compact-letters-only-ticker-field--november-28-2026).
+On resumption inspect Git status and rerun the history SmokeTest after ticker
+changes. Preserve existing work and stored data. Student review precedes a
+commit.
+
+# Wordmark alignment with Watchlist · November 28, 2026
+
+Arbitrade is the local Python, FastAPI and Vue workstation at
+`/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 185](../prompts/185-align-wordmark-with-watchlist.md)
+aligns the header wordmark with the Watchlist icon in the expanded sidebar.
+Updated the stylesheet, paper SmokeTest, README and design pipeline. The
+paper SmokeTest passed alignment at 1,400 px and 390 px and its SQLite audit.
+The production build passed and port 5173 serves it.
+[Verification](../docs/verification.md#wordmark-alignment-with-watchlist--november-28-2026).
+On resumption inspect Git status and rerun `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.paper_smoke`
+after header or tab layout changes. Preserve existing work and stored data.
+Student review precedes a commit.
+
+# Uppercase chart ticker entry · November 28, 2026
+
+Arbitrade is the local Python, FastAPI and Vue workstation at
+`/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 186](../prompts/186-uppercase-chart-ticker.md)
+makes the Live ticker field uppercase text on input and after composition,
+preserving the caret. Updated the Vue header, existing history SmokeTest,
+README and design pipeline. The production build and Chromium history
+SmokeTest passed, and the dashboard on port 5173 serves the rebuilt bundle.
+[Verification](../docs/verification.md#uppercase-chart-ticker-entry--november-28-2026).
+On resumption inspect Git status and rerun the history SmokeTest after ticker
+changes. Preserve existing work and services. Student review precedes a commit.
+
+# Watchlist company chart · November 28, 2026
+
+Arbitrade is the local Python, FastAPI and Vue market workstation at
+`/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 184](../prompts/184-watchlist-company-chart.md)
+delivered a [reference chart](../docs/watchlist-company-chart.md) covering
+the 59 entries in the dashboard roster, with full names, sectors or fund
+exposures, and business descriptions. Linked it from the roster, README and
+design pipeline. The system Python roster comparison and Git whitespace
+check passed. [Verification](../docs/verification.md#watchlist-company-chart--november-28-2026).
+
+On resumption, inspect Git status and compare the chart against
+`frontend/src/watchlist-roster.json` if the roster changes. Preserve
+existing working changes. Student review precedes a commit.
+
+# Compact Arbitrade header · November 28, 2026
+
+Arbitrade is the local Python, FastAPI and Vue workstation at
+`/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 183](../prompts/183-compact-arbitrade-header.md)
+sets the top bar to 54.4 px on desktop and 44.8 px on phones and scales the
+wordmark and controls. Updated `frontend/src/style.css`, the paper SmokeTest,
+README and the design pipeline. The Chromium paper SmokeTest passed the new
+desktop and phone sizing and drawer clearance checks along with its SQLite
+audit. The production build passed and port 5173 serves it.
+[Verification](../docs/verification.md#compact-arbitrade-header--november-28-2026).
+On resumption check Git status and rerun `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.paper_smoke`
+after header changes. Preserve existing edits and stored data. Student review
+precedes a commit.
+
+# Chart ticker entry and names · November 28, 2026
+
+Arbitrade is the Python, FastAPI and Vue workstation at
+`/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 184](../prompts/184-chart-ticker-entry-and-names.md)
+puts the ticker field left of the instrument name, removes Go and applies
+ticker edits on Enter or blur. Vue reads known names from the shared roster.
+The workspace FastAPI resolves other exact symbols through Yahoo.
+
+Changed the Vue header and stylesheet, watchlist roster, FastAPI route and
+symbol lookup, existing history fixture and browser smoke, README and design
+pipeline. The build and isolated history SmokeTest passed with `/usr/bin/python`.
+The dashboard on port 5173 serves the rebuilt bundle and passed a Chromium
+check for roster names. Yahoo returned Target Corporation for TGT from the
+workspace lookup. The dashboard's pinned API returns HTTP 404 for the new
+metadata route. Out-of-roster names on port 5173 await API activation.
+[Verification](../docs/verification.md#chart-ticker-entry-and-names--november-28-2026).
+On resumption check Git status and rerun the history SmokeTest after chart
+header changes. Preserve existing work, the pinned API, observations and paper
+ledger. Student review precedes a commit.
+
+# Overlay corner handles and drag eraser · November 28, 2026
+
+Arbitrade is the local Python, FastAPI and Vue workstation at
+`/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 182](../prompts/182-overlay-handles-and-drag-eraser.md)
+made the ratio text 50% larger, added click-to-select corner handles to
+Fibonacci and Risk/Reward, and changed Eraser to remove drawings only
+during a pressed drag. One undo restores a whole sweep. Changed DrawingLayer,
+the stylesheet, the drawing and workstation smoke scripts, and project docs.
+The full Chromium workstation SmokeTest and production build passed. The
+dashboard on port 5173 serves the new assets. [Verification](../docs/verification.md#overlay-corner-handles-and-drag-eraser--november-28-2026).
+On resumption inspect Git status and rerun the workstation SmokeTest after
+drawing changes. Preserve working edits, market records and the paper ledger.
+Student review precedes a commit.
+
+# Fibonacci Retracement button label · November 28, 2026
+
+Arbitrade is the local Python, FastAPI and Vue workstation at
+`/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 181](../prompts/181-fibonacci-button-label.md)
+moves the Fibonacci Retracement text onto the button under Overlays and
+removes the separate heading. Updated IndicatorPanel, the drawing SmokeTest,
+README and the design pipeline. The workstation SmokeTest passed in Chromium
+and the running dashboard serves the new build. [Verification](../docs/verification.md#fibonacci-retracement-button-label--november-28-2026).
+On resumption inspect Git status and rerun the workstation SmokeTest after
+drawing changes. Preserve working edits, market records and the paper ledger.
+Student review precedes a commit.
+
+# Drawing Tools overlays · November 28, 2026
+
+Arbitrade is the local Python, FastAPI and Vue workstation at
+`/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 180](../prompts/180-drawing-tool-overlays.md)
+adds an Overlays heading in Drawing Tools, with smaller Fibonacci Retracement
+and Risk/Reward headings above Draw and the three ratio buttons. Updated
+IndicatorPanel, the stylesheet, the existing drawing SmokeTest, README and
+the design pipeline. The workstation and paper Chromium suites passed, and
+the Omarchy dashboard on port 5173 serves the new build. [Verification](../docs/verification.md#drawing-tools-overlays--november-28-2026).
+On resumption inspect Git status and rerun the workstation SmokeTest after
+drawing changes. Preserve working edits, market records and the paper ledger.
+Student review precedes a commit.
+
+# Indicators to Drawing Tools slide · November 28, 2026
+
+Arbitrade is the Python, FastAPI and Vue workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 179](../prompts/179-sidebar-slide-clipping.md) fixes the sidebar clipping by deferring the outgoing pane's height change until the horizontal slide is complete. Changed `frontend/src/style.css`, `scripts/paper_smoke.mjs`, README and the design pipeline. The new Chromium layout assertion reproduced the clipping before the fix and passed afterward with the full paper SmokeTest. The production build passed and the existing Omarchy dashboard serves the rebuilt stylesheet. [Verification commands and results](../docs/verification.md#indicators-to-drawing-tools-slide--november-28-2026). The forwarded browser and other engines remain unverified. On resumption inspect Git status and rerun `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.paper_smoke` after sidebar changes. Preserve existing work, market records and the paper ledger. Student review precedes a commit.
+
+# Dashboard and API restart · November 28, 2026
+
+Arbitrade is the Python, FastAPI and Vue workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. Restarted the pinned API on port 8000 with its existing release and settings, and restarted `arbitrade-dashboard.service` on port 5173. Opened the dashboard in desktop Chromium. HTTP checks and a separate Chromium run through **Check connection** passed. The desktop tab itself was not inspected. Both services are running for student review. Updated this handoff and the [verification record](../docs/verification.md#dashboard-and-api-restart--november-28-2026), reusing prompt 58. On resumption check Git status and both health endpoints. Preserve existing edits and stored data, reuse `/usr/bin/python`, and review before any commit.
+
+# Combined Smart Money Concepts indicator · November 28, 2026
+
+Arbitrade is the Python, FastAPI and Vue workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 178](../prompts/178-smart-money-concepts-indicator.md) groups BOS and CHoCH under a single **Smart Money Concepts** switch in Indicators. The overlay controls remain available in **Overlays and recent signals**. Changed the Vue chart model and controls, styles, smoke assertions and project documentation. The build and nine Chromium checks passed, and the running dashboard serves the new asset. [Verification commands and results](../docs/verification.md#combined-smart-money-concepts-indicator--november-28-2026). Fresh live signals remain unobserved. On resumption check Git status, use `/usr/bin/python`, and preserve existing work and market records. Review the current indicator before committing or expanding its overlay set.
+
+# BOS and CHoCH in Indicators · November 28, 2026
+
+Arbitrade is the Python, FastAPI and Vue workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 177](../prompts/177-bos-and-choch.md) added **Indicators → Market Structure** with independent BOS and CHoCH chart controls, broken-level lines and a clickable signal list. The client derives signals from verified ended candles with two bars on each side of a swing. The first break seeds direction as BOS. The running dashboard on 5173 serves the rebuilt frontend.
+
+Changed the Vue chart, sidebar, capture compositing, indicator fixture and SmokeTest, and project documentation. The production build, final Chromium indicator SmokeTest and Git whitespace check passed. [Commands and observed results](../docs/verification.md#bos-and-choch-in-indicators--november-28-2026). The indicator check used constructed replay receipts. Fresh live confirmation remains unobserved. On resumption inspect Git status, reuse `/usr/bin/python`, and run `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.indicator_smoke` after indicator changes. Preserve existing edits and market records. Student review precedes a commit.
+
+# Compact paper trading mockups · November 28, 2026
+
+Arbitrade is the Python, FastAPI and Vue workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 176](../prompts/176-compact-paper-trading-mockups.md) requested a compact paper ticket inspired by the professor's classroom photos. Delivered three static options and a disconnected Real preview. The [design notes](../docs/design-pipeline.md#compact-ticket-concepts-for-student-review) record the account and order decisions. The [verification entry](../docs/verification.md#compact-paper-trading-mockups--november-28-2026) records 16 Chromium layout checks and the narrow-width correction. The application and running services are untouched. Next is student review of the alternatives. On resumption check Git status, reuse `/usr/bin/python`, and preserve the ledger, saved observations and existing edits. Student review precedes a commit.
+
+# Fibonacci retracement drawing · November 28, 2026
+
+Arbitrade is the local Python, FastAPI and Vue market workstation at
+`/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 175](../prompts/175-fibonacci-retracement.md)
+adds Fibonacci Retracement to the green Drawing Tools panel. Drag from the
+swing start to the swing end for six shaded bands with percentage and price
+labels. Eraser and undo use the existing drawing history.
+
+Changed DrawingLayer, IndicatorPanel, the workstation SmokeTest and project
+documentation. The desktop Chromium fixture passed both swing directions,
+preview, positioning, erasure and undo. The full workstation SmokeTest and
+production build passed. The running Omarchy dashboard on port 5173 serves
+the new bundle. [Commands and results](../docs/verification.md#fibonacci-retracement-drawing--november-28-2026).
+On resumption inspect Git status and rerun the workstation SmokeTest after
+drawing changes. Preserve existing work, market recordings and the paper
+ledger. The next step is student review before committing.
+
+# Stock relative strength scope · November 28, 2026
+
+Arbitrade is the local Python, FastAPI and Vue stock workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. Reviewed extending the current weekly sector ETF ratio to stock versus sector ETF and stock versus S&P 500. AAPL maps to XLK in the roster. The proposed first version uses matched completed weeks, explicit benchmark labels, a shared rebasing date and gaps for unavailable comparisons. The existing sector calculation passed a four-row Node fixture. [Verification](../docs/verification.md#stock-relative-strength-scope--november-28-2026). Implementation and browser verification remain pending. Preserve the current Git changes, services, paper ledger and market records. On resumption read AGENTS.md and inspect Git status before starting feature work.
+
+# Technology/AI watchlist volume · November 28, 2026
+
+Arbitrade is the Python, FastAPI and Vue market workstation at
+`/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 174](../prompts/174-sector-volume-reliability.md)
+asked why the Technology/AI parent volume can exceed individual shares traded.
+The parent displays XLK's own ETF volume. A read-only formatter check matched
+five screenshot rows to the November 27 close cache and confirmed the date
+and source across all 21 rows. XLK's saved daily history and Yahoo's published
+history agreed at 7,026,200 shares. Eight watchlist quote tests passed in the
+existing `/usr/bin/python` environment. [Verification](../docs/verification.md#technologyai-watchlist-volume--november-28-2026)
+records the provider check and its limits. Application code, dependencies and
+market records were untouched. On resumption check Git status and preserve
+the running services, original data and existing edits. If asked to clarify
+the label in the UI, run `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.watchlist_smoke --stage quotes`
+before student review. No commit.
+
+# Platform and indicator research · November 28, 2026
+
+Arbitrade is the local Python, FastAPI and Vue stock workstation at `/home/jlrj/Documents/arbitrade`, hosted on Omarchy. [Prompt 173](../prompts/173-platform-and-indicator-research.md) produced a [16-item roadmap](../docs/platform-and-indicator-research.md) from four supplied books and eight platforms. It recommends extending the existing sector studies to a linked daily and weekly stock review, putting comparable volume on the chart, and persisting setup levels before expanding the indicator catalog. Added research links to README and the design pipeline.
+
+The [verification entry](../docs/verification.md#platform-and-indicator-research--november-28-2026) records the source checks, limited Grimes attachment, and 16 passing focused tests. The next task is student review of the proposed order. No feature has been implemented in this research work. On resumption read AGENTS.md and check Git status. For later data or chart changes, rerun the relevant unit and browser checks in the existing `/usr/bin/python` environment with disposable data. Preserve the pending workspace changes, running Omarchy services, paper ledger and original Yahoo observations and receipts. Student review precedes a commit.
+
+# Confirmed crossovers in Indicators · November 28, 2026
+
+Arbitrade is the Python, FastAPI and Vue market workstation at `/home/jlrj/Documents/arbitrade`. The Omarchy dashboard on 5173 now shows Watchlist, Indicators, Drawing Tools and AI. In Indicators, Confirmed crossovers starts collapsed below Moving Averages, with its settings and selected candle values inside. The named indicator sections were removed from the sidebar. The existing API and saved chart overlays are available.
+
+Updated IndicatorPanel, useMarketChart, ChartSummary, the stylesheet, affected browser workflows and project documentation. Saved [prompt 172](../prompts/172-confirmed-crossovers-in-indicators.md). The production build, final crossover SmokeTest, isolated indicator, paper and workstation browser checks, and 13 backend tests passed. The running dashboard serves the new bundle. The temporary services stopped. [Commands, observed failures and results](../docs/verification.md#confirmed-crossovers-in-indicators--november-28-2026)
+
+On resumption inspect Git status, check `/api/health` on 5173 and rerun `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.sma_smoke` after crossover changes. Preserve parallel chart changes, the existing system Python environment, the pinned API, market records and paper ledger. The next step is student review before committing.
+
+# Removed candlestick selection markers · November 28, 2026
+
+Arbitrade is the Python, FastAPI and Vue market workstation at `/home/jlrj/Documents/arbitrade`. Removed the chart's pin dot and selected crossover styling in `useMarketChart.js`. `CandleChart.js` and `ChartSummary.js` call the action selection. A candle can still be selected for its values and paper proposal. The updated SMA smoke test caught the old marker and passed after removal. The chart capture and paper proposal smoke tests and the production build passed. The running Omarchy service returned HTTP 200 and served the new bundle. Updated the README, design pipeline, classroom decision notes and [verification log](../docs/verification.md#removed-candlestick-selection-markers--november-28-2026) and saved [prompt 171](../prompts/171-remove-pinned-marker.md). Refresh an existing tab to see the new bundle. On resumption, check Git status and rerun the SMA smoke test after any marker change. Student review precedes any commit.
+
+# Paper trading UI inventory · November 28, 2026
+
+Arbitrade is the Python, FastAPI and Vue market workstation at `/home/jlrj/Documents/arbitrade`. Verified that Omarchy serves the compiled Vue advanced ticket on port 5173 while its pinned API on port 8000 still exposes the legacy paper routes. The v2 controls passed the isolated Chromium and SQLite SmokeTest. All 24 focused Python tests and the draft test file passed. The checkout API also provides order event history and read-by-ID access to past replay accounts without corresponding views. Updated README, design pipeline and this handoff, and saved prompt 171. See the [commands and results](../docs/verification.md#paper-trading-ui-inventory--november-28-2026). Preserve the working changes, existing interpreter, ledger and running services. If later asked to activate v2, recheck the API, preserve the ledger, and verify the advanced ticket against the activated release. Student review precedes any commit.
+
+# Candlestick selection review · November 28, 2026
+
+Arbitrade is the Python, FastAPI and Vue market workstation at `/home/jlrj/Documents/arbitrade`. Reviewed the purpose of pinning a candlestick. A persistent selection supports inspecting a crossover or the last close and reviewing an AAPL paper proposal for a selected completed candle. The classroom Decision API uses the last visible candle for its capture timestamp. The [verification entry](../docs/verification.md#candlestick-selection-review--november-28-2026) records the source checks. Preserve the existing working changes on resumption and run the relevant browser checks if the selection controls change. Student review precedes any commit.
+
+# Live watchlist and sector toggles · November 28, 2026
+
+Arbitrade is the Python, FastAPI and Vue market workstation at `/home/jlrj/Documents/arbitrade`. The compiled dashboard on Omarchy port 5173 now retains displayed quotes while an expand or collapse connects a new subscription. Updated `frontend/src/watchlist-quotes.js`, the existing stream SmokeTest, README and design pipeline, and saved prompt 169. The running dashboard showed Friday’s 13:00 ET Yahoo daily close. Friday’s browser evidence confirms fresh SPCX ticks and delayed fallback bars on several other rows. The replacement bundle, 22 focused backend tests, isolated stream SmokeTest and running-dashboard Chromium check passed. See the [commands, reproduction and results](../docs/verification.md#live-watchlist-and-sector-toggles--november-28-2026).
+
+The running dashboard serves the new bundle. Refresh an already-open tab to pick it up. No fresh regular-session sample was possible during Saturday verification. On resumption inspect Git status, check `/api/health` on 5173 and rerun `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.watchlist_smoke --stage stream` after watchlist changes. Keep the pinned API, existing Python environment, ledger, observations and other working changes. The next step is student review before committing.
+
+# Bundled dashboard startup · November 28, 2026
+
+Arbitrade at `/home/jlrj/Documents/arbitrade` serves its compiled Vue interface through the transient Omarchy user service `arbitrade-dashboard.service` on 5173. The pinned API is still on 8000. This session updated the frontend HTML, startup sequence, Vite preview port, Feed details, README and design pipeline, and added prompt 168 and a cold-browser benchmark. After frontend edits run `npm --prefix frontend run build` to publish the updated bundle. The [verification record](../docs/verification.md#five-second-dashboard-startup--november-28-2026) includes the 16.98 s baseline chart outlier, production results and regression checks. Fifteen shaped-network cold opens had controls within 587 ms and populated charts within 1.48 s. The client's forwarded timing remains to be observed through Feed details. Preserve the existing uncommitted work, ledger and recordings, inspect service state on resumption and review before committing.
+
+# Dashboard open on Omarchy · November 28, 2026
+
+Arbitrade is the Python, FastAPI and Vue market workstation at `/home/jlrj/Documents/arbitrade`. Opened the [dashboard](http://127.0.0.1:5173/) in desktop Chromium. The existing Vite process on 5173 and pinned FastAPI process on 8000 were healthy and remain running. A separate temporary Chromium check confirmed the AAPL one-minute chart and the connection control. This session updated the handoff and [verification log](../docs/verification.md#dashboard-opened-on-omarchy--november-28-2026), with no app or dependency changes. The desktop tab was not inspected directly. On resumption, check both health endpoints and preserve the existing ledger, recordings and working changes. Review before committing.
+
 # Advanced paper trading commit · November 27, 2026
 
 The student authorized the local feature commit. The isolated candidate passed 206 backend tests, 10 JavaScript tests, the build, the marker browser check and backend-only recovery. Other dashboard and assignment work remains in the checkout. Deployment and push are separate.
@@ -13,6 +1044,40 @@ Arbitrade at `/home/jlrj/Documents/arbitrade` now supports market, limit, stop a
 Full backend discovery passed **220 tests**, both JavaScript files passed **10 tests**, and the Vite production build passed. Ten Chromium fixture workflows passed. A separate two-process, frontend-closed run restored a 3-share MSFT trail with a $110 trigger, filled at $108, and cancelled the paired target. The actual desktop/mobile, timeframe and pan/zoom screenshots were inspected against the student's TradingView reference. [Commands, observed failures and results](../docs/verification.md#advanced-paper-trading) · [Visual proof](../docs/evidence/advanced-paper-2026-11-27/mixed-stacks.png) · [Background execution proof](../docs/evidence/advanced-paper-2026-11-27/restart-without-frontend.json).
 
 The checkout is ready for student review. No commit or deployment was made for this work. The last deployment record below identifies the earlier pinned backend. Advanced controls require a checkout backend advertising order protocol v2. Preserve the personal ledger, unrelated working changes and prior commits. Fresh provider quotes, phone hardware and a migration of the personal portfolio were outside verification. On resumption, check Git status and run the focused broker tests and `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.multi_ticker_paper_smoke --advanced` with disposable data before staging or discussing activation.
+
+# Live dashboard repaired · November 27, 2026, 10:51 ET
+
+Arbitrade at `/home/jlrj/Documents/arbitrade` serves the existing Omarchy dashboard on 5173 with a pinned backend on 8000. The active app directory is `.local-releases/20261127-market-open`. This preserves the previous API while paper-order development continues in the checkout. The source repair is in backend/main.py, backend/paper.py and backend/history.py. Both live browser runs and SQLite receipt comparisons passed. Confirmed chart loads still took up to 3.24 seconds. Review changes before committing, preserve observations and ledger, and benchmark confirmed chart loading next. [Commands, measurements and outstanding checks](../docs/verification.md#market-open-dashboard-stall-and-live-repair--november-27-2026)
+
+# Git review awaiting approval · November 27, 2026
+
+Arbitrade is the Python, FastAPI and Vue market workstation at `/home/jlrj/Documents/arbitrade`. The working changes were grouped into six proposed commits covering the Assignment 4.2 demo, Yahoo chart inputs, watchlist push, chart revision handling, retrieval benchmarks and market-open verification. A watchlist cache test now uses its frozen session clock for both reads. No dependency changes were needed. The 187 backend tests, production build and three isolated Chromium checks passed. The prior market-open dashboard probe failed while the isolated live checkout passed.
+
+The patches have been presented for student review and are available in `/tmp/arbitrade-commit-previews.zyoNga`. Local `main` is at `2e9e5e5` and GitHub `main` was verified at `7019641`. After approval, apply the reviewed patches, push normally to `origin/main` and compare its SHA with local `HEAD`. Preserve the real ledger and market recordings. [Prompt 164](../prompts/164-review-modular-commits-and-push.md) · [Verification](../docs/verification.md#modular-commit-review--november-27-2026)
+
+# Updated backend live · November 27, 2026
+
+The user authorized activation. Omarchy now serves the verified backend on port 8000 through the existing dashboard on 5173. Pre-open quote socket and chart revision checks passed, including zero repeat candle rows. The next check is the already scheduled 9:31 a.m. Eastern live test. The working changes remain uncommitted for review. [Activation record](../docs/verification.md#dashboard-backend-activated--november-27-2026) · [Market-open report](../docs/evidence/market-open-2026-11-27/report.md)
+
+# 9:31 a.m. live market-open check · November 27, 2026
+
+At the Arbitrade project in `/home/jlrj/Documents/arbitrade`, the one-time user timer `arbitrade-market-open-20261127.timer` is scheduled for Friday at 9:31 a.m. Eastern. It checks the actual dashboard and an isolated checkout against live Yahoo data. The new browser probe, Python runner, isolated candidate helper and user service/timer are documented in the [verification log](../docs/verification.md#market-open-test-scheduled--november-27-2026). Check the [scheduled report](../docs/evidence/market-open-2026-11-27/report.md) and [scheduler receipt](../docs/evidence/market-open-2026-11-27/schedule.txt) on resumption. The overnight implementation is uncommitted, and the observed production API process predates it. No dashboard service was restarted. Preserve the ledger, market recordings and other working changes. Review before any commit.
+
+# Scheduled retrieval work completed · November 27, 2026
+
+The morning [status check and scheduler journal](../docs/verification.md#overnight-job-status-and-paper-trail--november-27-2026) confirmed the source and benchmark fingerprints. The overnight worker saved the measured results, then exited with status 1. The API process on port 8000 still predated the implementation at the time of this check. Review the workspace diff and the recorded chart-update regression before deployment.
+
+Arbitrade is the local Python/FastAPI/Vue market workstation at `/home/jlrj/Documents/arbitrade`. The one-time latency job implemented push updates and dated per-row freshness for the watchlist, validated recent Live charts, compact chart updates, a faster common-symbol restore, and earlier access to verified provider bars. The existing Vite process serves this checkout. Implementation, builds and browser verification ran in separate source copies before verified files were applied here.
+
+31-symbol p95 fell from 922.78 to 33.95 ms. Expanded 59-symbol p95 fell from 941.63 to 35.45 ms. AAPL returned with a dated preview at 28.8 ms p95 and confirmation at 44.1 ms p95. The committed-candle tail regressed from 73.53 to 98.56 ms p95. The full backend suite (187 tests), offline browser checks and production build passed. The 67,670-share observed volume and 354.04 close matched SQL, HTTP, WebSocket and the chart. [Execution report](../docs/evidence/retrieval-latency-2026-11-26/execution-summary.md) · [Commands, files, regressions and remaining checks](../docs/verification.md#scheduled-retrieval-execution--november-27-2026) · [Execution prompt](../prompts/160-execute-scheduled-retrieval.md)
+
+Next action is student review of the unstaged diff and new files. Inspect Git status and the fingerprints before continuing. No installation, service restart, deployment, stage, commit or push was performed. Preserve the real ledger and market recordings. Exchange-level accuracy, regular-session upstream timing and the actual remote client remain unverified. The timer's one-time execution is complete from the worker's perspective. The November 26 scheduling record below is historical.
+
+# Market data retrieval audit and scheduled execution · November 26, 2026
+
+Arbitrade at `/home/jlrj/Documents/arbitrade` has a measured [watchlist and chart plan](../docs/watchlist-latency-plan.md), a [repeatable benchmark](../scripts/retrieval_benchmark/README.md), [baseline evidence](../docs/evidence/retrieval-latency-2026-11-26/paired-run.json) and [prompt 159](../prompts/159-watchlist-and-chart-retrieval-latency.md). The audit added those files plus README, design pipeline and verification links. The full packaged browser, saved-volume and focused unit checks passed. The paired watchlist tick-to-paint p95 was 925.56 ms and warm AAPL chart return was 45.7 ms with 178,993 bytes. Read the [verification record](../docs/verification.md#watchlist-and-chart-retrieval-baseline--november-26-2026) for timing variation, commands, frozen input locations and corrected checks.
+
+The next action is already scheduled under the Omarchy user timer `arbitrade-retrieval-159.timer` for Friday, November 27, 2026 at **12:44:21 a.m. EST**. It will implement and evaluate the plan and write its [result](../docs/evidence/retrieval-latency-2026-11-26/execution-summary.md). On resumption check that report, the verification log, Git status and timer/service state before starting similar work. The shared checkout advanced to `2e9e5e5` during the audit. Preserve other work, use the existing packages and disposable services, and leave changes for student review. Open-market provider fidelity and the client network remain unmeasured.
 
 # Live quotes and single-line watchlist · November 26, 2026
 
@@ -223,6 +1288,18 @@ The first implementation task is a repeatable click-to-correct-chart baseline,
 including cold and warm runs. Archive dependency approval and student review
 before any commit still apply.
 
+# Part 4.2 submission links verified · November 19, 2026
+
+For Arbitrade at `/home/jlrj/Documents/arbitrade`, [prompt 133](../prompts/133-part-42-submission-links.md) requested a standalone report with public evidence links and supplied a replacement demo. Repackaged that 58-second recording as MP4 with the original video stream and published it as the [Assignment 4.2 GitHub release](https://github.com/jclee2044/arbitrade/releases/tag/assignment-4-2-demo) on `041a1d8426be859a5deec9699df4c33f2bfb24fe`. A signed-out Chromium context downloaded and played the release asset. The local `report.md` has the download link, the submitted snapshot, the passing Actions run and links to commit-pinned verification, including the completed paper fill and backtest exit. See the [verification record](../docs/verification.md#part-42-submission-links--november-19-2026).
+
+On resumption inspect Git status, preserve the existing local demo launcher and related edits, and recheck the public demo URL and report links if needed. The student submits only `report.md` to Canvas. The report stayed local and ignored, and the release used the existing commit. Review local documentation changes before any source commit.
+
+# Chart fix pushed and Part 4.2 report updated · November 19, 2026
+
+For the Arbitrade workstation at `/home/jlrj/Documents/arbitrade`, [prompt 132](../prompts/132-push-chart-fix-and-update-report.md) authorized the chart commit and push. GitHub main matched `041a1d8426be859a5deec9699df4c33f2bfb24fe` and Actions passed. The local `report.md` includes the first-person ticker-switch account, commit link and workflow link. See the [verification record](../docs/verification.md#chart-fix-push-and-part-42-report--november-19-2026).
+
+On resumption, check Git status and preserve the separate demo and documentation edits. The report still needs the accessible demo URL and a viewer playback check before submission.
+
 # Vertical candle centering · November 19, 2026
 
 [Prompt 131](../prompts/131-vertical-candle-centering.md) clarifies the previous ticker-switch request for the Vue/FastAPI workstation at `/home/jlrj/Documents/arbitrade`. Updated `frontend/src/useMarketChart.js` to place the newest candle near the right edge and center the visible wick range vertically. Updated the chart check in `scripts/history_smoke.mjs`, the README and the design pipeline. The build and Chromium history SmokeTest passed. See the [verification record](../docs/verification.md#vertical-candle-centering--november-19-2026) for both ticker switches and their measured margins.
@@ -235,11 +1312,65 @@ Arbitrade is the Vue/FastAPI workstation at `/home/jlrj/Documents/arbitrade`. Fo
 
 Next step is student review before committing. On resumption, inspect Git status, preserve existing student edits and rerun the history SmokeTest with the existing system Python and local dependencies.
 
+# Volume and candle accuracy · November 19, 2026
+
+Checked Arbitrade's default AAPL one-minute chart at `/home/jlrj/Documents/arbitrade` for [prompt 129](../prompts/129-volume-and-candle-accuracy.md). All 256 bars in the running dashboard snapshot matched the downloaded Yahoo OHLCV cache. The saved Yahoo browser SmokeTest passed for observed volume. The November 16 10:17 ET counter change was 143 shares below the downloaded minute bar. See the [verification record](../docs/verification.md#volume-and-candle-accuracy--november-19-2026) for commands, loopback retry and scope. Only the prompt, verification record and handoff changed for this check. Preserve the student's existing edits and review before committing.
+
+On resumption check Git status and rerun the recorded volume SmokeTest for the stable comparison. An independent exchange reference would be needed to verify exchange-level totals. The Part 4.2 report still awaits a shared demo link and a viewer playback check.
+
+# Dashboard opened in Chromium · November 19, 2026
+
+Arbitrade at `/home/jlrj/Documents/arbitrade` is a Vue/FastAPI/SQLite
+workstation on Omarchy. Reused [prompt 106](../prompts/106-start-server-open-everything.md).
+Both existing services passed `/api/health` and remain running on
+127.0.0.1 ports 8000 and 5173. Opened the dashboard with Omarchy's default
+Chromium. A separate Chromium check rendered the AAPL one-minute chart,
+received 256 candles and passed the UI connection check. Updated this
+handoff and the [verification log](../docs/verification.md#dashboard-opened-in-chromium--november-19-2026).
+
+On resumption check Git status and both health URLs. The Part 4.2 report
+still needs the shared demo link and a viewer playback check before
+submission. Preserve existing student work and review before any commit.
+
+# Part 4.2 report commit reference · November 19, 2026
+
+For Arbitrade at `/home/jlrj/Documents/arbitrade`, local HEAD and `origin/main`
+both point to `c98c6ddfb1b6ced8c1cf258555ae55ffb27a6742`. Linked that SHA and
+passing GitHub Actions run 44653075815 in the local `report.md`. Rechecked the
+local demo duration at 44.76 seconds. On resumption inspect Git status and the
+[verification log](../docs/verification.md#part-42-report-commit-reference).
+The report still needs the shared video link and a playback check before
+Canvas submission. No application edits, new commit, push or upload.
+
+# Part 4.2 demo recording · November 19, 2026
+
+Arbitrade at `/home/jlrj/Documents/arbitrade` is a local Vue/FastAPI/SQLite workstation on Omarchy. [Prompt 128](../prompts/128-part-42-demo.md) requested a timed demo and recording steps. Added a captioned MP4 under `demos/`, the disposable `scripts.part42_demo` launcher, a README entry and [verification results](../docs/verification.md#part-42-demo-recording--november-19-2026). The recording shows the confirmed 2/3 crossover, next-quote four-share paper fill, daily 20/50 round trip and baseline performance. FFmpeg and Chromium verified the local 44.76-second file. Four daily reference tests passed. Services stopped, existing work preserved, no installs or commit.
+
+On resumption inspect Git status and verify the MP4 metadata with ffprobe. Obtain the student's sharing destination or viewer URL, check unauthenticated playback there, then update the local report with the verified link. Review changes with the student before any commit.
+
 # Modular commit review · November 19, 2026
 
 Arbitrade is the Vue/FastAPI/SQLite workstation at `/home/jlrj/Documents/arbitrade`. [Prompt 128](../prompts/128-modular-commits-and-push.md) requested a modular GitHub push. Seven review patches cover the original 114 paths and this task's records. Separate report-draft edits arrived during preparation. The base is `e40aa4d` on local and remote main. The focused tests, builds and both controlled browser checks passed. See the [verification record](../docs/verification.md#modular-commit-review--november-19-2026).
 
-At this checkpoint, student review is pending. Resume by checking Git status, the remote tip and the reviewed patches before committing or pushing. Keep the separate report task's changes local and preserve the original Yahoo receipts.
+The student approved all seven patches. Each commit matched its reviewed tree. The push succeeded, and GitHub main matched local HEAD at `c98c6ddfb1b6ced8c1cf258555ae55ffb27a6742`. The [hosted SmokeTest](https://github.com/jclee2044/arbitrade/actions/runs/44653075815) passed. The report and demo work that arrived during review remains local. On resumption inspect Git status and the verification log before continuing that work.
+
+# Part 4.2 report draft · November 19, 2026
+
+Drafted [report.md](../report.md) for the Arbitrade Vue/FastAPI/SQLite
+workstation at `/home/jlrj/Documents/arbitrade` using the student's text in
+[Prompt 127](../prompts/127-part-42-report-draft.md) and the Part 4.1 report,
+preserved as local `report-part-41.md`. Both reports are ignored by Git.
+The draft covers indicators, paper execution, daily backtest
+results, verification, design choices and limitations. Treated the trading
+books as design research and described the implemented crossover and filters.
+[Verification](../docs/verification.md#part-42-report-draft--november-19-2026)
+records four passing daily strategy tests and the report content check.
+Application code and dependencies were untouched.
+
+On resumption check Git status, reread the report and verify its evidence
+targets. Review the submission scope with the student, publish the app and
+evidence, confirm passing Actions on the submitted SHA, and fill the report's
+SHA and 30–60-second video link. No commit, push or Canvas upload.
 
 # Three-tier latency assessment · November 19, 2026
 

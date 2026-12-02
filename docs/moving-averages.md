@@ -1,7 +1,7 @@
 # Simple moving averages
 
-The chart overlays a blue short SMA and a brown long SMA. Choose the two window
-lengths and click **Apply SMA windows**. Defaults are 20 and 50. Both must be
+Expand **Indicators → Confirmed crossovers** to plot both SMAs in blue. In
+**Crossover windows**, choose the two lengths and click **Apply SMA windows**. Defaults are 20 and 50. Both must be
 positive whole numbers, with short smaller than long. Applying windows reconnects
 the current selection; a replay restarts from its first receipt.
 
@@ -32,6 +32,12 @@ Vue renders the backend output and performs no averaging or crossover detection.
 A new timeframe or symbol recomputes its own history. Late revisions recompute
 all affected averages and signals, and may replace or remove historical markers.
 Replay only uses observations and revisions already revealed at that receipt.
+
+Live daily SMA and EMA presets on desktop and mobile can warm up with an
+additional year of provider closes before the two-year chart window. Their
+values page in alongside older candles. The 200-day lines still begin at
+the 200th usable daily close when the ticker has a short trading history.
+The forming session has no confirmed 200-day value on the daily chart.
 
 HTTP history accepts `short_window` and `long_window`. Use `include_status=true`
 for the envelope with `moving_averages`; the default six-field candle array
