@@ -34,6 +34,14 @@ def favorable(reading):
     return reading['above'] and reading['nondeclining'] if reading else None
 
 
+def relative_change(stock, benchmark):
+    recent_stock, recent_benchmark = stock[-14:], benchmark[-14:]
+    if len(recent_stock) < 14 or [b['date'] for b in recent_stock] != [b['date'] for b in recent_benchmark]:
+        return None
+    first, last = recent_stock[0], recent_stock[-1]
+    return 100 * ((last['close'] / recent_benchmark[-1]['close']) / (first['close'] / recent_benchmark[0]['close']) - 1)
+
+
 def analyze(stock, market, group):
     if len(stock) < 52:
         return dict(status='unavailable', reason='Need 52 complete consecutive stock weeks', checks={})
@@ -44,9 +52,7 @@ def analyze(stock, market, group):
     stock_trend = trend(stock)
     resistance = max(b['high'] for b in stock[-13:-1])
     distance = 100*(last['close']/resistance-1)
-    rs = None
-    if market:
-        rs = 100*((last['close']/market[-1]['close']) / (stock[-14]['close']/market[-14]['close'])-1)
+    rs = relative_change(stock, market)
     volumes = [b['volume'] for b in stock[-12:]]
     multiple = buildup = volume_ok = None
     if all(v is not None and v > 0 for v in volumes):

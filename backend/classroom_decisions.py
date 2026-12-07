@@ -13,6 +13,7 @@ from typing import Literal
 from backend.chart_decisions import decode_png
 from backend.daily_strategy import RULES, VERSION, capture_facts
 from backend.decision_provider import MODEL, OpenAIDecisions, ProviderFailure
+from backend.market_analysis_guidance import CHART_INSTRUCTIONS, directional_wait_reason
 
 CHOICES = ('long', 'short', 'wait')
 QUESTION = 'chart_action'
@@ -46,12 +47,15 @@ class ChartCapture(BaseModel):
         return self
 
 
-def payload(capture):
+def payload(capture, *, market_evidence=None):
     context = capture.model_dump(mode='json', exclude={'image'}, exclude_none=True)
-    return dict(model=MODEL, input=[dict(role='user', content=[
-        dict(type='input_text', text='Evaluate this captured chart using the supplied context. '
-             'The chart contains observed partial quote candles; provider volume can lag or be unavailable. '
-             'The last_source_at time is inferred from the provider time field and is not independently verified.'),
+    description = ('These candles represent completed regular-session weeks. Read the chart as of the stated '
+                   'weekly close. Use the accompanying evidence for the exact daily studies, relative strength and volume.'
+                   if market_evidence is not None else
+                   'The chart contains observed partial quote candles; provider volume can lag or be unavailable. '
+                   'The last_source_at time is inferred from the provider time field and is not independently verified.')
+    body = dict(model=MODEL, input=[dict(role='user', content=[
+        dict(type='input_text', text='Evaluate this captured chart using the supplied context. ' + description),
         dict(type='input_json', data=context),
         dict(type='input_image', image_url=capture.image),
     ])], questions=[dict(type='choice', name=QUESTION,
@@ -60,6 +64,10 @@ def payload(capture):
         choices=[dict(value='long', description='A hypothetical long position is best supported by the visible chart.'),
                  dict(value='short', description='A hypothetical short position is best supported by the visible chart.'),
                  dict(value='wait', description='Wait because the chart does not support either directional choice clearly.')])])
+    if market_evidence is not None:
+        body['input'][0]['content'].insert(2, dict(type='input_json', data=market_evidence))
+        body['questions'][0]['instructions'] = CHART_INSTRUCTIONS
+    return body
 
 
 STRATEGY_QUESTION = 'daily_strategy_action'
@@ -180,7 +188,7 @@ class ClassroomDecisions:
             raise ValueError('Decision does not exist')
         return row[0]
 
-    async def decide(self, capture, *, conversation_id=None, data_mode=None, strategy=None):
+    async def decide(self, capture, *, conversation_id=None, data_mode=None, strategy=None, market_evidence=None):
         # Validate pixels before any outbound request; never accept embedded snapshot data.
         raw, binding, metadata = await asyncio.to_thread(decode_png, capture.image)
         if binding is not None and not (strategy and data_mode == 'backtest'):
@@ -188,7 +196,7 @@ class ClassroomDecisions:
         facts = await asyncio.to_thread(capture_facts, capture, strategy, data_mode) if strategy else None
         if strategy and data_mode == 'backtest':
             validate_historical_image(facts, binding)
-        body = strategy_payload(capture, facts) if strategy else payload(capture)
+        body = strategy_payload(capture, facts) if strategy else payload(capture, market_evidence=market_evidence)
         identifier = str(uuid.uuid4())
         result = dict(id=identifier, kind='classroom_chart', created_at=datetime.now(UTC).isoformat(),
             provider=self.provider.name, model=self.provider.model, model_call_kind=self.provider.mode,
@@ -197,12 +205,18 @@ class ClassroomDecisions:
             paper_order_eligible=False, image_url=f'/api/decisions/{identifier}/image', image=metadata)
         if strategy:
             result.update(kind='daily_strategy', strategy_facts=facts, agrees_with_strategy=None)
+        if market_evidence is not None:
+            result.update(market_evidence=market_evidence, wait_reason=None)
         try:
             response = await asyncio.wait_for(asyncio.to_thread(self.provider.post, body), self.provider.timeout + 1)
             result['answer'] = normalize(response, STRATEGY_QUESTION, STRATEGY_CHOICES) if strategy else normalize(response)
             result.update(status='valid', choice=result['answer']['choice'])
             if strategy:
                 result['agrees_with_strategy'] = result['choice'] == facts['verdict']
+            if market_evidence is not None:
+                reason = directional_wait_reason(result['choice'], market_evidence)
+                if reason:
+                    result.update(choice='wait', wait_reason=reason)
         except ProviderFailure as error:
             result.update(status=error.status, error_code=error.code)
         except TimeoutError:

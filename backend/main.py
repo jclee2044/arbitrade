@@ -26,6 +26,7 @@ from backend.daily_strategy import Mode, Variant, StrategySelection, backtest
 from backend.classroom_decisions import ChartCapture
 from backend.decision_provider import ProviderFailure
 from backend.market_analysis import MarketAnalysis, build_report, router as market_analysis_router
+from backend.market_analysis_models import MarketAnalysisModels
 from backend.decision_research import DecisionResearch, router as decision_research_router
 from backend.history import history_response
 from backend.indicators import with_averages, validate_windows, DEFAULT_SHORT, DEFAULT_LONG, indicator_types, configured_indicators
@@ -81,8 +82,9 @@ async def lifespan(app):
         quotes.set_connected(False)
     else:
         app.state.feed.status = 'disabled'
+    market_models = MarketAnalysisModels(app.state.classroom_decisions) if enabled and os.environ.get('OPENAI_API_KEY') else None
     reports = app.state.market_analysis = MarketAnalysis(app.state.indicator_store.path,
-        lambda tickers, slot: build_report(app.state.decision_research, tickers, slot))
+        lambda tickers, slot: build_report(app.state.decision_research, tickers, slot), models=market_models, enabled=enabled)
     report_worker = asyncio.create_task(reports.run()) if enabled else None
     worker = None
     try:
