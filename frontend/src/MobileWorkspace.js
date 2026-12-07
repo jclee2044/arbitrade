@@ -1,5 +1,6 @@
 import { computed, h, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { aiDiamond } from './ai-diamond.js'
+import { readAlertLink, useChartAlerts } from './chart-alerts.js'
 
 import { useSlidingSelector } from './useSlidingSelector.js'
 
@@ -10,7 +11,7 @@ const isMobileTab = page => tabs.some(label => label.toLowerCase() === page)
 export function useMobileTab() {
   let saved
   try { saved = sessionStorage.getItem(tabStorageKey) } catch {}
-  const tab = ref(isMobileTab(saved) ? saved : 'chart')
+  const tab = ref(!readAlertLink() && isMobileTab(saved) ? saved : 'chart')
   function remember(page) {
     if (!isMobileTab(page) || page === tab.value) return
     tab.value = page
@@ -60,6 +61,7 @@ export function useStarredCharts(market, mobile) {
   const favorites = ref(readFavorites())
   const message = ref('')
   const favorite = computed(() => Object.hasOwn(favorites.value, market.symbol))
+  const chartAlerts = useChartAlerts(market, mobile)
   function save(next) {
     favorites.value = next
     message.value = ''
@@ -95,11 +97,7 @@ export function useStarredCharts(market, mobile) {
       h('button', { type: 'button', 'aria-label': 'Star ' + label, 'aria-pressed': favorite.value,
         title: (favorite.value ? 'Remove from' : 'Add to') + ' Starred',
         onClick: () => toggle(label) }, icon('favorite', favorite.value)),
-      mobile.value ? h('button', { type: 'button', 'aria-label': 'New candle notifications for ' + market.symbol,
-        title: 'Notify in this app when the open starred chart starts a new candle',
-        disabled: !favorite.value, 'aria-pressed': favorites.value[market.symbol] === true,
-        onClick: () => save({ ...favorites.value, [market.symbol]: !favorites.value[market.symbol] }),
-      }, icon('bell')) : null,
+      mobile.value && market.mode === 'live' ? chartAlerts(icon('bell')) : null,
     ])
   }
   return { favorites, controls, message, remove }

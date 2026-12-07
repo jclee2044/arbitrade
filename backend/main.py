@@ -22,6 +22,7 @@ from dotenv import load_dotenv
 from fastapi import FastAPI, Header, HTTPException, WebSocket, WebSocketDisconnect, Response
 
 from backend.daily_history import daily_history
+from backend.chart_alerts import ChartAlerts, router as chart_alerts_router
 from backend.daily_strategy import Mode, Variant, StrategySelection, backtest
 from backend.classroom_decisions import ChartCapture
 from backend.decision_provider import ProviderFailure
@@ -86,6 +87,8 @@ async def lifespan(app):
     reports = app.state.market_analysis = MarketAnalysis(app.state.indicator_store.path,
         lambda tickers, slot: build_report(app.state.decision_research, tickers, slot), models=market_models, enabled=enabled)
     report_worker = asyncio.create_task(reports.run()) if enabled else None
+    alerts = app.state.chart_alerts
+    alert_worker = asyncio.create_task(alerts.run(app.state.subscriptions)) if enabled and alerts is not None else None
     worker = None
     try:
         await app.state.subscriptions.track_paper(app.state.paper.tracked_symbols())
@@ -93,6 +96,10 @@ async def lifespan(app):
         yield
     finally:
         try:
+            if alert_worker is not None:
+                alert_worker.cancel()
+                with suppress(asyncio.CancelledError):
+                    await alert_worker
             if report_worker is not None:
                 report_worker.cancel()
                 with suppress(asyncio.CancelledError):
@@ -112,6 +119,7 @@ app = FastAPI(title="Arbitrade", lifespan=lifespan)
 app.include_router(market_analysis_router)
 app.include_router(watchlist_router)
 app.include_router(decision_research_router)
+app.include_router(chart_alerts_router)
 
 
 @app.get("/api/health")
@@ -493,6 +501,7 @@ def update_indicator(identifier: int, configuration: IndicatorSettings):
 
 # Shared initialization also used by disposable fixture server lifespans.
 def setup_paper(application, *, background=False):
+    application.state.chart_alerts = ChartAlerts.if_available(application.state.indicator_store.path)
     broker = PaperBroker(application.state.indicator_store.path, application.state.feed.database,
                          clock=getattr(application.state, 'paper_clock', None),
                          order_size=int(os.environ.get('ARBITRADE_PAPER_ORDER_SIZE', '1')))

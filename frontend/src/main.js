@@ -19,6 +19,7 @@ import VoicePanel from './VoicePanel.js'
 import { MobileNavigation, useStarredCharts, useMobileTab, usePhoneTouch, useSheetDismiss } from './MobileWorkspace.js'
 import './style.css'
 import './mobile.css'
+import './chart-alerts.css'
 
 const rosterNames = new Map(
   [...roster.market, ...roster.benchmarks, ...roster.chartOnly,

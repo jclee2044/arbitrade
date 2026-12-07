@@ -12,6 +12,7 @@ import { executionMarkers, groupExecutions } from './execution-markers.js'
 import { marketStructure } from './market-structure.js'
 import { extendedHoursBands } from './extended-hours-bands.js'
 import { daySeparators } from './day-separators.js'
+import { readAlertLink } from './chart-alerts.js'
 
 // Studies on the price pane share the candle scale without setting its bounds.
 const priceOverlayOptions = { autoscaleInfoProvider: () => null }
@@ -85,7 +86,8 @@ export function useMarketChart(container, paperSnapshot) {
   const paperAccount = ref('live')
   const mode = ref('live')
   const saved = ref([])
-  const liveSymbol = ref(initialLiveSymbol())
+  const alertLink = readAlertLink()
+  const liveSymbol = ref(alertLink?.symbol ?? initialLiveSymbol())
   const symbol = ref(liveSymbol.value)
   const replaySymbol = ref('AAPL')
   const start = ref('')
@@ -144,7 +146,7 @@ export function useMarketChart(container, paperSnapshot) {
   const structureEvents = computed(() => structure.value?.events.filter(event => structureOverlays[event.type]) ?? [])
   const structurePoints = computed(() => structureOverlays.swings ? structure.value?.points ?? [] : [])
   const selectedTime = ref(null)
-  const timeframe = ref('1d')
+  const timeframe = ref(alertLink?.frame ?? '1d')
   const transport = ref('Connecting')
   const feed = ref({ status: 'connecting' })
   const source = ref('Yahoo Finance · stored observations')
