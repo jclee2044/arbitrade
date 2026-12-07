@@ -1,0 +1,31 @@
+{
+  "timestamp": "2026-12-04T03:23:32.677001+00:00",
+  "market_data": "constructed AAPL fixture",
+  "analyst": "controlled",
+  "reviewer": "controlled",
+  "chat": "live OpenAI",
+  "request_count": 1,
+  "question": "Why did this buy fill? In one sentence include the quantity, fill price and cash after fill.",
+  "before": {
+    "cash": "920",
+    "shares": 4,
+    "price": "20",
+    "quantity": 4,
+    "fills": 1
+  },
+  "decision_id": "9847e632-7b6b-4ebc-bb74-9493f499945a",
+  "requested_model": "gpt-5.6-luna",
+  "provider_http_status": 200,
+  "endpoint_http_status": 200,
+  "result": "ok",
+  "answer": "The buy filled because the SMA crossover was up, the model proposed buy 4, the reviewer accepted it, and the linked order filled 4 shares at $20, leaving $920 cash.",
+  "matches_fill_figures": true,
+  "after": {
+    "cash": "920",
+    "shares": 4,
+    "price": "20",
+    "quantity": 4,
+    "fills": 1
+  },
+  "unchanged_ledger": true
+}

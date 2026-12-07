@@ -1,0 +1,100 @@
+<style>
+  #arbitrade-metallic-glockenspiel-preview .chime-line {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--font-size-base);
+    padding-block: calc(var(--font-size-base) * .6);
+    border-bottom: 1px solid var(--border);
+  }
+  #arbitrade-metallic-glockenspiel-preview [role="status"] { min-height: 1.4em; }
+</style>
+
+<section id="arbitrade-metallic-glockenspiel-preview" aria-labelledby="arbitrade-metallic-glockenspiel-title">
+  <div class="chime-line">
+    <div>
+      <h2 id="arbitrade-metallic-glockenspiel-title">Metallic glockenspiel</h2>
+      <p class="text-small text-muted">D6 → D7</p>
+    </div>
+    <button class="btn btn-primary" type="button" aria-label="Play metallic glockenspiel"><i data-lucide="play" aria-hidden="true"></i> Play</button>
+  </div>
+  <p class="text-small text-muted" role="status"></p>
+</section>
+
+<script>
+  (() => {
+    const preview = document.getElementById('arbitrade-metallic-glockenspiel-preview')
+    const button = preview.querySelector('button')
+    const status = preview.querySelector('[role="status"]')
+    const sampleRate = 48000
+    const duration = .38
+    const notes = [
+      { frequency: 1174.659, offset: 0, strength: .85 },
+      { frequency: 2349.318, offset: .090, strength: 1 },
+    ]
+    const barModes = [
+      { ratio: 1, amplitude: .17, decay: .072 },
+      { ratio: 1.51, amplitude: .041, decay: .036 },
+      { ratio: 2.756, amplitude: .105, decay: .055 },
+      { ratio: 5.404, amplitude: .060, decay: .026 },
+      { ratio: 8.933, amplitude: .020, decay: .010 },
+    ]
+    let audio, buffer, previous, playRequest = 0
+
+    function makeChime() {
+      const chime = audio.createBuffer(1, Math.round(duration * sampleRate), sampleRate)
+      const samples = chime.getChannelData(0)
+      for (const note of notes) {
+        const start = Math.round(note.offset * sampleRate)
+        for (let index = start; index < samples.length; index++) {
+          const age = (index - start) / sampleRate
+          const attack = Math.min(1, age / .0012)
+          const release = Math.min(1, (samples.length - 1 - index) / (sampleRate * .024))
+          let strike = 0
+          for (const mode of barModes) {
+            const frequency = note.frequency * mode.ratio
+            strike += mode.amplitude * Math.exp(-age / mode.decay) * Math.sin(2 * Math.PI * frequency * age)
+          }
+          samples[index] += note.strength * attack * release * strike
+        }
+      }
+      return chime
+    }
+
+    button.addEventListener('click', async () => {
+      const request = ++playRequest
+      const AudioContext = window.AudioContext || window.webkitAudioContext
+      if (!AudioContext) {
+        status.textContent = 'Audio playback is unavailable in this browser.'
+        return
+      }
+      try {
+        audio ||= new AudioContext()
+        if (audio.state !== 'running') await audio.resume()
+        if (request !== playRequest) return
+        buffer ||= makeChime()
+
+        const now = audio.currentTime
+        if (previous) {
+          previous.volume.gain.setTargetAtTime(0, now, .002)
+          previous.source.stop(now + .012)
+        }
+        const source = audio.createBufferSource()
+        const volume = audio.createGain()
+        const current = { source, volume }
+        source.buffer = buffer
+        source.connect(volume).connect(audio.destination)
+        source.onended = () => {
+          source.disconnect()
+          volume.disconnect()
+          if (previous === current) previous = null
+        }
+        previous = current
+        source.start(now)
+        status.textContent = 'Played the chime.'
+      } catch {
+        status.textContent = 'The chime could not play. Try pressing Play again.'
+      }
+    })
+  })()
+</script>

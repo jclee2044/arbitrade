@@ -1,0 +1,115 @@
+<style>
+  #arbitrade-chime-preview {
+    display: grid;
+    gap: calc(var(--font-size-base) * .7);
+  }
+  #arbitrade-chime-preview ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  #arbitrade-chime-preview li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--font-size-base);
+    min-height: 56px;
+    border-bottom: 1px solid var(--border);
+  }
+  #arbitrade-chime-preview .chime-name { font-weight: 500; }
+  #arbitrade-chime-preview .chime-status { min-height: 1.4em; }
+</style>
+
+<section id="arbitrade-chime-preview" aria-labelledby="arbitrade-chime-title">
+  <h2 id="arbitrade-chime-title">Order fill chimes</h2>
+  <ul role="list">
+    <li>
+      <div><div class="chime-name">Current C–G</div><p class="text-small text-muted">Two clear rising notes · 135 ms</p></div>
+      <button class="btn" type="button" data-chime="current" aria-label="Play Current C–G"><i data-lucide="play" aria-hidden="true"></i> Play</button>
+    </li>
+    <li>
+      <div><div class="chime-name">Soft pop</div><p class="text-small text-muted">A single rounded pop · 80 ms</p></div>
+      <button class="btn" type="button" data-chime="pop" aria-label="Play Soft pop"><i data-lucide="play" aria-hidden="true"></i> Play</button>
+    </li>
+    <li>
+      <div><div class="chime-name">Warm double tap</div><p class="text-small text-muted">A lower two-note rise · 150 ms</p></div>
+      <button class="btn" type="button" data-chime="warm" aria-label="Play Warm double tap"><i data-lucide="play" aria-hidden="true"></i> Play</button>
+    </li>
+    <li>
+      <div><div class="chime-name">Bright bell</div><p class="text-small text-muted">A crisp ping with a short tail · 180 ms</p></div>
+      <button class="btn" type="button" data-chime="bell" aria-label="Play Bright bell"><i data-lucide="play" aria-hidden="true"></i> Play</button>
+    </li>
+  </ul>
+  <p class="chime-status text-small text-muted" role="status"></p>
+</section>
+
+<script>
+  (() => {
+    const preview = document.getElementById('arbitrade-chime-preview')
+    const status = preview.querySelector('[role="status"]')
+    const options = {
+      current: [{ duration: .135, frequencies: [[0, 1047], [.055, 1568]],
+        gain: [[0, .001], [.006, .10], [.051, .001], [.063, .08], [.13, .001]] }],
+      pop: [{ duration: .080, frequencies: [[0, 840], [.044, 410, 'slide']],
+        gain: [[0, .001], [.005, .12], [.041, .027], [.077, .001]] }],
+      warm: [{ type: 'triangle', duration: .150, frequencies: [[0, 660], [.062, 880]],
+        gain: [[0, .001], [.009, .092], [.059, .001], [.071, .084], [.146, .001]] }],
+      bell: [
+        { duration: .180, frequencies: [[0, 1319]], gain: [[0, .001], [.005, .078], [.069, .029], [.177, .001]] },
+        { duration: .069, frequencies: [[0, 2638]], gain: [[0, .001], [.004, .030], [.067, .001]] },
+      ],
+    }
+    let context, activeOutput, request = 0
+
+    async function play(button) {
+      const playRequest = ++request
+      const AudioContext = window.AudioContext || window.webkitAudioContext
+      if (!AudioContext) {
+        status.textContent = 'Audio playback is unavailable in this browser.'
+        return
+      }
+      try {
+        context ||= new AudioContext()
+        if (context.state !== 'running') await context.resume()
+        if (playRequest !== request) return
+
+        const now = context.currentTime
+        if (activeOutput) activeOutput.gain.setTargetAtTime(0, now, .002)
+        const output = context.createGain()
+        output.connect(context.destination)
+        activeOutput = output
+
+        const voices = options[button.dataset.chime]
+        let remaining = voices.length
+        for (const voice of voices) {
+          const oscillator = context.createOscillator()
+          const envelope = context.createGain()
+          oscillator.type = voice.type || 'sine'
+          for (const [offset, frequency, transition] of voice.frequencies) {
+            if (transition === 'slide') oscillator.frequency.exponentialRampToValueAtTime(frequency, now + offset)
+            else oscillator.frequency.setValueAtTime(frequency, now + offset)
+          }
+          const [[start, level], ...changes] = voice.gain
+          envelope.gain.setValueAtTime(level, now + start)
+          for (const [offset, level] of changes) envelope.gain.exponentialRampToValueAtTime(level, now + offset)
+          oscillator.connect(envelope).connect(output)
+          oscillator.onended = () => {
+            oscillator.disconnect()
+            envelope.disconnect()
+            if (--remaining === 0) output.disconnect()
+            if (remaining === 0 && activeOutput === output) activeOutput = null
+          }
+          oscillator.start(now)
+          oscillator.stop(now + voice.duration)
+        }
+        status.textContent = `Played ${button.closest('li').querySelector('.chime-name').textContent}.`
+      } catch {
+        status.textContent = 'The chime could not play. Try pressing Play again.'
+      }
+    }
+
+    for (const button of preview.querySelectorAll('button[data-chime]')) {
+      button.addEventListener('click', () => play(button))
+    }
+  })()
+</script>

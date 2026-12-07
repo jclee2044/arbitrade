@@ -1,0 +1,206 @@
+<div id="arbitrade-opening-demo">
+<section class="opening-status" id="arbitrade-opening" role="status">
+      <div class="opening-emblem" aria-hidden="true">
+        <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xNCAtMTQgMjggMjYiIHJvbGU9ImltZyI+CiAgPHRpdGxlPmFyYml0cmFkZSBkaWFtb25kPC90aXRsZT4KICA8ZGVmcz4KICAgIDxnIGlkPSJjdXQwIj4KICAgICAgPHBvbHlnb24gcG9pbnRzPSItMTMsLTIgLTksLTggOCwtOCAxMywtMiAwLDExIiBmaWxsPSIjYWFkYmYxIiAvPgogICAgICA8cG9seWdvbiBwb2ludHM9Ii05LC04IC03LC0yIC0xMywtMiIgZmlsbD0iI2Y5ZmZmZiIgLz4KICAgICAgPHBvbHlnb24gcG9pbnRzPSItOSwtOCAtNCwtOCAtNywtMiIgZmlsbD0iI2FhZGJmMSIgLz4KICAgICAgPHBvbHlnb24gcG9pbnRzPSItNCwtOCAtMiwtMiAtNywtMiIgZmlsbD0iI2Q3ZjVmZiIgLz4KICAgICAgPHBvbHlnb24gcG9pbnRzPSItNCwtOCAzLC04IC0yLC0yIiBmaWxsPSIjOGZjNGRkIiAvPgogICAgICA8cG9seWdvbiBwb2ludHM9IjMsLTggNCwtMiAtMiwtMiIgZmlsbD0iI2Y5ZmZmZiIgLz4KICAgICAgPHBvbHlnb24gcG9pbnRzPSIzLC04IDgsLTggNCwtMiIgZmlsbD0iIzQxN2ZhNyIgLz4KICAgICAgPHBvbHlnb24gcG9pbnRzPSI4LC04IDksLTIgNCwtMiIgZmlsbD0iI2FhZGJmMSIgLz4KICAgICAgPHBvbHlnb24gcG9pbnRzPSI4LC04IDEzLC0yIDksLTIiIGZpbGw9IiM2NWEyY2IiIC8+CiAgICAgIDxwb2x5Z29uIHBvaW50cz0iLTEzLC0yIC03LC0yIDAsMTEiIGZpbGw9IiM4ZmM0ZGQiIC8+CiAgICAgIDxwb2x5Z29uIHBvaW50cz0iLTcsLTIgLTIsLTIgMCwxMSIgZmlsbD0iIzY1YTJjYiIgLz4KICAgICAgPHBvbHlnb24gcG9pbnRzPSItMiwtMiA0LC0yIDAsMTEiIGZpbGw9IiNmOWZmZmYiIC8+CiAgICAgIDxwb2x5Z29uIHBvaW50cz0iNCwtMiA5LC0yIDAsMTEiIGZpbGw9IiNhYWRiZjEiIC8+CiAgICAgIDxwb2x5Z29uIHBvaW50cz0iOSwtMiAxMywtMiAwLDExIiBmaWxsPSIjNDE3ZmE3IiAvPgogICAgICA8cGF0aCB0cmFuc2Zvcm09InRyYW5zbGF0ZSg4IC04KSByb3RhdGUoMCkgc2NhbGUoNSkiIGQ9Ik0wIC0xIFEuMDkgLS4xMiAuODMgMCBRLjA5IC4wOSAwIDEgUS0uMDkgLjA5IC0uODMgMCBRLS4wOSAtLjEyIDAgLTFaIiBmaWxsPSIjQjREOEVBIiAvPgogICAgICA8cGF0aCB0cmFuc2Zvcm09InRyYW5zbGF0ZSg4IC04KSByb3RhdGUoMCkgc2NhbGUoMy44KSIgZD0iTTAgLTEgUS4wOSAtLjEyIC44MyAwIFEuMDkgLjA5IDAgMSBRLS4wOSAuMDkgLS44MyAwIFEtLjA5IC0uMTIgMCAtMVoiIGZpbGw9IndoaXRlIiAvPgogICAgPC9nPgogIDwvZGVmcz4KICA8dXNlIGhyZWY9IiNjdXQwIiAvPgo8L3N2Zz4=" alt="" width="160" height="149" />
+        <svg class="opening-gem" viewBox="-14 -14 28 26" focusable="false"></svg>
+      </div>
+      <div class="opening-copy">
+        <h1 class="opening-label">Opening Arbitrade</h1>
+        <p class="opening-message" aria-hidden="true">Reconciling the opening ledger…</p>
+      </div>
+    </section>
+  <div class="viz-row opening-demo-actions">
+    <button type="button" class="btn">Replay opening</button>
+  </div>
+</div>
+<style>
+#arbitrade-opening-demo .opening-status {
+  position: relative;
+  min-height: clamp(420px, 58vw, 625px);
+  overflow: hidden;
+  isolation: isolate;
+  background: radial-gradient(ellipse at 50% 41%, #16564f 0%, #0e3f38 37%, #07312b 72%, #062a25 100%);
+  color: #faf3e5;
+  text-align: center;
+}
+
+#arbitrade-opening-demo .opening-emblem {
+  position: absolute;
+  top: 43%;
+  left: 50%;
+  width: clamp(104px, 32vmin, 168px);
+  transform: translate(-50%, -50%);
+}
+
+#arbitrade-opening-demo .opening-emblem::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: auto 2% -15%;
+  height: 16%;
+  background: radial-gradient(ellipse, #001b17a6, transparent 70%);
+}
+
+#arbitrade-opening-demo .opening-emblem img,
+#arbitrade-opening-demo .opening-gem { display: block; width: 100%; height: auto; }
+#arbitrade-opening-demo .opening-gem { display: none; }
+
+#arbitrade-opening-demo .opening-copy {
+  position: absolute;
+  right: 16px;
+  bottom: clamp(24px, 6vw, 64px);
+  left: 16px;
+}
+
+#arbitrade-opening-demo .opening-label {
+  margin: 0;
+  font: 400 clamp(32px, 5vw, 49px) / 1.06 Georgia, serif;
+  letter-spacing: -.025em;
+}
+
+#arbitrade-opening-demo .opening-message {
+  min-height: 2.8em;
+  margin: 12px auto 0;
+  color: #bed8ce;
+  font: 400 clamp(14px, 2vw, 16px) / 1.4 system-ui, sans-serif;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  #arbitrade-opening-demo .opening-emblem[data-spinning] img { display: none; }
+  #arbitrade-opening-demo .opening-emblem[data-spinning] .opening-gem { display: block; }
+}
+#arbitrade-opening-demo .opening-demo-actions { justify-content: center; margin-top: 12px; }
+</style>
+<script>
+(() => {
+  const svgNamespace = 'http://www.w3.org/2000/svg'
+
+  function spinDiamond(emblem) {
+    const svg = emblem.querySelector('.opening-gem')
+    const facetCount = 10
+    const step = 2 * Math.PI / facetCount
+    const ring = (radius, y, offset = 0) => Array.from({ length: facetCount }, (_, i) => {
+      const angle = (i + offset) * step
+      return [radius * Math.sin(angle), y, radius * Math.cos(angle)]
+    })
+    const crown = ring(8.6, -8, .5)
+    const girdle = ring(13, -2)
+    const tip = [0, 11, 0]
+    const palette = ['#8fc4dd', '#d7f5ff', '#65a2cb', '#aadbf1', '#417fa7']
+    const faces = []
+
+    function facet(vertices, color) {
+      const polygon = document.createElementNS(svgNamespace, 'polygon')
+      polygon.setAttribute('fill', color)
+      polygon.setAttribute('stroke', color)
+      polygon.setAttribute('stroke-width', '.06')
+      polygon.setAttribute('stroke-linejoin', 'round')
+      svg.append(polygon)
+      faces.push({ vertices, polygon })
+    }
+
+    svg.replaceChildren()
+    for (let i = 0; i < facetCount; i++) {
+      const next = (i + 1) % facetCount
+      facet([crown[i], girdle[i], girdle[next]], palette[i % palette.length])
+      facet([crown[i], girdle[next], crown[next]], palette[(i + 2) % palette.length])
+      facet([girdle[i], tip, girdle[next]], palette[(i + 1) % palette.length])
+    }
+    const sparkle = document.createElementNS(svgNamespace, 'path')
+    sparkle.setAttribute('d', 'M0 -1 Q.09 -.12 .83 0 Q.09 .09 0 1 Q-.09 .09 -.83 0 Q-.09 -.12 0 -1Z')
+    sparkle.setAttribute('fill', '#f9ffff')
+    svg.append(sparkle)
+
+    // A flick gives the gem an initial angular velocity. Viscous drag and
+    // constant friction then oppose that motion until the gem comes to rest.
+    // Calibrate the impulse so the resting orientation faces forward again.
+    const turns = 1
+    const duration = 1.12
+    const drag = 3.1
+    const decayAtRest = Math.exp(-drag * duration)
+    const impulse = turns * 2 * Math.PI / ((1 - decayAtRest) / drag - decayAtRest * duration)
+    const friction = impulse * decayAtRest
+    const start = performance.now()
+    let frame
+
+    function paint(now) {
+      const time = Math.min(duration, Math.max(0, (now - start) / 1000))
+      const distance = -impulse * Math.expm1(-drag * time) / drag - friction * time
+      const angle = -distance
+      const sin = Math.sin(angle)
+      const cos = Math.cos(angle)
+
+      for (const { vertices, polygon } of faces) {
+        const points = vertices.map(([x, y, z]) => [x * cos + z * sin, y])
+        const [[ax, ay], [bx, by], [cx, cy]] = points
+        const area = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax)
+        polygon.style.display = area < 0 ? '' : 'none'
+        if (area < 0) polygon.setAttribute('points', points.map(point => point.join(',')).join(' '))
+      }
+
+      const [x, y, z] = crown[1]
+      const depth = (z * cos - x * sin) / 8.6
+      const glint = Math.min(1, Math.max(0, depth) / .6) ** 1.4
+      sparkle.setAttribute('opacity', glint)
+      sparkle.setAttribute('transform', `translate(${x * cos + z * sin} ${y}) scale(${2.8 + 2 * glint})`)
+      if (time < duration) frame = requestAnimationFrame(paint)
+    }
+
+    paint(start)
+    emblem.setAttribute('data-spinning', '')
+    return () => cancelAnimationFrame(frame)
+  }
+
+  function animateOpening(screen) {
+    const stopSpin = spinDiamond(screen.querySelector('.opening-emblem'))
+    const message = screen.querySelector('.opening-message')
+    const messages = [
+      message.textContent,
+      'Asking volatility to use its indoor voice…',
+      'Cross-examining the moving averages…',
+      'Reminding the bulls that patience is a position…',
+      'Stress-testing the market’s audacity…',
+    ]
+    let index = 0
+    let timer = setTimeout(advance, 700)
+
+    function advance() {
+      index = (index + 1) % messages.length
+      message.textContent = messages[index]
+      message.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, easing: 'ease-out' })
+      timer = setTimeout(advance, 1500)
+    }
+
+    return () => {
+      stopSpin()
+      clearTimeout(timer)
+    }
+  }
+
+  const demo = document.getElementById('arbitrade-opening-demo')
+  const screen = demo.querySelector('.opening-status')
+  const message = demo.querySelector('.opening-message')
+  const firstMessage = message.textContent
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
+  let stop = () => {}
+  let timer
+
+  function replay() {
+    stop()
+    clearTimeout(timer)
+    message.getAnimations().forEach(animation => animation.cancel())
+    message.textContent = firstMessage
+    if (reducedMotion.matches) {
+      screen.querySelector('.opening-gem').replaceChildren()
+      screen.querySelector('.opening-emblem').removeAttribute('data-spinning')
+      return
+    }
+    stop = animateOpening(screen)
+    timer = setTimeout(stop, 6400)
+  }
+
+  demo.querySelector('button').addEventListener('click', replay)
+  reducedMotion.addEventListener('change', replay)
+  requestAnimationFrame(replay)
+})()
+</script>

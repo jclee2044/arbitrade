@@ -1,0 +1,27 @@
+<figure id="sidebar-color-analysis" aria-label="The sidebar color compared with green and cyan at the same HSL saturation and lightness">
+  <style>
+    #sidebar-color-analysis {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: calc(var(--font-size-base) * .5);
+      margin: 0;
+    }
+    #sidebar-color-analysis .sample { display: grid; gap: calc(var(--font-size-base) * .25); }
+    #sidebar-color-analysis .swatch { height: 3.25rem; background: var(--sample-color); }
+  </style>
+  <div class="sample" style="--sample-color: #084c08">
+    <div class="swatch" aria-hidden="true"></div>
+    <span>Green</span>
+    <span class="text-small text-muted">120°</span>
+  </div>
+  <div class="sample" style="--sample-color: #084c3d">
+    <div class="swatch" aria-hidden="true"></div>
+    <span>Sidebar</span>
+    <span class="text-small text-muted">166.8°</span>
+  </div>
+  <div class="sample" style="--sample-color: #084c4c">
+    <div class="swatch" aria-hidden="true"></div>
+    <span>Cyan</span>
+    <span class="text-small text-muted">180°</span>
+  </div>
+</figure>

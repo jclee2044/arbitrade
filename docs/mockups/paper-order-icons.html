@@ -1,0 +1,75 @@
+<style>
+  #arbitrade-order-icon-preview {
+    color-scheme: light dark;
+    display: grid;
+    place-items: center;
+    padding: 20px 12px;
+    font: 400 14px/1.35 system-ui, sans-serif;
+  }
+  #arbitrade-order-icon-preview .order-sample {
+    box-sizing: border-box;
+    width: min(100%, 630px);
+    padding: 16px;
+    border: 1px solid light-dark(#ded8cb, #505158);
+    border-radius: 12px;
+    background: light-dark(#faf8f2, #292a2f);
+    color: light-dark(#232721, #f2eee7);
+  }
+  #arbitrade-order-icon-preview h2 {
+    margin: 0 0 16px;
+    font: inherit;
+    font-weight: 600;
+  }
+  #arbitrade-order-icon-preview ul {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(86px, 1fr));
+    gap: 16px 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  #arbitrade-order-icon-preview li {
+    display: grid;
+    justify-items: center;
+    align-content: start;
+    gap: 7px;
+    text-align: center;
+  }
+  #arbitrade-order-icon-preview .icon-sample {
+    display: grid;
+    place-items: center;
+    box-sizing: border-box;
+    width: 44px;
+    height: 44px;
+    border: 1px solid light-dark(#d8d2c5, #505158);
+    border-radius: 8px;
+    background: light-dark(#f2eee5, #303136);
+    color: light-dark(#29322d, #f2eee7);
+  }
+  #arbitrade-order-icon-preview .icon-sample svg {
+    stroke-width: 1.8;
+  }
+  #arbitrade-order-icon-preview .buy {
+    border-color: transparent;
+    background: #084c3d;
+    color: #fff;
+  }
+  #arbitrade-order-icon-preview .sell {
+    border-color: transparent;
+    background: #682d40;
+    color: #fff;
+  }
+</style>
+
+<div id="arbitrade-order-icon-preview" class="viz-dotted-background">
+  <section class="order-sample" aria-labelledby="arbitrade-order-icon-title">
+    <h2 id="arbitrade-order-icon-title">Trade → Orders</h2>
+    <ul role="list">
+      <li><span class="icon-sample buy" aria-hidden="true"><i data-lucide="chevron-up" aria-hidden="true"></i></span><span>Buy shares</span></li>
+      <li><span class="icon-sample sell" aria-hidden="true"><i data-lucide="chevron-down" aria-hidden="true"></i></span><span>Sell shares</span></li>
+      <li><span class="icon-sample" aria-hidden="true"><i data-lucide="log-out" aria-hidden="true"></i></span><span>Close position</span></li>
+      <li><span class="icon-sample" aria-hidden="true"><i data-lucide="rotate-cw" aria-hidden="true"></i></span><span>Retry last request</span></li>
+      <li><span class="icon-sample" aria-hidden="true"><i data-lucide="shield-plus" aria-hidden="true"></i></span><span>Attach to position</span></li>
+    </ul>
+  </section>
+</div>

@@ -1,0 +1,149 @@
+{
+  "result": "PASS",
+  "provider_responses": "controlled/mocked",
+  "market_data": "constructed recorded fixture",
+  "initial_backend_pid": 1314702,
+  "audits": [
+    {
+      "account_id": "test-1a50dc4d-dd96-4bc6-89c0-6cbfbd00ef06",
+      "cash": "920",
+      "shares": 4,
+      "fills": [
+        {
+          "id": 2,
+          "order_id": 2,
+          "quantity": 4,
+          "price": "20",
+          "fees": "0",
+          "observation_id": 10,
+          "receipt_id": 10,
+          "source_time_utc": "2026-11-10T15:09:10+00:00",
+          "executed_at": "2026-11-10T15:09:10.000000+00:00",
+          "market_observation_json": "{\"day_volume\": \"1000\", \"id\": \"AAPL\", \"price\": 20, \"test_data\": true, \"time\": 1794323350000}",
+          "price_source": "last",
+          "decision_id": "1cfc9190-d086-45d6-a3fa-2b86010d4bfd"
+        }
+      ],
+      "captures_match": true
+    },
+    {
+      "account_id": "test-1a50dc4d-dd96-4bc6-89c0-6cbfbd00ef06",
+      "cash": "920",
+      "shares": 4,
+      "fills": [
+        {
+          "id": 2,
+          "order_id": 2,
+          "quantity": 4,
+          "price": "20",
+          "fees": "0",
+          "observation_id": 10,
+          "receipt_id": 10,
+          "source_time_utc": "2026-11-10T15:09:10+00:00",
+          "executed_at": "2026-11-10T15:09:10.000000+00:00",
+          "market_observation_json": "{\"day_volume\": \"1000\", \"id\": \"AAPL\", \"price\": 20, \"test_data\": true, \"time\": 1794323350000}",
+          "price_source": "last",
+          "decision_id": "1cfc9190-d086-45d6-a3fa-2b86010d4bfd"
+        }
+      ],
+      "captures_match": true
+    }
+  ],
+  "restarted_backend_pid": 1316668,
+  "checks": [
+    "Start uses $1000 disposable test account; up crossover gets fresh chart/analyst/review, duplicate approved application yields exactly one 4x20 fill, cash920/shares4 and linked P&L",
+    "Controlled SDK chat used the selected record across pending, fill, follow-up after another candle, and reviewer veto. Voice selected the same decision. Missing record and provider failure remained read-only.",
+    "The normal Automation view rendered one gray entry arrow on the execution candle. The desktop and 390px Trade sheet were exercised and captured.",
+    "Actual backend restart keeps decision/fill/P&L/cash; automation stopped, same candle deduplicates under a new Start"
+  ],
+  "decision_id": "1cfc9190-d086-45d6-a3fa-2b86010d4bfd",
+  "attempt_id": "7c00fdda-f6bf-44b5-a4c9-1f272b91d7ae",
+  "veto_id": "2f8fb299-34f8-4384-802d-d8883d4c4936",
+  "marker": {
+    "account": "test-1a50dc4d-dd96-4bc6-89c0-6cbfbd00ef06",
+    "order_id": 2,
+    "fill_id": 2,
+    "minute": 1794323340,
+    "buy": 1,
+    "sell": 0,
+    "origin": "automated"
+  },
+  "final_audit": {
+    "account_id": "test-1a50dc4d-dd96-4bc6-89c0-6cbfbd00ef06",
+    "cash": "920",
+    "shares": 4,
+    "fills": [
+      {
+        "id": 2,
+        "order_id": 2,
+        "quantity": 4,
+        "price": "20",
+        "fees": "0",
+        "observation_id": 10,
+        "receipt_id": 10,
+        "source_time_utc": "2026-11-10T15:09:10+00:00",
+        "executed_at": "2026-11-10T15:09:10.000000+00:00",
+        "market_observation_json": "{\"day_volume\": \"1000\", \"id\": \"AAPL\", \"price\": 20, \"test_data\": true, \"time\": 1794323350000}",
+        "price_source": "last",
+        "decision_id": "1cfc9190-d086-45d6-a3fa-2b86010d4bfd"
+      }
+    ],
+    "captures_match": true
+  },
+  "attempts": [
+    {
+      "id": "a86cf5c2-121a-4df0-b770-4e57d2c9e23d",
+      "run_id": "0cb85108-7ce5-47b4-ba05-1ee680e2bc31",
+      "account_id": "test-1a50dc4d-dd96-4bc6-89c0-6cbfbd00ef06",
+      "strategy": "sma-v1:2:3",
+      "symbol": "AAPL",
+      "interval": "1m",
+      "candle_timestamp": "2026-11-10T15:07:00+00:00",
+      "cutoff": "2026-11-10T15:08:00+00:00",
+      "snapshot_id": "8625c263-2e27-4820-aecd-0ac519cd304d",
+      "decision_id": "4fb57044-cd99-43af-ad45-2f14dde4b837",
+      "status": "skipped",
+      "reason": "decision_not_approved",
+      "order_id": null,
+      "fill_id": null,
+      "capture_error": null,
+      "created_at": "2026-11-10T15:09:00+00:00"
+    },
+    {
+      "id": "7c00fdda-f6bf-44b5-a4c9-1f272b91d7ae",
+      "run_id": "0cb85108-7ce5-47b4-ba05-1ee680e2bc31",
+      "account_id": "test-1a50dc4d-dd96-4bc6-89c0-6cbfbd00ef06",
+      "strategy": "sma-v1:2:3",
+      "symbol": "AAPL",
+      "interval": "1m",
+      "candle_timestamp": "2026-11-10T15:08:00+00:00",
+      "cutoff": "2026-11-10T15:09:00+00:00",
+      "snapshot_id": "2ed74a71-ba1e-4bec-a85e-62416bbbd3b1",
+      "decision_id": "1cfc9190-d086-45d6-a3fa-2b86010d4bfd",
+      "status": "filled",
+      "reason": null,
+      "order_id": 2,
+      "fill_id": 2,
+      "capture_error": null,
+      "created_at": "2026-11-10T15:09:00+00:00"
+    },
+    {
+      "id": "d69a7a72-2182-4379-bb50-11173d9872d3",
+      "run_id": "0cb85108-7ce5-47b4-ba05-1ee680e2bc31",
+      "account_id": "test-1a50dc4d-dd96-4bc6-89c0-6cbfbd00ef06",
+      "strategy": "sma-v1:2:3",
+      "symbol": "AAPL",
+      "interval": "1m",
+      "candle_timestamp": "2026-11-10T15:09:00+00:00",
+      "cutoff": "2026-11-10T15:10:00+00:00",
+      "snapshot_id": "4744f3f8-bb9e-4eb3-afbe-c4ea962af93d",
+      "decision_id": "2f8fb299-34f8-4384-802d-d8883d4c4936",
+      "status": "skipped",
+      "reason": "decision_not_approved",
+      "order_id": null,
+      "fill_id": null,
+      "capture_error": null,
+      "created_at": "2026-11-10T15:10:00+00:00"
+    }
+  ]
+}
