@@ -17,6 +17,23 @@ function hasDrawingArea(start, x, y) {
   return Math.abs(x - start.x) >= 3 && Math.abs(y - start.y) >= 3
 }
 
+function distanceFromSegment(point, start, end) {
+  const dx = end.x - start.x, dy = end.y - start.y
+  const lengthSquared = dx * dx + dy * dy
+  const fraction = lengthSquared ? ((point.x - start.x) * dx + (point.y - start.y) * dy) / lengthSquared : 0
+  const along = Math.max(0, Math.min(1, fraction))
+  return Math.hypot(point.x - start.x - along * dx, point.y - start.y - along * dy)
+}
+
+function turnCosine(start, corner, end) {
+  const incomingX = corner.x - start.x, incomingY = corner.y - start.y
+  const outgoingX = end.x - corner.x, outgoingY = end.y - corner.y
+  const incomingLength = Math.hypot(incomingX, incomingY)
+  const outgoingLength = Math.hypot(outgoingX, outgoingY)
+  if (Math.min(incomingLength, outgoingLength) < 18) return 1
+  return (incomingX * outgoingX + incomingY * outgoingY) / (incomingLength * outgoingLength)
+}
+
 function renderFibonacci(shape, index, { prices, scale }, body) {
   const [start, end] = shape.points
   const startX = project(start, scale)
@@ -127,6 +144,7 @@ export default {
     watch(drawings, () => m.changeChartSnapshot(), { deep: true, flush: 'sync' })
     const history = new Map()
     let gesture = null
+    let zigzag = null
     function record(inverse) {
       if (!history.has(scope.value)) history.set(scope.value, [])
       history.get(scope.value).push(inverse)
@@ -135,15 +153,22 @@ export default {
       if (event.defaultPrevented || event.isComposing || event.shiftKey || event.altKey) return
       if (event.target.isContentEditable || event.target.closest?.('input,textarea,select,[role="textbox"]')) return
       const modifier = event.metaKey || event.ctrlKey
+      if (!modifier && m.drawingTool === 'zigzag' && (event.key === 'Enter' || event.key === 'Escape')) {
+        end()
+        event.preventDefault()
+        return
+      }
       // The Mac key labeled Delete sends Backspace.
       if ((event.key === 'Delete' || event.key === 'Backspace') && !modifier) {
         if (gesture || m.drawingTool || !selected.value) return
         deleteSelected()
       } else if (modifier && event.key.toLowerCase() === 'z') {
         if (gesture) cancel()
+        else if (zigzag?.points.length === 1) end()
         else {
           const inverse = history.get(scope.value)?.pop()
           if (!inverse) return
+          if (zigzag) end()
           inverse()
         }
       } else return
@@ -172,7 +197,10 @@ export default {
       const id = gesture?.id
       gesture = null
       if (id != null && svg.value?.hasPointerCapture(id)) svg.value.releasePointerCapture(id)
-      if (disarm) m.drawingTool = null
+      if (disarm) {
+        zigzag = null
+        m.drawingTool = null
+      }
     }
     function cancel(disarm = true) {
       gesture?.inverse?.()
@@ -186,6 +214,7 @@ export default {
     watch(() => m.drawingTool, tool => {
       if (tool) selected.value = null
       if (gesture && tool !== gesture.tool) cancel(false)
+      if (tool !== 'zigzag') zigzag = null
     })
 
     // Keep sub-candle offsets for smooth strokes, including in the empty right margin.
@@ -199,6 +228,60 @@ export default {
     }
     function point(x, y, axes) {
       return { ...anchor(x, axes.scale), price: axes.prices.coordinateToPrice(y) }
+    }
+    function appendZigzag(next) {
+      if (!zigzag) {
+        zigzag = { type: 'zigzag', points: [next] }
+        return
+      }
+      zigzag.points.push(next)
+      if (zigzag.points.length !== 2) return
+      const list = drawings.value
+      const shape = add(zigzag)
+      zigzag = shape
+      record(() => {
+        const index = list.indexOf(shape)
+        if (index >= 0) list.splice(index, 1)
+      })
+    }
+    function dragZigzag(next, axes) {
+      const { start, stroke } = gesture
+      const nextAnchor = point(next.x, next.y, axes)
+      if (!stroke) {
+        const previous = zigzag?.points.at(-1)
+        const x = previous && project(previous, axes.scale)
+        const y = previous && axes.prices.priceToCoordinate(previous.price)
+        if (x == null || y == null || Math.hypot(start.x - x, start.y - y) >= 5) {
+          appendZigzag(point(start.x, start.y, axes))
+        }
+        appendZigzag(nextAnchor)
+        gesture.stroke = { start, samples: [next] }
+        return
+      }
+
+      const last = stroke.samples.at(-1)
+      if (next.x === last.x && next.y === last.y) return
+      let corner = -1
+      let sharpest = Math.SQRT1_2 // cos(45°)
+      let deviation = 0
+      // Keep one live endpoint and lock only a sustained turn away from the segment.
+      for (const [index, sample] of stroke.samples.entries()) {
+        const distance = distanceFromSegment(sample, stroke.start, next)
+        if (distance <= 8) continue
+        const cosine = turnCosine(stroke.start, sample, next)
+        if (cosine < sharpest || (corner >= 0 && cosine === sharpest && distance > deviation)) {
+          sharpest = cosine
+          deviation = distance
+          corner = index
+        }
+      }
+      if (corner >= 0) {
+        stroke.start = stroke.samples[corner]
+        stroke.samples = stroke.samples.slice(corner + 1)
+        zigzag.points[zigzag.points.length - 1] = point(stroke.start.x, stroke.start.y, axes)
+        appendZigzag(nextAnchor)
+      } else zigzag.points[zigzag.points.length - 1] = nextAnchor
+      stroke.samples.push(next)
     }
     function setOverlayBounds(shape, original, bounds, axes) {
       const { left, right, top, bottom } = bounds
@@ -254,6 +337,9 @@ export default {
         gesture = { handle: 'erase', last: { x: event.clientX, y: event.clientY }, removed, inverse: () => {
           for (const { index, shape } of removed.slice().reverse()) list.splice(index, 0, shape)
         } }
+      } else if (tool === 'zigzag') {
+        gesture = { handle: 'zigzag', touch: props.mobile && event.pointerType === 'touch' }
+        svg.value.focus({ preventScroll: true })
       } else if (ratios.includes(tool) || tool === 'fibonacci') {
         gesture = { handle: 'create', ratio: tool === 'fibonacci' ? null : tool }
         if (tool === 'fibonacci') gesture.anchor = point(x, y, axes)
@@ -297,6 +383,12 @@ export default {
       if (!gesture || gesture.id !== event.pointerId || !m.latest) return
       const { shape, handle, bounds, start } = gesture
       if (handle === 'erase') { erase(event); return }
+      if (handle === 'zigzag') {
+        const next = position(event)
+        if (Math.hypot(next.x - start.x, next.y - start.y) >= 5) gesture.moved = true
+        if (gesture.touch && gesture.moved) dragZigzag(next, m.drawingAxes())
+        return
+      }
       const axes = m.drawingAxes()
       const { x, y } = position(event)
       const dx = x - start.x, dy = y - start.y
@@ -359,6 +451,12 @@ export default {
       if (gesture?.id !== event.pointerId) return
       const { handle, start, inverse, removed } = gesture
       const { x, y } = position(event)
+      if (handle === 'zigzag') {
+        move(event)
+        if (!gesture.moved && m.latest) appendZigzag(point(x, y, m.drawingAxes()))
+        end(false)
+        return
+      }
       if (handle !== 'stroke' && handle !== 'create' && handle !== 'erase' && x === start.x && y === start.y) {
         if (gesture.moved) cancel()
         else end()
@@ -391,7 +489,7 @@ export default {
         if (coords.some(([x, y]) => x == null || y == null)) return null
         const points = coords.map(p => p.join(',')).join(' ')
         const stroke = h('polyline', { 'data-drawing': shape.type, points,
-          fill: 'none', stroke: '#174e56', 'stroke-width': props.mobile && shape.type === 'freehand' && selected.value === shape ? 4 : 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' })
+          fill: 'none', stroke: '#174e56', 'stroke-width': props.mobile && shape.type !== 'line' && selected.value === shape ? 4 : 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' })
         const selectable = props.active && !m.drawingTool && (shape.type === 'line' || props.mobile)
         const hitArea = selectable || m.drawingTool === 'eraser'
           ? h('polyline', { points, fill: 'none', stroke: 'transparent', 'stroke-width': props.mobile ? 20 : 10,
@@ -426,7 +524,7 @@ export default {
           return x == null || y == null ? null : handle(name, x, y, 'move', 'Drag ' + name + ' endpoint')
         }))
       }
-      if (selected.value.type === 'freehand') return null
+      if (selected.value.type === 'freehand' || selected.value.type === 'zigzag') return null
       const bounds = overlayBounds(selected.value, axes)
       if (!bounds || [bounds.left, bounds.right, bounds.top, bounds.bottom].some(value => value == null)) return null
       const { left, right, top, bottom, entry } = bounds
@@ -441,7 +539,7 @@ export default {
     }
     function pointerCanceled(event) {
       stopHold()
-      if (gesture?.id === event.pointerId) cancel(gesture.handle !== 'erase')
+      if (gesture?.id === event.pointerId) cancel(gesture.handle !== 'erase' && gesture.handle !== 'zigzag')
     }
     return () => {
       // The chart invalidates primitives for price, time, pane and data changes.

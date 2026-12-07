@@ -9,7 +9,7 @@ import sqlite3
 import subprocess
 import tempfile
 
-from scripts.indicator_fixture import add_structure_fixture, create_fixture
+from scripts.indicator_fixture import add_average_fixture, add_structure_fixture, create_fixture
 from scripts.smoke_test import ROOT, stop, wait_ready
 
 
@@ -24,7 +24,7 @@ def verify(output):
     with tempfile.TemporaryDirectory(prefix='arbitrade-indicator-') as directory, tempfile.TemporaryFile(mode='w+') as logs:
         database = Path(directory) / 'constructed.sqlite3'
         bounds = create_fixture(database)
-        expected_count = 6 + add_structure_fixture(database)
+        expected_count = 6 + add_structure_fixture(database) + add_average_fixture(database)
         before = database.read_bytes()
         environment = dict(os.environ, ARBITRADE_DATABASE=str(database), ARBITRADE_LIVE_FEED='off',
                            ARBITRADE_CONFIG_DATABASE=str(Path(directory) / 'chart-config.sqlite3'),

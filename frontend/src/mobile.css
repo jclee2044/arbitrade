@@ -117,6 +117,12 @@
   #app :is(input, select, textarea) { font-size: max(16px, 1em); }
   .masthead { touch-action: none; }
   .plot-wrap, .plot-wrap .chart { touch-action: none; }
+  .hover-card-mobile {
+    position: fixed; z-index: 7; padding: 6px 8px; line-height: 1.15;
+    left: clamp(4px, calc(var(--contact-x) - 87px), calc(100% - 178px));
+    top: calc(var(--contact-y) - 14px); transform: translateY(-100%);
+  }
+  .hover-card-mobile .facts { margin: 3px 0 0; row-gap: 2px; }
   #desk:has(.workspace[data-mobile-page="chart"]:not(.parked)) { overflow: hidden; }
   .workspace[data-mobile-page="chart"] .market-desk {
     height: calc(100dvh - var(--header) - var(--mobile-nav-height)); min-height: 0;
@@ -125,11 +131,10 @@
   .market-column .plot-wrap { min-height: 0; margin-right: -14px; }
   .replay-controls { max-height: 26dvh; overflow-y: auto; }
   .overlay-legend {
-    flex: none; flex-wrap: nowrap; gap: 10px; max-width: 100%; overflow: auto hidden;
+    flex: none; flex-wrap: nowrap; max-width: 100%; overflow: auto hidden;
     overscroll-behavior-x: contain; scrollbar-width: none;
   }
-  .overlay-legend .study-key { flex: none; white-space: nowrap; gap: 4px; }
-  .overlay-legend .study-key::before { flex-basis: 12px; }
+  .overlay-legend .study-key::before { width: 16px; }
   .mobile-sheet-backdrop { position: fixed; inset: 0; z-index: 8; width: 100%; border: 0; border-radius: 0; background: #10131866; }
   .workspace[data-tools-sheet] .study-rail {
     position: fixed; z-index: 9; inset: auto 0 0; height: var(--sheet-height, auto); max-height: 76dvh; overflow-y: auto;
@@ -157,6 +162,7 @@
   .workspace[data-tools-sheet] .drawing-tool-list { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .workspace[data-tools-sheet] .drawing-tool-list button { flex-direction: column; justify-content: center; min-height: 66px; gap: 5px; }
   .workspace[data-tools-sheet] .drawing-tool-list svg { color: #cdded5; }
+  .workspace[data-tools-sheet] .extended-hours-toggle svg { background: #cdded5; border-radius: 3px; }
   .workspace[data-tools-sheet] .structure-master[aria-pressed=true] { color: #f2f2f4; }
   .drawing-delete { position: fixed; z-index: 10; background: #252830; color: white; border-radius: 7px; }
   .pull-reveal {

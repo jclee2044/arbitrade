@@ -1,5 +1,6 @@
 import { h } from 'vue'
 import { formatEastern, price } from './chart-data.js'
+import { studySwatch } from './chart-studies.js'
 
 function candleReading(bar, signal, market, ended) {
   if (signal) {
@@ -38,7 +39,7 @@ export default {
           bar ? h('p', { class: 'candle-reading' }, candleReading(bar, signal, m, ended)) : null,
           bar ? h('p', { class: 'bar-state' }, (ended ? 'Ended' : 'Forming') + ' · ' + (m.selectedCoverage.coverage_complete ? 'Complete coverage' : 'Partial coverage')) : null,
           bar && m.chartStudies.length ? h('dl', { class: 'study-readings' }, m.chartStudies.map(item => h('div', [
-            h('dt', { class: ['study-key', item.type === 'ema' && 'dashed'], style: { '--line': item.color } }, item.name),
+            h('dt', studySwatch(item), item.name),
             h('dd', item.value == null ? '—' : price(item.value)),
           ]))) : null,
         ]),

@@ -1,4 +1,4 @@
-import { market, pinCandle } from './chart-browser.mjs'
+import { candleCount, market, pinCandle } from './chart-browser.mjs'
 import assert from 'node:assert/strict'
 import { chromium } from '../frontend/node_modules/playwright-core/index.mjs'
 import { resolve } from 'node:path'
@@ -7,6 +7,21 @@ const fixture = JSON.parse(process.argv[3])
 const browser = await chromium.launch({ executablePath: '/usr/bin/chromium', headless: true, chromiumSandbox: true })
 const page = await browser.newPage({ viewport: { width: 1400, height: 1200 } })
 const errors = [], checks = []
+const palettes = {
+  SMA: ['#647ccc', '#5875d6', '#4c6edc', '#3a60d0', '#365bc8', '#2846a8'],
+  EMA: ['#b47d26', '#af7419', '#ab6d0e', '#a56400', '#985a00', '#8a4f00'],
+}
+await page.addInitScript(colors => {
+  const palette = new Set(colors)
+  const stroke = CanvasRenderingContext2D.prototype.stroke
+  window.averageStrokes = {}
+  CanvasRenderingContext2D.prototype.stroke = function (...args) {
+    if (palette.has(this.strokeStyle)) {
+      window.averageStrokes[this.strokeStyle] = { width: this.lineWidth, dashed: this.getLineDash().length > 0 }
+    }
+    return stroke.apply(this, args)
+  }
+}, Object.values(palettes).flat())
 let latest
 page.on('pageerror', (error) => errors.push(error.message))
 page.on('websocket', (socket) => {
@@ -24,6 +39,17 @@ async function until(test) {
   throw new Error('Timed out waiting for named indicator UI')
 }
 const legend = page.locator('.overlay-legend')
+async function expectSwatch(name, color, width, dashed) {
+  const key = legend.getByText(name, { exact: true })
+  await key.waitFor()
+  const swatch = await key.evaluate(el => {
+    const line = getComputedStyle(el, '::before')
+    const angle = new DOMMatrixReadOnly(line.transform === 'none' ? undefined : line.transform)
+    return { color: el.style.getPropertyValue('--line'), width: parseFloat(line.height),
+      dashed: line.backgroundImage.startsWith('repeating-linear-gradient'), rising: angle.a > 0 && angle.b < 0 }
+  })
+  assert.deepEqual(swatch, { color, width, dashed, rising: true })
+}
 async function expectValue(name, value) {
   await legend.getByText(name, { exact: true }).waitFor()
   await until(() => market(page).evaluate((el, { name, value }) => {
@@ -102,31 +128,18 @@ try {
   await expectValue('SMA 2', 14)
   await expectValue('EMA 2', 13.166667)
   assert.equal(await page.getByRole('alert').count(), 0)
-  const legendColors = await page.locator('.overlay-legend .study-key').evaluateAll(items => items.map(item => ({
-    name: item.textContent, color: getComputedStyle(item, '::before').borderTopColor,
-  })))
-  for (const item of legendColors.filter(item => /^(EMA|SMA) /.test(item.name))) {
-    assert.equal(item.color, item.name.startsWith('EMA') ? 'rgb(200, 117, 25)' : 'rgb(48, 116, 146)')
-  }
-  for (const kind of ['sma', 'ema']) {
-    const colors = await page.locator('.periods[aria-label^="' + kind.toUpperCase() + ' "] button').evaluateAll(buttons =>
-      [...new Set(buttons.map(button => button.style.getPropertyValue('--line')))])
-    assert.deepEqual(colors, [kind === 'ema' ? '#c87519' : '#307492'])
-  }
-  // Check rendered canvas colors as well as the legend and preset selection keys.
-  const painted = await page.locator('.chart canvas').evaluateAll(canvases => {
-    const found = { orange: false, blue: false }
-    for (const canvas of canvases) {
-      const data = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data
-      for (let i = 0; i < data.length; i += 4) {
-        if (data[i] === 200 && data[i+1] === 117 && data[i+2] === 25) found.orange = true
-        if (data[i] === 48 && data[i+1] === 116 && data[i+2] === 146) found.blue = true
-      }
+  await expectSwatch('SMA 2', palettes.SMA[0], 0.5, false)
+  await expectSwatch('EMA 2', palettes.EMA[0], 0.5, true)
+  for (const [kind, palette] of Object.entries(palettes)) {
+    for (const group of await page.locator('.periods[aria-label^="' + kind + ' "]').all()) {
+      const colors = await group.locator('button').evaluateAll(buttons =>
+        buttons.map(button => button.style.getPropertyValue('--line')))
+      assert.deepEqual(colors, palette)
     }
-    return found
-  })
-  assert.deepEqual(painted, { orange: true, blue: true })
-  checks.push('EMA presets/custom lines are orange and SMA blue in rendered chart, legend and every interval/period selection key')
+  }
+  await until(() => page.evaluate(colors => colors.every(color => averageStrokes[color]?.width === 0.5),
+    [palettes.EMA[0], palettes.SMA[0]]))
+  checks.push('Custom SMA and EMA use the thin royal blue and amber canvas strokes, and all preset rows use the matching shades')
   checks.push('API-created SMA 2 equals 14 on the third candle')
   // HTTP aligns warm-up gaps and values independently for each configuration.
   const params = new URLSearchParams({ source: 'observations', include_status: 'true', as_of: fixture.end })
@@ -287,6 +300,83 @@ try {
   assert.equal(await marks.count(), 0)
   assert.equal(await points.count(), 0)
   checks.push('Smart Money Concepts annotates five pivots only after confirmation, centers two BOS and one CHoCH labels on their lines, and keeps all three overlays individually selectable. Chart capture and timeframe reset work.')
+  await page.locator('#mode').selectOption('live')
+  const ticker = page.getByRole('textbox', { name: 'Ticker', exact: true })
+  await ticker.fill('TSLA')
+  await ticker.press('Enter')
+  await page.locator('[data-frame="1m"]').click()
+  await until(async () => await candleCount(page) >= 245)
+  if (await smc.getAttribute('aria-pressed') === 'true') await smc.click()
+  const daily = page.getByRole('button', { name: 'SMA 200 · 1D', exact: true })
+  await daily.click()
+  await until(async () => await daily.getAttribute('aria-pressed') === 'false')
+  const overlaySamples = [
+    ['SMA 200', palettes.SMA[5], 2, false], ['EMA 200', palettes.EMA[5], 2, true],
+    ['SMA 50', palettes.SMA[3], 1, false], ['EMA 50', palettes.EMA[3], 1.5, true],
+    ['SMA 10', palettes.SMA[0], 0.5, false],
+  ]
+  await page.evaluate(() => { window.averageStrokes = {} })
+  for (const [name, color, width, dashed] of overlaySamples) {
+    const label = name + ' · 1m'
+    const preset = page.getByRole('button', { name: label, exact: true })
+    await preset.click()
+    await until(async () => await preset.getAttribute('aria-pressed') === 'true')
+    await expectSwatch(label, color, width, dashed)
+  }
+  await market(page).evaluate(el => {
+    const m = el.__vueParentComponent.props.market
+    m.drawingAxes().scale.setVisibleLogicalRange({ from: m.candles.length - 49, to: m.candles.length + 1 })
+  })
+  await until(() => page.evaluate(samples => samples.every(([, color, width, dashed]) =>
+    averageStrokes[color]?.width === width && averageStrokes[color]?.dashed === dashed), overlaySamples))
+  assert.deepEqual(await legend.locator('.study-key').allTextContents(),
+    ['SMA 10 · 1m', 'SMA 50 · 1m', 'SMA 200 · 1m', 'EMA 50 · 1m', 'EMA 200 · 1m'])
+  await page.mouse.move(0, 0)
+  await market(page).screenshot({ path: resolve(output, 'moving-averages-desktop.png') })
+  await page.setViewportSize({ width: 390, height: 844 })
+  await legend.getByText('SMA 200 · 1D', { exact: true }).waitFor()
+  await page.getByRole('button', { name: 'Indicators', exact: true }).click()
+  const daily50 = page.getByRole('button', { name: 'SMA 50 · 1D', exact: true })
+  await daily50.click()
+  const backdrop = page.getByRole('button', { name: 'Dismiss panel', exact: true })
+  await backdrop.click({ position: { x: 12, y: 75 } })
+  await backdrop.waitFor({ state: 'hidden' })
+  await expectSwatch('SMA 50 · 1D', palettes.SMA[3], 1, false)
+  await expectSwatch('SMA 200 · 1D', palettes.SMA[5], 2, false)
+  for (const width of [320, 390]) {
+    await page.setViewportSize({ width, height: 844 })
+    const [short, long] = await legend.locator('.study-key').evaluateAll(keys => keys.map(key => {
+      const label = document.createRange()
+      label.selectNodeContents(key)
+      const { left, right } = label.getBoundingClientRect()
+      const box = key.getBoundingClientRect()
+      return { left, right, swatchStart: box.left, row: box.top }
+    }))
+    assert.equal(short.row, long.row)
+    assert(short.left - short.swatchStart >= 20 && long.left - long.swatchStart >= 20)
+    assert(long.swatchStart - short.right >= 12, 'The SMA 200 swatch clears the SMA 50 label')
+  }
+  await legend.screenshot({ path: resolve(output, 'daily-sma-legend.png') })
+  checks.push('Daily SMA 50 and SMA 200 have rising diagonal swatches and clear label spacing at 320 and 390 px')
+  await page.getByRole('button', { name: 'Indicators', exact: true }).click()
+  await daily50.click()
+  await until(async () => await daily50.getAttribute('aria-pressed') === 'false')
+  await daily.click()
+  await until(async () => await daily.getAttribute('aria-pressed') === 'false')
+  for (const [name, color, width, dashed] of overlaySamples.filter(([name]) => /(?:10|200)$/.test(name))) {
+    const label = name + ' · 1m'
+    await page.getByRole('button', { name: label, exact: true }).click()
+    await expectSwatch(label, color, width, dashed)
+  }
+  await backdrop.click({ position: { x: 12, y: 75 } })
+  await backdrop.waitFor({ state: 'hidden' })
+  await market(page).evaluate(el => {
+    const m = el.__vueParentComponent.props.market
+    m.drawingAxes().scale.setVisibleLogicalRange({ from: m.candles.length - 33, to: m.candles.length + 1 })
+  })
+  await page.mouse.move(0, 0)
+  await market(page).screenshot({ path: resolve(output, 'moving-averages-mobile.png') })
+  checks.push('Plotted strokes and desktop and mobile swatches match, including the thinner SMA 50 and thicker SMA 200')
   assert.deepEqual(errors, [])
   checks.push('Settings scoped to symbol/timeframe, return on reopening 1m; desktop/mobile render without page errors')
   console.log(JSON.stringify({ checks, values, saved: before, replay_position: position }))

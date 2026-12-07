@@ -6,7 +6,7 @@ export async function checkDrawings(page, screenshot) {
   const plot = await layer.boundingBox()
   const button = name => page.getByRole('button', { name, exact: true })
   let previousBottom = 0
-  for (const name of ['Trend Line', 'Freehand', 'Eraser']) {
+  for (const name of ['Trend Line', 'Zigzag', 'Freehand', 'Eraser']) {
     const row = button(name)
     const bounds = await row.boundingBox()
     assert(bounds.y >= previousBottom && await row.locator('svg').isVisible())
@@ -41,6 +41,37 @@ export async function checkDrawings(page, screenshot) {
     assert.deepEqual((await handles.evaluateAll(nodes => nodes.map(node => node.dataset.handle)))
       .filter(name => cornerNames.includes(name)), cornerNames)
   }
+  const zigzagTool = button('Zigzag')
+  const zigzag = layer.locator('polyline[data-drawing="zigzag"]')
+  const vertices = [[45, 0], [112, -30], [170, 15], [220, -45]]
+    .map(([x, y]) => [x, Math.round(plot.height / 2) + y])
+  const clickVertex = ([x, y]) => page.mouse.click(plot.x + x, plot.y + y)
+  for (const finish of ['Enter', 'Escape']) {
+    await zigzagTool.click()
+    await clickVertex(vertices[0])
+    assert.equal(await zigzag.count(), 0)
+    for (const [index, vertex] of vertices.slice(1).entries()) {
+      await clickVertex(vertex)
+      assert(await zigzag.isVisible())
+      const points = (await zigzag.getAttribute('points')).split(' ').map(pair => pair.split(',').map(Number))
+      assert.equal(points.length, index + 2)
+      for (const [i, [x, y]] of points.entries()) {
+        assert(Math.hypot(x - vertices[i][0], y - vertices[i][1]) < 2)
+      }
+    }
+    const points = await zigzag.getAttribute('points')
+    await page.keyboard.press(finish)
+    assert.equal(await zigzagTool.getAttribute('aria-pressed'), 'false')
+    await clickVertex([250, vertices[0][1]])
+    assert.equal(await zigzag.getAttribute('points'), points)
+    await page.keyboard.press('Control+z')
+    assert.equal(await zigzag.count(), 0)
+  }
+  await zigzagTool.click()
+  await clickVertex(vertices[0])
+  await page.keyboard.press('Escape')
+  assert.equal(await zigzagTool.getAttribute('aria-pressed'), 'false')
+  assert.equal(await zigzag.count(), 0)
   for (const [label, type] of [['Trend Line', 'line'], ['Freehand', 'freehand']]) {
     await button(label).click()
     await drag(plot.x + 50, plot.y + plot.height / 2, 70, -20)

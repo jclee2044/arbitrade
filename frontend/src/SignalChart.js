@@ -1,12 +1,14 @@
 import { h, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { CandlestickSeries, createChart, createSeriesMarkers, LineSeries, LineStyle } from 'lightweight-charts'
+import { CandlestickSeries, createChart, createSeriesMarkers, LineSeries } from 'lightweight-charts'
 
 import { easternDate, easternTick, formatEastern } from './chart-data.js'
+import { movingAverageStyle } from './chart-studies.js'
 
 export const studies = [
-  ['sma20', '20-day SMA', '#19746b'], ['sma50', '50-day SMA', '#80465c'],
-  ['sma200', '200-day SMA', '#8b641a'], ['ema200', '200-day EMA', '#4f60a1'],
-]
+  ['sma', 20], ['sma', 50], ['sma', 200], ['ema', 200],
+].map(([type, window]) => ({
+  key: type + window, label: window + '-day ' + type.toUpperCase(), style: movingAverageStyle(type, window),
+}))
 
 const time = iso => Date.parse(iso) / 1000
 
@@ -79,8 +81,7 @@ export default {
       prices = chart.addSeries(CandlestickSeries, { upColor: '#146455', downColor: '#80465c',
         borderVisible: false, wickUpColor: '#146455', wickDownColor: '#80465c',
         lastValueVisible: !props.trade, priceLineVisible: false })
-      lines = studies.map(([key, , color]) => [key, chart.addSeries(LineSeries, { color,
-        lineWidth: 2, lineStyle: key === 'ema200' ? LineStyle.Dashed : LineStyle.Solid,
+      lines = studies.toReversed().map(({ key, style }) => [key, chart.addSeries(LineSeries, { ...style,
         lastValueVisible: false, priceLineVisible: false })])
       markers = createSeriesMarkers(prices, [])
       if (props.trade) {

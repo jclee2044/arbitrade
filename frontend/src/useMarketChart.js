@@ -1,8 +1,8 @@
 import { compositeChartOverlays } from './DrawingLayer.js'
 import { reactive, ref, shallowRef, triggerRef, computed, watch, onMounted, onBeforeUnmount } from 'vue'
-import { createChart, CandlestickSeries, HistogramSeries, LineSeries, LineStyle, TrackingModeExitMode, createSeriesMarkers } from 'lightweight-charts'
+import { createChart, CandlestickSeries, HistogramSeries, LineSeries, TrackingModeExitMode, createSeriesMarkers } from 'lightweight-charts'
 import { adaptCandles, easternTick, easternTimestamp, formatEastern } from './chart-data.js'
-import { movingAverageColors, studyColor } from './chart-studies.js'
+import { crossoverStyles, studyStyle } from './chart-studies.js'
 import { RecentCharts } from './recent-charts.js'
 import roster from './watchlist-roster.json'
 import { weeklySectorStudies } from './sector-studies.js'
@@ -165,7 +165,7 @@ export function useMarketChart(container, paperSnapshot) {
   const drawingTool = ref(null)
   const showExtendedHours = ref(false)
   const marketBands = showLabels => extendedHoursBands(
-    () => prices, () => coverage.value, () => showExtendedHours.value, showLabels)
+    () => prices, () => coverage.value, () => showExtendedHours.value, () => phoneViewport.matches, showLabels)
   const priceBands = marketBands(true)
   const volumeBands = marketBands()
   watch(showExtendedHours, () => {
@@ -348,9 +348,10 @@ export function useMarketChart(container, paperSnapshot) {
     }))
   }
 
+  const pairStyles = computed(() => crossoverStyles(appliedShort.value, appliedLong.value))
   const pair = computed(() => [
-    { name: 'SMA ' + appliedShort.value, color: movingAverageColors.sma, type: 'sma', value: selectedAverage.value?.short },
-    { name: 'SMA ' + appliedLong.value, color: movingAverageColors.sma, type: 'sma', value: selectedAverage.value?.long },
+    { name: 'SMA ' + appliedShort.value, type: 'sma', ...pairStyles.value.short, value: selectedAverage.value?.short },
+    { name: 'SMA ' + appliedLong.value, type: 'sma', ...pairStyles.value.long, value: selectedAverage.value?.long },
   ])
   const benchmark = shallowRef(new Map())
   const sectorWeek = computed(() => timeframe.value === '1w' && roster.sectors.some(item => item.symbol === symbol.value))
@@ -380,7 +381,10 @@ export function useMarketChart(container, paperSnapshot) {
   })
   const visibleStudies = computed(() => [
     ...sectorStudies.value,
-    ...(crossoversOpen.value ? [] : [...presets.value, ...configured.value]),
+    ...(crossoversOpen.value ? [] : [
+      ...presets.value.toSorted((a, b) => b.type.localeCompare(a.type) || a.settings.window - b.settings.window),
+      ...configured.value,
+    ]),
   ])
   watch(sectorStudies, () => { if (chart && !disposed) drawStudies() })
 
@@ -483,14 +487,14 @@ export function useMarketChart(container, paperSnapshot) {
   watch([symbol, timeframe, mode], strengthScale.setAutoScale)
 
   const chartStudies = computed(() => [...(crossoversOpen.value ? pair.value : []), ...visibleStudies.value.map(item => ({
-    name: item.name, type: item.type, color: item.color || studyColor(item),
+    name: item.name, type: item.type, ...studyStyle(item),
     value: selectedTime.value == null ? null : item.rows.find(row => Date.parse(row.timestamp) === selectedTime.value * 1000)?.value,
   }))])
 
   function drawStudies() {
     const showPair = crossoversOpen.value
-    shortLine.applyOptions({ visible: showPair, color: movingAverageColors.sma })
-    longLine.applyOptions({ visible: showPair, color: movingAverageColors.sma })
+    shortLine.applyOptions({ visible: showPair, ...pairStyles.value.short })
+    longLine.applyOptions({ visible: showPair, ...pairStyles.value.long })
     const instances = visibleStudies.value
     const ids = new Set(instances.map((item) => item.id))
     for (const [id, series] of configuredSeries) {
@@ -500,7 +504,7 @@ export function useMarketChart(container, paperSnapshot) {
       let series = configuredSeries.get(item.id)
       if (!series) {
         series = chart.addSeries(LineSeries, {
-          color: item.color || studyColor(item), lineWidth: 2, lineStyle: item.type === 'ema' ? LineStyle.Dashed : LineStyle.Solid,
+          ...studyStyle(item),
           priceLineVisible: false, lastValueVisible: false,
           ...(item.pane === 'price' ? priceOverlayOptions : {}),
           ...(item.pane === 'ratio' ? { priceFormat: { type: 'price', precision: 5, minMove: 0.00001 } } : {}),
@@ -755,7 +759,9 @@ export function useMarketChart(container, paperSnapshot) {
 
   function inspect(event) {
     hover.value = event.point && event.seriesData.has(prices)
-      ? { time: event.time, x: event.point.x, y: event.point.y } : null
+      ? { time: event.time, x: event.point.x, y: event.point.y,
+        clientX: event.sourceEvent?.clientX ?? hover.value?.clientX,
+        clientY: event.sourceEvent?.clientY ?? hover.value?.clientY } : null
   }
 
   function clickCandle(event) {
@@ -801,7 +807,7 @@ export function useMarketChart(container, paperSnapshot) {
   function fitChartLabels() {
     const phone = phoneViewport.matches
     chart.applyOptions({
-      layout: { fontSize: phone ? 10 : 12, attributionLogo: !phone },
+      layout: { fontSize: phone ? 10 : 12 },
       rightPriceScale: { minimumWidth: phone ? 64 : 96 },
       // The phone chart page is scroll-locked. Let the plot keep drags that start diagonally.
       handleScroll: { vertTouchDrag: phone },
@@ -813,7 +819,7 @@ export function useMarketChart(container, paperSnapshot) {
   onMounted(() => {
     chart = createChart(container.value, {
       autoSize: true,
-      layout: { attributionLogo: true, textColor: '#53655d', background: { type: 'solid', color: '#faf8f2' },
+      layout: { attributionLogo: false, textColor: '#53655d', background: { type: 'solid', color: '#faf8f2' },
         panes: { enableResize: true, separatorColor: '#a9b6ad', separatorHoverColor: 'transparent' } },
       grid: { vertLines: { visible: false }, horzLines: { color: '#e3e2d8' } },
       // Reserve label space across volume tick-format changes (e.g. 999 -> 1K).
@@ -833,9 +839,9 @@ export function useMarketChart(container, paperSnapshot) {
     volume = chart.addSeries(HistogramSeries, { priceFormat: { type: 'volume' }, title: 'Volume (shares)' }, 1)
     volume.getPane().setStretchFactor(phoneViewport.matches ? .32 : .25)
     volume.priceScale().applyOptions({ scaleMargins: { top: 0.1, bottom: 0 } })
-    const smaOptions = { ...priceOverlayOptions, visible: false, color: movingAverageColors.sma, lineWidth: 2, priceLineVisible: false, lastValueVisible: false }
-    shortLine = chart.addSeries(LineSeries, smaOptions, 0)
-    longLine = chart.addSeries(LineSeries, smaOptions, 0)
+    const smaOptions = { ...priceOverlayOptions, visible: false, priceLineVisible: false, lastValueVisible: false }
+    longLine = chart.addSeries(LineSeries, { ...smaOptions, ...pairStyles.value.long }, 0)
+    shortLine = chart.addSeries(LineSeries, { ...smaOptions, ...pairStyles.value.short }, 0)
     prices.attachPrimitive({ updateAllViews() { drawingRevision.value++ } })
     prices.attachPrimitive(executions)
     prices.attachPrimitive(priceBands)

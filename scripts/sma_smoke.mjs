@@ -60,6 +60,8 @@ try {
   const presets = await legend.allTextContents()
   await disclosure.click()
   await until(async () => JSON.stringify(await legend.allTextContents()) === JSON.stringify(['SMA 20', 'SMA 50']))
+  const swatchWidths = () => legend.evaluateAll(items => items.map(item => getComputedStyle(item, '::before').height))
+  assert.deepEqual(await swatchWidths(), ['1px', '1.5px'])
   checks.push('Four tabs, crossover disclosure starts closed under Moving Averages, removed sections absent, header sizing and border verified')
   await page.getByText('Crossover windows', {exact:true}).click()
   // Server validation is independent of native input validation.
@@ -79,6 +81,8 @@ try {
   await page.locator('#sma-long').fill('3')
   await page.getByRole('button', { name: 'Apply SMA windows', exact: true }).click()
   await until(async () => (await page.locator('.sma-crossovers .pair-caption').textContent()).includes('SMA 2 and SMA 3'))
+  assert.deepEqual(await swatchWidths(), ['0.5px', '1px'])
+  checks.push('The crossover legend shows a heavier long window for the default 20/50 pair and the neighboring custom 2/3 pair')
   checks.push('UI and HTTP reject zero, fractional and unordered windows; user applies 2/3')
   const params = new URLSearchParams({ source: 'observations', include_status: 'true', as_of: fixture.end,
     short_window: '2', long_window: '3' })

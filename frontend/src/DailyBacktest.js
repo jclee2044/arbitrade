@@ -4,6 +4,7 @@ import { loadBacktest } from './backtest-data.js'
 import ClassroomDecision from './ClassroomDecision.js'
 import DeskAgentChat from './DeskAgentChat.js'
 import { formatEastern, easternDate } from './chart-data.js'
+import { studySwatch } from './chart-studies.js'
 import { requestDeskAgent } from './desk-agent.js'
 import SignalChart, { studies } from './SignalChart.js'
 import { entryFilters, explainSignal, forwardReview, pct, tradeAtSignal, usd } from './signal-review.js'
@@ -161,8 +162,8 @@ export default {
             onChange: e => select(e.target.value) }, sessionOptions.value)])]),
         h('div', { key: 'review', class: 'backtest-grid' }, [
           h('section', [
-            h('div', { class: 'backtest-legend' }, studies.filter(([k]) => ['sma20','sma50',f.variant].includes(k)).map(([k,label,color]) =>
-              h('span', { style: { borderColor: color } }, label))),
+            h('div', { class: 'backtest-legend' }, studies.filter(({ key }) => ['sma20', 'sma50', f.variant].includes(key))
+              .map(({ label, style }) => h('span', studySwatch(style), label))),
             h('div', { class: 'signal-plots' }, [
               h(SignalChart, { key: 'decision', ref: decisionChart, ...chartProps, bars: decisionBars.value, facts: decisionFacts.value,
                 class: 'capture-only-chart', 'aria-hidden': 'true' }),

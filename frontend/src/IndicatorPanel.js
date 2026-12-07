@@ -1,6 +1,6 @@
 import { h, nextTick, ref, watch } from 'vue'
 import { aiDiamond } from './ai-diamond.js'
-import { periods, movingAverageColors, timeframes } from './chart-studies.js'
+import { movingAverageStyle, periods, timeframes } from './chart-studies.js'
 import { average, formatEastern, price } from './chart-data.js'
 import { structureTypes, swingStrength } from './market-structure.js'
 import WatchlistPanel from './WatchlistPanel.js'
@@ -33,7 +33,7 @@ function presets(m, kind) {
         ...periods.map(period => h('button', {
           type: 'button', 'aria-label': title + ' ' + period + ' · ' + label,
           'aria-pressed': m.presets.some(item => item.timeframe === frame && item.type === kind && item.settings.window === period),
-          disabled: m.presetSaving, style: { '--line': movingAverageColors[kind] },
+          disabled: m.presetSaving, style: { '--line': movingAverageStyle(kind, period).color },
           onClick: () => m.togglePreset(kind, period, frame),
         }, String(period))),
       ])),
@@ -69,9 +69,7 @@ function crossoverHistory(m) {
 function structurePanel(m) {
   return h('section', { class: 'rail-details market-structure', 'aria-label': 'Smart Money Concepts indicator' }, [
     h('button', { class: 'structure-master', type: 'button', 'aria-pressed': m.structureEnabled,
-      onClick: () => { m.structureEnabled = !m.structureEnabled } }, [
-      'Smart Money Concepts', h('span', { 'aria-hidden': 'true' }, m.structureEnabled ? 'On' : 'Off'),
-    ]),
+      onClick: () => { m.structureEnabled = !m.structureEnabled } }, 'Smart Money Concepts'),
     h('div', { class: 'structure-toggles relative-strength-toggle' }, [
       h('button', { type: 'button', 'aria-pressed': m.relativeStrengthEnabled,
         onClick: () => { m.relativeStrengthEnabled = !m.relativeStrengthEnabled } }, 'Relative Strength'),
@@ -103,9 +101,17 @@ function structurePanel(m) {
 
 const drawingIcons = {
   line: 'M6 18L18 6 M2 18a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M18 4a2 2 0 1 0 4 0a2 2 0 1 0 -4 0',
+  zigzag: 'M3 18L9 6L15 16L21 5',
   freehand: 'M2 17C5 17 7 4 11 4C16 4 5 20 11 20C15 20 16 10 19 11C21 12 19 16 22 15',
   fibonacci: 'M3 4h18 M3 9h18 M3 13h18 M3 17h18 M3 20h18',
   eraser: 'M3 14l11-11a1 1 0 0 1 2 0l5 5a1 1 0 0 1 0 2L11 20H8l-5-5z M8 9l8 8 M11 20h10',
+  extendedHours: 'M4 5h16v14H4z M12 5v14 M13 9l4-4 M12 14l8-8 M12 19l8-8 M17 19l3-3',
+}
+
+function drawingIcon(name) {
+  return h('svg', { viewBox: '0 0 24 24', width: 21, height: 21, fill: 'none', stroke: 'currentColor',
+    'stroke-width': 1.8, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' },
+  [h('path', { d: drawingIcons[name] })])
 }
 
 function drawingPanel(m) {
@@ -113,23 +119,19 @@ function drawingPanel(m) {
     return h('button', {
       'aria-pressed': m.drawingTool === value, disabled: !m.latest,
       onClick: () => { m.drawingTool = m.drawingTool === value ? null : value },
-    }, drawingIcons[value] ? [
-      h('svg', { viewBox: '0 0 24 24', width: 21, height: 21, fill: 'none', stroke: 'currentColor',
-        'stroke-width': 1.8, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' },
-      [h('path', { d: drawingIcons[value] })]), name,
-    ] : name)
+    }, drawingIcons[value] ? [drawingIcon(value), name] : name)
   }
   return [
     h('div', { class: 'drawing-buttons drawing-tool-list' }, [
-      tool('Trend Line', 'line'), tool('Freehand', 'freehand'), tool('Eraser', 'eraser'),
+      tool('Trend Line', 'line'), tool('Zigzag', 'zigzag'), tool('Freehand', 'freehand'), tool('Eraser', 'eraser'),
     ]),
     h('section', { class: 'drawing-overlays', 'aria-labelledby': 'drawing-overlays-title' }, [
       h('h3', { id: 'drawing-overlays-title' }, 'Overlays'),
       h('div', { class: 'drawing-buttons drawing-tool-list' }, [
         tool('Fibonacci Retracement', 'fibonacci'),
-        h('button', { 'aria-pressed': m.showExtendedHours,
+        h('button', { class: 'extended-hours-toggle', 'aria-pressed': m.showExtendedHours,
           onClick: () => { m.showExtendedHours = !m.showExtendedHours } }, [
-          h('span', { class: 'extended-hours-swatch', 'aria-hidden': 'true' }),
+          drawingIcon('extendedHours'),
           'Extended Hours Shading',
         ]),
       ]),

@@ -13,7 +13,7 @@ export function weeklySectorStudies(symbol, candles, coverage, benchmark) {
     previous = time
   }
   return [
-    { id: 'sector-ma', name: '30-week average', type: 'sma', pane: 'price', color: '#a95620', rows: average },
+    { id: 'sector-ma', name: '30-week average', type: 'sma', pane: 'price', settings: { window: 30 }, rows: average },
     { id: 'sector-rs', name: 'Relative strength · ' + symbol + ' / S&P 500', type: 'ratio',
       pane: 'ratio', color: '#206440', rows: strength },
   ]

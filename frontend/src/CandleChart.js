@@ -4,7 +4,7 @@ import RelativeStrengthLayer from './RelativeStrengthLayer.js'
 import { h } from 'vue'
 import { useSlidingSelector } from './useSlidingSelector.js'
 import { formatEastern, formatEasternTimestamp, price } from './chart-data.js'
-import { timeframes } from './chart-studies.js'
+import { studySwatch, timeframes } from './chart-studies.js'
 
 function replayControls(m) {
   return h('section', { class: 'replay-controls', 'aria-label': 'Recorded observations' }, [
@@ -32,16 +32,19 @@ function replayControls(m) {
   ])
 }
 
-function hoverCard(m) {
+function hoverCard(m, mobile) {
   const bar = m.hoveredCandle
   if (!bar) return null
+  if (mobile && m.hover.clientY == null) return null
   const phase = m.coverage[bar.time]?.session_phase
   const rows = [['Open', price(bar.open)], ['High', price(bar.high)], ['Low', price(bar.low)], ['Close', price(bar.close)],
     ...(bar.volume == null ? [] : [[m.coverage[bar.time]?.volume_provenance === 'yahoo_quote_counter'
       ? 'Observed volume' : 'Volume', bar.volume.toLocaleString('en-US')]])]
-  return h('div', { class: 'hover-card', 'aria-hidden': 'true',
-    style: { left: `clamp(4px, ${m.hover.x + 14}px, calc(100% - 178px))`,
-      top: `clamp(4px, ${m.hover.y + 14}px, calc(100% - 166px))` } }, [
+  const style = mobile
+    ? { '--contact-x': `${m.hover.clientX}px`, '--contact-y': `${m.hover.clientY}px` }
+    : { left: `clamp(4px, ${m.hover.x + 14}px, calc(100% - 178px))`,
+      top: `clamp(4px, ${m.hover.y + 14}px, calc(100% - 166px))` }
+  return h('div', { class: ['hover-card', mobile && 'hover-card-mobile'], 'aria-hidden': 'true', style }, [
     h('strong', formatEastern(bar.time)),
     phase ? h('div', phase === 'premarket' ? 'Premarket' : 'After hours') : null,
     h('dl', { class: 'facts' }, rows.flatMap(([key, value]) => [h('dt', key), h('dd', value)])),
@@ -95,8 +98,8 @@ export default {
           }, label)),
         ]),
         m.mode === 'replay' ? replayControls(m) : null,
-        h('div', { class: 'overlay-legend', 'aria-label': 'Plotted indicators' }, m.chartStudies.map(item =>
-          h('span', { class: ['study-key', item.type === 'ema' && 'dashed'], style: { '--line': item.color } }, item.name))),
+        h('div', { class: 'overlay-legend', role: 'group', 'aria-label': 'Plotted indicators' }, m.chartStudies.map(item =>
+          h('span', studySwatch(item), item.name))),
         h('div', { class: 'plot-wrap' }, [
           h('div', { ref: props.chartHost, class: 'chart', role: 'img',
             'aria-describedby': m.executionGroups?.length ? 'paper-executions' : undefined,
@@ -107,9 +110,12 @@ export default {
           m.chartPreviewAt ? h('p', { class: 'chart-preview', role: 'status' },
             'Cached chart as of ' + formatEasternTimestamp(m.chartPreviewAt) + ' · Awaiting verification') : null,
           m.failure ? h('p', { class: 'chart-empty chart-error', role: 'alert' }, m.failure)
-            : !last ? h('p', { class: 'chart-empty' }, m.mode === 'replay' ? 'No candles at this replay step.' : 'Waiting for stored or live observations.') : null,
-          hoverCard(m),
+            : !last ? h('p', { class: 'chart-empty' }, m.mode === 'replay' ? 'No candles at this replay step.' :
+              m.chartVerified ? 'No stored or live observations available.' : m.transport.startsWith('Disconnected') ? m.transport :
+                'Waiting for stored or live observations.') : null,
+          props.mobile ? null : hoverCard(m, false),
         ]),
+        props.mobile ? hoverCard(m, true) : null,
         h(ExecutionDescriptions, { groups: m.executionGroups, clipped: m.clippedExecutions }),
       ])
     }

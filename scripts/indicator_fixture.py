@@ -34,3 +34,19 @@ def add_structure_fixture(database):
                 store.record(dict(id='MSFT', time=int(source.timestamp() * 1000), price=price, test_data=True),
                              minute + timedelta(seconds=delay), source_time_utc=source.isoformat())
     return len(bars) * 3
+
+
+def add_average_fixture(database):
+    start = datetime(2026, 11, 10, 14, 30, tzinfo=UTC)
+    count = 245
+    with ObservationStore(database) as store:
+        for index in range(count):
+            minute = start + timedelta(minutes=index)
+            swing = 24 - abs(index % 48 - 24)
+            close = round(114 + index / 25 + swing / 2 + (index % 3 - 1) * .65, 2)
+            for offset, price in [(10, close - .8), (25, close + 1), (50, close)]:
+                source = minute + timedelta(seconds=offset)
+                received = minute + timedelta(seconds=60 if offset == 50 else offset + 1)
+                store.record(dict(id='TSLA', time=int(source.timestamp() * 1000), price=price, test_data=True),
+                             received, source_time_utc=source.isoformat())
+    return count * 3

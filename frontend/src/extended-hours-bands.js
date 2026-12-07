@@ -1,6 +1,6 @@
 const phases = {
-  premarket: { fill: '#fbf6e5', label: 'Premarket', short: 'Pre' },
-  after_hours: { fill: '#fbf3dc', label: 'After hours', short: 'Post' },
+  premarket: { fill: '#fbf7e9', mobileFill: '#f3e9c9', label: 'Pre' },
+  after_hours: { fill: '#fbf5e2', mobileFill: '#eedba8', label: 'Post' },
 }
 
 // Group consecutive candle slots within one session. Overnight time is
@@ -22,7 +22,7 @@ function visibleBands(prices, coverage, range) {
   return bands
 }
 
-export function extendedHoursBands(getPrices, getCoverage, isEnabled, showLabels = false) {
+export function extendedHoursBands(getPrices, getCoverage, isEnabled, isMobile, showLabels = false) {
   let chart, invalidate
   const renderer = { draw(target) {
     if (!isEnabled()) return
@@ -33,6 +33,7 @@ export function extendedHoursBands(getPrices, getCoverage, isEnabled, showLabels
     if (!bands.length) return
     const halfBar = scale.options().barSpacing / 2
     const seam = Math.min(1.5, halfBar / 2)
+    const mobile = isMobile()
 
     target.useBitmapCoordinateSpace(({ context, bitmapSize, horizontalPixelRatio, verticalPixelRatio }) => {
       const pixel = x => Math.round(x * horizontalPixelRatio)
@@ -46,19 +47,18 @@ export function extendedHoursBands(getPrices, getCoverage, isEnabled, showLabels
         const start = pixel(left - halfBar + (touchesPrevious ? seam : 0))
         const end = pixel(right + halfBar - (touchesNext ? seam : 0))
         const phase = phases[band.phase]
-        context.fillStyle = phase.fill
+        context.fillStyle = mobile ? phase.mobileFill : phase.fill
         context.fillRect(start, 0, Math.max(1, end - start), bitmapSize.height)
         if (!showLabels) continue
         const visibleStart = Math.max(0, start)
         const visibleEnd = Math.min(bitmapSize.width, end)
         const labelWidth = visibleEnd - visibleStart - pixel(8)
-        context.font = `600 ${10 * verticalPixelRatio}px system-ui`
-        const label = context.measureText(phase.label).width <= labelWidth ? phase.label : phase.short
-        if (context.measureText(label).width > labelWidth) continue
-        context.fillStyle = '#796b4b'
+        context.font = `400 ${10 * verticalPixelRatio}px system-ui`
+        if (context.measureText(phase.label).width > labelWidth) continue
+        context.fillStyle = mobile ? '#604e2e' : '#796b4b'
         context.textAlign = 'center'
         context.textBaseline = 'top'
-        context.fillText(label, (visibleStart + visibleEnd) / 2, 5 * verticalPixelRatio)
+        context.fillText(phase.label, (visibleStart + visibleEnd) / 2, 5 * verticalPixelRatio)
       }
       context.restore()
     })
