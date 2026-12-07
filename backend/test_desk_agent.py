@@ -9,7 +9,7 @@ from uuid import uuid4
 
 from backend.classroom_decisions import ChartCapture, ClassroomDecisions
 from backend.decision_provider import ProviderFailure, STRATEGY_RULES
-from backend.desk_agent import DeskAgentRequest, build_desk_agent, run_desk_agent
+from backend.desk_agent import DeskAgentRequest, build_desk_agent, build_paper_agent, run_desk_agent
 from backend.test_classroom_decisions import Provider, capture
 from scripts.swing_knowledge import search
 
@@ -30,7 +30,7 @@ class ControlledModel(Model):
     async def get_response(self, system_instructions, input, model_settings, tools, output_schema,
                            handoffs, tracing, **kwargs):
         self.inputs.append(input)
-        if len(self.inputs) == 1:
+        if self.calls and len(self.inputs) == 1:
             output = [
                 ResponseFunctionToolCall(name=name, type='function_call',
                                          call_id=f'call_{index}', arguments=json.dumps(args))
@@ -167,3 +167,77 @@ class DeskAgentTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(messages), 1)
         self.assertIsNone(unrelated['previous_assessment'])
         self.assertEqual(len(self.provider.received), 2)
+
+
+
+class SavedPaperChatTests(unittest.IsolatedAsyncioTestCase):
+    from backend import test_automation as fixture
+    setUp = fixture.AutomationTests.setUp
+    quote = fixture.AutomationTests.quote
+    claim = fixture.AutomationTests.claim
+    capture = fixture.AutomationTests.capture
+
+    async def test_answers_use_saved_decision_and_current_fill_status(self):
+        from backend.chart_decisions import decide_image
+
+        store = ClassroomDecisions(self.state)
+        conversation = uuid4()
+        claim = self.claim()
+        manual = await decide_image(self.ds, claim['snapshot']['snapshot']['snapshot_id'], self.capture(claim))
+        attempt = await self.auto.analyze(claim['attempt']['id'], self.capture(claim))
+        selected = attempt['decision_id']
+
+        async def ask(identifier, question):
+            model = ControlledModel([])
+            agent = build_paper_agent(model)
+            self.assertEqual(agent.tools, [])
+            request = DeskAgentRequest(question=question, decision_id=identifier, conversation_id=conversation)
+            with patch.dict(os.environ, {'OPENAI_API_KEY': 'offline-placeholder'}), patch(
+                    'backend.desk_agent.build_paper_agent', return_value=agent):
+                answer = await run_desk_agent(request, store)
+            self.assertEqual(answer['status'], 'ok')
+            self.assertEqual(answer['tool_results'], [])
+            messages = model.inputs[0]
+            record = json.loads(messages[0]['content'].split('\n', 1)[1])
+            self.assertEqual(messages[0]['role'], 'developer')
+            self.assertEqual(record['decision_id'], identifier)
+            return record, messages[1:]
+
+        before = self.broker.snapshot(self.account)
+        pending, _ = await ask(selected, 'Has my order filled?')
+        self.assertFalse(pending['paper_outcome']['trade_recorded'])
+        self.assertEqual(before, self.broker.snapshot(self.account))
+        self.quote('2026-11-10T15:09:10Z', 20)
+        before = self.broker.snapshot(self.account)
+        fills_before = self.provider.calls
+        filled, history = await ask(selected, 'And now?')
+        self.assertEqual([message['role'] for message in history], ['user', 'assistant', 'user'])
+        self.assertEqual(history[0]['content'], 'Has my order filled?')
+        self.assertEqual(filled['paper_outcome']['fill_account']['cash'], '920')
+        self.assertEqual(filled['paper_outcome']['fill_account']['shares'], 4)
+        self.assertEqual(filled['frozen_account']['cash'], '1000')
+        self.assertEqual(filled['reviewer']['verdict'], 'support_buy')
+        unrelated, history = await ask(manual['id'], 'Which decision is this?')
+        self.assertEqual(len(history), 1)
+        self.assertFalse(unrelated['paper_outcome']['trade_recorded'])
+        self.assertEqual(self.broker.snapshot(self.account), before)
+        self.assertEqual(self.provider.calls, fills_before)
+
+    async def test_missing_record_has_no_model_call_and_mixed_inputs_are_rejected(self):
+        from fastapi import Response
+        from pydantic import ValidationError
+        from backend.main import app, desk_agent
+
+        store = ClassroomDecisions(self.state)
+        identifier = uuid4()
+        for extra in [dict(capture=capture()), dict(data_mode='replay'),
+                      dict(data_mode='live', strategy={'variant': 'baseline'})]:
+            with self.assertRaises(ValidationError):
+                DeskAgentRequest(question='Why?', decision_id=identifier, **extra)
+
+        with patch.object(app.state, 'classroom_decisions', store, create=True), patch(
+                'backend.desk_agent.build_paper_agent') as create_agent:
+            response = Response()
+            result = await desk_agent(DeskAgentRequest(question='Why?', decision_id=identifier), response)
+            self.assertEqual((response.status_code, result['error_code']), (404, 'paper_decision_not_found'))
+            create_agent.assert_not_called()

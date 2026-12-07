@@ -501,6 +501,7 @@ def setup_paper(application, *, background=False):
     application.state.classroom_decisions = ClassroomDecisions(broker.path,
         provider=getattr(application.state, 'classroom_provider', None))
     application.state.paper = broker
+    application.state.paper_background = background
     application.state.subscriptions = LiveSubscriptions(application.state.feed)
     application.state.paper_replays = {}
     application.state.decisions = DecisionService(broker.path, broker.market, broker,
@@ -542,9 +543,9 @@ def paper_pnl_history(account_id: str, symbol: str, before: int | None = None):
 
 
 @app.get('/api/paper/account')
-def paper_account(account_id: str = 'live', include_events: bool = False, include_pnl_history: bool = True):
+def paper_account(account_id: str = 'live', include_events: bool = False, include_pnl_history: bool = False):
     try:
-        if account_id == 'live':
+        if account_id == 'live' and not app.state.paper_background:
             app.state.paper.catch_up_live()
         return app.state.paper.snapshot(account_id, include_events=include_events, include_pnl_history=include_pnl_history)
     except ValueError as error:
@@ -578,7 +579,7 @@ async def paper_response(account_id, result, include_pnl_history):
 
 @app.post('/api/paper/actions')
 @app.post('/api/paper/v2/actions')
-async def paper_action(request: PaperAction, include_pnl_history: bool = True):
+async def paper_action(request: PaperAction, include_pnl_history: bool = False):
     try:
         context = await paper_request_context(request.account_id, receipt_boundary=True)
         result = app.state.paper.execute(**request.model_dump(), **context)
@@ -590,7 +591,7 @@ async def paper_action(request: PaperAction, include_pnl_history: bool = True):
 
 
 @app.post('/api/paper/orders/{order_id}/cancel')
-async def cancel_paper_order(order_id: int, request: PaperRequest, include_pnl_history: bool = True):
+async def cancel_paper_order(order_id: int, request: PaperRequest, include_pnl_history: bool = False):
     try:
         result = app.state.paper.cancel(**request.model_dump(), order_id=order_id,
                                        **(await paper_request_context(request.account_id)))
@@ -697,7 +698,8 @@ async def assess_strategy(request: StrategyDecisionRequest):
 @app.post('/api/desk-agent')
 async def desk_agent(request: DeskAgentRequest, response: Response):
     result = await run_desk_agent(request, app.state.classroom_decisions)
-    response.status_code = {'unavailable': 503, 'provider_error': 502, 'timeout': 504}.get(result['status'], 200)
+    response.status_code = {'not_found': 404, 'invalid_record': 409, 'unavailable': 503,
+                            'provider_error': 502, 'timeout': 504}.get(result['status'], 200)
     return result
 
 
@@ -731,11 +733,14 @@ class AutomationStart(BaseModel):
     interval: str='1m'
     short_window: int=20
     long_window: int=50
+    run_only: bool=False
+    request_id: str | None=None
 
 
 class AutomationClaim(BaseModel):
     run_id: str
     candle_timestamp: str
+    initial: bool=False
 
 
 class AutomationCapture(BaseModel):
@@ -761,7 +766,7 @@ def automation_stop(run_id: str):
 
 @app.post('/api/paper/automation/claim')
 def automation_claim(request: AutomationClaim):
-    try:return app.state.automation.claim(request.run_id,request.candle_timestamp)
+    try:return app.state.automation.claim(**request.model_dump())
     except ValueError as e:raise HTTPException(status_code=422,detail=str(e)) from e
 
 

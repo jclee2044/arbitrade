@@ -108,7 +108,7 @@
     "evidence": "Creator chapter and companion episode transcript",
     "lesson": "A multi-day position consumes buying power that may be needed for a better opportunity. Evaluate new ideas alongside existing positions.",
     "hypothesis": "Cap proposed shares by available buying power and remaining portfolio risk. For a short also require confirmed borrow availability, borrow cost and margin. Return wait with the missing input or binding constraint.",
-    "requires": "Timestamped account snapshot, open positions and declared exposure limits. Arbitrade's current paper account supports long inventory only.",
+    "requires": "Timestamped account snapshot, open positions and declared exposure limits. The current paper account in arbitrade supports long inventory only.",
     "source": {
       "title": "16 Years of Swing Trading Lessons in 12 Minutes",
       "author": "TheOneLanceB",

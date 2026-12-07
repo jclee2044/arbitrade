@@ -33,11 +33,15 @@ def records(path):
         symbol=json.loads(r['payload_json'])['symbol'],interval=json.loads(r['payload_json'])['interval']) for r in rows]
 
 
+class PaperDecisionNotFound(ValueError):
+    pass
+
+
 def summary(path,identifier):
     with closing(sqlite3.connect(Path(path).resolve().as_uri()+'?mode=ro',uri=True)) as c:
         c.row_factory=sqlite3.Row;c.execute('BEGIN')
         d=c.execute('SELECT * FROM decisions WHERE id=?',(identifier,)).fetchone()
-        if not d:raise ValueError('Decision not found')
+        if not d:raise PaperDecisionNotFound('Decision not found')
         saved=c.execute('SELECT * FROM decision_snapshots WHERE id=?',(d['snapshot_id'],)).fetchone()
         if not saved:raise ValueError('Decision has no saved snapshot')
         if sha256(saved['payload_json'].encode()).hexdigest()!=saved['payload_sha256']:raise ValueError('Snapshot integrity failed')

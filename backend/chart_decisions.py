@@ -11,12 +11,14 @@ import uuid
 import zlib
 from datetime import UTC, datetime
 
-from backend.decision_provider import ProviderFailure, parse_answer, request_body
+from backend.decision_provider import TRADE_ACTIONS, ProviderFailure, parse_answer, request_body
 
 
 def questions():
     action = request_body({})['questions'][0]
     action['name'] = 'action'
+    action['instructions'] += (' A trade also requires readable chart evidence that agrees with the frozen '
+                               'crossover. If the image is unclear or conflicts with the data, wait or hold.')
     return [action, dict(type='choice', name='crossover',
         instructions='At the last selected candle, inspect the blue short SMA and amber long SMA in the PNG. '
         'Is an upward crossover, downward crossover, or no crossover visible? Judge the image itself; '
@@ -135,7 +137,8 @@ async def decide_image(service,snapshot_id,capture):
             c.execute('UPDATE decision_images SET png=?,metadata_json=? WHERE decision_id=?',(raw,encoded(meta),identifier))
         response=await asyncio.wait_for(asyncio.to_thread(provider.decide_image,json.loads(encoded(s)),capture['image_url'],qs),provider.timeout+1)
         answers=response.get('answers') if isinstance(response,dict) else None
-        if not isinstance(answers,list) or len(answers)!=3 or any(not isinstance(a,dict) for a in answers):
+        if not isinstance(answers,list) or len(answers)!=3 or any(
+                not isinstance(a,dict) or not isinstance(a.get('name'),str) for a in answers):
             raise ProviderFailure('malformed_answer','expected_three_named_answers')
         by_name={a.get('name'):a for a in answers}
         if set(by_name)!=set(q['name'] for q in qs):raise ProviderFailure('malformed_answer','missing_or_duplicate_named_answer')
@@ -145,10 +148,11 @@ async def decide_image(service,snapshot_id,capture):
         actual=s['indicators']['crossover'] or 'none'
         comparison='unreadable' if visual=='unreadable' or evidence=='unreadable' else 'insufficient' if evidence!='sufficient' else 'match' if visual==actual else 'conflict'
         valid,reason,quantity=validate_proposal(s,action)
-        status='valid' if valid else 'invalid_proposal'
-        if comparison!='match':status={'unreadable':'unreadable_image','insufficient':'insufficient_evidence','conflict':'conflicting_signal'}[comparison]
-        result.update(status=status,validation_status='valid' if valid and comparison=='match' else 'rejected',
-            error_code=None if status=='valid' else 'account_rule_violation' if comparison=='match' else 'recapture_or_review_'+comparison,
+        status,error_code=('valid',None) if valid else ('invalid_proposal','account_rule_violation')
+        if action in TRADE_ACTIONS and comparison!='match':
+            status={'unreadable':'unreadable_image','insufficient':'insufficient_evidence','conflict':'conflicting_signal'}[comparison]
+            error_code='recapture_or_review_'+comparison
+        result.update(status=status,validation_status='valid' if status=='valid' else 'rejected',error_code=error_code,
             proposal=action,quantity=quantity,answer_json=encoded(normalized['action']),
             explanation=explanation(s,action,reason)+f' Visual claim: {visual}; Python crossover: {actual}; evidence: {evidence}; comparison: {comparison}.',
             paper_order_eligible=0)

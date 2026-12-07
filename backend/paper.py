@@ -41,6 +41,9 @@ class PaperBroker:
         self.path = Path(state_database).resolve()
         self.market = Path(observation_database).resolve()
         self.path.parent.mkdir(parents=True, exist_ok=True)
+        with closing(sqlite3.connect(self.path, timeout=10)) as c:
+            # The dashboard reads committed chart and paper state while the broker writes.
+            c.execute('PRAGMA journal_mode=WAL')
         with self.transaction() as c:
             c.executescript('''
                 CREATE TABLE IF NOT EXISTS paper_accounts (
@@ -123,7 +126,7 @@ class PaperBroker:
                         (account_id, symbol)).fetchone()
         return row[0] if row else 0
 
-    def snapshot(self, account_id='live', *, include_events=True, include_pnl_history=True):
+    def snapshot(self, account_id='live', *, include_events=True, include_pnl_history=True, include_fill_pnl=False):
         with closing(sqlite3.connect(self.path)) as c:
             c.row_factory = sqlite3.Row
             c.execute('BEGIN')
@@ -141,9 +144,12 @@ class PaperBroker:
                 WHERE o.account_id=? ORDER BY e.id
                 ''', (account_id,))]
             pnl_history, pnl_summary = pnl.read(c, account_id, positions, include_history=include_pnl_history)
+            if include_fill_pnl and not include_pnl_history:
+                pnl_history = [dict(row) for row in c.execute('''SELECT * FROM paper_pnl_history
+                    WHERE account_id=? AND fill_id IS NOT NULL ORDER BY id''', (account_id,))]
         return dict(account=account, positions=positions, orders=orders, fills=fills,
                     order_protocol_version=2, **audit,
-                    **({'pnl_history': pnl_history} if include_pnl_history else {}), pnl_summary=pnl_summary,
+                    **({'pnl_history': pnl_history} if include_pnl_history or include_fill_pnl else {}), pnl_summary=pnl_summary,
                     simulated=True, currency='USD', starting_cash='1000', fees='0', configured_order_size=self.order_size)
 
     def pnl_page(self, account_id, symbol, before=None):
@@ -429,7 +435,7 @@ class PaperBroker:
         with closing(sqlite3.connect(self.market.as_uri()+'?mode=ro', uri=True)) as c:
             rows = c.execute('''SELECT r.id,r.observation_id,r.received_at_utc,o.source_time_utc,o.payload_json,
                               o.supersedes_observation_id,(SELECT MIN(id) FROM receipts WHERE observation_id=o.id)
-                              FROM receipts r JOIN observations o ON o.id=r.observation_id
+                              FROM receipts r CROSS JOIN observations o ON o.id=r.observation_id
                               WHERE r.id>? AND o.provider='yahoo' ORDER BY r.id''',
                              (cursor,)).fetchall()
         for row in rows:

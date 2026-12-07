@@ -20,8 +20,8 @@ def png(binding):
     return 'data:image/png;base64,'+base64.b64encode(data).decode()
 
 
-def answers(visual='up',evidence='sufficient'):
-    choices=dict(action='hold',crossover=visual,evidence=evidence)
+def answers(visual='up',evidence='sufficient',action='hold'):
+    choices=dict(action=action,crossover=visual,evidence=evidence)
     return dict(model=MODEL,answers=[dict(type='choice',name=q['name'],choice=choices[q['name']],confidence=1,
         probabilities=[dict(value=v['value'],probability=int(v['value']==choices[q['name']])) for v in q['choices']]) for q in questions()])
 
@@ -74,7 +74,7 @@ class ChartDecisionTests(existing.DecisionTests.__bases__[0]):
         sid,capture=self.capture();before=self.paper_records()
         for visual,evidence,status in [('down','sufficient','conflicting_signal'),('unreadable','sufficient','unreadable_image'),
                                       ('up','insufficient','insufficient_evidence'),('up','unreadable','unreadable_image')]:
-            self.provider.decide_image=lambda *args:answers(visual,evidence)
+            self.provider.decide_image=lambda *args:answers(visual,evidence,'buy')
             result=await decide_image(self.service,sid,capture)
             self.assertEqual(result['status'],status);self.assertFalse(result['paper_order_eligible'])
             self.assertEqual(result['image_analysis']['answers']['crossover']['choice'],visual)

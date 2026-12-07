@@ -29,7 +29,8 @@ class VoiceTests(unittest.IsolatedAsyncioTestCase):
     async def test_manual_no_trade_summary_read_only_and_missing_review(self):
         claim=self.claim();decision=await decide_image(self.ds,claim['snapshot']['snapshot']['snapshot_id'],self.capture(claim))
         before=self.stored();r=summary(self.state,decision['id'])
-        self.assertEqual(r['analyst']['proposal'],'buy');self.assertEqual(r['reviewer']['verdict'],'accept')
+        self.assertEqual(r['analyst']['proposal'], 'buy')
+        self.assertEqual(r['reviewer']['verdict'], 'support_buy')
         self.assertEqual(r['symbol'],'AAPL');self.assertEqual(r['indicators']['crossover'],'up')
         self.assertFalse(r['paper_outcome']['trade_recorded']);self.assertIsNone(r['paper_outcome']['order'])
         self.assertEqual(r['current_recorded_account']['cash'],'1000');self.assertEqual(before,self.stored())

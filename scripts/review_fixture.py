@@ -30,7 +30,8 @@ class ReviewProvider(ControlledProvider):
         assert question==review_question()
         if self.review_calls==4:raise ProviderFailure('timeout','controlled_review_timeout')
         if self.review_calls==5:return dict(model=self.model,answers=[])
-        return review_answer('reject_unsupported_signal' if self.review_calls==2 else 'accept')
+        return review_answer('reject_unsupported_signal' if self.review_calls==2 else None,
+                             proposal=evidence['analyst']['proposal'])
 
 
 @asynccontextmanager

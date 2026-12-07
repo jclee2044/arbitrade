@@ -46,7 +46,8 @@ class Provider:
     def review(self, evidence, image_url, question):
         raw, binding, metadata = decode_png(image_url)
         assert binding['snapshot_id'] == evidence['snapshot']['snapshot_id']
-        return review_answer('reject_unsupported_signal' if app.state.veto else 'accept')
+        return review_answer('reject_unsupported_signal' if app.state.veto else None,
+                             proposal=evidence['analyst']['proposal'])
 
 
 @asynccontextmanager

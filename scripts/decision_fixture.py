@@ -18,8 +18,9 @@ def answer(choice='hold'):
         probabilities=[dict(value=action, probability=float(action==choice)) for action in ACTIONS])])
 
 
-def review_answer(verdict='accept'):
-    from backend.decision_review import VERDICTS
+def review_answer(verdict=None, *, proposal='hold'):
+    from backend.decision_review import ACCEPTED_VERDICTS, VERDICTS
+    verdict = verdict or ACCEPTED_VERDICTS[proposal]
     return dict(model=MODEL,answers=[dict(type='choice',name='review_verdict',choice=verdict,confidence=1.0,
         probabilities=[dict(value=v,probability=float(v==verdict)) for v in VERDICTS])])
 
@@ -27,7 +28,7 @@ def review_answer(verdict='accept'):
 class ControlledProvider:
     name, model, mode, timeout = 'controlled-fixture', MODEL, 'controlled', 0.1
     def __init__(self):self.calls=0
-    def review(self,evidence,image_url,question):return review_answer()
+    def review(self,evidence,image_url,question):return review_answer(proposal=evidence['analyst']['proposal'])
     def decide(self,snapshot):
         self.calls+=1
         if self.calls==2:raise ProviderFailure('timeout','controlled_provider_timeout')
@@ -44,7 +45,8 @@ class ControlledProvider:
             c.execute('INSERT INTO fixture_image_receipts VALUES (?,?,?)',(raw,snapshot['snapshot_id'],json.dumps(questions)))
             calls=c.execute('SELECT COUNT(*) FROM fixture_image_receipts').fetchone()[0]
         if calls==5:raise ProviderFailure('timeout','controlled_image_timeout')
-        choices={'action':'hold','crossover':'down' if calls==2 else 'unreadable' if calls==3 else 'up','evidence':'sufficient'}
+        choices={'action':'buy' if calls in (2,3) else 'hold',
+                 'crossover':'down' if calls==2 else 'unreadable' if calls==3 else 'up','evidence':'sufficient'}
         return dict(model=MODEL,answers=[dict(type='choice',name=q['name'],choice=choices[q['name']],confidence=1.0,
             probabilities=[dict(value=v['value'],probability=float(v['value']==choices[q['name']])) for v in q['choices']])
             for q in questions if not (calls==4 and q['name']=='evidence')])

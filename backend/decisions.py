@@ -14,6 +14,7 @@ from backend.candles import form_candles, utc_datetime
 from backend.decision_provider import OpenAIDecisions, ProviderFailure, parse_answer
 from backend.indicators import with_averages, validate_windows, configured_indicators
 from backend.timeframes import TIMEFRAMES, MinuteVersion, derive_timeframe, sessions_for_chart
+from backend.watchlist_symbols import valid_chart_symbol
 from backend.pnl import money
 from fractions import Fraction
 
@@ -23,8 +24,8 @@ def encoded(value):
 
 
 def candle_end(symbol, interval, timestamp):
-    if symbol != 'AAPL' or interval not in TIMEFRAMES:
-        raise ValueError('Choose AAPL and a supported interval')
+    if not valid_chart_symbol(symbol) or interval not in TIMEFRAMES:
+        raise ValueError('Choose a valid chart ticker and a supported interval')
     stamp = utc_datetime(timestamp)
     sessions = sessions_for_chart('NASDAQ', interval, stamp.date(), stamp.date())
     for session in sessions:
@@ -35,6 +36,27 @@ def candle_end(symbol, interval, timestamp):
                 break
             return min(session.closed, stamp+timedelta(minutes=duration)) if duration else session.closed
     raise ValueError('Candle timestamp must be an aligned regular-session interval start')
+
+
+def automation_history_start(interval, boundary, long_window, instances):
+    duration = TIMEFRAMES[interval]
+    if duration is None:
+        return None
+    warmup = max([long_window, *(item['settings']['window'] for item in instances)])
+    bars = 202 + warmup
+    days = 10 + (bars * duration // 390) * 2
+    if days > 100:
+        return None
+    sessions = sessions_for_chart('NASDAQ', interval, boundary.date() - timedelta(days=days), boundary.date())
+    for session in reversed(sessions):
+        minutes = int((min(boundary, session.closed) - session.opened).total_seconds() // 60)
+        if minutes <= 0:
+            continue
+        count = (minutes + duration - 1) // duration
+        if count >= bars:
+            return session.opened + timedelta(minutes=(count - bars) * duration)
+        bars -= count
+    return None
 
 
 class DecisionService:
@@ -85,7 +107,8 @@ class DecisionService:
         return dict(snapshot=payload, sha256=row[1], **({'records': json.loads(row[2])} if evidence else {}))
 
     def freeze(self, *, account_id='live', symbol='AAPL', interval='1m', candle_timestamp,
-               short_window=20, long_window=50, chart_start=None, chart_end=None, instances=(), replay=None):
+               short_window=20, long_window=50, chart_start=None, chart_end=None, instances=(), replay=None,
+               account_as_of=None, automation=False):
         validate_windows(short_window, long_window)
         symbol = symbol.strip().upper()
         stamp = utc_datetime(candle_timestamp)
@@ -101,21 +124,23 @@ class DecisionService:
         if replay is not None and replay.symbol != symbol:
             raise ValueError('Replay symbol does not match requested symbol')
         boundary = min(cutoff, utc_datetime(available))
+        source_start = automation_history_start(interval, boundary, long_window, instances) if automation else None
         # A consistent read transaction freezes all visible market records first.
         if replay is not None:
             market = replay.connection
-            records = self._market_records(market, symbol, boundary)
+            rows = self._market_receipts(market, symbol)
         elif self.market.exists():
             with closing(sqlite3.connect(self.market.as_uri()+'?mode=ro', uri=True)) as market:
-                market.execute('BEGIN')
-                records = self._market_records(market, symbol, boundary)
+                rows = self._market_receipts(market, symbol, source_start)
         else:
-            records = dict(observations=[], receipts=[])
+            rows = []
+        records = self._market_records(rows, boundary)
         # Derive exclusively from these frozen records, never a later live query.
         with closing(sqlite3.connect(':memory:')) as market:
             market.executescript('''CREATE TABLE observations (id INTEGER,provider TEXT,ticker TEXT,
                 source_time_json TEXT,source_time_utc TEXT,payload_json TEXT,supersedes_observation_id INTEGER);
-                CREATE TABLE receipts (id INTEGER,observation_id INTEGER,received_at_utc TEXT);''')
+                CREATE TABLE receipts (id INTEGER PRIMARY KEY,observation_id INTEGER,received_at_utc TEXT);
+                CREATE INDEX receipts_observation ON receipts(observation_id);''')
             for row in records['observations']:
                 market.execute('INSERT INTO observations VALUES (?,?,?,?,?,?,?)',
                     (row['id'],row['provider'],row['ticker'],row['source_time_json'],row['source_time_utc'],
@@ -137,8 +162,9 @@ class DecisionService:
             if values['long'] is None: missing.append('long_sma_unavailable')
             if not all(row['coverage_complete'] for row in history['coverage'][max(0,target-long_window+1):target+1]):
                 missing.append('indicator_candle_coverage_incomplete')
-        # Reconstruct cash/position at candle close from fills, not current balances.
-        account, ledger = self._account_at(account_id, symbol, boundary)
+        # A read-only opening review pairs the last closed chart with the account at Start.
+        account_boundary = boundary if account_as_of is None else min(utc_datetime(account_as_of), utc_datetime(available))
+        account, ledger = self._account_at(account_id, symbol, account_boundary)
         if account is None:
             missing.append('account_not_available_at_decision_time')
         constructed = any(row['source_fields'].get('test_data') for row in records['observations'])
@@ -166,17 +192,29 @@ class DecisionService:
                 observation_count=len(records['observations']),receipt_count=len(records['receipts']),
                 evidence_sha256=evidence_hash,account_fill_ids=[row['id'] for row in ledger]),
             completeness=dict(complete=not missing, missing=missing,
-                              paper_order_eligible=not missing and not constructed))
+                              paper_order_eligible=not missing and not constructed and account_as_of is None))
+        if account_as_of is not None:
+            payload['account_as_of'] = account_boundary.isoformat()
+        if source_start is not None:
+            payload['provenance']['source_range_start'] = source_start.isoformat()
         return self.save_snapshot(payload, evidence)
 
     @staticmethod
-    def _market_records(connection, symbol, cutoff):
-        cursor = connection.execute('''SELECT o.id,o.provider,o.ticker,o.source_time_json,o.source_time_utc,
+    def _market_receipts(connection, symbol, source_start=None):
+        sql = '''SELECT o.id,o.provider,o.ticker,o.source_time_json,o.source_time_utc,
                         o.payload_json,o.supersedes_observation_id,r.id,r.received_at_utc
                         FROM receipts r JOIN observations o ON o.id=r.observation_id
-                        WHERE o.ticker=? AND o.provider='yahoo' ORDER BY r.id''', (symbol,))
+                        WHERE o.ticker=? AND o.provider='yahoo' '''
+        params = [symbol]
+        if source_start is not None:
+            sql += 'AND (julianday(o.source_time_utc)>=julianday(?) OR o.supersedes_observation_id IS NOT NULL) '
+            params.append(source_start.isoformat())
+        return connection.execute(sql + 'ORDER BY r.id', params).fetchall()
+
+    @staticmethod
+    def _market_records(rows, cutoff):
         observations, receipts = {}, []
-        for row in cursor:
+        for row in rows:
             if utc_datetime(row[8]) > cutoff: continue
             if row[4] is not None and utc_datetime(row[4]) > cutoff: continue
             observations[row[0]] = dict(id=row[0],provider=row[1],ticker=row[2],source_time_json=row[3],
@@ -284,6 +322,19 @@ def validate_proposal(snapshot, proposal):
     if proposal in {'hold','close'} and shares<=0: return False,'Action requires a frozen open position.',quantity
     if proposal=='wait' and shares: return False,'Wait requires a flat frozen account; hold preserves shares.',quantity
     return True,'Valid under frozen long-only account rules; no order executed.',quantity
+
+
+def abstention_reason(snapshot, comparison):
+    chart_reasons = {
+        'unreadable': 'The chart signal was unreadable.',
+        'insufficient': 'The chart showed too little evidence to support a trade.',
+        'conflict': 'The chart signal and frozen SMA calculation disagreed.',
+    }
+    if comparison in chart_reasons:
+        return chart_reasons[comparison]
+    if not snapshot['indicators']['crossover']:
+        return 'There was no qualifying SMA crossover.'
+    return 'The review found no clear reason to trade.'
 
 
 def explanation(snapshot, proposal, reason):

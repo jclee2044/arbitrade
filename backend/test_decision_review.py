@@ -19,7 +19,7 @@ class ReviewTests(existing.DecisionTests.__bases__[0]):
     freeze=existing.DecisionTests.freeze
     paper_records=existing.DecisionTests.paper_records
 
-    def calls(self,choice='hold',verdict='accept',failure=None):
+    def calls(self,choice='hold',verdict=None,failure=None):
         calls=[]
         def analyze(snapshot):
             calls.append(('analyst',json.loads(json.dumps(snapshot))))
@@ -28,7 +28,7 @@ class ReviewTests(existing.DecisionTests.__bases__[0]):
         def review(evidence,image_url,question):
             calls.append(('reviewer',evidence,image_url,question))
             if failure:raise failure
-            return review_answer(verdict)
+            return review_answer(verdict,proposal=choice)
         self.provider.decide=analyze;self.provider.review=review
         return calls
 
@@ -62,7 +62,7 @@ class ReviewTests(existing.DecisionTests.__bases__[0]):
     async def test_unaffordable_buy_accepted_by_both_is_rejected(self):
         self.broker.order_size=100;s=self.freeze();before=self.paper_records();calls=self.calls(choice='buy')
         result=await self.service.decide(s['snapshot_id']);r=self.saved_review(result)
-        self.assertEqual(r['analyst']['proposal'],'buy');self.assertEqual(r['reviewer']['verdict'],'accept')
+        self.assertEqual(r['analyst']['proposal'],'buy');self.assertEqual(r['reviewer']['verdict'],'support_buy')
         self.assertEqual(r['supporting_facts']['configured_buy_cost'],'1900')
         self.assertEqual(r['supporting_facts']['cash'],'948')
         self.assertTrue(r['supporting_facts']['strategy_passed'])
@@ -76,6 +76,31 @@ class ReviewTests(existing.DecisionTests.__bases__[0]):
         self.calls(choice='buy');result=await self.service.decide(s['snapshot_id']);r=self.saved_review(result)
         self.assertTrue(r['supporting_facts']['account_passed']);self.assertFalse(r['supporting_facts']['strategy_passed'])
         self.assertEqual(result['status'],'unsupported_signal');self.assertFalse(result['paper_order_eligible'])
+
+    async def test_trade_requires_support_for_exact_action(self):
+        s=self.freeze()
+        for verdict,code in [('accept','trade_support_missing'),('support_sell','review_action_mismatch')]:
+            with self.subTest(verdict=verdict):
+                self.calls(choice='buy',verdict=verdict)
+                result=await self.service.decide(s['snapshot_id'])
+                self.assertEqual((result['status'],result['error_code']),('review_rejected',code))
+                self.assertFalse(result['review']['final_check']['trade_supported'])
+                self.assertFalse(result['paper_order_eligible'])
+
+    async def test_reported_probability_ties_block_both_trade_roles(self):
+        s=self.freeze()
+        for role in ('analyst','reviewer'):
+            with self.subTest(role=role):
+                self.calls(choice='buy')
+                response=answer('buy') if role=='analyst' else review_answer(proposal='buy')
+                probabilities=response['answers'][0]['probabilities']
+                selected=response['answers'][0]['choice']
+                for item in probabilities:
+                    item['probability']=.5 if item['value'] in {selected,'hold','accept'} else 0
+                setattr(self.provider,'decide' if role=='analyst' else 'review',lambda *args:response)
+                result=await self.service.decide(s['snapshot_id'])
+                self.assertEqual(result['error_code'],f'ambiguous_{role}_support')
+                self.assertFalse(result['review']['final_check']['trade_supported'])
 
     async def test_timeout_invalid_reply_and_skipped_role_no_retries(self):
         s=self.freeze()
