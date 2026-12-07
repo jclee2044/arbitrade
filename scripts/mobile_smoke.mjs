@@ -12,13 +12,12 @@ page.on('pageerror', error => errors.push(error.message))
 try {
   const fixtureApi = 'http://127.0.0.1:' + process.env.ARBITRADE_BACKEND_PORT
   const fixtureUi = 'http://127.0.0.1:' + process.env.ARBITRADE_FRONTEND_PORT
-  // Hold Vue at startup so even a fast reload exposes the opening screen.
+  // The initial HTML still identifies the app before any browser script runs.
   const openingPage = await browser.newPage({ javaScriptEnabled: false })
   await openingPage.goto(fixtureUi)
   await openingPage.reload()
-  const openingWheel = openingPage.locator('.opening-status .reload-wheel')
-  assert(await openingWheel.isVisible())
-  assert.equal(await openingWheel.evaluate(el => getComputedStyle(el).animationName), 'reload-spin')
+  assert(await openingPage.getByRole('heading', { name: 'Opening Arbitrade' }).isVisible())
+  assert(await openingPage.locator('.opening-emblem img').isVisible())
   const wheelAsset = await openingPage.request.get(fixtureUi + '/brand/reload-wheel.svg')
   assert(wheelAsset.ok())
   assert.equal((await wheelAsset.text()).match(/<path /g)?.length, 12)
@@ -28,6 +27,7 @@ try {
   await desktop.goto(fixtureUi)
   const desktopStudies = desktop.locator('.overlay-legend .study-key')
   await desktop.waitForFunction(() => document.querySelector('.market-column')?.__vueParentComponent.props.market.chartVerified)
+  assert.equal(await desktop.locator('.chart a[href*="tradingview.com"]').count(), 0, 'Desktop chart should open without the TradingView logo')
   assert.deepEqual(await desktopStudies.allTextContents(), ['SMA 200 · 1D'])
   assert.equal(await desktop.locator('[data-frame="1d"]').getAttribute('aria-pressed'), 'true')
   const desktopTicker = desktop.getByRole('textbox', { name: 'Ticker' })
@@ -35,9 +35,22 @@ try {
   await desktop.keyboard.type('msft')
   assert.equal(await desktopTicker.inputValue(), 'MSFT')
   await desktopTicker.press('Enter')
+  assert.equal(await desktopTicker.evaluate(el => el.matches(':focus')), false, 'Enter should exit desktop ticker editing')
+  await desktop.keyboard.type('x')
+  assert.equal(await desktopTicker.inputValue(), 'MSFT')
   assert.equal(await desktop.evaluate(() => localStorage.getItem('arbitrade.lastLiveSymbol')), 'MSFT')
   await desktop.getByRole('heading', { name: /Microsoft/i }).waitFor()
+  await desktopTicker.click()
+  await desktopTicker.press('Backspace')
+  assert.equal(await desktopTicker.inputValue(), '')
+  await desktopTicker.press('Enter')
+  assert.equal(await desktopTicker.evaluate(el => el.matches(':focus')), false)
+  assert.equal(await desktopTicker.inputValue(), 'MSFT')
   await desktop.getByRole('tab', { name: 'Indicators', exact: true }).click()
+  await desktop.getByText('Feed details', { exact: true }).click()
+  const chartCredit = desktop.getByRole('link', { name: 'TradingView, Inc.' })
+  assert(await chartCredit.isVisible())
+  assert.equal(await chartCredit.getAttribute('href'), 'https://www.tradingview.com/')
   const desktopEma = desktop.getByRole('button', { name: 'EMA 30 · 1m', exact: true })
   await desktop.waitForFunction(() => document.querySelector('.market-column')?.__vueParentComponent.props.market.chartVerified)
   assert.equal(await desktopEma.getAttribute('aria-pressed'), 'false')
@@ -94,7 +107,8 @@ try {
           return el.scrollTop > 0 && scrollY === 0
         }), previous + ' should scroll inside the workspace')
       }
-      await navBar.evaluate(el => {
+      await navBar.evaluate((el, name) => {
+        const pane = { Watchlist: '.pane-watchlist', Chart: '.market-desk', AI: '.pane-ai', Backtest: '#backtest-workspace' }[name]
         function measure(element) {
           const { left, top, width, height } = element.getBoundingClientRect()
           return { x: left + width / 2, y: top + height / 2, width }
@@ -108,12 +122,15 @@ try {
               const tabs = buttons.map(button => {
                 const label = document.createRange()
                 label.selectNodeContents(button.lastChild)
-                const marker = getComputedStyle(button, '::before')
                 return { button: measure(button), icon: measure(button.firstElementChild), label: measure(label),
-                  marked: marker.content !== 'none', markerTransform: marker.transform }
+                  marked: button.hasAttribute('data-highlight') }
               })
+              const marker = getComputedStyle(el, '::before')
+              const body = document.querySelector(pane)
               frames.push({ tabs, active: buttons.findIndex(button => button.hasAttribute('aria-current')),
-                railMarker: getComputedStyle(el, '::before').content,
+                markerX: new DOMMatrixReadOnly(marker.transform).m41,
+                bodyX: parseFloat(body ? getComputedStyle(body).translate : 'none') || 0,
+                bodyOpacity: body ? Number(getComputedStyle(body).opacity) : 0,
                 chartStroke: getComputedStyle(el.querySelector('[value=chart] svg')).stroke })
               if (performance.now() - start < 520) requestAnimationFrame(sample)
               else resolve(frames)
@@ -121,7 +138,7 @@ try {
             sample()
           }, { capture: true, once: true })
         })
-      })
+      }, name)
       const target = navBar.getByRole('button', { name, exact: true })
       await target.tap()
       assert.equal(await target.getAttribute('aria-current'), 'page')
@@ -129,16 +146,24 @@ try {
       assert(await navPage.evaluate(() => scrollY === 0 && document.getElementById('desk').scrollTop === 0),
         previous + ' → ' + name + ' should start at the top without scrolling the viewport')
       assert(frames.length > 2, 'Sample the navigation before and after the switch')
+      const first = frames[0], last = frames.at(-1)
+      const from = first.active * width / 4, to = last.active * width / 4
+      assert.equal(first.markerX, from)
+      assert.equal(last.markerX, to)
+      assert(frames.some(frame => frame.markerX > Math.min(from, to) + 1 && frame.markerX < Math.max(from, to) - 1),
+        previous + ' → ' + name + ' should slide the highlight through intermediate positions')
+      assert(frames.some(frame => frame.active === last.active && frame.bodyX * Math.sign(to - from) > 1 &&
+        frame.bodyOpacity > .55 && frame.bodyOpacity < .99), previous + ' → ' + name + ' should slide and fade in the body')
+      assert.equal(last.bodyX, 0)
+      assert.equal(last.bodyOpacity, 1)
       startingRows ??= { icon: frames[0].tabs[0].icon.y, label: frames[0].tabs[0].label.y }
       const stroke = frames[0].chartStroke
       for (const frame of frames) {
-        assert.equal(frame.railMarker, 'none', 'No moving highlight behind the tab icons')
         assert.equal(frame.chartStroke, stroke, 'The Chart icon keeps the same stroke color')
-        frame.tabs.forEach(({ button, icon, label, marked, markerTransform }, index) => {
+        frame.tabs.forEach(({ button, icon, label, marked }, index) => {
           const center = (index + .5) * width / 4
           const tolerance = .05
           assert.equal(marked, index === frame.active, 'Highlight only the active tab during taps')
-          assert.equal(markerTransform, 'none', 'The highlight stays inside the tab')
           assert(Math.abs(button.width - width / 4) < tolerance, name + ' tab widths must stay equal')
           assert([button, icon, label].every(item => Math.abs(item.x - center) < tolerance),
             name + ' icon and label centers must stay fixed in each tab')
@@ -147,16 +172,45 @@ try {
         })
       }
     }
+    await navPage.emulateMedia({ reducedMotion: 'reduce' })
+    await navBar.getByRole('button', { name: 'AI', exact: true }).press('Enter')
+    assert.deepEqual(await navBar.evaluate(el => {
+      const marker = getComputedStyle(el, '::before')
+      const body = getComputedStyle(document.querySelector('.pane-ai'))
+      return [new DOMMatrixReadOnly(marker.transform).m41, marker.transitionDuration, body.translate, body.opacity]
+    }), [width / 2, '0s', 'none', '1'])
+    await navBar.getByRole('button', { name: 'Chart', exact: true }).tap()
+    await navPage.emulateMedia({ reducedMotion: 'no-preference' })
     await largerText?.evaluate(el => el.remove())
     if (navPage !== page) await navPage.close()
   }
   await page.setViewportSize({ width: 390, height: 844 })
-  const bell = button('New candle notifications for AAPL')
-  assert(await bell.isDisabled())
-  await button('Star AAPL').click()
+  const device = await page.context().newCDPSession(page)
+  for (const [bottom, expectedPadding] of [[34, 14], [48, 28], [0, 10]]) {
+    await device.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 0, bottom, left: 0, right: 0 } })
+    const layout = await page.locator('.mobile-nav').evaluate(bar => {
+      const { top, bottom, height } = bar.getBoundingClientRect()
+      return {
+        height, padding: parseFloat(getComputedStyle(bar).paddingBottom), anchored: bottom === innerHeight,
+        chartFits: document.querySelector('.mobile-chart-actions').getBoundingClientRect().bottom <= top,
+      }
+    })
+    assert.deepEqual(layout, { height: 62 + expectedPadding, padding: expectedPadding, anchored: true, chartFits: true },
+      `The navigation should fit the bottom safe area of ${bottom}px`)
+    await nav('Watchlist').tap()
+    assert.equal(await nav('Watchlist').getAttribute('aria-current'), 'page')
+    await nav('Chart').tap()
+    assert.equal(await nav('Chart').getAttribute('aria-current'), 'page')
+  }
+  await device.detach()
+  const bell = button('Chart alerts for AAPL')
+  assert(await bell.isEnabled())
   await bell.click()
+  await page.getByRole('dialog', { name: 'Chart alerts' }).waitFor()
+  await page.keyboard.press('Escape')
+  await button('Star AAPL').click()
   await page.reload()
-  assert.equal(await bell.getAttribute('aria-pressed'), 'true')
+  assert.equal(await button('Star AAPL').getAttribute('aria-pressed'), 'true')
   const chart = await page.locator('.chart').elementHandle()
   const legend = page.locator('.overlay-legend')
   await legend.getByText('SMA 200 · 1D', { exact: true }).waitFor()
@@ -190,7 +244,7 @@ try {
   assert.equal(await page.locator('.chart a[href*="tradingview.com"]').count(), 0)
   const rollover = await page.request.post('http://127.0.0.1:' + process.env.ARBITRADE_BACKEND_PORT + '/fixture/rollover')
   assert(rollover.ok())
-  await page.getByRole('status').filter({ hasText: 'AAPL · New 1m candle' }).click()
+  await page.waitForFunction(() => document.querySelector('.market-column').__vueParentComponent.props.market.latest?.close === 115)
   await page.screenshot({ path: resolve(process.argv[2], 'chart.png') })
   const session = await page.context().newCDPSession(page)
   const touch = (type, points) => session.send('Input.dispatchTouchEvent', {
@@ -227,6 +281,102 @@ try {
     }, point)
     assert(Math.abs(actual - point.x) < .6, JSON.stringify({ gesture, expected: point.x, actual }))
   }
+  const chartHeading = page.getByRole('heading', { name: 'AAPL · 1m candles', exact: true })
+  const marketHeading = page.getByRole('heading', { name: 'Market', exact: true })
+  const chartAnchor = await markPoint()
+  const chartRanges = await ranges()
+  async function edgeDrag(start, distance, vertical = 0, startY = y) {
+    await touch('touchStart', [[start, startY]])
+    for (const fraction of [.2,.5,1]) {
+      await touch('touchMove', [[start + distance * fraction, startY + vertical * fraction]])
+    }
+  }
+  async function releaseSlide(direction) {
+    await page.evaluate(() => {
+      const root = document.documentElement
+      const offset = side => {
+        const style = getComputedStyle(root, `::view-transition-${side}(mobile-edge-desk)`)
+        return new DOMMatrixReadOnly(style.transform === 'none' ? undefined : style.transform).m41
+      }
+      const width = document.getElementById('desk').getBoundingClientRect().width
+      root.edgeSlideFrames = new Promise(resolve => {
+        const frames = [], start = performance.now()
+        function sample() {
+          if (document.getAnimations().some(animation => animation.animationName === 'mobile-edge-enter')) {
+            frames.push({ incoming: offset('new'), outgoing: offset('old') })
+          }
+          if ((frames.length && !root.dataset.mobileEdgeSlide) || performance.now() - start > 950) {
+            resolve({ frames, width })
+          } else requestAnimationFrame(sample)
+        }
+        requestAnimationFrame(sample)
+      })
+    })
+    await touch('touchEnd', [])
+    const { frames, width } = await page.evaluate(() => document.documentElement.edgeSlideFrames)
+    assert(frames.some(({ incoming, outgoing }) => -incoming * direction > 60 && outgoing * direction > 60),
+      'The outgoing and incoming workspaces should slide together in the gesture direction')
+    assert(frames.every(({ incoming, outgoing }) => Math.abs((outgoing - incoming) * direction - width) < 1),
+      'The two workspaces should meet without a gap as they slide')
+  }
+  // The left contact starts on the chart canvas rather than the outer gutter.
+  assert(await page.evaluate(y => Boolean(document.elementFromPoint(20, y)?.closest('.chart')), y))
+  await edgeDrag(20, 35)
+  await touch('touchEnd', [])
+  assert.equal(await nav('Chart').getAttribute('aria-current'), 'page')
+  await edgeDrag(20, 110)
+  assert(await chartHeading.isVisible(), 'The chart must stay open until the swipe is released')
+  await releaseSlide(1)
+  await marketHeading.waitFor({ timeout: 2500 })
+  assert.equal(await nav('Watchlist').getAttribute('aria-current'), 'page')
+  await nav('Chart').tap()
+  await chartHeading.waitFor()
+  await checkPoint(chartAnchor, 'left edge navigation preserves the chart position')
+
+  await edgeDrag(382, -110)
+  assert(await chartHeading.isVisible(), 'The chart must stay open until the swipe is released')
+  await releaseSlide(-1)
+  await button('Assess chart').waitFor({ timeout: 2500 })
+  assert.equal(await nav('AI').getAttribute('aria-current'), 'page')
+  assert.equal(await page.evaluate(() => sessionStorage.getItem('arbitrade.mobile.tab')), 'ai')
+  const aiPane = page.locator('.pane-ai')
+  const settleAi = () => aiPane.evaluate(pane => Promise.all(pane.getAnimations().map(animation => animation.finished)))
+  const aiSwipeY = 370
+  await settleAi()
+  await edgeDrag(12, 110, 0, aiSwipeY)
+  assert(await button('Assess chart').isVisible(), 'AI must stay open until the left-edge swipe is released')
+  await releaseSlide(1)
+  await chartHeading.waitFor({ timeout: 2500 })
+  assert.equal(await nav('Chart').getAttribute('aria-current'), 'page')
+  assert.equal(await page.evaluate(() => sessionStorage.getItem('arbitrade.mobile.tab')), 'chart')
+  await checkPoint(chartAnchor, 'right edge navigation preserves the chart position')
+  assert.deepEqual(await ranges(), chartRanges)
+
+  await nav('AI').tap()
+  await button('Assess chart').waitFor()
+  await settleAi()
+  await edgeDrag(378, -110, 0, aiSwipeY)
+  assert(await button('Assess chart').isVisible(), 'AI must stay open until the right-edge swipe is released')
+  await releaseSlide(-1)
+  const backtest = page.getByRole('region', { name: 'Daily strategy backtest' })
+  await backtest.waitFor({ timeout: 2500 })
+  assert.equal(await nav('Backtest').getAttribute('aria-current'), 'page')
+  assert.equal(await page.evaluate(() => sessionStorage.getItem('arbitrade.mobile.tab')), 'backtest')
+  await edgeDrag(12, 110, 0, aiSwipeY)
+  assert(await backtest.isVisible(), 'Backtest must stay open until the left-edge swipe is released')
+  await releaseSlide(1)
+  await button('Assess chart').waitFor()
+  assert.equal(await nav('AI').getAttribute('aria-current'), 'page')
+  assert.equal(await page.evaluate(() => sessionStorage.getItem('arbitrade.mobile.tab')), 'ai')
+  await settleAi()
+  for (const [start, distance, vertical] of [[12, 35, 0], [170, 110, 0], [378, -80, -125]]) {
+    await edgeDrag(start, distance, vertical, aiSwipeY)
+    await touch('touchEnd', [])
+    assert.equal(await nav('AI').getAttribute('aria-current'), 'page')
+  }
+  await nav('Chart').tap()
+  await chartHeading.waitFor()
+
   assert((await candlePosition()).x < plot.width, 'Start with the latest candle visible')
   for (const vertical of [true, false]) {
     const before = await ranges()
@@ -378,6 +528,28 @@ try {
   await checkPoint(wheelMiddle, 'wheel zoom momentum')
   await touch('touchStart', [[x,y]])
   await touch('touchEnd', [])
+  const card = page.locator('.hover-card')
+  const checkCardAbove = async (fingerX, fingerY) => {
+    await card.waitFor()
+    const box = await card.boundingBox()
+    assert(box.y >= 0 && box.x >= 0 && box.x + box.width <= page.viewportSize().width)
+    assert(fingerY - box.y - box.height >= 13, JSON.stringify({ fingerX, fingerY, box }))
+    assert(fingerX >= box.x && fingerX <= box.x + box.width)
+    assert.match(await card.locator('strong').textContent(), /\d{4}-\d{2}-\d{2} \d{2}:\d{2} ET/)
+    const [open, high, low, close, volume] = await card.locator('dt').allTextContents()
+    assert.deepEqual([open, high, low, close], ['Open', 'High', 'Low', 'Close'])
+    assert.match(volume, /^(Observed volume|Volume)$/)
+  }
+  const upperY = Math.round(plot.y + 8)
+  await touch('touchStart', [[x, upperY]])
+  await checkCardAbove(x, upperY)
+  const heldTime = await card.locator('strong').textContent()
+  await touch('touchMove', [[x - 42, y]])
+  await checkCardAbove(x - 42, y)
+  await page.waitForFunction(time => document.querySelector('.hover-card strong')?.textContent !== time, heldTime)
+  await page.screenshot({ path: resolve(process.argv[2], 'candle-popup.png') })
+  await touch('touchEnd', [])
+  await card.waitFor({ state: 'hidden' })
   // A small vertical wobble at the start must not surrender the whole drag
   // to the page. Releasing a crosshair inspection must allow the next pan.
   for (const [sx, sy, dx, inspectFirst] of [
@@ -453,7 +625,7 @@ try {
   })
   assert(sampled.length > 10)
   for (const geometry of sampled) assert.deepEqual(geometry, initialGeometry)
-  for (const [label, type] of [['Trend Line','line'], ['Freehand','freehand'], ['Fibonacci Retracement','fibonacci'], ['1:2','box']]) {
+  for (const [label, type] of [['Trend Line','line'], ['Zigzag','zigzag'], ['Freehand','freehand'], ['Fibonacci Retracement','fibonacci'], ['1:2','box']]) {
     await button('Draw').click()
     await page.locator('.study-rail').evaluate(el => Promise.all(el.getAnimations().map(a => a.finished)))
     const sheet = await page.locator('.study-rail').boundingBox()
@@ -461,10 +633,56 @@ try {
     if (type === 'line') await page.screenshot({ path: resolve(process.argv[2], 'draw-sheet.png') })
     await button(label).tap()
     await nav('Chart').waitFor()
-    await touch('touchStart', [[x-38,y-30]])
-    await touch('touchMove', [[x+38,y+30]])
-    await touch('touchEnd', [])
     const drawing = page.locator('[data-drawing="' + type + '"]')
+    if (type === 'zigzag') {
+      const [start, turn, end, extension, last] = [[x - 38, y - 30], [x + 38, y + 30],
+        [x + 68, y - 18], [x + 30, y - 50], [x + 10, y - 36]]
+      const plot = await page.locator('.drawing-layer').boundingBox()
+      const halfway = (a, b) => a.map((coordinate, i) => (coordinate + b[i]) / 2)
+      async function checkVertices(expected) {
+        await page.waitForFunction(({ expected, plot }) => {
+          const drawn = document.querySelector('polyline[data-drawing="zigzag"]')
+          const points = drawn?.getAttribute('points').split(' ').map(pair => pair.split(',').map(Number))
+          return points?.length === expected.length && points.every(([px, py], index) => {
+            const [expectedX, expectedY] = expected[index]
+            return Math.hypot(px + plot.x - expectedX, py + plot.y - expectedY) < 2
+          })
+        }, { expected, plot }, { timeout: 3000 })
+      }
+      await page.touchscreen.tap(...start)
+      assert.equal(await drawing.count(), 0)
+      await touch('touchStart', [start])
+      const middle = [x, y + 17]
+      await touch('touchMove', [middle])
+      await checkVertices([start, middle])
+      // A shallow bend still tracks the thumb without becoming a vertex.
+      await touch('touchMove', [turn])
+      await checkVertices([start, turn])
+      const shortTurn = [turn[0] + 5, turn[1] - 8]
+      await touch('touchMove', [shortTurn])
+      await checkVertices([start, shortTurn])
+      const afterTurn = halfway(turn, end)
+      await touch('touchMove', [afterTurn])
+      await checkVertices([start, turn, afterTurn])
+      await touch('touchMove', [end])
+      await checkVertices([start, turn, end])
+      await touch('touchEnd', [])
+      await touch('touchStart', [end])
+      await touch('touchMove', [extension])
+      await touch('touchEnd', [])
+      await page.touchscreen.tap(...last)
+      await checkVertices([start, turn, end, extension, last])
+      await button('Draw').tap()
+      assert.equal(await button(label).getAttribute('aria-pressed'), 'true')
+      await button(label).tap()
+      assert.equal(await button(label).getAttribute('aria-pressed'), 'false')
+      await page.locator('#mobile-close-tools').tap()
+      await nav('Chart').waitFor()
+    } else {
+      await touch('touchStart', [[x-38,y-30]])
+      await touch('touchMove', [[x+38,y+30]])
+      await touch('touchEnd', [])
+    }
     await drawing.waitFor()
     await page.touchscreen.tap(x, y + 2)
     await touch('touchStart', [[x,y+2]])
@@ -502,7 +720,7 @@ try {
   }
   await nav('AI').tap()
   await button('Assess chart').waitFor()
-  assert(await page.locator('#voice-title').isVisible())
+  assert(await page.locator('.chart-chat form').getByRole('button', { name: 'Start voice', exact: true }).isVisible())
   const capture = await page.locator('.market-column').evaluate(async el => {
     const { ticker, interval, visible_candles, image } = await el.__vueParentComponent.props.market.captureVisibleChart()
     return { ticker, interval, readable: visible_candles > 0 && image.startsWith('data:image/png;') }
@@ -535,7 +753,7 @@ try {
   }
   await button('Open AMD chart').click()
   assert.equal(await page.getByLabel('Ticker', { exact: true }).inputValue(), 'AMD')
-  assert(await button('New candle notifications for AMD').isDisabled())
+  assert(await button('Chart alerts for AMD').isEnabled())
   await page.waitForFunction(() => document.querySelector('.market-column').__vueParentComponent.props.market.chartVerified)
   assert.equal(await legend.locator('.study-key').count(), 6)
   assert(!(await legend.textContent()).includes('EMA 30'))
@@ -555,7 +773,7 @@ try {
     }
     if (name === 'Trade') {
       const sheet = page.locator('#paper-workspace')
-      const title = sheet.getByRole('heading', { name: 'Paper trading', exact: true })
+      const title = sheet.getByRole('heading', { name: 'Paper account', exact: true })
       const heading = await title.evaluate(element => {
         const line = document.createRange()
         line.selectNodeContents(element)
@@ -566,12 +784,21 @@ try {
       })
       assert(Math.abs(heading.centerOffset) < 1 && heading.gap >= 0, 'Paper trading title must clear and center under the grip')
       const initialTitle = await title.boundingBox()
+      await sheet.locator('#pnl-title').click()
       const scrolled = await sheet.evaluate(element => {
         element.scrollTop = 70
         return element.scrollTop
       })
       assert(scrolled > 0)
       assert.equal((await title.boundingBox()).y, initialTitle.y, 'Paper trading title must stay visible when scrolled')
+      await sheet.evaluate(element => { element.scrollTop = 0 })
+      const tradeBounds = await sheet.boundingBox()
+      await touch('touchStart', [[120,680]])
+      await touch('touchMove', [[120,603]])
+      await touch('touchMove', [[120,555]])
+      await touch('touchEnd', [])
+      await page.waitForFunction(() => document.querySelector('#paper-workspace').scrollTop > 0)
+      assert.equal((await sheet.boundingBox()).y, tradeBounds.y, 'A gesture below the midpoint must scroll the account')
       await grip.tap()
       await nav('Chart').waitFor()
       await button('Trade').tap()
@@ -586,16 +813,23 @@ try {
     }
     const handle = await grip.boundingBox()
     assert(handle.height >= 44)
-    const gripY = handle.y + handle.height / 2
     const pane = grip.locator('xpath=ancestor::aside')
     const full = await pane.boundingBox()
-    await touch('touchStart', [[120,gripY]])
-    await touch('touchMove', [[120,gripY+60]])
+    const backdropY = Math.min(full.y - 24, page.viewportSize().height / 2 - 24)
+    await touch('touchStart', [[120,backdropY]])
+    await touch('touchMove', [[120,backdropY+60]])
+    assert(Math.abs(full.height - (await pane.boundingBox()).height - 60) < 2, name + ' must follow the drag')
     await page.waitForTimeout(340)
     await touch('touchEnd', [])
     const shorter = await pane.boundingBox()
     assert(Math.abs(full.height - shorter.height - 60) < 2, name + ' must retain its resized height')
     assert(Math.abs(full.y + full.height - shorter.y - shorter.height) < 2)
+    if (name === 'Trade') {
+      for (const tab of ['Automation', 'Orders']) {
+        await pane.getByRole('button', {name:tab, exact:true}).tap()
+        assert.deepEqual(await pane.boundingBox(), shorter, 'Switching tabs must preserve the resized sheet')
+      }
+    }
     const moved = await grip.boundingBox()
     const y2 = moved.y + moved.height / 2
     await touch('touchStart', [[120,y2]])
@@ -603,9 +837,25 @@ try {
     await touch('touchEnd', [])
     const taller = await pane.boundingBox()
     assert(Math.abs(taller.height - shorter.height - 36) < 2)
-    const raised = await grip.boundingBox()
-    await touch('touchStart', [[120,raised.y+20]])
-    await touch('touchMove', [[120,raised.y+68]])
+    let flickStart = [120, backdropY]
+    if (name === 'Trade') {
+      await pane.evaluate(element => { element.scrollTop = 0 })
+      const automation = await button('Automation').boundingBox()
+      const controlX = automation.x + automation.width / 2
+      const controlY = automation.y + automation.height / 2
+      assert(controlY < page.viewportSize().height / 2)
+      await touch('touchStart', [[controlX,controlY]])
+      await touch('touchMove', [[controlX,controlY+40]])
+      await page.waitForTimeout(340)
+      await touch('touchEnd', [])
+      assert(Math.abs((await pane.boundingBox()).y - taller.y - 40) < 2, 'A pull inside Trade must move the sheet')
+      assert.equal(await button('Automation').getAttribute('aria-pressed'), 'false', 'Dragging a control must not activate it')
+      const heading = await pane.locator('.paper-header h2').boundingBox()
+      flickStart = [controlX, heading.y + heading.height / 2]
+      assert(flickStart[1] < page.viewportSize().height / 2)
+    }
+    await touch('touchStart', [flickStart])
+    await touch('touchMove', [[flickStart[0], flickStart[1]+68]])
     await touch('touchEnd', [])
     await nav('Chart').waitFor()
   }
@@ -625,11 +875,19 @@ try {
   await page.locator('[data-frame="15m"][data-preview]').waitFor()
   await touch('touchEnd', [])
   assert.equal(await page.locator('#timeframe [aria-pressed=true]').getAttribute('data-frame'), '15m')
+  const refreshColors = () => page.evaluate(() => {
+    const background = el => getComputedStyle(el).backgroundColor
+    return [background(document.documentElement), background(document.elementFromPoint(2, 2)),
+      background(document.querySelector('#desk')), background(document.querySelector('.mobile-nav'))]
+  })
+  const phoneColors = ['rgb(8, 76, 61)', 'rgb(8, 76, 61)', 'rgb(250, 248, 242)', 'rgb(250, 248, 242)']
+  assert.deepEqual(await refreshColors(), phoneColors, 'The page canvas and masthead use the same emerald')
   const deskTop = (await page.locator('#desk').boundingBox()).y
   await touch('touchStart', [[170,22]])
   await touch('touchMove', [[170,115]])
   await page.getByText('Release to refresh').waitFor()
   await page.locator('.pull-reveal .reload-wheel').waitFor()
+  assert.deepEqual(await refreshColors(), phoneColors, 'The refresh region and exposed page canvas stay emerald')
   await page.waitForFunction(top => document.querySelector('#desk').getBoundingClientRect().top > top + 20, deskTop)
   const wheel = await page.locator('.pull-reveal .reload-wheel').boundingBox()
   const pullWheel = page.locator('.pull-reveal .reload-wheel')
@@ -660,6 +918,7 @@ try {
   assert(refreshFrames.at(-1).height < 1 && refreshFrames.at(-1).opacity < .02)
   assert.equal(await oldChart.evaluate(el => el.isConnected), false)
   assert.equal(await page.locator('.pull-reveal').evaluate(el => el.getBoundingClientRect().height), 0)
+  assert.deepEqual(await refreshColors(), phoneColors, 'The phone colors persist after refresh settles')
   await nav('Chart').waitFor()
   await legend.locator('.study-key').nth(5).waitFor()
   await page.locator('#mode').selectOption('replay')
@@ -681,8 +940,9 @@ try {
   assert.equal(await page.locator('.paper-trading').getAttribute('data-account-id'), replayAccount)
   assert.equal(await page.locator('.app-brand img').getAttribute('src'), '/brand/arbitrade-wordmark.svg')
   assert(await refreshedChart.evaluate(el => el.isConnected))
+  assert.equal(await page.locator('.chart a[href*="tradingview.com"]').count(), 0, 'Resizing to desktop should keep the TradingView logo off the chart')
   assert.deepEqual(errors, [])
-  // Simulate a new entry bundle appearing while the phone keeps the old
+  // Simulate a new opening script appearing while the phone keeps the old
   // document open. The first request checks HTML. The second loads it.
   const updatePage = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
   await updatePage.goto(fixtureUi)
@@ -709,24 +969,24 @@ try {
   await updatePage.waitForFunction(el => !el.isConnected, oldDesk)
   await updatePage.getByText('Refreshing', { exact: true }).waitFor({ state: 'detached' })
   assert.equal(await selectedTab.textContent(), 'AI')
-  await updatePage.getByRole('heading', { name: 'AI assistant' }).waitFor()
+  await updatePage.getByRole('heading', { name: 'Desk Assistant', exact: true }).waitFor()
   await updateNav.getByRole('button', { name: 'Backtest', exact: true }).tap()
-  const newEntry = '/src/main.js?smoke-build=next'
-  const nextHtml = (await (await updatePage.request.get(fixtureUi)).text()).replace('/src/main.js', newEntry)
+  const newEntry = '/opening.js?smoke-build=next'
+  const nextHtml = (await (await updatePage.request.get(fixtureUi)).text()).replace('/opening.js', newEntry)
   const htmlRequests = []
   await updatePage.route(fixtureUi + '/', async route => {
     htmlRequests.push(route.request().resourceType())
     await route.fulfill({ contentType: 'text/html', body: nextHtml })
   })
-  const nextModule = updatePage.waitForResponse(response => new URL(response.url()).pathname +
+  const nextScript = updatePage.waitForResponse(response => new URL(response.url()).pathname +
     new URL(response.url()).search === newEntry)
   await pullToRefresh()
-  assert((await nextModule).ok())
+  assert((await nextScript).ok())
   await updatePage.locator('.masthead').waitFor()
   assert.deepEqual(htmlRequests, ['fetch', 'document'])
   assert.equal(await updatePage.locator(`script[src="${newEntry}"]`).count(), 1)
   assert.equal(await selectedTab.textContent(), 'Backtest')
   await updatePage.getByRole('region', { name: 'Daily strategy backtest' }).waitFor()
   await updatePage.close()
-  console.log(JSON.stringify({ desktopDailySmaDefault: true, desktopPresetPersistence: true, directionalPinch: true, centerAndStationaryFingerAnchored: true, stablePinchRelease: true, scrubNavigation: true, compactWatchlist: true, drawingHoldDelete: true, pullRefresh: true, mobileTabRestoration: true, mobileNavigation: true, candleAlert: true, aiCapture: true, preferencePersistence: true, sharedChart: true, desktopResize: true }))
+  console.log(JSON.stringify({ desktopDailySmaDefault: true, desktopPresetPersistence: true, chartEdgeNavigation: true, aiEdgeNavigation: true, backtestEdgeNavigation: true, mobileEdgeSlide: true, directionalPinch: true, centerAndStationaryFingerAnchored: true, stablePinchRelease: true, scrubNavigation: true, compactWatchlist: true, drawingHoldDelete: true, pullRefresh: true, mobileTabRestoration: true, mobileNavigation: true, mobileSheetGestures: true, candleAlert: true, candlePopupAboveTouch: true, aiCapture: true, preferencePersistence: true, sharedChart: true, desktopResize: true }))
 } finally { await browser.close() }

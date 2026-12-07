@@ -115,7 +115,7 @@ async def lifespan(app):
             await app.state.subscriptions.stop()
 
 
-app = FastAPI(title="Arbitrade", lifespan=lifespan)
+app = FastAPI(title="arbitrade", lifespan=lifespan)
 app.include_router(market_analysis_router)
 app.include_router(watchlist_router)
 app.include_router(decision_research_router)

@@ -14,12 +14,12 @@ export default {
       h('a', { class: 'skip-link', href: '#desk' }, 'Skip to workspace'),
       h('header', { class: 'masthead' }, [
         h('h1', { class: 'app-brand' }, [
-          h('a', { href: '/', 'aria-label': 'Arbitrade home', onClick: event => {
+          h('a', { href: '/', 'aria-label': 'arbitrade home', onClick: event => {
             if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
             event.preventDefault()
             emit('navigate', 'chart')
           } }, [
-            h('img', { src: props.mobile ? '/brand/arbitrade-wordmark-on-emerald.svg' : '/brand/arbitrade-wordmark.svg', alt: 'Arbitrade', width: 165, height: 36 }),
+            h('img', { src: props.mobile ? '/brand/arbitrade-wordmark-on-emerald.svg' : '/brand/arbitrade-wordmark.svg', alt: 'arbitrade', width: 165, height: 36 }),
           ]),
         ]),
         h('div', { class: 'header-actions' }, [

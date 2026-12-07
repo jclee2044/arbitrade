@@ -2,8 +2,11 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Arbitrade</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>arbitrade</title>
+    <meta name="apple-mobile-web-app-title" content="Arbitrade" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <style>
       .reload-wheel {
         display: inline-block; flex: none; width: 26px; height: 26px;
@@ -13,24 +16,30 @@
         .reload-wheel { will-change: transform; animation: reload-spin 1s steps(12) infinite; }
       }
       @keyframes reload-spin { to { transform: rotate(1turn); } }
-      .opening-status { display: flex; align-items: center; gap: .6rem; padding: 1rem 2vw; background: #f1ebdd; color: #084c3d; font: 1rem system-ui; }
-      @media (max-width: 700px) {
-        html:has(.opening-status) { background: #084c3d; }
-        .opening-status { background: #084c3d; color: #f1ebdd; }
-      }
     </style>
+    <link rel="stylesheet" href="/opening.css" />
+    <script defer src="/opening.js"></script>
     <link rel="icon" type="image/svg+xml" sizes="any" href="/brand/arbitrade-diamond.svg" />
     <meta name="theme-color" content="#084c3d" media="(max-width: 700px)" />
     <link rel="apple-touch-icon" sizes="180x180" href="/brand/arbitrade-launch-180.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
   </head>
   <body>
-    <div id="app">
-      <div role="status" class="opening-status">
-        <span class="reload-wheel" aria-hidden="true"></span>
-        <span class="opening-label">Opening Arbitrade…</span>
+    <div id="app"></div>
+    <div class="opening-backdrop" aria-hidden="true"></div>
+    <section class="opening-status" id="arbitrade-opening" role="status">
+      <div class="opening-emblem-layer" aria-hidden="true">
+        <div class="opening-emblem">
+          <img src="/brand/arbitrade-diamond.svg" alt="" width="160" height="149" />
+          <svg class="opening-gem" viewBox="-14 -14 28 26" focusable="false"></svg>
+        </div>
       </div>
-    </div>
+      <div class="opening-copy">
+        <h1 class="opening-label">Opening Arbitrade</h1>
+        <p class="opening-message" aria-hidden="true">Reconciling the opening ledger…</p>
+      </div>
+    </section>
     <script type="module" src="/src/main.js"></script>
+    <script type="module" src="/src/desktop-ai-facets.js"></script>
   </body>
 </html>

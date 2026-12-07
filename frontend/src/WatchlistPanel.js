@@ -34,7 +34,7 @@ function freshness(quote, transport, status) {
 // Use the preferred type size unless the rendered values need a tighter fit.
 function fitTable(group) {
   const table = group.querySelector('table')
-  if (!table || group.closest('[inert]')) return
+  if (!table || group.closest('[inert]:not(#app)')) return
   if (window.matchMedia('(max-width: 700px)').matches) {
     // Phone tables scroll horizontally and never need a measured font size.
     if (table.style.fontSize) table.style.removeProperty('font-size')
@@ -70,9 +70,10 @@ const fitWatchGroup = {
   unmounted(group) { group.widthObserver.disconnect() },
 }
 
-function section(title, headings, rows, action) {
+function section(title, headings, rows, action, openingPending) {
   const heading = h('h3', title)
-  return withDirectives(h('section', { class: 'watch-group', 'aria-label': title }, [
+  return withDirectives(h('section', { class: 'watch-group', 'aria-label': title,
+    'data-opening-pending': openingPending || undefined }, [
     action ? h('div', { class: 'watch-group-header' }, [heading, action]) : heading,
     rows.length ? h('table', { 'aria-label': title }, [
       h('thead', h('tr', [...headings, ...headers].map((name, i) =>
@@ -152,7 +153,8 @@ export default {
     }
     return () => [
       props.mode === 'replay' ? h('p', { class: 'watch-status' }, 'Session quotes are available in Live mode.') : null,
-      section('Market', ['Index', 'Level'], roster.market.map(item => row(item))),
+      section('Market', ['Index', 'Level'], roster.market.map(item => row(item)), undefined,
+        requested.value && (!status.value || status.value === 'loading')),
       section('Starred', ['Ticker', 'Price'], props.starred.map(symbol =>
         row(instruments.get(symbol) ?? { symbol }, false, false, true))),
       section('Sector', ['Name', 'Price'], roster.sectors.flatMap(group => [

@@ -126,7 +126,8 @@ export default {
 
     return () => {
       const r = run.value, f = facts.value
-      if (!r) return h('section', { class: 'backtest', 'aria-label': 'Daily strategy backtest' }, [
+      if (!r) return h('section', { class: 'backtest', 'aria-label': 'Daily strategy backtest',
+        'data-opening-pending': props.active && loading.value || undefined }, [
         h('h2', 'Moving-average crossover'), error.value ? h('p', { role: 'alert' }, [error.value, ' ',
           h('button', { onClick: () => load(requestedVariant.value) }, 'Retry')]) : h('p', { role: 'status' }, 'Loading daily history…')])
       const summary = r.comparisons.find(s => s.variant === f.variant)
@@ -139,6 +140,7 @@ export default {
       const fillText = fill => et(fill.fill_at) + ' · ' + usd(fill.fill_price)
       return [loading.value ? h('p', { role: 'status' }, 'Loading daily history…') : null,
         h('section', { class: ['backtest', loading.value && 'parked'], 'aria-label': 'Daily strategy backtest',
+          'data-opening-pending': props.active && loading.value || undefined,
           inert: loading.value, 'aria-hidden': loading.value ? 'true' : undefined }, [
         h('header', [h('p', { class: 'scope' }, r.ticker + ' / Daily backtest'), h('h2', 'Moving-average crossover'),
           h('p', 'Buy one share when the 20-day average crosses above the 50-day average. Exit when it crosses back below.')]),

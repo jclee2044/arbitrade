@@ -130,6 +130,10 @@ const Workspace = {
       window.scrollTo({ top: 0 })
     }
     const mobileTools = computed(() => mobile.value && ['indicators', 'drawing'].includes(mobilePage.value))
+    const openingChartPending = computed(() => tool.value !== 'backtest' &&
+      (!mobile.value || mobilePage.value === 'chart' || mobileTools.value) &&
+      (!m.chartVerified ? m.mode === 'live' || (!m.failure && !m.transport.startsWith('Disconnected')) :
+        !instrumentName.value || (m.paperAccount && !paper.state && !paper.connectionError)))
     const mobileScreen = computed(() => {
       if (!mobile.value) return null
       if (analysisOpen.value) return 'report'
@@ -327,7 +331,8 @@ const Workspace = {
               }),
             ]), m.mode === 'live' ? h(DecisionResearch) : null],
           }),
-          h('div', { class: 'market-desk', inert: mobile.value && (mobilePage.value !== 'chart' || tool.value === 'paper') }, [
+          h('div', { class: 'market-desk', 'data-opening-pending': openingChartPending.value || undefined,
+            inert: mobile.value && (mobilePage.value !== 'chart' || tool.value === 'paper') }, [
             h('div', { class: 'instrument' }, [
               m.mode === 'live' ? h('form', { class: 'ticker-form', onSubmit: event => {
                 event.preventDefault()
@@ -392,8 +397,9 @@ const Workspace = {
 function appAssets(page) {
   const modules = Array.from(page.querySelectorAll('script[type="module"][src]'), script => script.getAttribute('src'))
   if (!modules.length || !page.querySelector('#app')) return null
+  const deferred = Array.from(page.querySelectorAll('script[defer][src]'), script => script.getAttribute('src'))
   const styles = Array.from(page.querySelectorAll('link[rel="stylesheet"][href]'), link => link.getAttribute('href'))
-  return JSON.stringify([modules, styles])
+  return JSON.stringify([modules, deferred, styles])
 }
 
 async function appUpdateAvailable() {
