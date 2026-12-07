@@ -1,0 +1,1 @@
+I would love to see a mix of sliding polygons and turning diamond facets. You can add in a couple other hues in the gradient, such as slight violets and lilacs and teals and light pinks. Those should be very subtle though, and take up between one and eight percent of the overall color.

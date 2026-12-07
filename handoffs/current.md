@@ -1,3 +1,807 @@
+## Git review and approved submission · December 7, 2026
+
+Arbitrade is the Vue and FastAPI trading workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 409](../prompts/409-review-modular-commits-and-push.md) requests review, modular commits, and a push to GitHub. Local and remote `main` started at `c52ceb2` with an empty index. The student approved the eight reviewed commit groups and the push to the public repository at `origin`. No dependency changes were needed.
+
+Updated three stale test assertions for the explicit reviewer verdict and lean account polling. The 253 backend tests, frontend build, six proposed application snapshots, workstation and focused browser SmokeTests, saved Yahoo volume check, and both existing Omarchy routes passed. The review found a mismatch between the model's long-SMA color instruction and the frozen chart styling. [Commands, observed failures, and review finding](../docs/verification.md#git-review-and-proposed-commit-series--december-7-2026).
+
+On resumption, read `AGENTS.md`, inspect `git status --short --branch` and `git log --oneline -8`, and compare `git ls-remote --heads origin main` with `git rev-parse HEAD`. Use `/usr/bin/python` and installed tools. The frozen chart's prompt and color mismatch remains open.
+
+The untracked images under `work/assignment-4.3-video-review/` appeared after the student review and are outside the approved submission.
+
+## Brief market summaries deployed · December 7, 2026
+
+Arbitrade is the Vue and FastAPI trading workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 408](../prompts/408-shorten-market-summaries.md) requests an overview of at most three sentences. The original 720-character cutoff was present in the saved model text. New reports use a validated one-to-three-sentence format with 120 characters per sentence. The dashboard displays complete opening sentences that fit the overview budget for older reports, with their original SQLite records preserved.
+
+Updated the Market Analysis backend, existing regression and browser fixtures, README and design pipeline. The source build, 11 backend tests, full isolated browser SmokeTest, constructed live provider probe and read-only desktop and emulated-phone checks on both private Omarchy routes passed. The 4 pm report displayed one complete 222-character sentence. [Commands, retries and rollback](../docs/verification.md#brief-market-summaries-on-omarchy).
+
+On resumption, reread AGENTS.md, inspect Git status and run `/usr/bin/python /tmp/arbitrade-market-overview/release.py verify` while this release is active. Reuse `/usr/bin/python` and the existing dependencies. A new scheduled report under the release and a physical phone check remain open. Student review is required before committing.
+
+## Warm parchment desktop masthead deployed · December 7, 2026
+
+Arbitrade is the Vue and FastAPI trading workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 407](../prompts/407-deploy-warm-parchment.md) applies Warm parchment to the desktop logo row. The source stylesheet, README and design pipeline reflect the release.
+
+The source build, focused Chromium checks and both served release checks passed. [Verification and rollback](../docs/verification.md#warm-parchment-desktop-masthead-on-omarchy). On resumption inspect AGENTS.md, Git status and the active entry. Run `/usr/bin/python /tmp/arbitrade-warm-parchment/release.py verify` while this release is active. Use existing dependencies. Student review before a commit remains open.
+
+## Desktop Market Analysis scrollbar and resize edge deployed · December 7, 2026
+
+Arbitrade is the Vue and FastAPI simulated trading workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 404](../prompts/404-market-analysis-scrollbar-hover-and-resize-edge.md) puts the 8 px scrollbar directly left of the invisible 10 px resize edge. The native WebKit-style thumb appears under the pointer or while dragging. The report still stores the width after resizing.
+
+The source build, final staged Chromium run, and private HTTPS browser run passed at two desktop widths and in the phone layout. Both private routes served the scoped stylesheet and healthy APIs. [Commands and rollback baseline](../docs/verification.md#desktop-market-analysis-scrollbar-and-outer-resize-edge-on-omarchy). On resumption inspect Git status and run `/usr/bin/python /tmp/arbitrade-report-edge/release.py verify` while this release is active. Reuse system Python and existing dependencies. Student review is required before committing.
+
+## Execution arrows verified across timeframes · December 7, 2026
+
+Arbitrade is the Vue and FastAPI simulated trading workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 403](../prompts/403-confirm-execution-arrows-across-timeframes.md) asks whether execution arrows survive timeframe changes. Disposable Chromium checks matched all 15 paper fills to chart counts and sampled arrow pixels on all seven selectable intervals. The served dashboard check matched the two existing AAPL fills wherever their candles were loaded. [Commands, retries and results](../docs/verification.md#execution-arrows-across-chart-timeframes).
+
+On resumption, read `AGENTS.md`, inspect Git status and run `node scripts/test_execution_markers.mjs` for the smallest relevant check. The verification record has the browser commands and the temporary offline fixture wrapper. Reuse `/usr/bin/python` and the installed packages. This session updated the prompt and verification records. Student review before committing remains open.
+
+## Desktop chart logo removed · December 7, 2026
+
+Arbitrade is the Vue and FastAPI simulated trading workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 405](../prompts/405-remove-desktop-tradingview-logo.md) removes the TradingView logo from the desktop chart on startup and after resizing. The text credit and link remain in **Indicators → Feed details**.
+
+Updated the shared chart options, workspace browser SmokeTest, README and design pipeline. The production build, full disposable SmokeTest retry, exact staged Chromium check and Chromium checks on both served routes passed. The later report stylesheet preserved the fix and both routes passed the chart probe again. [Commands, observed failures and rollback](../docs/verification.md#desktop-chart-logo-removal-on-omarchy). On resumption, inspect Git status and the active entry, and rerun the chart browser probe from the verification record against the current release. Reuse `/usr/bin/python` and the installed packages. Student review before committing remains open.
+
+## Warm parchment desktop midpoint previewed · December 7, 2026
+
+Arbitrade is the Vue and FastAPI trading workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 406](../prompts/406-preview-parchment-midpoint.md) asks for a desktop header shade between current parchment and Honey parchment. [The focused preview](../work/desktop-parchment-midpoint.html) shows Warm parchment `#f2e1be` with divider `#d3be96`. The prior comparison is still available. The work adds a preview, prompt and records without a dashboard release or commit.
+
+System Python confirmed the rounded RGB midpoint and baseline release colors. The original and focused preview checks passed in installed Chromium and Playwright. [Commands and results](../docs/verification.md#warm-parchment-desktop-midpoint). The user's selection is pending. On resumption, inspect AGENTS.md, Git status and the active release, and rerun the smallest relevant preview or baseline check. Reuse `/usr/bin/python` and the installed packages. A selected application change requires a scoped Omarchy deployment and served verification. Student review is required before committing.
+
+## Desktop amber masthead options reviewed · December 7, 2026
+
+Arbitrade is the Vue and FastAPI trading workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 402](../prompts/402-preview-amber-desktop-masthead.md) asks to compare amber against the emerald panel. [The preview](../work/desktop-amber-masthead-options.html) compares the supplied wordmark on current parchment, Honey parchment, Burnished amber and Golden amber. Preview, prompt and records were added without an application release or commit.
+
+Confirmed the served parchment and emerald colors through the read-only loopback stylesheet check. Rendered the preview with system Python and ran `node /tmp/arbitrade-amber-masthead-check.cjs` with the installed Chromium and Playwright. The final run passed at 1024, 736 and 320 px. [Commands, retries and scope](../docs/verification.md#desktop-amber-masthead-options). The user's selection is pending. On resumption, inspect AGENTS.md, Git status and the active dashboard entry, and recheck the current masthead colors. Reuse `/usr/bin/python` and existing packages. A selected application change requires a scoped Omarchy deployment and served verification. Student review is required before committing.
+
+## Compact Market Analysis Settings deployed · December 7, 2026
+
+Arbitrade is the Vue and FastAPI simulated trading workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 398](../prompts/398-compact-market-analysis-settings.md) compacts Settings into two cream frames under the report header. Smaller labels, ticker pills and wrapped time controls fit on one screen. Cancel and the emerald Save button stay visible when editing long lists.
+
+Updated the Market Analysis Vue renderer, AI workspace CSS, browser SmokeTest, README and design pipeline. The source build, full Market Analysis SmokeTest retry, disposable staged save and reload, and read-only hosted Chromium checks passed. Both private routes verified the settings assets and API health. [Commands, viewport checks and rollback](../docs/verification.md#compact-market-analysis-settings-on-omarchy).
+
+On resumption, inspect Git status and the active entry. The later ticker-summary release carries the Settings changes and its `/usr/bin/python /tmp/arbitrade-397-ticker-summary/release.py verify` check passed on both routes. Reuse system Python and existing packages. Physical phone verification and student review before committing remain open.
+
+## On-demand ticker summaries deployed · December 7, 2026
+
+Arbitrade is the Vue and FastAPI workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 400](../prompts/400-generate-ticker-summary-on-first-expansion.md) keeps chart decisions and the market overview upfront and generates a ticker paragraph on first expansion. The paragraph is saved to the report in SQLite and reused by the dashboard and Report Chat. Simultaneous opens share one model request.
+
+Updated the report backend, Vue report, existing browser fixture and smoke driver, and the report guides. The build, nine backend tests, full isolated browser retry, exact staged desktop and phone checks, and both hosted release checks passed. Hosted requests for a previously saved paragraph matched the saved result. [Commands, retries and rollback](../docs/verification.md#on-demand-ticker-summaries-on-omarchy). On resumption read AGENTS.md, inspect Git status and check the served entry with `/usr/bin/python /tmp/arbitrade-397-ticker-summary/release.py verify` while this release is active. Use system Python and existing dependencies. Student review before committing remains open.
+
+## Compact desktop Market Analysis composer deployed · December 7, 2026
+
+Arbitrade is the Vue and FastAPI simulated trading workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 401](../prompts/401-compact-desktop-market-analysis-composer.md) makes the question font 9.6 px and Send 9 px on desktop, with 28 px controls and a 76 px closed composer. The change is a desktop-only CSS block.
+
+The source build, staged browser check and private HTTPS Chromium check passed at two desktop widths and 390 px phone layout. Both routes served the scoped stylesheet. [Commands, measurements and rollback](../docs/verification.md#compact-desktop-market-analysis-composer-on-omarchy). On resumption, inspect Git status and verify with `/usr/bin/python /tmp/arbitrade-compact-report-chat/release.py verify` while this release is active. Reuse system Python and installed dependencies. Student review before committing remains open.
+
+## Borderless Market Analysis buttons deployed · December 7, 2026
+
+Arbitrade is the Vue and FastAPI simulated trading workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 399](../prompts/399-market-analysis-button-interactions.md) removes hover changes and interaction borders from Back, Settings, Send and the reply caret. Keyboard focus tints the icon buttons and underlines Send. Updated the report stylesheet, existing browser SmokeTest, README and design pipeline.
+
+The build, full Market Analysis SmokeTest and staged and private HTTPS Chromium checks passed on desktop and an emulated phone. Both private dashboard routes verified the scoped release and the later compact chat stylesheet retained it. [Commands, full SmokeTest results and rollback](../docs/verification.md#borderless-market-analysis-buttons-on-omarchy). On resumption, inspect Git status and the active entry, then verify with `/usr/bin/python /tmp/arbitrade-399-report-controls/verify-current.py`. Use `/usr/bin/python` and the installed dependencies. Student review before committing remains open.
+
+## Market Analysis finish and smooth facets deployed · December 7, 2026
+
+Arbitrade is the Vue and FastAPI simulated trading workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 397](../prompts/397-polish-market-analysis-scrollbar-and-facets.md) restores the parchment masthead and uses parchment for report chat. The resize edges still work, the hover scrollbar sits at the outer edge, and the reply caret says Expand replies or Collapse replies. The shared desktop background uses subpixel vector paths, with its fixed-scale reveal preserved.
+
+The build, isolated Market Analysis SmokeTest, staged checks and live Chromium checks passed. Both routes serve the scoped release. [Commands, edge measurements and rollback](../docs/verification.md#market-analysis-parchment-scrollbar-and-antialiased-facets-on-omarchy). On resumption inspect Git status and verify with `/usr/bin/python /tmp/arbitrade-analysis-finish/release.py verify` while this release is active. Reuse system Python and the installed dependencies. Physical Safari and student review before committing remain open.
+
+## Market Analysis ticker row motion deployed · December 7, 2026
+
+Arbitrade is the Vue and FastAPI simulated trading workstation at `/home/jlrj/Documents/arbitrade`. [Prompt 394](../prompts/394-animate-expanded-market-analysis-chart.md) enlarges the expanded desktop chart from 30% to 45% of the detail width and animates the same image down from its thumbnail. Chart, row height, header readings, evidence and caret transition on opening and closing. Phone charts open to the full detail width.
+
+Updated the Market Analysis row renderer, `frontend/src/analysis-row-motion.js`, AI styles, the report SmokeTest and its motion checks, README and design pipeline. The source build, full SmokeTest retry, staged Chromium checks and read-only hosted desktop and emulated-phone checks passed. Both private routes verified the scoped release. [Commands, measurements and rollback](../docs/verification.md#market-analysis-ticker-row-motion-on-omarchy).
+
+On resumption, inspect AGENTS.md, Git status and the active dashboard entry. Rerun `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.market_analysis_smoke` using the existing packages. Student review before a commit remains open.
+
+## Desktop ticker exits editing after Enter · December 7, 2026
+
+Arbitrade is the Vue and FastAPI simulated trading workstation at `/home/jlrj/Documents/arbitrade`. [Prompt 395](../prompts/395-desktop-ticker-enter-exits-editing.md) asks Enter to apply the ticker and move focus out of the desktop field. The form now blurs the active input and the existing blur handler applies the ticker. The regression covers subsequent typing, blank restoration and the ticker saved for reopening.
+
+Updated the Vue entry, workspace SmokeTest, README and design pipeline. The build, complete disposable workspace SmokeTest, staged Chromium checks and browser checks on both private Omarchy routes passed. The release retains the other active assets and both services. [Commands, retries and rollback](../docs/verification.md#desktop-ticker-enter-exits-editing-on-omarchy).
+
+On resumption, read `AGENTS.md`, inspect Git status and verify the served entry with `/usr/bin/python /tmp/arbitrade-392-ticker-enter/release.py verify` while this release is active. Reuse `/usr/bin/python` and existing dependencies. Student review before committing remains open.
+
+## Deterministic Market Analysis rules checked · December 7, 2026
+
+Arbitrade is the Vue and FastAPI workstation at `/home/jlrj/Documents/arbitrade`. [Prompt 393](../prompts/393-on-demand-market-analysis-ticker-summaries.md) asks whether ticker paragraphs can be deferred and which evidence is deterministic. Source inspection confirmed the cutoff price, SMAs, weekly screen and ranking are set before model work. A constructed threshold probe passed and eight eligible served dashboard rows matched their saved weekly candles and available volume ratios. [Verification](../docs/verification.md#deterministic-screen-and-on-demand-ticker-summaries).
+
+On-demand paragraphs remain a design option. No token comparison, application change or rollout was performed. If implementation is requested, preserve the report's recorded chart and cutoff evidence, save one paragraph per ticker per report, and check expansion and reopening with the disposable Market Analysis SmokeTest. On resumption inspect Git status and reuse system Python with the existing packages.
+
+## Continuous Market Analysis expansion deployed · December 7, 2026
+
+Arbitrade is the Vue and FastAPI simulated trading workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 392](../prompts/392-continuous-market-analysis-expansion.md) makes the desktop drawer reveal the shared, fixed-scale facet field, slides the AI and report cards through the handoff, and gives the report a smaller emerald header with cream controls. The phone rules, selected-tab styling, and saved resizing behavior remain in place.
+
+The source build, isolated SmokeTest, staged checks, and private HTTPS Chromium run passed. Both routes served the scoped assets and healthy APIs. [Commands, measurements and rollback](../docs/verification.md#continuous-desktop-market-analysis-expansion-on-omarchy). On resumption, inspect Git status and run `/usr/bin/python /tmp/arbitrade-analysis-continuity/release.py verify` while this release is active. Use system Python and existing dependencies. Physical Safari and student review before committing remain open.
+
+## Market Analysis watchlist groups deployed · December 7, 2026
+
+Arbitrade is the Vue and FastAPI simulated trading workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 390](../prompts/390-market-analysis-watchlist-groups.md) connects ticker entry to the pills, removes the placeholder and hover darkening, reduces pill text to 12 px, and adds Watchlist group selection. The picker appends Starred, sector ETF, sector stock or benchmark ticker pills to the draft without duplicating the underlying symbol.
+
+Updated `frontend/src/MarketAnalysis.js`, `frontend/src/main.js`, `frontend/src/ai-workspace.css`, the Market Analysis browser SmokeTest, README, design pipeline and analysis guide. The production build, full isolated SmokeTest retry, and scoped staged and hosted browser checks passed. Staged checks saved and reloaded imported tickers on disposable storage. Both private dashboard routes verified. [Checks, retries and rollback](../docs/verification.md#market-analysis-watchlist-groups-on-omarchy).
+
+On resumption, inspect Git status and the active entry. Run `/usr/bin/python /tmp/arbitrade-390-ticker-groups/release.py verify` while this release is active. Reuse `/usr/bin/python` and the installed dependencies. Physical mobile keyboard testing and student review before committing remain open.
+
+## Market Analysis summary timing checked · December 7, 2026
+
+Arbitrade is the Vue and FastAPI simulated trading workstation at `/home/jlrj/Documents/arbitrade`. [Prompt 391](../prompts/391-market-analysis-summary-timing.md) asks why an expanded ticker row can still be generating its summary. Scheduled reports expose a pending snapshot while model work runs. The overview and ticker paragraphs are requested together, and a follow-up fills any omitted ticker paragraphs. Expanding a row reveals saved content and status. Manual runs store the new report after the model pass.
+
+Both private API routes showed the 3:20 p.m. Eastern manual report ready with all nine ticker summaries. Nine existing backend tests passed on Omarchy after the sandbox run stalled. [Commands and results](../docs/verification.md#market-analysis-summary-timing). This was a diagnosis with no application change or deployment. If report visibility is revisited, use the existing disposable Market Analysis SmokeTest to check what users see during a scheduled run. Reuse `/usr/bin/python` and the existing dependencies, and inspect Git status before editing or preparing a commit.
+
+## Resizable Market Analysis and chat deployed · December 7, 2026
+
+Arbitrade is the Vue and FastAPI simulated trading workstation at `/home/jlrj/Documents/arbitrade`. [Prompt 389](../prompts/389-resize-market-analysis-and-report-chat.md) adds a caret that slides the report conversation open and closed, black sent-message text, cream reading surfaces, a draggable chat top and a desktop report right edge that remembers the chosen width.
+
+Updated MarketAnalysis, MarketAnalysisChat, the shared ReportResizeHandle, AI workspace styles, the report SmokeTest, README, analysis guide and design pipeline. The build and isolated SmokeTest passed. Staged and hosted Chromium checks on desktop and an emulated phone measured the slide, touch and mouse resize, keyboard controls, width restoration after reload and viewport clamping. Both private routes serve the controls and a healthy API after the later paper automation update. [Verification, retries and rollback](../docs/verification.md#resizable-market-analysis-and-report-chat-on-omarchy).
+
+On resumption, read AGENTS.md and inspect Git and the served entry. Run the report SmokeTest with system Python and existing packages. Physical phone hardware was not used. Student review before a commit is open.
+
+## Paper automation opening review and responsive Orders deployed · December 7, 2026
+
+Arbitrade is the Vue and FastAPI simulated trading workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 385](../prompts/385-paper-automation-start-and-timeouts.md) makes Play acknowledge Start, review the latest closed candle without permitting an opening order, and show specific review or expiry outcomes. Future candles can place reviewed paper orders through the same broker. Status checks read committed values during receipt processing. The paper/settings database uses WAL. Intraday decisions use an indexed snapshot of the recent chart and its indicator warm-up. Orders uses paged P&L history and Automation retains the fill-linked P&L values.
+
+Updated the automation, snapshot and paper backend, Vue Automation and Orders views, the disposable browser test, README and design pipeline. The source build and 49 unit tests passed. Isolated browser automation and P&L tests passed, and both private routes verified the scoped release. Private Chromium completed a live AAPL opening Hold and verified Orders and P&L paging with the test run stopped and the live ledger unchanged. [Diagnosis, commands, staged and hosted results](../docs/verification.md#paper-automation-opening-review-and-timeouts-on-omarchy).
+
+On resumption, inspect Git status and the active dashboard entry, and run `/usr/bin/python /tmp/arbitrade-385-automation/release-review.py verify` while the scoped release is active. Reuse `/usr/bin/python` and the installed dependencies. Service restarts leave paper automation stopped. Review these changes before committing.
+
+## Market Analysis ticker pills deployed · December 7, 2026
+
+Arbitrade is the Vue and FastAPI simulated trading workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 388](../prompts/388-market-analysis-ticker-pills.md) adds ticker pills in Market Analysis settings. Type a ticker and press Enter, use the × to remove it, and save the draft. The [mockup](../docs/evidence/market-analysis-ticker-pills/settings.png) uses the five example tickers and backdrop from the supplied screenshot.
+
+Updated `frontend/src/MarketAnalysis.js`, `frontend/src/ai-workspace.css`, the existing Market Analysis browser SmokeTest, README, design pipeline and analysis guide. The build and full isolated browser retry passed. The exact staged candidate saved and reloaded both example settings values on disposable storage. Both private routes served the scoped new assets, and Chromium verified add, remove and cancel on desktop and at phone width. [Commands, health checks and rollback](../docs/verification.md#market-analysis-ticker-pills-on-omarchy).
+
+On resumption, inspect Git status and the active entry, then run `/usr/bin/python /tmp/arbitrade-388-ticker-tags/release.py verify` while the release is active. Reuse `/usr/bin/python` and the installed dependencies. Physical mobile keyboard behavior and student review before committing remain open.
+
+## Animated desktop AI facets deployed · December 7, 2026
+
+Arbitrade is the Vue and FastAPI simulated trading workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 387](../prompts/387-deploy-desktop-ai-facets.md) deploys the approved edge-to-edge facet animation on desktop. Market Analysis shares its frame throughout the existing drawer slide. The emerald rail, ice-blue selection and phone styles are preserved. The application source, SmokeTest, README and design pipeline were updated.
+
+The source build, full isolated SmokeTest and staged Chromium checks passed. Both private routes kept the animation through subsequent paper automation and ticker tag updates. Fresh hosted sessions intermittently stalled waiting for chart startup. The final Chromium run completed on the private dashboard at 1280 and 701 px on desktop and at 390 px in phone layout. Physical Safari remains open. [Commands, asset verification and rollback](../docs/verification.md#animated-desktop-ai-facets-on-omarchy). On resumption, inspect Git status and the latest dashboard entry. Reuse system Python and the installed dependencies. Student review is required before committing.
+
+## Mobile bottom navigation spacing deployed · December 7, 2026
+
+Arbitrade is the Vue and FastAPI simulated trading workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 386](../prompts/386-mobile-bottom-navigation-spacing.md) asks to close the gap below the four mobile tabs. The fix in `frontend/src/mobile.css` credits the space already beneath the labels toward the system inset. With a simulated 34 px bottom inset, the tabs sit 30 CSS px lower and the chart workspace gains 30 CSS px.
+
+Updated the existing mobile and opening SmokeTests, README and design pipeline. The source build, full mobile and opening SmokeTest retries, staged touch checks and private HTTPS layout check passed. Both routes serve the scoped stylesheet and existing JavaScript. [Checks, retries and rollback](../docs/verification.md#mobile-bottom-navigation-spacing-on-omarchy).
+
+On resumption, read `AGENTS.md`, inspect Git status and run `/usr/bin/python /tmp/arbitrade-386-mobile-nav/release.py verify` while this release is active. Reuse `/usr/bin/python` and existing dependencies. Physical iPhone Home Screen verification and student review before a commit remain open.
+
+## Edge-to-edge desktop AI facets previewed · December 7, 2026
+
+Arbitrade is the Vue and FastAPI simulated trading workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 384](../prompts/384-preview-edge-to-edge-facets.md) asks for a continuous polygon surface and 8–12% accent color. The chat preview `desktop-ai-full-facet-mesh.html` fills the animated desktop AI panel with 34 triangles and four quadrilaterals. The gradient accents averaged 9.69%. Geometry, gradient, and Chromium playback checks passed. [Verification](../docs/verification.md#edge-to-edge-desktop-ai-facets-previewed). This design is in preview. On resumption, inspect Git status and the current served entry. Preview code and checks are in `/tmp/arbitrade-384-ai-full-facet-mesh/` for refinement or rollout after review.
+
+## Desktop Market Analysis emerald header deployed · December 7, 2026
+
+Arbitrade is the Vue and FastAPI simulated trading workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 383](../prompts/383-extend-market-analysis-green-header.md) fixes the abrupt green-to-blue switch. The emerald tab strip extends to the moving edge, the AI controls fade into the lighter report title and controls, and the body still uses the shared `--desktop-ai-background` definition.
+
+Updated `frontend/src/ai-workspace.css`, the Market Analysis SmokeTest, README and the design pipeline. The build, full disposable retry, staged and hosted Chromium checks passed. Both dashboard routes and APIs verified. The rollout retained the newly published Report Chat JavaScript and its other styles. [Commands, sampled frames and rollback](../docs/verification.md#desktop-market-analysis-emerald-header-on-omarchy).
+
+On resumption, read `AGENTS.md`, inspect Git status and run `/usr/bin/python /tmp/arbitrade-383-analysis-strip/release.py verify` while this release is active. Reuse `/usr/bin/python` and existing dependencies. Physical Safari and student review before a commit remain open.
+
+## Market report chat and expanded ticker rows deployed · December 7, 2026
+
+Arbitrade is the Vue and FastAPI simulated trading workstation at `/home/jlrj/Documents/arbitrade`. [Prompt 380](../prompts/380-market-analysis-chat-and-ticker-summaries.md) added a report-scoped chat pinned at the bottom and changed expanded desktop rows to show a 30% chart beside the paragraph. The summary generator now recovers missing symbol paragraphs individually. The served 1 p.m. report has five of five, with the original cutoff and decisions intact.
+
+The implementation is in the market analysis backend, its report-chat module, Vue report and chat modules, and AI workspace CSS. Focused tests, browser fixture, SmokeTest, README, design pipeline and analysis guide were updated. The nine backend tests, full isolated browser check, two-turn packaged chat fixture and hosted read-only geometry and summary checks passed. The live provider chat probe was declined by automatic approval review. [Commands, service pin, original failure, recovery and test boundaries](../docs/verification.md#market-report-chat-and-ticker-summary-recovery-on-omarchy).
+
+On resumption read AGENTS.md, inspect Git status and rerun the focused tests. A later desktop header release retained the report chat bundle and its CSS rules on both served routes. Compare the current entry with the active header release when resuming. Keep releases scoped and reuse the existing environment. The next step is student review before a commit.
+
+## Sliding faceted panes previewed · December 7, 2026
+
+Arbitrade is the Vue and FastAPI simulated trading workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 382](../prompts/382-preview-sliding-faceted-panes.md) blends the sliding polygons and turning diamond facets from the previous comparison. The chat visualization `desktop-ai-faceted-panes.html` shows independently moving panes with light across their faces. Violet, lilac, teal and pink averaged 2.92% of the gradient mix and stayed within the requested range. Gradient, browser and reduced-motion checks passed. [Verification](../docs/verification.md#sliding-faceted-panes-previewed). On resumption, inspect Git status and the served entry. Preview source and checks are in `/tmp/arbitrade-381-ai-faceted-panes/` if the student requests a refinement or rollout.
+
+## Desktop Market Analysis transition deployed · December 7, 2026
+
+Arbitrade is the Vue and FastAPI simulated trading workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 381](../prompts/381-desktop-market-analysis-background-morph.md) makes the desktop Market Analysis drawer blend into the same background as the AI tab as it expands over 650 ms. The drawer and report header also read `--desktop-ai-background`. Use that definition for future AI background updates.
+
+Updated `frontend/src/ai-workspace.css`, the existing Market Analysis SmokeTest, README and the design pipeline. The isolated build, full disposable SmokeTest, staged test and private HTTPS Chromium checks passed. Both dashboard routes and APIs verified. [Commands, observed frames and rollback](../docs/verification.md#desktop-market-analysis-background-transition-on-omarchy).
+
+On resumption, read `AGENTS.md`, inspect Git status and run `/usr/bin/python /tmp/arbitrade-379-analysis-morph/release.py verify` while this release is active. Reuse `/usr/bin/python` and installed dependencies. Verify the shared surface with the next AI background design when it is selected. Physical Safari and student review before a commit remain open.
+
+## Four diamond gradient motion studies previewed · December 7, 2026
+
+Arbitrade is the Vue and FastAPI simulated trading workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 378](../prompts/378-animate-four-diamond-motion-studies.md) asks to see the four researched directions in motion. The chat visualization `desktop-ai-motion-studies.html` switches among sliding polygons, curved reflections, turning diamond facets and a folding ribbon. All share the approved gradient and support pausing and hiding cards. Chromium verified each mode. The preview did not change the private app. [Checks and retry](../docs/verification.md#four-diamond-gradient-motion-studies-previewed). On resumption, inspect Git status and use the student's feedback to refine a direction. Preview code is in `/tmp/arbitrade-377-ai-motion-studies/`.
+
+## Two-second loading statuses deployed · December 7, 2026
+
+Arbitrade is the Vue and FastAPI simulated trading workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 377](../prompts/377-two-second-loading-statuses.md) gives both the first status line and later lines a two-second interval. The build and staged and hosted browser tests passed. The private dashboard serves the new opening script on both routes. [Commands, timing and rollback](../docs/verification.md#two-second-loading-statuses-on-omarchy).
+
+On resumption, read `AGENTS.md` and inspect Git status. Run `/usr/bin/python /tmp/arbitrade-377-opening/release.py verify` while this release is active. Reuse `/usr/bin/python` and existing dependencies. Student review before committing remains open.
+
+## Motion references for the approved gradient · December 7, 2026
+
+Arbitrade is the Vue and FastAPI simulated trading workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 376](../prompts/376-research-diamond-gradient-motion-references.md) keeps the diamond-sampled gradient and asks to review possible motion before another prototype. The four directions are LIA's sliding translucent shapes, the Hirshhorn's curved reflections, the brightness changes in Cutwise's turning diamond and Vucko's more graphic Wrapped loops. [Primary links and research record](../docs/verification.md#motion-references-for-the-approved-gradient). On resumption, inspect Git status and the served entry, then use the student’s feedback to choose which motion to prototype over the existing gradient.
+
+## Restored diamond reveal deployed · December 7, 2026
+
+Arbitrade is the Vue and FastAPI simulated trading workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 375](../prompts/375-restore-diamond-reveal-with-ready-workspace.md) restores the earlier CSS diamond reveal and keeps the stricter startup gate. The reveal now measures the diamond once CSS layout and the workspace are ready. An offscreen WebKitGTK probe reproduced invalid coordinates on the previous served entry and showed the chart inside the CSS diamond on both a cold visit and a warm reopen of the staged candidate.
+
+Updated the opening markup and assets, opening SmokeTest, README and design pipeline. The isolated build and staged and served checks in Chromium and WebKitGTK passed. The workspace bundles and service processes stayed in place on both verified private routes. [Commands, evidence and rollback](../docs/verification.md#restored-diamond-reveal-with-webkit-safe-geometry-on-omarchy).
+
+On resumption, read `AGENTS.md` and inspect Git status. Run `/usr/bin/python /tmp/arbitrade-375-opening/release.py verify` while this release is active. Reuse `/usr/bin/python` and existing dependencies. Physical iPhone Home Screen verification and student review before committing remain open.
+
+## Painted workspace reveal deployed · December 7, 2026
+
+Arbitrade is the Vue and FastAPI simulated trading workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 374](../prompts/374-wait-for-painted-workspace.md) keeps the opening visible until the workspace has settled and had time to paint, including during a live chart reconnect. The SVG backdrop reveals the actual workspace through the diamond. A visibility interruption resets the reveal.
+
+Updated the opening markup and assets, the live chart startup condition, the opening SmokeTest, README and design pipeline. The isolated build, disposable source run, staged and hosted reopen checks passed. Both Omarchy routes served the scoped release with healthy APIs and unchanged service process IDs. [Commands, observed pixels and rollback](../docs/verification.md#painted-workspace-before-the-opening-reveal-on-omarchy).
+
+On resumption, read `AGENTS.md` and inspect Git status. Run `/usr/bin/python /tmp/arbitrade-374-opening/release.py verify` while this release is active. Reuse `/usr/bin/python` and existing dependencies. Physical iPhone Home Screen verification and student review before committing remain open.
+
+## Emerald diamond rim deployed · December 7, 2026
+
+Arbitrade is the Vue and FastAPI simulated trading workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 373](../prompts/373-blend-diamond-rim-into-masthead.md) moves the opening group up by 2.5% of the viewport and blends the diamond rim to emerald across the mobile masthead.
+
+Updated the opening CSS, script, opening SmokeTest, README and design pipeline. The isolated build, source retry, staged and hosted checks, and frozen-frame pixel comparison passed. Both private routes serve the updated opening assets with the preexisting workspace bundles and service processes. [Commands, results, preview and rollback](../docs/verification.md#emerald-diamond-rim-at-the-masthead-on-omarchy).
+
+On resumption, read `AGENTS.md` and inspect Git status. Run `/usr/bin/python /tmp/arbitrade-373-opening/release.py verify` while this release is active. Reuse `/usr/bin/python` and existing dependencies. Physical iPhone Home Screen verification and student review before committing remain open.
+
+## Emerald opening handoff deployed · December 7, 2026
+
+Arbitrade is the Vue and FastAPI simulated trading workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 372](../prompts/372-restore-solid-emerald-masthead.md) restores the original solid emerald masthead. The opening gradient eases to emerald near the status bar during the diamond reveal. Home Screen installs with a drawable top safe area still use the full viewport.
+
+Updated the entry, opening script and CSS, mobile CSS, both SmokeTests, README and design pipeline. The source build, disposable opening run, full mobile retry and staged and hosted visual checks passed. The staged stylesheet matched the pre-gradient dashboard asset byte for byte. Both private routes served the new entry with healthy APIs and unchanged service process IDs. [Commands, results and rollback](../docs/verification.md#emerald-opening-handoff-and-original-masthead-on-omarchy).
+
+On resumption, read `AGENTS.md` and inspect Git status. Run `/usr/bin/python /tmp/arbitrade-372-opening/release.py verify` while this release is active. Reuse `/usr/bin/python` and existing dependencies. Physical iPhone Home Screen verification and student review before a commit remain open.
+
+## Opening status-bar blend deployed · December 7, 2026
+
+Arbitrade is the Vue and FastAPI simulated trading workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 371](../prompts/371-blend-opening-status-bar.md) blends the opening gradient and dashboard masthead into the exact `#0b3a34` tint sampled from the student's status strip. The expanding rim fades at the top edge and the cutout reaches all four web viewport corners.
+
+Updated the entry, opening script and CSS, mobile CSS, opening and mobile SmokeTests, README and design pipeline. The isolated build, source opening test, final staged visual checks, broad mobile test and hosted visual checks passed. Both private dashboard routes verified and both APIs remained healthy with the original service processes. The recorded preview uses disposable chart data and a simulated status strip. [Commands, failure, results and rollback](../docs/verification.md#opening-status-bar-blend-on-omarchy).
+
+On resumption, read `AGENTS.md`, inspect Git status, and run `/usr/bin/python /tmp/arbitrade-371-opening/release.py verify` while this release is active. Reuse `/usr/bin/python` and existing dependencies. Physical iPhone Home Screen verification and student review before committing remain open.
+
+## Gerund status lines and edge-to-edge opening deployed · December 7, 2026
+
+Arbitrade is the Vue and FastAPI simulated trading workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 370](../prompts/370-opening-status-syntax-and-edge-reveal.md) standardizes all 20 opening statuses as a gerund followed by a noun phrase within five words. The iPhone Home Screen entry requests a translucent status bar and edge-to-edge viewport. The diamond mask covers the full viewport, and the workspace reserves the safe areas with the chart sized to the actual desk.
+
+Updated the HTML entry, opening script and CSS, dashboard and mobile CSS, the opening SmokeTest, README and design pipeline. The isolated build, source and staged opening checks, hosted checks with simulated insets, and full mobile retry passed. The current private dashboard uses `index-safe-area-077f039596b40bdd.css`, `opening-32fc734da8a0dc9a.css` and `opening-781537c9c157148a.js` with the Backtest edge-slide bundle. Both routes and API health verified. [Commands, failures and rollback](../docs/verification.md#gerund-status-lines-and-edge-to-edge-opening-on-omarchy).
+
+On resumption, read `AGENTS.md`, inspect Git status and rerun `/usr/bin/python /tmp/arbitrade-370-opening/release.py verify` and the opening SmokeTest while this release is active. Reuse `/usr/bin/python` and the existing dependencies. The installed iPhone status-area appearance and student review before a commit remain open.
+
+## Mobile Backtest swipe and workspace slides deployed · December 7, 2026
+
+Arbitrade is the Vue and FastAPI simulated trading workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 369](../prompts/369-mobile-backtest-swipe-and-slide.md) adds a swipe right from Backtest's left edge to return to AI. Edge swipes slide both workspaces in the swipe direction over 360 ms. Reduced motion switches immediately.
+
+Updated `frontend/src/MobileWorkspace.js`, `frontend/src/main.js`, `frontend/src/mobile.css`, the mobile SmokeTest, README and the design pipeline. The isolated build, full mobile SmokeTest, staged test and hosted touch checks passed. The subsequent opening release retained `index-mobile-edge-slide-6cb02c13e05b0cce.js` and incorporated its CSS into the current stylesheet. Both dashboard routes and APIs verified. [Commands, failures and rollback](../docs/verification.md#mobile-backtest-swipe-and-workspace-slides-on-omarchy).
+
+On resumption, read `AGENTS.md` and inspect Git status. Verify with `/usr/bin/python /tmp/arbitrade-370-opening/release.py verify` while that release is active, then run the hosted probe in `/tmp/arbitrade-369-mobile-slide/probe.mjs`. Reuse `/usr/bin/python` and existing dependencies. Physical iPhone Safari and student review before a commit remain open.
+
+## Mobile AI edge swipes deployed · December 7, 2026
+
+Arbitrade is the Vue and FastAPI simulated trading workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 366](../prompts/366-mobile-ai-edge-swipes.md) adds a rightward swipe from AI's left edge to Chart and a leftward swipe from its right edge to Backtest. The existing gesture commits on release and saves the chosen tab.
+
+Updated `frontend/src/MobileWorkspace.js`, the mobile SmokeTest, README and the design pipeline. The build, full disposable mobile SmokeTest and staged and hosted Chromium touch checks passed. The dashboard serves `index-ai-edge-swipes-07ee0916a763fcdd.js` with healthy APIs on loopback and private HTTPS. [Commands, failures and rollback](../docs/verification.md#mobile-ai-edge-swipes-on-omarchy).
+
+On resumption, read `AGENTS.md` and inspect Git status. The five-word opening release retained the AI swipe bundle. Verify the current entry with `/usr/bin/python /tmp/arbitrade-368-opening/release.py verify` while that release is active, and run the hosted probe in `/tmp/arbitrade-366-ai-swipes/probe.mjs`. Reuse `/usr/bin/python` and existing dependencies. Physical iPhone Safari and student review before a commit remain open.
+
+## Five-word opening status lines deployed · December 7, 2026
+
+Arbitrade is the Vue and FastAPI simulated trading workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 368](../prompts/368-limit-opening-status-line-length.md) caps each of the 20 shuffled opening statuses at five words. The slow-load message also meets the cap.
+
+Updated `frontend/public/opening.js`, the opening SmokeTest, README and the design pipeline. The isolated build, disposable opening SmokeTest, staged retry and hosted Chromium checks passed. The browser checked all 20 lines with word segmentation. The private dashboard serves `opening-204374a2ea98d156.js` over both routes with healthy APIs. [Commands, results and rollback](../docs/verification.md#five-word-opening-status-lines-on-omarchy).
+
+On resumption, read `AGENTS.md`, inspect Git status and rerun `/usr/bin/python /tmp/arbitrade-368-opening/release.py verify` and the opening SmokeTest while this release is active. Reuse `/usr/bin/python` and the existing dependencies. Physical iPhone Safari and student review before a commit remain open.
+
+## Mobile Watchlist heading removed · December 7, 2026
+
+Arbitrade is the Vue and FastAPI simulated trading workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 367](../prompts/367-remove-mobile-watchlist-header.md) makes the Watchlist start at Market on phones. Desktop keeps its Watchlist title.
+
+Updated `frontend/src/mobile.css`, the Watchlist SmokeTest, README and the design pipeline. The isolated build, Watchlist layout SmokeTest, and staged and hosted Chromium checks passed. The private dashboard serves `index-mobile-watchlist-71df666e00c3c3cb.css`. The broader mobile suite passed after the AI edge-swipe test was updated. [Checks and rollback](../docs/verification.md#mobile-watchlist-heading-on-omarchy).
+
+On resumption, read `AGENTS.md`, inspect Git status, and verify that the current entry still serves the Watchlist stylesheet. The latest checked entry can be verified with `/usr/bin/python /tmp/arbitrade-368-opening/release.py verify`. Run the Watchlist SmokeTest with `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.watchlist_smoke --stage layout`. Reuse `/usr/bin/python` and existing dependencies. Physical iPhone Safari and student review before committing remain open.
+
+## Twenty opening status lines deployed · December 7, 2026
+
+Arbitrade is the Vue and FastAPI simulated trading workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 365](../prompts/365-expand-opening-status-lines.md) adds 15 market-themed lines to the existing five. The opening screen shuffles all 20 on each launch.
+
+Updated `frontend/public/opening.js`, the opening SmokeTest, README and the design pipeline. The isolated build, disposable and staged tests, and hosted Chromium checks passed. The browser observed 20 unique lines before the first repeat. The private dashboard serves `opening-fee886a53c2c15b9.js` over both dashboard routes with healthy APIs. [Commands, results and rollback](../docs/verification.md#twenty-opening-status-lines-on-omarchy).
+
+On resumption, read `AGENTS.md`, inspect Git status and rerun `/usr/bin/python /tmp/arbitrade-365-opening/release.py verify` and the opening SmokeTest while this release is active. Reuse `/usr/bin/python` and the existing dependencies. Physical iPhone Safari and student review before a commit remain open.
+
+## Shuffled opening status lines deployed · December 7, 2026
+
+Arbitrade is the Vue and FastAPI simulated trading workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 364](../prompts/364-randomize-opening-status-lines.md) shuffles the five parchment status lines on each launch. The first shuffled line appears when the opening script starts, and all five appear before the sequence loops. Reduced motion shows one shuffled line while data loads.
+
+Updated `frontend/public/opening.js`, the opening SmokeTest, README and the design pipeline. The isolated build, disposable and staged opening checks, and hosted Chromium checks passed, including different orders on launch and reload. The private dashboard serves `opening-a5d0972f56222248.js` on both routes with healthy APIs. [Commands, results and rollback](../docs/verification.md#shuffled-opening-status-lines-on-omarchy).
+
+On resumption, read `AGENTS.md`, inspect Git status and rerun `/usr/bin/python /tmp/arbitrade-364-opening/release.py verify` and the opening SmokeTest while this release is active. Reuse `/usr/bin/python` and the existing dependencies. Physical iPhone Safari and student review before a commit remain open.
+
+## Opening copy spacing and parchment deployed · December 7, 2026
+
+Arbitrade is the Vue and FastAPI simulated trading workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 363](../prompts/363-opening-copy-position-and-parchment.md) places the startup title and status just under the diamond. The status uses parchment `#f1ebdd`, and the slow-load action fits a short landscape viewport.
+
+Updated `frontend/public/opening.css`, the opening SmokeTest, README and the design pipeline. The isolated build, disposable and staged opening checks, and hosted desktop and phone Chromium checks passed. The private dashboard serves `opening-bba21011c7271b4b.css` on both routes with healthy APIs. [Commands, results and rollback](../docs/verification.md#opening-copy-spacing-and-parchment-on-omarchy).
+
+On resumption, read `AGENTS.md`, inspect Git status and rerun `/usr/bin/python /tmp/arbitrade-363-opening/release.py verify` and the opening SmokeTest while this release is active. Reuse `/usr/bin/python` and the existing dependencies. Physical iPhone Safari and student review before a commit remain open.
+
+## Diamond palette and faster reflections previewed · December 7, 2026
+
+Arbitrade is the Vue and FastAPI simulated trading workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 362](../prompts/362-preview-diamond-palette-and-fast-reflections.md) asks for the spinning diamond's own palette, quicker fades and subtle lines. The chat visualization `desktop-ai-diamond-light.html` uses exact sampled blues and icy whites, faster local brightness changes and six soft facet reflections. The palette, math and browser checks passed. The served build was outside the preview changes. [Verification](../docs/verification.md#diamond-palette-and-faster-reflections-previewed). On resumption, inspect Git status and the served entry. The preview code and checks are in `/tmp/arbitrade-362-ai-diamond-light/` if the student asks to refine or apply it.
+
+## Wrapped-inspired desktop AI gradient previewed · December 7, 2026
+
+Arbitrade is the Vue and FastAPI simulated trading workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 361](../prompts/361-preview-wrapped-inspired-gradient.md) replaces the previous glass design proposal with a Spotify Wrapped-inspired gradient. The chat visualization `desktop-ai-aura-gradient.html` shows soft mint, cyan and cobalt swirls, with a control to hide the cards. Smoothness, browser playback, reduced motion and visual checks passed. The approved dashboard release was untouched by the preview. [Research and verification](../docs/verification.md#wrapped-inspired-desktop-ai-gradient-previewed). On resumption, inspect Git status and the served entry. Preview code and checks are in `/tmp/arbitrade-361-ai-aura/` if the student asks to refine or apply it.
+
+## Natural diamond spin and live reveal deployed · December 7, 2026
+
+Arbitrade is the Vue and FastAPI simulated trading workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 360](../prompts/360-natural-diamond-spin-and-live-reveal.md) restores the 1.12-second coast and keeps the 1.5-second repeat. After the two-second minimum and data-readiness gate, the diamond expands over the mounted workspace. The backdrop cutout follows the facets and reaches all four corners before interaction starts. Reduced motion uses the still emblem and direct reveal.
+
+Updated `frontend/public/opening.js`, `frontend/public/opening.css`, the opening SmokeTest, README and the design pipeline. The build, disposable opening and mobile checks, staged release, and hosted viewport and reduced-motion checks passed. Both dashboard routes serve `opening-887200557179ee75.css` and `opening-a1c9b065d05fd142.js` with the current dashboard and mobile refresh bundles and a healthy API. [Commands, visual checks and rollback](../docs/verification.md#natural-diamond-spin-and-live-workspace-reveal-on-omarchy).
+
+On resumption, read `AGENTS.md`, inspect Git status and rerun `/usr/bin/python /tmp/arbitrade-359-opening/release.py verify` and the opening SmokeTest while that release is active. Reuse `/usr/bin/python` and the existing dependencies. Physical Safari and student review before committing remain open.
+
+## Mobile pull-to-refresh background deployed · December 7, 2026
+
+Arbitrade is the Vue and FastAPI simulated trading workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 358](../prompts/358-mobile-refresh-white-strip.md) reports a pale strip above the iPhone masthead during refresh. The mobile page background now matches the emerald header and wheel region. The workspace and bottom navigation have cream backgrounds.
+
+Updated `frontend/src/mobile.css`, the mobile SmokeTest, README and the design pipeline. The build, full disposable mobile SmokeTest on alternate ports, staged and hosted Chromium touch checks, and update from the previous entry passed. The private dashboard and loopback serve `index-mobile-refresh-b1cd77a3f6e4cfad.css`, with healthy APIs and matching service PIDs. [Commands, failures and rollback](../docs/verification.md#mobile-pull-to-refresh-background-on-omarchy).
+
+On resumption, read `AGENTS.md`, inspect Git status and run `/usr/bin/python /tmp/arbitrade-358-refresh/release.py verify` if this release is active. Reuse `/usr/bin/python` and existing packages. The remaining checks are the native status area on a physical iPhone and student review before any commit.
+
+## Overlapping glass background proposed · December 7, 2026
+
+Arbitrade is the Vue and FastAPI simulated trading workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 359](../prompts/359-propose-overlapping-glass-ai-background.md) asks for a new gradient-led proposal informed by online examples. `desktop-ai-overlapping-glass.html` in the chat visualization directory uses seven translucent panes, eleven shaded intersections and softly drifting cyan, teal and blue gradients. **Hide cards** exposes the whole effect. The geometry, animation, reveal, pause and reduced-motion checks passed. Private HTTPS matched the current release. [Research and verification](../docs/verification.md#overlapping-glass-background-proposed). On resumption, inspect Git status and the served entry. The preview source and checks are in `/tmp/arbitrade-358-ai-overlapping-glass/` if the student asks to refine or apply the proposal.
+
+## Repeating opening diamond deployed · December 7, 2026
+
+Arbitrade is the Vue and FastAPI simulated trading workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 357](../prompts/357-repeat-opening-diamond-spin.md) repeats the opening diamond's right-to-left flick every 1.5 seconds and shortens each turn to 0.94 seconds. The spin continues during slow loads and cancels when the workspace opens. The phone version check now tracks the deferred opening script.
+
+Updated `frontend/public/opening.js`, `frontend/src/main.js`, the opening and mobile SmokeTests, README and the design pipeline. The isolated build, disposable checks, staged release and hosted Chromium checks passed. The private dashboard serves `opening-9641d50c2e7c44f4.js` and `index-opening-flick-9eee46c55611cdf9.js`. Loopback and private HTTPS matched the served bytes and returned healthy APIs. Hosted repeat starts were 1.50 seconds apart. [Commands, results and rollback](../docs/verification.md#repeating-opening-diamond-on-omarchy).
+
+On resumption, read `AGENTS.md`, inspect Git status and rerun `/usr/bin/python /tmp/arbitrade-357-opening/release.py verify` and the opening SmokeTest while this release is active. Use `/usr/bin/python` and the existing frontend environment. Physical Safari and student review before committing remain open.
+
+## Balanced facet lines and gradient glows previewed · December 7, 2026
+
+Arbitrade is the Vue and FastAPI simulated trading workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 356](../prompts/356-balance-facet-lines-and-gradients.md) balances the facet and gradient effects and reduces violet. The chat visualization `desktop-ai-balanced-glow.html` reuses the independent paths, with a mostly cyan, teal and blue palette. Chromium measured near-equal contributions from the two isolated layers. Math and browser checks passed. Private HTTPS matched the existing deployed entry. [Verification and commands](../docs/verification.md#balanced-facet-lines-and-gradient-glows-previewed). On resumption, inspect Git status and the served entry. The preview code and calibration are in `/tmp/arbitrade-356-ai-balanced-facets/` if the student asks to refine or apply the effect.
+
+## Data-ready startup deployed and diamond transition previewed · December 7, 2026
+
+Arbitrade is the Vue and FastAPI simulated trading workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 352](../prompts/352-data-ready-opening-and-diamond-transition.md) keeps the opening screen up for two seconds and until the initial view has finished loading its data. The chart, visible watchlist and restored phone tab have explicit readiness states. The startup accounts request includes fills and omits full desktop P&L history until regular polling resumes. A pending request offers **Open workspace now** at 15 seconds. Reduced motion keeps the full wait without the spin.
+
+Updated the entry, opening CSS and script, workspace and data components, focused SmokeTest, README and design pipeline. The production build, disposable startup and mobile checks, staged startup and hosted Chromium checks passed. The final bundle is `index-opening-data-199873fdf05106d3.js`. The chart-legend and Market Analysis changes that landed during this work are in the final release. Both served routes and API health verified, and the final three-visit throttled benchmark passed. `work/diamond-workspace-transition.html` is a preview of the growing gem revealing the workspace. Its replay, corner coverage and reduced motion passed at desktop and phone widths. [Commands, failures and rollback](../docs/verification.md#data-ready-startup-on-omarchy).
+
+On resumption, read `AGENTS.md`, inspect Git status and rerun `/usr/bin/python /tmp/arbitrade-352-lean-opening/release.py verify` and the opening SmokeTest while this release is active. Reuse `/usr/bin/python` and the installed frontend dependencies. The transition is available for review. Physical iPhone Safari and student review before a commit remain open.
+
+## Wider desktop Market Analysis rows deployed · December 7, 2026
+
+Arbitrade is the Vue and FastAPI simulated trading workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 354](../prompts/354-market-analysis-ticker-row-metrics.md) expands the desktop report to 70% and uses the wider rows for a larger weekly preview, sector ETF, session change, relative strength, weekly volume multiple, breakout level and moving-average context. Missing values show a dash. The phone report uses compact rows.
+
+Updated `frontend/src/MarketAnalysis.js`, `frontend/src/ai-workspace.css`, the Market Analysis SmokeTest, README and the report and design documentation. The isolated build, disposable SmokeTest, and staged and live Chromium checks passed. The scoped release was staged again after the chart-legend update landed. The dashboard serves `index-market-rows-b38d5dc58b3015b2.js` and `index-market-rows-37f409e651973836.css`. Both routes verified the published bytes and a healthy API. [Commands, results and rollback](../docs/verification.md#wider-desktop-market-analysis-rows).
+
+On resumption, read `AGENTS.md`, inspect Git status and run `/usr/bin/python /tmp/arbitrade-354-market-rows/release.py verify` and `node /tmp/arbitrade-354-market-rows/probe.mjs live` with host access if this release is still active. Reuse system Python and the installed frontend dependencies. Physical Safari and student review before a commit remain open.
+
+## Chart legend fix deployed · December 7, 2026
+
+Arbitrade is the Vue and FastAPI simulated trading workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 353](../prompts/353-deploy-chart-legend-fix.md) publishes the spacing and diagonal swatches from Prompt 333. The private dashboard serves `index-chart-legend-255c2313b1071a7d.css` with the data-ready opening screen. The disposable indicator SmokeTest, staged preview, served asset and API checks, and hosted Chromium refresh from the old entry passed. The saved daily SMA labels showed 14 CSS px of clearance at 320 and 390 CSS px. [Verification and rollback](../docs/verification.md#chart-legend-fix-deployed-on-omarchy). On resumption read `AGENTS.md`, inspect Git status, and run `/usr/bin/python /tmp/arbitrade-chart-legend-rollout/release.py verify` or check the latest entry if superseded. Physical iPhone Safari and student review before committing remain open.
+
+## Live preview with independent facet motion · December 7, 2026
+
+Arbitrade is the Vue and FastAPI simulated trading workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 355](../prompts/355-preview-independent-facet-motion.md) asks for independent facet equations, efficient drawing and overlapping color fades. The chat visualization `desktop-ai-facet-agents.html` runs six independently calculated facets and four independent color fields on a single canvas. The math, browser, pause, offscreen and reduced-motion checks passed. The preview did not change application source or the served stylesheet. The hosted opening-screen entry changed through the separate rollout for Prompt 352. [Verification](../docs/verification.md#live-preview-with-independent-facet-motion). On resumption, inspect Git status and the served entry. The engine and checks are in `/tmp/arbitrade-353-ai-facet-agents/` if the student wants to refine or apply the effect.
+
+## Animated opening screen deployed · December 7, 2026
+
+Arbitrade is the Vue and FastAPI simulated trading workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 351](../prompts/351-animated-opening-screen.md) adds the full-screen **Opening Arbitrade** view with a right-to-left blue diamond flick and market-themed messages. The Vue workspace starts in parallel. Fast launches show the flick for about a second and reduced motion shows the static diamond until Vue mounts. The replayable preview is `work/arbitrade-opening.html`.
+
+Updated the frontend entry, opening CSS and JavaScript, browser SmokeTests, README and design pipeline. The isolated build, focused disposable SmokeTest, full mobile SmokeTest on alternate ports, staged and hosted Chromium checks, branding test, preview replay and three-visit startup benchmark passed. The private dashboard serves two new opening assets with the existing chart and dashboard bundles. Loopback and private HTTPS returned matching bytes and healthy APIs. [Commands and rollback](../docs/verification.md#animated-opening-screen-on-omarchy).
+
+On resumption, read `AGENTS.md`, inspect Git status and rerun `/usr/bin/python /tmp/arbitrade-350-opening/release.py verify` and the focused opening SmokeTest. Use `/usr/bin/python` and the existing frontend dependencies. Physical iPhone Safari and student review before any commit remain open.
+
+## Brighter diamond sparkle previewed · December 7, 2026
+
+Arbitrade is the Vue and FastAPI simulated trading workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 350](../prompts/350-preview-brighter-diamond-sparkle.md) asks for a stronger gemstone effect with lines that move individually. The chat visualization `desktop-ai-gemstone.html` shows five separately moving facets, bright attached sparkles and overlapping color fades. Read-only Chromium verified the separate trajectories, visible sparkle peaks, loop endpoints, reduced motion and the phone colors. The hosted Market Analysis drawer release remains active. [Verification and commands](../docs/verification.md#brighter-diamond-sparkle-previewed). On resumption, inspect Git status and the served entry. The overlay markup, preview CSS and capture scripts are in `/tmp/arbitrade-350-ai-gemstone/` if the student asks to apply the effect.
+
+## Overlapping desktop AI color fades previewed · December 7, 2026
+
+Arbitrade is the Vue and FastAPI simulated trading workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 349](../prompts/349-preview-overlapping-ai-color-fades.md) replaces the directional shimmer preview with fixed facets and overlapping teal, cyan and violet glows. The 14-second preview is `desktop-ai-color-blooms.html` in the chat's visualization directory. The read-only capture verified four fixed glow centers, smooth crossfades and matching loop endpoints. Chromium loop playback, reduced motion and phone colors passed. The hosted Market Analysis drawer release remains active. [Verification and commands](../docs/verification.md#overlapping-desktop-ai-color-fades-previewed). On resumption, inspect Git status and the served entry. The preview CSS and scripts are in `/tmp/arbitrade-349-ai-color-blooms/` if the student requests a release.
+
+## Wider hue and highlight shimmer previewed · December 7, 2026
+
+Arbitrade is the Vue and FastAPI simulated trading workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 348](../prompts/348-preview-hue-shifting-ai-shimmer.md) asks for stronger hue shifts and selective highlights. `work/desktop-ai-hue-shimmer.html` previews a cyan-through-periwinkle cycle with successive highlights around the three cards. The read-only capture, loop continuity, reduced-motion and mobile color checks passed. The hosted Market Analysis drawer release still serves the dashboard. [Commands and results](../docs/verification.md#wider-hue-and-highlight-shimmer-previewed). On resumption, inspect Git status and the served entry. The preview CSS and recording scripts are under `/tmp/arbitrade-348-ai-prismatic/` if the student requests a release.
+
+## Desktop Market Analysis drawer deployed · December 7, 2026
+
+Arbitrade is the Vue and FastAPI simulated trading workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 346](../prompts/346-desktop-market-analysis-drawer.md) expands the desktop left rail into a 60% viewport Market Analysis panel in the card’s `#E0F1F9`. The panel scrolls independently and leaves the chart visible at its existing scale. Back and Escape return focus to the card. Phone navigation still uses the full report view.
+
+Updated `frontend/src/main.js`, `MarketAnalysis.js`, `MarketAnalysisChart.js`, `ai-workspace.css`, the Market Analysis SmokeTest, README, design pipeline, and report usage documentation. The production build and disposable browser suite passed. A first rollout was rolled back after visual review exposed blank ticker previews. The corrected `index-analysis-drawer-25d53380a847292b.js` and `index-analysis-drawer-64ab2cc2c90625a4.css` passed the staged and live browser checks with rendered previews, and both private HTTPS and loopback served the final assets with a healthy API. [Commands, results and rollback](../docs/verification.md#desktop-market-analysis-drawer-on-omarchy).
+
+On resumption, read `AGENTS.md`, inspect Git status and verify the active entry using `/usr/bin/python /tmp/arbitrade-346-analysis-drawer/release-final.py verify` and `node /tmp/arbitrade-346-analysis-drawer/probe.mjs live` with host access. Reuse `/usr/bin/python` and the installed dependencies. Show changes for student review before any commit. Physical Safari and the separate Part 4.3 submission remain open.
+
+## Continuous desktop AI shimmer previewed · December 7, 2026
+
+Arbitrade is the Vue and FastAPI simulated trading workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 347](../prompts/347-preview-continuous-ai-shimmer.md) asks to preview a seamless shimmer with smoothly gliding lines and changing blue. `work/desktop-ai-shimmer.html` plays the 12-second browser capture. The sampled positions, color and reflection match at the loop endpoints, and the player wrapped cleanly with Chromium. The reduced-motion and phone-width checks passed. The private dashboard still serves `#79AED1`. [Commands and verification](../docs/verification.md#continuous-desktop-ai-shimmer-previewed). On resumption inspect Git status and the served entry. If the student requests rollout, the preview CSS is `/tmp/arbitrade-347-ai-shimmer/shimmer.css` and the capture and playback checks are in the same directory.
+
+## Satin with diamond facets previewed · December 7, 2026
+
+Arbitrade is the Vue and FastAPI simulated trading workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 345](../prompts/345-preview-satin-with-diamond-facets.md) blends the satin and faceted finishes. `work/desktop-ai-satin-facets.html` shows the combined finish as its default. Its base is exact diamond-frame color `#82BAD7`, between the previous light and medium blues. Read-only desktop and phone checks and the finish picker checks passed. The live dashboard still serves the approved `#79AED1` release. [Checks and capture commands](../docs/verification.md#satin-with-diamond-facets-previewed). On resumption, inspect Git status and the served entry. If the student chooses the finish, the preview CSS is `/tmp/arbitrade-345-ai-hybrid/hybrid.css` for a scoped Omarchy release.
+
+## Sleeker desktop AI finishes previewed · December 7, 2026
+
+Arbitrade is the Vue and FastAPI simulated trading workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 344](../prompts/344-preview-sleeker-ai-finishes.md) asks to make the desktop AI rail feel sleeker. `work/desktop-ai-finishes.html` compares satin highlights and diamond facets with the live flat blue. Both were captured in a read-only Chromium session with desktop-only style overrides. The picker passed in light and dark host appearances and the private dashboard remains on the approved `#79AED1` stylesheet. [Checks and capture commands](../docs/verification.md#sleeker-desktop-ai-finishes-previewed). On resumption, inspect Git status and the served release. Apply a scoped release if the student chooses a finish. The temporary preview rules and browser checks are under `/tmp/arbitrade-344-ai-finishes/`.
+
+## Desktop diamond blue live on Omarchy · December 7, 2026
+
+Arbitrade is the Vue and FastAPI simulated trading workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 343](../prompts/343-deploy-selected-diamond-blue.md) selects `#79AED1` for the desktop AI background. Updated `frontend/src/ai-workspace.css`, the existing Market Analysis browser check, README and the design pipeline. The private dashboard serves `index-desktop-ai-b768db62fe274342.css` with the existing JavaScript bundle. The production build, disposable SmokeTest, staged and live Chromium checks, and served byte and health checks passed. The dashboard and API processes stayed active through the stylesheet release. [Verification and rollback](../docs/verification.md#desktop-diamond-blue-live-on-omarchy).
+
+On resumption, inspect Git status and the served entry. If this release is still active, rerun `/usr/bin/python /tmp/arbitrade-343-ai-rollout/release.py verify` and `node /tmp/arbitrade-343-ai-rollout/probe.mjs live` with host access. Student review precedes a commit. Physical Safari verification and the separate Part 4.3 submission remain open.
+
+## Desktop AI diamond blues compared · December 7, 2026
+
+Arbitrade is the Vue and FastAPI simulated trading workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 342](../prompts/342-compare-diamond-blues.md) compares darker blues from the spinning diamond against the cream chart and emerald sidebar. `work/diamond-blue-options.html` contains the interactive comparison using read-only dashboard captures. `#79AED1` was the suggested middle ground. The comparison includes `#8FC4DD`, the previous `#65A2CB` and the deeper `#417FA7`. All were confirmed as exact opaque pixels in the animation. The desktop and narrow comparison checks passed. See [verification](../docs/verification.md#desktop-ai-diamond-blues-compared) and the subsequent rollout above.
+
+## Darker diamond-blue desktop preview · December 7, 2026
+
+Arbitrade is the Vue and FastAPI simulated trading workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 341](../prompts/341-darker-diamond-blue-preview.md) asks to preview a darker blue from the spinning AI diamond. Sampled exact opaque `#65A2CB` pixels from the animated PNG and compared the shade with the live `#EDF5F8` sidebar. Chromium verified the desktop override and cream mobile layout. The comparison is `/tmp/arbitrade-341-diamond-preview/desktop-ai-comparison.png`. This was a read-only preview. The [verification record](../docs/verification.md#darker-blue-sampled-from-the-spinning-diamond) has the sampling and capture commands. On resumption, inspect Git status, the served entry and the preview if the student wants to apply a shade. Application changes go to the private Omarchy dashboard and require student review before a commit.
+
+## Chart star deployment on Omarchy · December 7, 2026
+
+Arbitrade is the Vue and FastAPI simulated trading workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 339](../prompts/339-always-deploy-changes.md) adds deployment and served-release verification to `AGENTS.md`. The chart-star release published `index-chart-star-a532114083294ca6.css`, which the desktop AI release below used as its baseline. The scoped release removed one background rule and kept the existing JavaScript and API service. The focused source SmokeTest, staged and hosted Chromium checks at 1440, 390 and 320 CSS px, and byte checks over loopback and private HTTPS passed. See [commands and rollback](../docs/verification.md#chart-star-deployment-on-omarchy).
+
+On resumption, inspect Git status and the served entry. Rerun `node /tmp/arbitrade-339-star.070fFn/browser.mjs hosted` with private dashboard access when verifying the hosted star. Reuse `/usr/bin/python` and the existing dependencies. Physical Safari verification and student review before any commit remain open.
+
+## Desktop AI colors deployed on Omarchy · December 7, 2026
+
+Arbitrade is the Vue and FastAPI simulated trading workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 340](../prompts/340-deploy-desktop-ai-blue-background.md) published the desktop AI palette to the private dashboard. It serves `index-desktop-ai-321b1ae9dd405132.css` with the existing mobile-motion JavaScript. The stylesheet release built on the live chart-star update. Loopback and private HTTPS asset and health checks passed. Read-only Chromium confirmed the new desktop colors and the existing mobile colors at 320 and 390 CSS px. See [commands, results and rollback](../docs/verification.md#desktop-ai-colors-deployed-on-omarchy).
+
+On resumption, read `AGENTS.md`, inspect Git status and rerun `/usr/bin/python /tmp/arbitrade-340-ai-rollout/release.py verify` with host access if this is still the active release. Student review precedes a commit. Physical Safari verification and the separate Part 4.3 submission remain open.
+
+## Desktop AI blue background · December 7, 2026
+
+Arbitrade is the Vue and FastAPI simulated trading workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 338](../prompts/338-desktop-ai-blue-background.md) restores pale blue behind the desktop AI cards with an ice-blue selection bar on the emerald strip. Phone colors stay cream and light blue. Updated `frontend/src/ai-workspace.css`, the Market Analysis browser check, README and design pipeline. The existing system Python and frontend dependencies were reused. The production build, Chromium desktop and phone checks, and visual review passed. [Commands, sandbox retry, and screenshots](../docs/verification.md#desktop-ai-blue-background).
+
+On resumption, read `AGENTS.md`, inspect Git status and rerun `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.market_analysis_smoke` with loopback access. The source is ready for student review before any commit. See the latest entry for rollout verification. The Part 4.3 submission remains a separate task below.
+
+## Chart star fill · December 7, 2026
+
+Arbitrade is the Vue and FastAPI simulated trading workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 337](../prompts/337-chart-star-fill.md) requests a filled star on desktop and phone with the normal button background. Removed the shared selected background in `frontend/src/style.css`, added a focused stage to the Watchlist SmokeTest and updated README and the design pipeline. The focused Chromium checks passed at desktop and mobile widths and both disposable services stopped. The isolated build and whitespace checks passed. The broader layout stage stopped at a pre-existing fractional-pixel Sector button assertion. See [commands and results](../docs/verification.md#chart-star-fill).
+
+On resumption, inspect Git status and rerun `env PYTHONPATH=backend/.packages /usr/bin/python -m scripts.watchlist_smoke --stage starred` with loopback access. Reuse `/usr/bin/python` and the existing dependencies. The star is deployed as documented above. Physical Safari verification and student review before any commit remain open.
+
+## Part 4.3 report draft · December 7, 2026
+
+Arbitrade is the Vue and FastAPI simulated trading workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 336](../prompts/336-part-43-report-draft.md) requests a report in the student's words and a comparison with Part 4.2 at `041a1d8426`. Drafted the ignored root `report.md`, preserved the previous copy at `/tmp/arbitrade-part-42-report.k1hNHI/report.md`, and updated [the tool and model disclosure](../AI-USE.md) and [the verification and process evidence](../docs/verification.md#part-43-report-draft-and-process-evidence). The student explained the WAIT/HOLD rationale and will record the video. Report references resolved against the working tree. The marker tests, strategy smoke driver syntax and Git whitespace checks passed. No application code or dependencies changed.
+
+The student's follow-up adds a grant and trading activity tracker and a news research agent as future work in Remaining limitations. On resumption, inspect Git status and read the draft and verification entry. The baseline comparison includes committed and pre-existing uncommitted work. Student review precedes a commit. Then verify that commit from a clean checkout, reconcile the final live-provider and spoken-session evidence, and replace `SUBMISSION_COMMIT` in the report with its full hash. When the student supplies the 30–60 second video's shareable URL, verify its access and add it to `report.md`. Canvas receives only the report.
+
+[Prompt 396](../prompts/396-part-43-report-usability-and-design.md) adds three first-person details to the draft: Enter applies the desktop ticker and exits editing, the animated blue AI view expands into the Market Analysis summary, and the animated opening screen reveals the workspace once it is ready. The draft comparison and all three local verification anchors passed. See [report verification](../docs/verification.md#part-43-report-draft-and-process-evidence). The submission commit and student recording are pending.
+
+## Part 4.3 wait policy implemented · December 7, 2026
+
+Arbitrade is the Python/FastAPI and Vue paper workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 335](../prompts/335-implement-wait-policy.md) implements the [policy handoff](part-43-wait-policy.md). A crossover allows evaluation. A trade requires sufficient matching chart evidence, an independent verdict affirming the exact action, and Python and simulator checks. WAIT keeps a flat account and HOLD keeps existing shares. Both show No order and a concise reason. Skipped attempts preserve distinct failure or rejection codes.
+
+Updated `backend/decision_provider.py`, `backend/decision_review.py`, `backend/decisions.py`, `backend/chart_decisions.py`, `backend/automation.py`, the outcome component, controlled test fixtures and drivers, README, design pipeline and policy docs. Existing checkout changes were preserved. The existing `/usr/bin/python` and dependencies were reused. The 47-test backend suite, 72-module build, automation and workstation browser tests, and three proposal/review browser regressions passed. The controlled Automation check showed HOLD at $920 and 4 shares and WAIT at $960 and zero shares, with no extra orders or fills. The supported BUY and CLOSE filled 4 shares each. See [commands, retries, evidence and results](../docs/verification.md#part-43-wait-policy).
+
+On resumption, read `AGENTS.md`, inspect Git status and rerun `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.automation_smoke --output /tmp/arbitrade-335-automation-final` with loopback access. Next is student review before any commit. Fresh live verification and deployment were outside this task. The video and Canvas report remain in the separate submission workflow.
+
+## Wait policy handoff · December 7, 2026
+
+The [Part 4.3 decision policy handoff](part-43-wait-policy.md) covers implementation and tests in the existing paper engine. Inspection confirmed the current WAIT and HOLD account rules. Policy changes and behavioral verification are pending in the follow-up task. See [verification](../docs/verification.md#wait-policy-handoff).
+
+## Chart legend spacing and diagonal swatches · December 6, 2026
+
+Arbitrade is the Vue and FastAPI paper workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 333](../prompts/333-chart-legend-spacing-and-diagonal-swatches.md) gives each main-chart legend label its own space and rotates the swatches 30° upward. The phone legend still scrolls horizontally when needed. Updated `frontend/src/style.css`, `frontend/src/mobile.css`, the indicator browser check, README and design pipeline. The isolated build, indicator SmokeTest at 320 and 390 CSS px, and mobile SmokeTest on alternate ports passed. See [verification](../docs/verification.md#chart-legend-spacing-and-diagonal-swatches) for commands and results. On resumption, check Git status and rerun `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.indicator_smoke --output /tmp/arbitrade-333-indicator`. The served Omarchy release is still the December 4 rollout below. Physical iPhone verification, deployment and student review before a commit remain open.
+
+## Mobile transitions rollout on Omarchy · December 4, 2026
+
+Arbitrade is the Vue and FastAPI paper workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 332](../prompts/332-deploy-mobile-transitions-and-cream-ai.md) deploys the sliding mobile highlight, directional body motion and cream AI workspace approved in Prompt 331. The private dashboard serves `index-mobile-motion-a53e5bd39a6a25b3.js` and `index-mobile-motion-3664369470285661.css`. The API stays pinned to `.local-releases/20261204-alert-timeframes`. The source build and mobile suite passed, as did the staged browser and chart-alert checks. Hosted Chromium verified the update and refresh from the previous entry at 320 and 390 CSS px. See the [verification record](../docs/verification.md#mobile-transitions-rollout-on-omarchy) for commands and rollback. On resumption, read `AGENTS.md`, inspect Git status and served assets, and rerun the hosted motion probe. Physical iPhone verification and student review before a commit remain open.
+
+## Mobile tab transitions and cream AI workspace · December 4, 2026
+
+Arbitrade is the Vue and FastAPI paper workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 331](../prompts/331-mobile-transitions-and-cream-ai.md) restores the sliding bottom highlight and adds a 240 ms directional slide and fade for the incoming mobile screen. The AI tab uses cream around the existing light-blue accents. Updated `MobileWorkspace.js`, `main.js`, `mobile.css`, `ai-workspace.css`, the mobile and Market Analysis browser checks, README and design pipeline. The production build, mobile suite on alternate loopback ports, Market Analysis suite and phone preview passed with existing dependencies. The screenshot and animated preview are in `/tmp/arbitrade-mobile-motion-preview-final`. See the [verification record](../docs/verification.md#mobile-tab-transitions-and-cream-ai-workspace) for commands, retry and results. On resumption, read `AGENTS.md`, inspect Git status and rerun the mobile SmokeTest. Student review, private dashboard deployment and physical iPhone verification remain open.
+
+## Chart-alert timeframe selector · December 4, 2026
+
+Arbitrade is the Vue and FastAPI paper workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 330](../prompts/330-chart-alert-timeframe-selector.md) adds a text-only timeframe strip inside the mobile bell. It uses `1m`, `5m`, `15m`, `30m`, `1hr`, `D`, and `W`. A highlighted box shows the selected alert interval, and a dot shows intervals with enabled rules for the ticker. The selectors leave the underlying chart on its current interval. Updated the Vue form and styles, FastAPI alert read, backend and browser tests, README and design pipeline. The private dashboard serves `index-alert-timeframes-eb67baa855b79d51.js` and `index-alert-timeframes-38a46af09e80a888.css`. The API is pinned to `.local-releases/20261204-alert-timeframes`. The build, seven unit tests, source and staged alerts SmokeTests, and hosted phone-width probe passed. On resumption read `AGENTS.md`, inspect Git status and the served assets and rerun `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.chart_alerts_smoke`. See [verification](../docs/verification.md#chart-alert-timeframe-selector). Physical iPhone layout and student review before a commit remain open.
+
+## AI workspace rollout on Omarchy · December 4, 2026
+
+Arbitrade is the Vue and FastAPI paper workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 329](../prompts/329-roll-out-ai-workspace.md) publishes the Live Market Analysis and Desk Assistant workspace, desktop emerald and gray-green rail, and report navigation from Prompts 324 and 327. The private dashboard serves `index-ai-workspace-ad948056c5f997b3.js` and `index-ai-workspace-866027af4c1aa24a.css`. The API is pinned to `.local-releases/20261204-ai-workspace` with the `zz-ai-workspace.conf` drop-in. The scoped release retains the newer chart-alert bundle. The production build, staged report, voice and alerts tests, and hosted desktop and phone-width Chromium checks passed. The 10:00 Eastern report includes a model summary and a partial ticker assessment status. [Verification and rollback state](../docs/verification.md#ai-workspace-rollout-on-omarchy). On resumption read `AGENTS.md`, inspect the served entry and Git status, and rerun the focused Market Analysis check. Physical iPhone and live audio checks remain open. Student review precedes a commit.
+
+## Chart alerts open without waiting · December 4, 2026
+
+Arbitrade is the Vue and FastAPI paper workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 328](../prompts/328-open-chart-alerts-immediately.md) removes the bell panel's launch wait. `frontend/src/chart-alerts.js` now opens an editable form while rules and Web Push setup prepare in the background. Saved rules preserve edited values and focus. Source and staged browser checks deliberately held both setup and a rule response, then verified editing, saving, stored rules and service-worker delivery. The private dashboard serves `index-chart-alerts-03feb6d3e3fc7802.js` and passed a delayed-response probe at 320 and 390 CSS px. The API remains pinned to `.local-releases/20261204-chart-alerts`. On resumption read `AGENTS.md`, check Git status and the served entry, and rerun `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.chart_alerts_smoke`. See the [verification record](../docs/verification.md#chart-alerts-open-without-waiting). Student review and physical iPhone verification remain open.
+
+## Desktop AI rail colors and report navigation · December 4, 2026
+
+Arbitrade is the Vue and FastAPI paper workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 327](../prompts/327-ai-rail-colors-and-report-gesture.md) removes report edge navigation and gives the desktop AI rail emerald at the top and bottom with a muted gray-green background behind the cards. The masthead and chart retain their existing colors. Updated `MobileWorkspace.js`, `main.js`, `ai-workspace.css`, the Market analysis SmokeTest, README and design pipeline. The production build and Market analysis, mobile and classroom browser SmokeTests passed locally with the existing system Python and dependencies. See [verification](../docs/verification.md#desktop-ai-rail-colors-and-report-navigation) for commands, retry and review image. Student review, a hosted rollout and physical Safari remain open. On resumption read `AGENTS.md`, inspect Git status and the served entry, and rerun the focused Market analysis check before rollout or commit.
+
+## Mobile chart alerts · December 4, 2026
+
+Arbitrade is the Vue and FastAPI paper workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 326](../prompts/326-build-and-deploy-mobile-chart-alerts.md) approves the compact charcoal chart bell and iPhone notification format. Updated the mobile chart controls, PWA manifest and service worker, alert API and confirmed-close worker, Web Push transport, browser and backend checks, README and design pipeline. The private dashboard serves `index-chart-alerts-5ba5aced5b0fa97f.js` and `index-chart-alerts-742c7d7c2c0759e7.css`. The active API is pinned to `.local-releases/20261204-chart-alerts` with the `z-chart-alerts.conf` drop-in. The temporary production build, 23 backend tests, source and staged alert browser checks, branding check and broad mobile suite passed. Hosted Chromium confirmed the panel and service worker at 320 and 390 CSS px. On resumption read `AGENTS.md`, inspect the Git status and served entry, and rerun `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.chart_alerts_smoke`. See [verification](../docs/verification.md#mobile-chart-alerts-and-iphone-notifications) for exact behavior, files and staging. Physical iPhone lock-screen delivery and student review before a commit remain open.
+
+## AI tab revamp · December 4, 2026
+
+Arbitrade is the local Vue and Python/FastAPI paper workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 324](../prompts/324-ai-tab-revamp.md) moves the Live market summary from Watchlist to AI and opens the full report from anywhere on the card. The Desk Assistant frame uses the diamond’s light blue, the existing chat animation and an inline waveform that starts voice on the selected saved decision. Updated the workspace, navigation, market report, chat and voice components, AI styles, browser drivers and usage documentation. The temporary production build, focused Market analysis, voice, mobile, Desk Assistant, classroom and paper browser checks passed with existing system Python and packages. See the [verification record](../docs/verification.md#ai-tab-revamp) for exact commands, retries and screenshots. Existing work was preserved. Student review, the hosted rollout, physical Safari and live speech remain open. On resumption read `AGENTS.md`, inspect Git status and the served entry, and rerun the focused Market analysis and Voice SmokeTests before rollout or commit.
+
+## Thinner moving averages on Omarchy · December 4, 2026
+
+Arbitrade is the Vue and FastAPI paper workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 325](../prompts/325-deploy-thinner-moving-averages.md) halves the stroke widths and publishes the chart styles that were previously in source. Updated the shared style, Market Analysis image renderers and browser checks, README and chart documentation. The local build, indicator and crossover SmokeTests passed. Omarchy now serves `index-ma-a97a55a0f350d73e.js` and `index-ma-fde53ac7c866b155.css`. Phone-width Chromium verified pull-to-refresh, the matching swatches and the plotted widths. See [verification](../docs/verification.md#thinner-moving-averages-on-omarchy). On resumption inspect Git status and the served entry and rerun `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.indicator_smoke`. Physical iPhone review and student review before a commit remain open.
+
+## Mobile Chart edge swipes · December 4, 2026
+
+Arbitrade is the Vue and FastAPI paper workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 323](../prompts/323-mobile-chart-edge-swipes.md) adds Chart swipes to Watchlist from the left edge and to AI from the right edge. Updated `MobileWorkspace.js`, `main.js`, the mobile SmokeTest, README and design pipeline. Omarchy serves the scoped new bundle, and touch-enabled Chromium passed both new swipes after refresh at 320 and 390 CSS px. See [verification](../docs/verification.md#mobile-chart-edge-swipes) for the build, gesture checks and the broader smoke results. On resumption inspect Git status and the served bundle. Use the existing system Python and local packages to rerun the mobile and Market analysis SmokeTests before further gesture changes. Physical iPhone Safari and student review remain open.
+
+## Run fresh market analysis · December 4, 2026
+
+Arbitrade is the Vue and FastAPI paper workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 322](../prompts/322-run-fresh-market-analysis.md) adds the green button at the bottom of the mobile Market Analysis page. `backend/market_analysis.py` and `backend/main.py` queue a manual run through the report worker. `frontend/src/MarketAnalysis.js` and `frontend/src/mobile.css` show the button, progress and retry feedback. The browser driver and fixture exercise the new path, and the README, design pipeline and market analysis guide describe it. The temporary build, eight backend tests and `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.market_analysis_smoke` passed. See [verification](../docs/verification.md#run-fresh-market-analysis) for the baseline port retry and fixture correction. On resumption, inspect Git status and rerun the focused unit and browser checks. The source awaits student review before commit. Hosted rollout, live provider and physical phone verification remain open.
+
+## Chart-only starring · December 4, 2026
+
+Arbitrade is the Vue and FastAPI paper workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 321](../prompts/321-chart-only-starring.md) makes the chart star the only way to add or remove favorites. Removed phone swipe-to-remove and the desktop Starred context menu, then updated the Watchlist SmokeTest, README and design pipeline. `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.watchlist_smoke` passed all 19 checks and `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.market_analysis_smoke` passed the separate phone edge gestures. The production build passed in `/tmp/arbitrade-chart-only-stars-build`. See [verification](../docs/verification.md#chart-only-starring) for the baseline failure and confirmed results. On resumption, read `AGENTS.md`, inspect Git status and rerun the Watchlist SmokeTest if Starred changes. The local source awaits student review before commit. Hosted and physical phone verification remain open.
+
+## Installed long-ring order chime · December 4, 2026
+
+Arbitrade is the Vue and FastAPI paper workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 319](../prompts/319-install-long-ring-order-chime.md) makes the 115 ms D6–D7 long-ring recording the manual order-fill cue. Updated the audio asset, paper SmokeTest and trading documentation. The source build, two paper SmokeTests, and desktop and phone-width Chromium playback on the scoped hosted release passed with controlled fills. Omarchy serves `index-order-feedback-3ade5bb6b716c50e.js` and `order-fill-chime-5c0d4f0595c0fb32.wav`. See [verification](../docs/verification.md#installed-long-ring-order-chime--december-4-2026). On resumption inspect Git status and the served entry, and rerun the paper SmokeTest if the cue changes. Physical phone audio and student review remain open.
+
+## Moving-average line styles · December 4, 2026
+
+Arbitrade is the Vue and FastAPI paper workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 318](../prompts/318-moving-average-line-styles.md) adds solid royal blue SMA and dashed amber EMA, with 1–4 px weights and legend swatches grouped by family and lookback. Updated the shared styling, chart and candle summary, selected presets, sector, Backtest, Market analysis and frozen charts plus the browser checks and documentation. The build, standalone indicator and crossover, weekly sector, mobile, Market analysis, Backtest and frozen decision checks passed with the existing environment. The first build wrote to the served directory. The previous scoped release was restored and verified over loopback and private HTTPS before subsequent builds went to a temporary directory. See [verification](../docs/verification.md#moving-average-line-styles--december-4-2026). On resumption inspect Git status, rerun `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.indicator_smoke`, and use a temporary build output directory for review. Physical device review, release of the chart styling and student review before a commit remain open.
+
+## Darker SMA strokes · December 4, 2026
+
+Arbitrade is the Vue and FastAPI workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 320](../prompts/320-market-analysis-sma-contrast.md) darkens the 50-day and 200-day SMA blues. The deployed AI workspace uses the subsequent 1 px and 2 px widths from Prompt 325. Private HTTPS serves `index-ai-workspace-ad948056c5f997b3.js` and the `.local-releases/20261204-ai-workspace` API. Both services were healthy. Chromium passed pull-to-refresh and showed the hosted SMA overlays and swatches in AI → Market Analysis at 320 and 390 CSS px. [Verification and preview](../docs/verification.md#darker-sma-strokes). On resumption inspect Git and the served entry, then rerun the hosted Market Analysis browser check. Physical Safari and student review remain open.
+
+## Market analysis SMA overlays · December 4, 2026
+
+Arbitrade is the Vue and FastAPI paper workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 315](../prompts/315-market-analysis-sma-overlays.md) adds both daily SMA lines to the weekly previews and full-width expanded charts. The report stores each sampled point as of the weekly close and shows the latest daily figures below the chart. Updated the report builder, model PNG renderer, prompt, Vue chart, mobile styles, focused tests and docs. The build, 17 backend tests and controlled 320/390 px Chromium check passed. See [verification and screenshots](../docs/verification.md#market-analysis-sma-overlays). On resumption inspect Git status and rerun `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.market_analysis_smoke`. Hosted rollout, physical Safari and student review remain open.
+
+## Order chime with a natural ring · December 4, 2026
+
+Arbitrade is the Vue and FastAPI paper workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 317](../prompts/317-order-chime-natural-ring.md) adds a playable D6–D7 preview with 115 ms spacing and a longer natural decay. Chromium verified the retained attack, extended tail, keyboard, tap and replay. See [verification](../docs/verification.md#order-chime-with-a-natural-ring--december-4-2026). The installed audio still comes from prompt 313. On resumption inspect Git status and rerun the paper SmokeTest if a later task changes the app cue.
+
+## 115 ms order chime preview · December 4, 2026
+
+Arbitrade is the Vue and FastAPI paper workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 316](../prompts/316-115-ms-order-chime-preview.md) adds a separate preview of the installed D6–D7 sound with 115 ms strike spacing. Chromium verified timing and playback on keyboard and touch. The installed WAV still uses 90 ms. See [verification](../docs/verification.md#115-ms-order-chime-preview--december-4-2026). On resumption inspect Git status and rerun the paper SmokeTest if the new option is selected for the dashboard.
+
+## Installed order fill chime · December 4, 2026
+
+Arbitrade is the Vue and FastAPI paper workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 313](../prompts/313-install-order-fill-chime.md) installs the approved D6–D7 reverb recording in the manual fill path. The source build, source and staged paper SmokeTests, and hosted desktop and phone-width Chromium playback checks passed with controlled fills. The scoped Omarchy release includes the earlier order feedback UI and the new WAV. The dashboard's pinned API still advertises order protocol version 1. See [verification](../docs/verification.md#installed-order-fill-chime--december-4-2026). On resumption inspect Git status and the served entry, and rerun the paper SmokeTest if the ticket changes. Physical phone audio and student review remain open.
+
+## Market analysis indicators and stage language · December 4, 2026
+
+Arbitrade is the Python, FastAPI and Vue paper workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 314](../prompts/314-market-analysis-indicators-and-stages.md) adds completed-session daily SMAs, SPY and sector relative strength, and downloaded volume to the scheduled Decisions and Responses calls. The guidance uses the supplied Weinstein, O’Neil, Grimes, McDowell and swing research. The report can describe supported stages and tentative patterns. Updated the market report, model guidance, classroom decision record, expanded row, fixtures and docs. Build, 16 backend tests, the frozen Weinstein evaluation, controlled Chromium analysis and a separate frozen Yahoo volume SmokeTest passed. [Verification and preview](../docs/verification.md#market-analysis-indicators-and-stage-language). On resumption inspect Git status and rerun `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.market_analysis_smoke`. Live provider verification, hosted rollout, physical Safari and student review remain open.
+
+## Bubble animation recording
+
+The Arbitrade Trade chat preview is ready for student review. Chromium captured a controlled exchange using the existing Vue app and disposable backend. The MP4 and GIF show both arrivals at normal speed. [Verification and files](../docs/verification.md#bubble-animation-recording)
+
+## Metallic glockenspiel reverb · December 4, 2026
+
+Arbitrade is the Vue and FastAPI paper workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 311](../prompts/311-metallic-glockenspiel-reverb.md) adds stereo reverb and a longer decay to the D6–D7 audition. The separate preview passed pitch, tail, replay, keyboard and touch checks in Chromium. See [verification](../docs/verification.md#metallic-glockenspiel-reverb--december-4-2026). On resumption inspect Git status and rerun the paper SmokeTest if a later task changes the app cue.
+
+## Metallic glockenspiel octave · December 4, 2026
+
+Arbitrade is the Vue and FastAPI paper workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 310](../prompts/310-metallic-glockenspiel-octave.md) raises the preview to D6–D7 and strengthens the metallic overtones. The separate preview passed pitch, spectral balance, keyboard, tap and replay checks alongside the earlier preview in Chromium. See [verification](../docs/verification.md#metallic-glockenspiel-octave--december-4-2026). On resumption inspect Git status and rerun the paper SmokeTest if a later task changes the app cue.
+
+## Market analysis row summaries · December 4, 2026
+
+Arbitrade is the Vue and FastAPI paper workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 312](../prompts/312-market-analysis-row-summaries.md) restores ranked rows with weekly candlestick previews and expandable research. Each available chart goes through Decisions, then a Responses call reads all available images and generates the market recommendation and ticker explanations. Updated the scheduler, classroom capture context, Vue report, mobile CSS, fixture and docs. The production build, 13 backend tests and 320/390 px browser SmokeTest passed with controlled providers and disposable SQLite. [Verification and screenshots](../docs/verification.md#market-analysis-row-summaries). On resumption, inspect Git status and rerun `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.market_analysis_smoke`. Live provider, private dashboard and physical Safari checks remain open. Student review precedes a commit.
+
+## Glockenspiel octave chime · December 4, 2026
+
+Arbitrade is the Vue and FastAPI paper workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 309](../prompts/309-glockenspiel-octave-chime.md) requested a low D followed by its upper octave with a glockenspiel sound. The playable D5–D6 preview passed keyboard and touch playback, pitch and replay checks in Chromium. See [verification](../docs/verification.md#glockenspiel-octave-chime--december-4-2026). The preview is available for student review. On resumption inspect Git status and rerun the paper SmokeTest if a later task changes the app cue.
+
+## Mobile Zigzag corner sensitivity · December 4, 2026
+
+Arbitrade is the Vue and FastAPI workstation at
+`/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 308](../prompts/308-mobile-zigzag-corner-sensitivity.md)
+reduces corner sensitivity for mobile Zigzag. `DrawingLayer.js` requires a
+clear angle and enough finger travel on each side. Updated the mobile
+SmokeTest, README and design pipeline. Build, the full mobile SmokeTest and
+private HTTPS Chromium at 320 and 390 CSS px passed. Omarchy serves
+`index-zigzag-a47e5a9005976081.js`. On resumption inspect Git status and
+the served asset. See [verification](../docs/verification.md#mobile-zigzag-corner-sensitivity--december-4-2026).
+Physical PWA testing and student review remain open.
+
+## Mobile Zigzag dashboard release · December 4, 2026
+
+Arbitrade is the Vue and FastAPI paper workstation on Omarchy at
+`/home/jlrj/Documents/arbitrade`. [Prompt 307](../prompts/307-deploy-mobile-zigzag.md)
+reports the installed phone app still drawing endpoints by tap. Published
+the scoped thumb-drag component as `index-zigzag-4fec4de63e0757c0.js`.
+Private HTTPS Chromium passed the old-to-new refresh, continuous turn and
+second drag at 320 and 390 CSS px. No application source changes were
+needed this turn. See [verification](../docs/verification.md#mobile-zigzag-dashboard-release--december-4-2026).
+On resumption inspect Git status and the currently served entry. A normal
+build from source already includes the feature. Physical phone PWA testing
+and student review remain open.
+
+## Payment terminal sound references · December 4, 2026
+
+Arbitrade is the Vue and FastAPI paper workstation at `/home/jlrj/Documents/arbitrade`. [Prompt 306](../prompts/306-payment-terminal-sound-references.md) compares documented payment-terminal beeps and branded approval cues as references for the order-fill chime. Stripe's M2 documentation and J.P. Morgan's tone specification support the hardware examples. Mastercard and Visa provide public demo links. See [verification](../docs/verification.md#payment-terminal-sound-references--december-4-2026). The current Arbitrade cue remains pending student selection. On resumption inspect Git status and run the paper SmokeTest if the cue changes.
+
+## Order fill chime options · December 4, 2026
+
+Arbitrade is the Vue and FastAPI paper workstation in `/home/jlrj/Documents/arbitrade`. [Prompt 305](../prompts/305-order-fill-chime-options.md) presents the current C–G chime and three alternatives in an inline preview. All four rendered audible signal samples in Chromium at desktop and phone widths. The existing paper SmokeTest passed all twelve checks. See [verification](../docs/verification.md#order-fill-chime-options--december-4-2026). The app keeps its current cue while the student selects a sound. The chosen cue is intended for confirmed paper fills and future broker-confirmed live fills. On resumption inspect Git status and rerun the paper SmokeTest if the cue changes.
+
+## Served Zigzag version · December 4, 2026
+
+Arbitrade is the Vue and FastAPI workstation at
+`/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 304](../prompts/304-why-dashboard-serves-previous-zigzag.md)
+asks why the private dashboard behaves like the previous version. Direct
+loopback and private HTTPS checks identified `index-Bol4flda.js`. The
+tested thumb-drag build used `index-CfTD3k0e.js` under `/tmp` and was never
+activated. See [verification](../docs/verification.md#served-zigzag-version--december-4-2026).
+On resumption check Git status and the currently served entry again. If a
+release is requested, scope it to Zigzag and verify the gesture on the
+private URL. Student review precedes a commit.
+
+## Paper order feedback · December 4, 2026
+
+Arbitrade is the Vue and FastAPI paper workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 303](../prompts/303-paper-order-feedback.md) removes Attach and permanent Retry from Trade → Orders. The order controller and workspace feedback component show an error dialog and offer a same-request retry when the result is uncertain. Confirmed manual fills show their execution details and trigger a short chime. Entry protection and the attachment API still work. Updated the paper, advanced and P&L browser drivers plus the trading docs. The production build, five draft tests, eight broker tests, and paper, advanced, P&L and multi-ticker browser checks passed. See [verification](../docs/verification.md#paper-order-feedback--december-4-2026) for commands, retry evidence and the audio check. On resumption check Git status and run the paper SmokeTest before further ticket changes. Deployment, physical phone audio and student review remain open.
+
+## Chat message bubbles · December 4, 2026
+
+The Arbitrade Vue workstation at `/home/jlrj/Documents/arbitrade` uses ChatBubble in DeskAgentChat and VoicePanel. VoiceConnection passes through caption item IDs. Updated the stylesheet, browser checks, README and design pipeline. The compiled frontend is served on Omarchy. On resumption inspect Git status and rerun the automation and voice SmokeTests. Student review and physical iPhone verification remain open. [Test results and previews](../docs/verification.md#chat-message-bubbles--december-4-2026)
+
+## Mobile extended-hours contrast · December 4, 2026
+
+Arbitrade is the Vue and FastAPI workstation on Omarchy at
+`/home/jlrj/Documents/arbitrade`. [Prompt 284](../prompts/284-mobile-extended-hours-contrast.md)
+requests easier-to-see Pre and Post bands on mobile. Updated the chart
+renderer, its SmokeTest, README and design pipeline. The production build
+and all 14 local Chromium checks passed. The private dashboard release
+already included the change. Phone-sized Chromium verified hourly TTWO
+in `index-BgEJD8Ik.js`. See the [verification record](../docs/verification.md#mobile-extended-hours-contrast--december-4-2026).
+On resumption inspect Git status and rerun the recorded chart SmokeTest
+if the palette changes. Physical iPhone Safari and student review remain
+open. No commit was made.
+
+## Mobile Zigzag thumb dragging · December 4, 2026
+
+Arbitrade is the Vue and FastAPI paper workstation at
+`/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 301](../prompts/301-mobile-zigzag-drag.md)
+adds live thumb dragging, corners and repeated drags to Zigzag. Updated
+`DrawingLayer.js`, the mobile SmokeTest, README and design pipeline. The
+production build, mobile Chromium suite and scoped desktop workstation suite
+passed. See [verification](../docs/verification.md#mobile-zigzag-thumb-dragging--december-4-2026).
+On resumption inspect Git status and rerun `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.mobile_smoke`.
+Student review precedes a commit. The private dashboard still needs a release
+with this change, and physical phone verification remains open.
+
+## Mobile Watchlist edge swipes · December 4, 2026
+
+Arbitrade is the Vue and FastAPI paper workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 299](../prompts/299-mobile-watchlist-edge-swipes.md) adds a left-edge swipe back from Market analysis and a right-edge swipe from the Watchlist to the current chart. Updated the mobile workspace, watchlist gesture handling, mobile stylesheet, Market analysis SmokeTest and fixture, README and design pipeline. The build and isolated Chromium navigation check passed. The private Omarchy dashboard served the new bundle and passed refresh and both swipe checks at 320 and 390 CSS px. The same gestures passed in the concurrent report layout with the focused driver. On resumption, inspect Git status, the served bundle, and the report SmokeTest selectors before rerunning the commands in [verification](../docs/verification.md#mobile-watchlist-edge-swipes--december-4-2026). Physical iPhone Safari and student review remain open.
+
+## Paper order icon preview · December 4, 2026
+
+Arbitrade is the Vue and FastAPI paper workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 300](../prompts/300-preview-paper-order-icons.md) shows the five proposed icons in an inline preview. The preview passed light desktop and dark phone checks. The existing paper trading SmokeTest passed all 12 checks. See [verification](../docs/verification.md#paper-order-icon-preview--december-4-2026). The app and deployment were untouched for this preview. On resumption inspect Git status and rerun the paper SmokeTest if the ticket changes. Student review remains open.
+
+## Ranked market analysis chart grid · December 4, 2026
+
+Arbitrade is the FastAPI and Vue workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 302](../prompts/302-market-analysis-chart-grid.md) replaces the text-heavy mobile report with a ranked weekly candlestick grid, icon header and run timestamp. The settings gear saves tickers and daily Eastern run times in one revision. `backend/market_analysis.py`, `MarketAnalysis.js`, `MarketAnalysisChart.js`, mobile styles and the focused browser driver changed, alongside README and the analysis documentation. The production build, seven backend tests and the isolated 320/390 px Chromium SmokeTest passed. [Verification and screenshots](../docs/verification.md#ranked-market-analysis-chart-grid). On resumption, inspect Git status and rerun `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.market_analysis_smoke` with the existing system interpreter and dependencies. Hosted rollout, physical Safari testing and student review remain open. The workspace retains earlier changes and no commit was made.
+
+## Light chat frame · December 4, 2026
+
+Desk Assistant in the Omarchy Trade panel has a dedicated light frame on desktop and mobile. The CSS and browser SmokeTest are updated. The production build and controlled automation check passed. The bundle was published to the dashboard. See [verification](../docs/verification.md#light-chat-frame). Inspect Git status and run the automation SmokeTest on resumption. Student review remains open.
+
+## Icon orders and compact automation table · December 4, 2026
+
+Arbitrade’s Orders actions use icons, accessible names and tooltips. Automation uses a three-row table with details under its chevron. Desk Assistant has a taller transcript and full-width multiline input. The frontend was published to the Omarchy dashboard. The [verification record](../docs/verification.md#icon-orders-and-compact-automation-table) links browser evidence. On resumption inspect Git status and run the automation SmokeTest. Student review remains open.
+
+## Stable Trade panel and compact Orders · December 4, 2026
+
+Arbitrade’s hosted frontend keeps Trade in place on both tabs, including after resizing on the phone. Orders now uses the shared icons, concise transaction labels and compact disclosures. Desktop, phone and advanced order checks are recorded in [verification](../docs/verification.md#stable-trade-panel-and-compact-orders). On resumption inspect Git status and rerun the paper SmokeTest with existing system Python and project dependencies. Student review and physical phone checks remain open.
+
+## Compact voice conversation · December 4, 2026
+
+Arbitrade’s Voice panel shows the selected decision, a single call control and microphone state. Captions expand on demand. Updated VoicePanel, playback handling, styling, browser assertions and README. The production build and controlled WebRTC smoke passed. The frontend bundle was published to the Omarchy dashboard. See [verification](../docs/verification.md#compact-voice-conversation). On resumption inspect Git status and run the voice smoke. Physical phone and student review remain open.
+
+## Workstation control options · December 4, 2026
+
+[Prompt 294](../prompts/294-workstation-control-options.md) compares three designs for each of six workstation controls. Rendered with rsvg-convert, checked the 1110 × 746 PNG and visually inspected all eighteen options. [Design sheet](../docs/mockups/workstation-control-options.png). Selection and implementation await review.
+
+## Manual paper ticket cleanup · December 4, 2026
+
+Arbitrade is the Vue and FastAPI paper workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 293](../prompts/293-remove-hold-wait-and-propose-icons.md) removes Hold and Wait from the shared order ticket and asks for icon proposals. Updated `PaperOrderEntry.js`, `PaperTrading.js`, the paper browser smoke driver, README and paper trading/design docs. The production build, focused backend tests, and all ten Chromium checks passed. See [verification](../docs/verification.md#manual-paper-ticket-cleanup--december-4-2026). Proposed up/down chevrons for Buy and Sell, an exit-door arrow for Close position, a circular arrow for Retry last request, and a shield with a plus for Attach to position. Icon selection, deployment and student review remain open. On resumption inspect Git status and rerun the paper browser SmokeTest for any ticket changes.
+
+## Compact paper sheet · December 4, 2026
+
+Arbitrade on Omarchy now serves the compact chat buttons and shorter Automation sheet. The API service override selects .local-releases/20261204-compact-paper. Build and isolated automation smoke passed. Inspect Git status, served bundle and [verification](../docs/verification.md#compact-paper-sheet--december-4-2026) on resumption. Physical iPhone and student review remain open.
+
+## Paper trading action buttons · December 4, 2026
+
+Arbitrade is the Vue and FastAPI paper workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 292](../prompts/292-paper-trading-action-buttons.md) asks whether the manual ticket needs Hold, Wait and Close. The ticket currently records Hold and Wait without placing orders. Close sells the remaining position on an eligible fill. The review favors keeping Hold and Wait as automation outcomes and keeping Close position as a shortcut when shares are held. Only the prompt, [verification record](../docs/verification.md#paper-trading-action-buttons--december-4-2026) and this handoff changed. The three focused tests passed. On resumption check Git status and rerun those tests if working on the ticket. A UI change would need the paper trading browser SmokeTest. Pending workspace changes await student review before a commit.
+
+## Chat icons and ticker support · December 4, 2026
+
+Arbitrade in `/home/jlrj/Documents/arbitrade` now uses green Send and Voice icons in the chat composer. Automation accepts the selected chart ticker and uses the existing PaperBroker for eligible paper orders. The new MSFT regression covers independent symbol pricing. Changes span the decision and automation services, their unit tests, chart proposal controls and chat UI. Build, 19 tests and desktop/mobile automation SmokeTest passed. See [verification](../docs/verification.md#chat-icons-and-ticker-support--december-4-2026). Check Git status and rerun the focused automation test on resumption. Workspace changes await student review and deployment.
+
+## Part 4.3 paper outcome and grounded chat · December 3, 2026
+
+Arbitrade is the FastAPI and Vue paper workstation in `/home/jlrj/Documents/arbitrade`. [Prompt 290](../prompts/290-build-paper-outcome-and-chat.md) implements the reviewed outcome row and decision-grounded chat. Trade → Automation now shows the signal, checked decision, fill or skip and balances on desktop and phone. Gray chart arrows use the matched automation ledger. Chat and Voice share the selected, server-resolved decision. The implementation touches the Desk Assistant request, voice summary, chart, automation panel, assistant component and browser smoke fixtures. The runbook, design pipeline and [verification record](../docs/verification.md#part-43-paper-outcome-and-grounded-chat) include the commands, screenshots, failures and fixes.
+
+On resumption read AGENTS.md, inspect the existing work and Git status and run the focused automation SmokeTest using system Python and the current packages. The final build, 229 backend tests, desktop and mobile flows passed. Read the recorded live OpenAI chat result separately from the constructed trades and controlled WebRTC test. No new dependencies. Numerous earlier tracked and untracked changes coexist on main. Student review precedes a commit. The pinned Omarchy release, clean checkout of a submission commit, spoken live demonstration and Canvas submission remain open.
+
+## Part 4.3 paper outcome and chat mockup · December 3, 2026
+
+The [arrow revision](../prompts/289-part-43-mockup-execution-arrows.md) uses the current execution-marker renderer in the PNG. It shows the buy on the 10:09 fill candle and an illustrative earlier entry and exit. Chromium checked the marker pixels and the image was visually inspected.
+
+Arbitrade is the Vue and FastAPI paper-trading workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 288](../prompts/288-part-43-outcome-and-chat-plan.md) requested the [PNG mockup](../docs/mockups/part-43-paper-outcome.png) and a plan for a compact outcome row and linked Desk Assistant chat. The Chromium render and visual inspection passed. See [verification](../docs/verification.md#part-43-paper-outcome-and-chat-mockup--december-3-2026). The proposed layout places the outcome below the chart and the selected-record chat in the existing Automation tab, with Start/Stop in the same tab. Reuse the automation state and the read-only decision summary already used by voice. On resumption check Git status, review the mockup and rerender with `node /tmp/arbitrade-part43-outcome-render.mjs` if revisions are needed and the temporary files remain. Implementation, feature smoke checks, student review and submission remain open.
+
+## Part 4.3 submission readiness · December 3, 2026
+
+Arbitrade is the Vue/FastAPI paper-trading workstation on Omarchy at `/home/jlrj/Documents/arbitrade`. [Prompt 287](../prompts/287-part-43-submission-readiness.md) requests a readiness assessment and a concise demo interface. Added the prompt and [verification entry](../docs/verification.md#part-43-submission-readiness--december-3-2026). The existing app has a reviewed paper automation path, chart vision, grounded backtest chat and a voice session backed by saved decisions. The dirty workspace production build passed. GitHub's failed Desk Assistant browser cutoff check reproduced locally. The test assumes intraday, while the current UI starts on the daily chart. On resumption check Git status, confirm the test's captured interval and cutoff, then rerun the offline check. Keep the existing edits for review, all trading paper-only, and credentials private. Fresh provider-backed paper automation, a spoken live exchange, final report/evidence, clean checkout and 30–60 second recording remain open. The checked-in report is for Part 4.2. No code edit, service change or commit was made in this assessment.
+
+## Mobile sheet gestures · December 3, 2026
+
+Arbitrade is the Vue and FastAPI trading workstation hosted on Omarchy at `/home/jlrj/Documents/arbitrade`. [Prompt 286](../prompts/286-mobile-sheet-gestures.md) extends downward resizing and flick dismissal to touches starting above the viewport midpoint for Indicators, Draw and Trade. Updated `MobileWorkspace.js`, `main.js`, the mobile SmokeTest, README and design pipeline. The workspace build and full isolated mobile SmokeTest passed with existing dependencies. The private dashboard serves `index-nwAT2wBb.js`, verified in touch-enabled Chromium at 320 and 390 CSS px. See the [verification record](../docs/verification.md#mobile-sheet-gestures--december-3-2026) for commands and results. On resumption inspect Git status and the served bundle, and rerun the mobile SmokeTest if these gestures change. Physical iPhone Safari and student review remain open. No commit was made.
+
+## Extended Hours icon and Smart Money Concepts label · December 3, 2026
+
+Arbitrade is the Vue and FastAPI workstation hosted on Omarchy at `/home/jlrj/Documents/arbitrade`. [Prompt 285](../prompts/285-chart-tool-icon-and-indicator-label.md) adds a black line icon for Extended Hours Shading and centers Smart Money Concepts with a consistent label. Updated `IndicatorPanel.js`, `style.css`, `mobile.css` and the existing browser SmokeTest. The 14 browser checks and the production build passed. The active dashboard serves `index-BOsYVpCO.js`, verified in desktop and phone-sized Chromium. See [verification](../docs/verification.md#extended-hours-icon-and-smart-money-concepts-label--december-3-2026) for the commands and observed results. On resumption check Git status and the served bundle. Use the existing `/usr/bin/python` environment to rerun the UI SmokeTest if the controls change. Physical phone testing remains open. Student review precedes a commit.
+
+## GitHub Actions failure diagnosis · December 2, 2026
+
+Arbitrade is the Vue and FastAPI workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 283](../prompts/283-github-actions-smoketest-alert.md) asks what the failure email means. Confirmed that the December 2 push ran both fresh-account workstation checks successfully. The Desk Assistant strategy browser check returned AAPL's November 10 daily close when it expected November 9. See the [verification record](../docs/verification.md#github-actions-smoketest-alert) for the run and commands. Diagnosis only. If a fix is requested, inspect the captured interval and timestamps and reproduce the failure with the controlled strategy browser test. Preserve pending workspace edits and show changes for student review before committing.
+
+## Zigzag drawing tool · December 2, 2026
+
+Arbitrade is the Vue and FastAPI workstation at
+`/home/jlrj/Documents/arbitrade` on Omarchy.
+[Prompt 280](../prompts/280-zigzag-drawing-tool.md) adds click and tap
+placement to Drawing Tools between Trend Line and Freehand. Enter and
+Escape finish and keep the segments. Updated `DrawingLayer.js`,
+`IndicatorPanel.js`, desktop and mobile smoke checks, README and design
+pipeline. The workspace build, mobile Chromium suite, and full workstation
+suite on HEAD plus the scoped Zigzag changes passed.
+[Verification](../docs/verification.md#zigzag-drawing-tool--december-2-2026)
+records the commands and interrupted workspace runs. On resumption check
+Git status and rerun the scoped workstation check. Student review precedes
+a commit. The private dashboard and physical phone remain unverified.
+
+## Lowercase app name · December 2, 2026
+
+arbitrade is the Vue and FastAPI workstation at
+`/home/jlrj/Documents/arbitrade` on Omarchy.
+[Prompt 282](../prompts/282-lowercase-app-name.md) updates the browser title,
+opening text, accessible logo labels, web manifest and Apple home-screen
+title. The icon already uses a lowercase i. FastAPI and Desk Assistant
+branding changed in source. The production build and isolated Chromium
+SmokeTest passed. Omarchy serves `index-DSslRQJZ.js` and the lowercase
+metadata, verified on the private HTTPS route. The pinned API stayed on
+its existing release. See the [verification record](../docs/verification.md#lowercase-app-name--december-2-2026)
+for commands. On resumption inspect Git status and rerun the deployed
+branding check. Physical iPhone PWA relabeling and student review remain open.
+
+## Consistent Pre and Post labels · December 2, 2026
+
+Arbitrade is the Vue and FastAPI workstation at
+`/home/jlrj/Documents/arbitrade` on Omarchy.
+[Prompt 281](../prompts/281-consistent-pre-post-labels.md) standardizes
+the bands on regular-weight Pre and Post at all zoom levels and
+lightens the fills. Updated the renderer, swatch, UI SmokeTest, README
+and design pipeline. [Verification](../docs/verification.md#consistent-pre-and-post-labels--december-2-2026)
+records the 13 passing Chromium checks and the deployed hourly TTWO
+probe. On resumption inspect Git status and rerun the UI SmokeTest.
+Physical Safari remains outside the check. Student review precedes
+committing.
+
+## TTWO shading history coverage · December 2, 2026
+
+Arbitrade is the Vue and FastAPI workstation at
+`/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 279](../prompts/279-ttwo-shading-history-coverage.md)
+asks about right-side-only shading. The read-only merge of saved
+observations and local Yahoo caches found TTWO hourly regular history
+from September 2 and extended-hours history from November 20.
+[Verification](../docs/verification.md#ttwo-shading-history-coverage--december-2-2026)
+records the coverage. The user requested an explanation. On resumption,
+inspect Git status and repeat the saved-cache comparison if coverage has
+changed. Preserve observations and review any code changes before a commit.
+
+## Mobile candlestick popup position · December 2, 2026
+
+Arbitrade is the Vue and FastAPI workstation at
+`/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 278](../prompts/278-mobile-candlestick-popup-position.md)
+moved the phone popup above the current finger. Updated `CandleChart.js`,
+`useMarketChart.js`, `mobile.css`, the mobile SmokeTest, README and design
+pipeline. The full mobile suite and production build passed. The private
+dashboard serves the scoped `index-DEVuaMyQ.js` and `index-CRo8sS63.css`
+release. Deployed Chromium passed at 320 and 390 CSS px through Omarchy's
+private HTTPS route. See [verification](../docs/verification.md#mobile-candlestick-popup-position--december-2-2026).
+On resumption inspect Git status and the served bundle, and rerun the mobile
+SmokeTest if the popup changes. Physical iPhone Safari and student review
+remain open.
+
 ## Modular commit review · December 2, 2026
 
 Arbitrade is the Vue/FastAPI trading workstation at

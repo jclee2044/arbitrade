@@ -1,0 +1,1 @@
+I want the colors to fade in and out and morph more smoothly rather than just the entire thing moving in one direction. The colors should be fading in and out and morphing and mixing with one another and revealing different hues and shining and glowing in and out

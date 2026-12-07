@@ -1,0 +1,1 @@
+This is a little bit too subtle. Track each of the lines individually and move them in and out. Make it more shiny, almost like it is itself a gemstone. It should sort of sparkle and shine and glow in and out like a diamond.

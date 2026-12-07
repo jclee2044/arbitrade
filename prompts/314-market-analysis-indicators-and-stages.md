@@ -1,0 +1,3 @@
+This looks great. Now, for the decision API, is it possible to also include the 200-day and 50-day simple moving averages and the relative strength and volume as well? It should still use the principles from Weinstein's book and the other resources provided to make its actual judgment calls and evaluations.
+
+The market summary can also use terms like stage 1, stage 2, stage 3, and stage 4 as well. It doesn't have to, but that's one thing that it can say. It can use the terminology from Weinstein's book, and things like the Elliott Wave, and different patterns like the inverted cup and handle, or the head and shoulders, or the double-barrel cannon, or whatever it's called.

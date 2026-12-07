@@ -1,0 +1,2 @@
+Can you make it so when Market Analysis expands, it reveals more of the same pattern instead of stretching the facets? I want the animation to feel continuous as it opens. Leave mobile alone.
+Also, when the tab expands, is it possible to have the frames also slide into the other tab instead of disappearing and showing the background for a moment? Also, the back button and the settings button should both be cream, and the market analysis header should be smaller.

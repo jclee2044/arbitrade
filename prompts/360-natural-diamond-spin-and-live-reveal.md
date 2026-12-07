@@ -1,0 +1,1 @@
+The physics isn't quite right. I think the physics was better last time. It should be similar to a fidget spinner in how it spins quickly and then slows down at a natural pace. Also, when I opened the app, I didn't see it expand to reveal the landing page.

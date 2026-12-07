@@ -1,0 +1,1 @@
+For the market analysis on desktop instead of having a full dedicated page, what if the left panel smoothly slid out to the right to take up about sixty percent of the screen and then had everything in there with the same blue background as the market analysis button.

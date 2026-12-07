@@ -13,6 +13,14 @@
 - Keep credentials out of source code, prompts, logs, and Git. Use placeholders
   in documentation and never print secret values during inspection.
 
+## Deployment
+
+- Deploy every application change to the existing private Arbitrade dashboard
+  on Omarchy. Verify the served release before marking the task complete.
+- Scope each release to the requested changes and preserve unrelated work.
+  Deployment and Git submission are separate. Student review is required before
+  committing.
+
 ## Prompt and result records
 
 Save each major prompt under `prompts/`, preserving existing numbering and

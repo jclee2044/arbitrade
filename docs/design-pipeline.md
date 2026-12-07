@@ -2,27 +2,102 @@
 
 The Omarchy deployment uses persistent systemd user services for the pinned API and compiled dashboard. Desktop clients can use the existing private HTTPS route. See the [desktop access instructions](../README.md#access-from-the-mac).
 
+The browser title and wordmark accessibility labels use lowercase **arbitrade**. The opening screen reads **Opening Arbitrade**. The tab uses the diamond favicon. The web manifest and Apple Home Screen title use **Arbitrade** for the installed notification source. The installed app uses the lowercase i and diamond icon with the existing manifest identity.
+
+The desktop wordmark row uses Warm parchment (`#f2e1be`) with a `#d3be96` divider. The phone masthead uses emerald.
+
+## Mobile chart alerts
+
+The Live chart bell opens a 270 px charcoal popover with three independent rules. The text selector starts on the chart's interval and moves between alert intervals for the same ticker while the chart stays in place. The selected interval has a highlighted box. An interval with one or more enabled rules has a small dot above the right side of its label. The panel slides down from the bell and closes on an outside tap, Escape or a save with no other draft edits. The form is editable as soon as it opens. Saved rules load in the background and update only fields the user has yet to edit. Browser notification setup also runs in the background. The first push subscription is requested from the user's Save tap. Three rows cover a close above a price, a close below a price, and a close across a chosen SMA or EMA with a direction. Moving averages declared on a different interval use confirmed values available by each chart candle's close.
+
+The FastAPI worker shares chart feeds for armed tickers. It compares adjacent confirmed regular-session closes and stores the trigger and pending payload in the alert database before delivery. Web Push uses the installation's saved subscription and a persistent VAPID identity. The service worker shows the ticker and trigger, then opens the ticker and interval when the user taps the notification. See the [controlled SmokeTest](verification.md#mobile-chart-alerts-and-iphone-notifications).
+
+## Paper outcome and decision conversation
+
+Play acknowledges Start separately from the chart review. Automation evaluates
+the latest closed regular-session candle as a read-only opening review. Later
+closed candles can execute after independent review and a fresh eligible quote.
+The paper panels read committed broker state during quote catch-up. The outcome
+surfaces missing SMA history, provider timeouts and expired signals.
+[Paper automation workflow](paper-automation.md)
+
+Trade, AI, Backtest and the Voice transcript use the same message bubbles. Questions appear on the right and replies on the left in light gray. AI uses the diamond’s light blue for outgoing bubbles. Each new bubble fades and springs into place over 250 ms when motion is enabled. Streaming captions update their existing bubble.
+
+Desk Assistant sits inside a cream frame in the Automation panel. Messages, a white writing area and the two actions share that frame on desktop and phone. The chat composer uses a paper plane for Send and a four-bar waveform for Voice. Both controls have accessible names and use the same green circles on desktop and phone.
+
+Trade → Automation joins a saved attempt to its order, fill and per-fill account entry. The selected attempt provides the signal, proposal and reason. The outcome sits under the chart on desktop and inside the open Trade sheet on a phone. Each gray arrow comes from a fill in the displayed ledger and uses the fill candle. The selected crossover has a separate label on the signal candle.
+
+Focusing chat, opening Details or selecting history pins the record. The UI continues to follow that order from pending through filled. Text and voice submit its decision ID. FastAPI resolves the same saved data for both. The text agent can read the decision, reviewer and execution facts and has no trading tools. [Design mockup](mockups/part-43-paper-outcome.png) · [Verified implementation](verification.md#part-43-paper-outcome-and-grounded-chat)
+
 ## Starred watchlist · December 2, 2026
 
-The Vue watchlist renders Starred between Market and Sector on desktop and phone. Its rows open the chart and use the shared quote subscription for instruments in the quote roster. The chart star and row actions share a confirmation before removal. Phone rows reveal Remove on a left swipe and desktop rows offer Delete by right-click or Shift+F10. The browser storage key carries forward existing mobile favorites and candle alert settings. See the [verification record](verification.md#starred-watchlist--december-2-2026).
+The Vue watchlist renders Starred between Market and Sector on desktop and phone. Its rows open the chart and use the shared quote subscription for instruments in the quote roster. Only the star in the open chart’s header adds or removes a ticker. A filled icon marks a starred chart on both layouts. Removal asks for confirmation. The browser storage key carries forward existing mobile favorites and candle alert settings. See the [starring behavior](verification.md#chart-only-starring) and the [star appearance check](verification.md#chart-star-fill).
 
-## Scheduled mobile market analysis
+## AI workspace and market analysis
 
-The private API schedules three daily Eastern slots and saves each report and list revision in SQLite.
-The mobile Live watchlist links to the latest report and marks it read on that device.
-The Market analysis button uses the masthead green with a cream label, badge and chevron.
-Completed exchange weeks supply the breakout screen. A separate timestamp identifies
-the regular-session price at the scheduled cutoff. [Evaluation and source rules](weinstein-market-analysis.md).
+In Live mode, AI leads with a light-blue Market analysis card. It shows the last run time, overall recommendation, a three-line excerpt of the report summary and session breadth. Opening the card marks the report read on that device. The back arrow returns focus to the card and preserves the chat.
+
+On desktop, the shared tab strip and the research section at the bottom use emerald. The AI cards sit over 34 triangles and four quadrilaterals that share moving edges. The gradient uses blues from the spinning diamond, with violet, lilac, teal and pale pink accents set to 8–12% of the mix. The selected AI tab has an ice-blue underline and shows a thicker white underline when it has keyboard focus.
+
+The desktop report opens from the left rail over 650 ms. Its initial width is 70% of the viewport. The emerald tab strip extends to the moving edge and settles 10 px shorter than the AI strip. The smaller report title, back arrow and settings icon are cream, and the date is pale green. The drawer reveals a wider crop of the shared facet field at a fixed scale, with `#79AED1` as a fallback. During expansion, the AI cards glide right and fade while the report content slides into place. The report scrolls independently while the chart remains visible at its existing scale. Escape goes back from settings or closes the report. Reduced-motion mode keeps the facets still and opens and closes the panel immediately.
+
+On phones, the surrounding AI workspace uses the same cream surface as Watchlist and Chart. Light blue accents the market card, assistant frame, conversation controls and selected AI tab. The report opens as a full-screen view.
+
+Desk Assistant has its own frame. The paper plane and waveform sit next to the message field. The waveform starts a call with the selected saved decision or opens the decision picker when a record is needed. The microphone status, record switcher and optional transcript appear inside chat. An active-session shortcut in the masthead returns to the composer. Chart assessment retains the current candle context and its review and analysis actions.
+The report header groups the back arrow, title, run timestamp and settings gear.
+The summary shows the report-level recommendation and session breadth. The weekly
+breakout screen and 13-week strength versus SPY order the rows. Each row overlays
+the daily 50/200 SMAs at the weekly candle dates and expands its chart with a legend.
+Desktop rows use the extra width for the sector ETF, session price change, 13-week
+strength versus SPY, last completed weekly volume versus the prior four-week average,
+the breakout level, and the last completed daily close’s position versus the two SMAs.
+Missing readings show a dash. Expanding a desktop row moves the same weekly chart down and left to fill 45% of the detail area. The row height, header readings and evidence transition with it and reverse on collapse. Reduced motion switches directly between layouts. The ticker paragraph sits to its right, with the decision and evidence underneath. Phone rows expand to a full-width chart.
+The desktop report remembers its dragged width in browser storage and fits it to narrower windows. The scroll thumb appears when the pointer is over it or while dragging it. The width resize area occupies the outermost 10 px, immediately to the right of the scrollbar. It and the resize area along the top of report chat have no visible grip marks and accept arrow keys, Home and End. Phone reports fill the workspace. The parchment chat stays at the bottom of the scrolling view. The desktop composer uses 28 px controls and smaller type to leave more room for the report. Its caret displays **Expand replies** when closed and **Collapse replies** when open. Reduced motion switches the replies immediately. Report cards use cream, and outgoing chat uses black text. The chat API loads the report by settings revision and slot and checks its generation timestamp. The reply uses the ranked findings and conversation turns scoped to that report.
+
+The report’s Back, Settings, reply caret and Send buttons stay borderless while hovered, pressed and focused on desktop and phones. Keyboard focus tints the icon buttons and underlines Send.
+The 50-day line is 1 px and solid. The darker 200-day line is 2 px and dashed.
+The expanded row also displays the latest daily SMA values, Decisions API choice,
+generated explanation, comparative strength and volume. FastAPI writes scheduled
+cutoff reports before processing their chart calls. The Decisions request includes the weekly
+market, sector and stock checks alongside those measures. The model uses the
+book-informed research rules, and the service checks directional proposals against
+the price levels and cutoff evidence before showing them.
+It saves one Decisions assessment per available chart, then a Responses request
+reads the same images and writes one to three complete market overview sentences of up to 120 characters each.
+FastAPI validates the sentences before saving the paragraph. Older reports show the complete opening sentences
+that fit the same overview budget, with the original report retained in SQLite. The first expansion of a ticker
+requests its paragraph with the original cutoff evidence, chart decision and saved overview.
+Concurrent opens share that request. SQLite stores the result against the settings revision,
+cutoff, report generation and ticker so subsequent opens reuse it. The models can describe
+Weinstein stages or tentative patterns when the supplied bars support them. The gear edits the
+shared tickers and daily Eastern run times. The ticker editor adds pills on Enter
+and removes them with an individually named button. Saving sends the ordered ticker
+strings, including sector pairs, through the existing settings route. The group picker
+reads the chart's Starred list and the shared Watchlist roster. It appends tickers to the
+draft once per underlying symbol, preserving any existing sector pair. Settings uses
+cream frames, smaller labels and run times that wrap across the available width.
+Long ticker and time lists scroll within their own areas. The action row keeps
+**Cancel** and the emerald **Save** button visible. The light-blue **Run fresh analysis** button
+at the bottom queues an on-demand report with the same pipeline and the request
+time as its cutoff. The previous report remains visible while it runs. [Evaluation and source rules](weinstein-market-analysis.md).
 
 ## Mobile workspace · November 29, 2026
 
 The shared Vue workstation uses phone navigation and a dedicated stylesheet at widths up to 700 px. The chart stays mounted and measured while reading the watchlist, choosing tools or asking for an AI assessment. The mobile instrument header puts the company name beside the ticker and the favorite star and candle notification bell at the right. The masthead and AI tab load the original brand artwork. The desktop rail keeps its own menu and collapse state.
 
-The bottom navigation reserves four equal columns for Watchlist, Chart, AI and Backtest. Bold active labels keep their centers. Each tab draws its own stationary selection highlight, and the Chart icon keeps a steady stroke color. Mobile screen content scrolls inside the workspace between the masthead and navigation. Tab changes reset the workspace scroll to the top while keeping the browser viewport fixed.
+The bottom navigation reserves four equal columns for Watchlist, Chart, AI and Backtest. A single highlight slides between the centered labels and icons, and the Chart icon keeps a steady stroke color. The incoming screen slides in from the destination’s side and fades to full opacity over 240 ms. Reduced motion makes both changes immediate. Mobile screen content scrolls inside the workspace between the masthead and navigation. Tab changes reset the workspace scroll to the top while keeping the browser viewport fixed.
 
-Mobile watchlist tables show the desktop fields in order: price or index level, change since open, change since previous close, volume, and RVOL. Wide rows scroll horizontally inside the table.
+The phone page background matches the emerald masthead and refresh region when Safari exposes it during a pull. The scrollable workspace and bottom navigation have their own cream backgrounds. [WebKit safe-area background behavior](https://webkit.org/blog/7929/designing-websites-for-iphone-x/).
 
-The phone chart locks page scrolling and uses a compact right axis. A one-finger drag on the phone plot can start in any direction. Crosshair inspection ends on release. Mobile price and time pinches use the initial finger orientation. The same chart stays behind the bottom tool sheets. Mobile navigation uses cream with a deeper emerald tint behind the selected icon and label and extra space above the phone home indicator. The timeframe selector slides its highlight across the intervals. The approved [inverted masthead](mobile-inverted-header.png) uses a dedicated [on-emerald wordmark](../frontend/public/brand/arbitrade-wordmark-on-emerald.svg) on phones. A refresh pull reveals a twelve-spoke wheel above the masthead. On release, the app fetches the dashboard HTML with the browser cache bypassed and compares its entry scripts and stylesheets with those in the open document. A different bundle triggers a full page reload. An unchanged bundle or a failed version check remounts the workspace beneath the same wheel. The mobile tab is stored in browser session storage so both reload paths restore the selected screen. The strip settles from its actual release height when the new chart is ready, or after four seconds on a slow connection. The wheel fades and shrinks before the strip reaches zero. The opening screen uses the same wheel, which stays still when reduced motion is enabled. The mobile navigation and timeframe controls share pointer tracking and release-to-select. A navigation tap commits on release. Horizontal drags preview the destination, and upward or diagonal movement cancels the gesture. Compact watchlist rows retain all price, change and volume columns. Horizontal zoom keeps the center of the plot fixed, including at the latest candle. Hold one finger in place and move the other to zoom around the time under the stationary finger. If one finger lifts first, the chart holds its position until both fingers are up. A fresh drag pans again. Volume receives about 24% of the mobile pane height. Screen content and the active tab highlight switch immediately on release. Backtest opens the daily strategy from the fourth tab. Indicators, Draw and Trade share a charcoal surface and a sticky 48 px grip. The visible grip is 38 × 4 px. A slow drag changes the sheet height and keeps its bottom edge fixed. A downward flick, grip tap or backdrop tap dismisses it. Indicator labels occupy one horizontally scrollable row. Mobile SMA/EMA presets share a persistent layout across tickers, initially the 200-day SMA on the daily chart. Live caches distinguish the mobile layout, and Replay reads the same choices at its current receipt. Desktop charts also start with only the 200-day SMA and save preset choices per ticker. Chart-library attribution is available in Indicators → Feed details. The [parchment navigation concept](mobile-parchment-navigation.png) previews an alternative bottom bar. Vertical volume pinches anchor at zero with a reserved label width. Dragging across the timeframe row previews an interval before connecting on release. The masthead owns pull-to-refresh so chart drags and sheet scrolling can operate independently.
+The mobile Watchlist opens directly to the Market section. The desktop Watchlist displays a pane heading. Watchlist tables show the desktop fields in order: price or index level, change since open, change since previous close, volume, and RVOL. On mobile, wide rows scroll horizontally inside the table.
+
+The Market analysis back arrow and active AI tab return to the summary. The Watchlist accepts an inward swipe from the right edge to open the current chart. Chart accepts an inward swipe from the left edge to open Watchlist and from the right edge to open AI. The AI workspace accepts an inward swipe from the left edge to open Chart and from the right edge to open Backtest. Backtest accepts an inward swipe from the left edge to return to AI. A single touch starts within 24 CSS pixels of the edge and commits on release after at least 64 CSS pixels of predominantly horizontal travel. The strip reserves single touches over the chart canvas. The plot interior pans, the timeframe selector and drawing controls handle their own gestures, and sheets take priority while open. Vertical drags scroll the Watchlist workspace, and the quote tables scroll horizontally from the interior.
+
+On an edge swipe, the browser's View Transition API captures the scrollable workspace before and after navigation. The two views stay side by side and travel one workspace width over 360 ms. The masthead and bottom navigation stay in place. Browsers without the API use the existing tab entrance motion, and reduced motion switches immediately.
+
+The phone chart locks page scrolling and uses a compact right axis. A one-finger drag on the phone plot can start in any direction. The mobile candlestick popup follows above the current finger position and closes when crosshair inspection ends on release. Mobile price and time pinches use the initial finger orientation. The same chart stays behind the bottom tool sheets. Mobile navigation uses cream with a tinted selection highlight. The space below the tab labels counts toward the phone home indicator clearance, so the chart can extend closer to the bottom of the screen. AI uses a light-blue highlight. The timeframe selector slides its highlight across the intervals. The approved [inverted masthead](mobile-inverted-header.png) uses a dedicated [on-emerald wordmark](../frontend/public/brand/arbitrade-wordmark-on-emerald.svg) on phones. A refresh pull reveals a twelve-spoke wheel above the masthead. On release, the app fetches the dashboard HTML with the browser cache bypassed and compares its entry scripts and stylesheets with those in the open document. A different bundle triggers a full page reload. An unchanged bundle or a failed version check remounts the workspace beneath the same wheel. The mobile tab is stored in browser session storage so both reload paths restore the selected screen. The strip settles from its actual release height when the new chart is ready, or after four seconds on a slow connection. The wheel fades and shrinks before the strip reaches zero. The refresh wheel stays still when reduced motion is enabled. The mobile navigation and timeframe controls share pointer tracking and release-to-select. A navigation tap commits on release. Horizontal drags preview the destination, and upward or diagonal movement cancels the gesture. Compact watchlist rows retain all price, change and volume columns. Horizontal zoom keeps the center of the plot fixed, including at the latest candle. Hold one finger in place and move the other to zoom around the time under the stationary finger. If one finger lifts first, the chart holds its position until both fingers are up. A fresh drag pans again. Volume receives about 24% of the mobile pane height. Backtest opens the daily strategy from the fourth tab. Indicators, Draw and Trade share a charcoal surface and a sticky 48 px grip. The visible grip is 38 × 4 px. A downward drag starting in the upper half of the viewport resizes the sheet and keeps its bottom edge fixed, including when the drag starts on the backdrop. A slow drag keeps the new height on release. A downward flick from the same area, a grip tap or a backdrop tap dismisses the sheet. The grip still resizes in both directions. Content below the viewport midpoint scrolls normally. Indicator labels occupy one horizontally scrollable row. Mobile SMA/EMA presets share a persistent layout across tickers, initially the 200-day SMA on the daily chart. Live caches distinguish the mobile layout, and Replay reads the same choices at its current receipt. Desktop charts also start with only the 200-day SMA and save preset choices per ticker. Chart-library attribution is available in Indicators → Feed details. The [parchment navigation concept](mobile-parchment-navigation.png) previews an alternative bottom bar. Vertical volume pinches anchor at zero with a reserved label width. Dragging across the timeframe row previews an interval before connecting on release. The masthead owns pull-to-refresh so chart drags and sheet scrolling can operate independently.
+
+Orders and Automation share one viewport-height desktop panel and one bottom-anchored mobile sheet. The phone opens at 68% of the viewport and preserves its dragged height across tabs. Order actions show only their icons. Tooltips and accessible names identify each action. Protection and the P&L breakdown expand on demand.
 
 The mobile Paper trading title and drag handle share a sticky header. Opening Trade resets the sheet scroll position. Mobile paper-account polling requests balances, fills, orders and the latest P&L valuation for each position. Indexed reads support both current summaries and 50-row history pages in reverse ledger order. Opening P&L history loads the latest page for the selected account and symbol. Older pages use an exclusive row-ID cursor. Desktop and existing API clients continue to receive the full history by default.
 
@@ -46,7 +121,8 @@ The desktop chart header puts the ticker field to the left of the instrument nam
 The compact field fits four capital letters and keeps only A–Z from typed or
 pasted text, converting it to uppercase as it is entered.
 In Live, Enter or leaving the edited field applies the symbol through the
-chart's existing selection flow. An empty field restores the current symbol.
+chart's existing selection flow. On desktop, Enter also ends editing by
+moving focus out of the field. An empty field restores the current symbol.
 In Live, pressing slash opens the chart and selects the ticker for replacement.
 Clicking or tapping the field selects the entire ticker for replacement.
 Replay displays the symbol and name for the recorded instrument. Vue and
@@ -64,7 +140,9 @@ The [platform and indicator research](platform-and-indicator-research.md) ranks 
 
 ## Dashboard startup
 
-Omarchy serves the compiled Vue JavaScript and CSS on port 5173. The initial HTML displays an opening status. Vue opens the chart socket and gives its first snapshot priority over paper-account and automation reads. Opening Trade starts those reads immediately, and a three-second fallback covers a disconnected chart. Feed details reports browser-local navigation timing.
+Omarchy serves the compiled Vue JavaScript and CSS on port 5173. The initial HTML displays a full-screen emerald opening surface with **Opening Arbitrade** tucked under the blue diamond and 20 shuffled market-themed status lines below the title. Each status pairs a gerund with a noun phrase in five words or fewer and appears in parchment. The lines rotate every two seconds while the workspace is loading. The diamond's projected facets turn right to left from a simulated flick every 1.5 seconds while the workspace loads. Angular velocity decays under viscous drag and constant friction, reaching zero 1.12 seconds into each turn. Once the starting view has rendered its data or a settled unavailable state and at least two seconds have elapsed, two foreground animation frames let the workspace paint behind the cover. Once layout is ready, the opening code measures the diamond’s position and width. The diamond then expands over 960 ms. A CSS diamond cutout in the original gradient exposes the live workspace as it grows. If readiness drops or the page moves to the background during the reveal, the opening cover returns and waits for the same checks. The mobile opening gradient meets the status bar’s emerald at the top. During the expansion, emerald spreads down through the opening backdrop before the diamond reaches that edge. The mounted masthead is solid emerald. The cutout fills the available web viewport, including the top safe area on Home Screen installs that expose it. The diamond and its two lines sit slightly above center. On phones, the expanding rim blends from blue to emerald at the mounted masthead’s lower edge, then fades at the top of the viewport. The workspace keeps the masthead and bottom navigation controls clear of device insets. Reduced motion uses the original static diamond and a direct reveal after the same wait. The masthead pull-to-refresh uses the segmented wheel.
+
+Vue opens the chart socket while the opening screen is visible and gives its first snapshot priority over paper-account and automation reads. Startup waits for the initially visible chart, its instrument label and paper-account snapshot used for execution markers, plus the watchlist when shown. The account starts with fills, positions and totals. The regular desktop poll retrieves the full P&L history after the workspace is visible. A restored mobile Backtest or AI tab waits for its initial history or saved Market Analysis request. A disconnected live chart stays covered while it reconnects. After 15 seconds the status reads **Still waiting for workspace data…** while the opening continues. Opening Trade starts its reads immediately, and a three-second fallback covers a disconnected chart. Feed details reports browser-local navigation timing. [Opening SmokeTest](verification.md#data-ready-startup-on-omarchy).
 
 ## Advanced paper orders and execution markers · November 27, 2026
 
@@ -72,7 +150,7 @@ Vue enables the advanced ticket and cancellation controls when the account adver
 
 The ticket, the broker and the chart share the selected account. Vue builds a typed intent with a stable request ID. FastAPI supplies the submission boundary. Python evaluates eligible recorded receipts and atomically commits fills, balances, position changes, protective exits and the receipt cursor. Entry protection becomes active at the fill boundary. The same broker advances stops, resizes protected quantities and cancels OCO siblings without a browser or an active strategy.
 
-The chart reads the account snapshot already used by the ticket, joins completed fills to their orders, and groups them with the displayed candle coverage. Buy and sell stacks have independent counts. A price-series primitive anchors the shared-shaft gray chevrons to the candle wicks. Replay additionally limits fills to its account and revealed receipt ID. The ticket component can move within the Vue layout while preserving its controller, payload builder, account poll and API. [Component responsibilities, execution policy and fixture commands](paper-trading.md) · [Implementation plan](advanced-paper-plan.md)
+The chart reads the ticket account snapshot, or the matched automation ledger when the Automation tab is selected. It joins fills to orders and groups them with the displayed candle coverage. Buy and sell stacks have independent counts. A price-series primitive anchors the shared-shaft gray chevrons to the candle wicks. Replay additionally limits fills to its account and revealed receipt ID. The ticket component can move within the Vue layout while preserving its controller, payload builder, account poll and API. [Component responsibilities, execution policy and fixture commands](paper-trading.md) · [Implementation plan](advanced-paper-plan.md)
 
 ### Compact ticket concepts for student review
 
@@ -244,10 +322,15 @@ visible chart, saves screenshots and cleans up. See [evidence](part-41-evidence.
 
 ## Current trading desk
 
-Moving-average color identifies type: EMA orange (`#c87519`), SMA blue (`#307492`),
-across all periods, intervals, custom averages, the crossover pair, legends, selection borders
-and frozen chart images. Existing EMA dashes and two-pixel line weights remain;
-lookback-dependent styling is a proposal pending student choice.
+Moving averages use solid royal blue for SMA and dashed amber for EMA. Lookback
+counts set line widths in four steps from 0.5 to 2 px. Each preset deepens its
+shade, including presets that share a width. When crossover windows share a
+width, the pair uses adjacent widths so the longer window still reads heavier.
+The chart legend uses rising diagonal swatches beside full-width labels and
+keeps them in a scrollable row on phones. The legend and selected-candle summary
+repeat each line's shade, width and pattern. Selected preset borders match the
+corresponding shade. Weekly sector, Market analysis, backtest and frozen charts
+use the same styling rules.
 
 The volume shares axis scales from zero for wheel input and pointer dragging.
 Its bottom scale margin is zero, keeping the histogram baseline at the pane's
@@ -274,7 +357,9 @@ The header's minimum height is 54.4 px on desktop and 44.8 px on phones, 80% of 
 
 The main chart height is 20% taller: desktop `clamp(366px, 55.2vh, 588px)` and phone `clamp(306px, 46.8vh, 426px)`.
 
-The default workspace pairs the chart with the Indicators menu. The AI diamond opens a summary of the selected candle. The summary compares its close (or latest price) with its own open, displays its Eastern Time, and distinguishes a forming interval and partial coverage. Hover inspects OHLC and available share volume without changing the selection. Clicking a candle or choosing a confirmed crossover pins the candle for review. AI summary and voice chat share the emerald rail on desktop and the expandable tool area above the chart on phones.
+The default workspace pairs the chart with the Indicators menu. The AI diamond opens a summary of the selected candle. The summary compares its close (or latest price) with its own open, displays its Eastern Time, and distinguishes a forming interval and partial coverage. Hover inspects OHLC and available share volume without changing the selection. Clicking a candle or choosing a confirmed crossover pins the candle for review. Chart assessment and Desk Assistant share the light-blue AI rail on desktop and the AI workspace on phones.
+
+The chart opens with the TradingView logo disabled at every width. The text credit and link are in **Indicators → Feed details**. Resizing updates the axis labels and gestures while keeping the logo disabled.
 
 Chart axes, crosshairs, hover cards and saved chart images use America/New_York. The same zone applies to replay, signals, paper records and backtest displays. Replay bounds show an explicit Eastern offset and retain subsecond precision. APIs, storage and raw audit payloads retain UTC timestamps.
 
@@ -454,13 +539,19 @@ The last chart can close while an order or position is still active. Replay
 orders match that session's saved ticker and receipt boundary.
 
 ```text
-Vue buy/sell/close/hold/wait + stable request UUID
- -> FastAPI /api/paper/actions -> PaperBroker.execute (shared with future agent)
- -> existing mutable config SQLite: audited pending/rejected order or no-order request
+Vue buy/sell/close + stable request UUID
+ -> FastAPI /api/paper/actions -> PaperBroker.execute (shared with automation)
+ -> existing mutable config SQLite: audited pending/rejected order
  -> next eligible newly received quote (live durable catch-up / replay next only)
  -> recheck FIFO cash/shares -> one transaction: fill + order + balances + receipt cursor
- -> /api/paper/account -> Vue balances/history, with explicit retry of same intent
+ -> /api/paper/account -> Vue balances/history and a confirmation for each new manual fill
 ```
+
+The manual ticket offers Buy shares, Sell shares and Close position. Reviewed
+automation decisions can record Hold and Wait without submitting orders.
+The error dialog offers Retry for an unconfirmed request and sends the original
+intent. Pending orders remain quiet. A confirmed manual fill shows the actual
+price and quantity while the browser plays the bundled D6–D7 metallic chime.
 
 Paper tables share chart-config.sqlite3; recorded observations stay separate.
 Live account persists through restart; replay connections have independent
@@ -562,8 +653,10 @@ Frozen snapshot (+ saved PNG for chart) -> analyst call once
 
 Each role has a bounded timeout, no retries. Analyst failures skip review; reviewer
 rejection/timeout/invalid output blocks eligibility. Pending reviews remain
-ineligible. Buy requires up and sell/close down; account rules always apply even
-when reviewer accepts. A valid hold/wait passes checks without an order. Controlled
+ineligible. Buy requires up and sell/close down. An eligible crossover only starts
+evaluation. The reviewer must independently affirm the exact trade, and Python
+rechecks the account and any chart evidence. For unclear evidence, a valid hold
+or wait records a no-order outcome with a short reason. Controlled
 browser/SQL audits cover acceptance, rejection and jointly accepted unaffordable
 buy; a separate live wait/down/sufficient plus reviewer accept matched Python and
 saved snapshot/image. No call leads to execution. See agent-review.md/verification.md.
@@ -575,7 +668,7 @@ Prompt21 connects explicitly enabled reviewed decisions to the paper simulator:
 Start -> durable run/account/strategy and baseline time
  -> newly completed live-chart candle -> unique durable claim
  -> saved cutoff snapshot -> shared frozen renderer/native PNG capture
- -> analyst + reviewer once -> saved decision ID -> enabled/account/image/age checks
+ -> analyst + reviewer once -> saved decision ID -> trade support and enabled/account/image/age checks
  -> simulator pending order (or no_order/skip)
  -> next eligible fresh quote -> current cash/shares/age/run/dedup recheck
  -> one transaction: order/fill + cash/shares + P&L + decision/application link
@@ -641,9 +734,9 @@ and leaves a histogram gap. The volume pane and decision context are retained.
 
 Moving Averages groups each SMA and EMA window by its source interval. FastAPI calculates selected lines from the matching live history or the current replay receipt prefix. At each chart candle it samples the latest value available by that candle’s close or the snapshot time, whichever comes first. Each series uses the display candle timestamps so overlays keep the price and volume panes aligned.
 
-Drawing Tools presents Trend Line, Freehand and Eraser as icon rows. Clicking a trend line in Drawing Tools shows a handle at each endpoint. Each handle drag updates that endpoint’s time, fractional bar offset and price and records one undo step. Overlays groups the Fibonacci Retracement button and the three presets under the Risk/Reward heading. A Fibonacci drag stores each anchor's time, fractional bar offset and price. The overlay interpolates in price from the swing end (0%) back to the swing start (100%) at 23.6%, 38.2%, 50%, 61.8% and 78.6%. It projects those prices and shades the six bands between the anchors as the user drags. Dragging opposite corners of a risk/reward box sets its bounds and previews the selected ratio before release. Each box stores entry and risk per share and derives its target from the fixed reward multiple. The emerald and maroon fills use 50% opacity. Both overlays show four corner handles as the selection indicator. Delete and Backspace remove the selected overlay and record the removal in drawing undo history. Dragging a corner keeps the opposite corner fixed, preserves Fibonacci anchor direction and keeps the risk/reward ratio fixed. The eraser samples the path of a pressed pointer and removes whole drawings it crosses. Undo restores a complete sweep and tracks edits per mode, symbol and timeframe. The visible-chart Decision API capture includes the drawing overlay.
+Drawing Tools presents Trend Line, Zigzag, Freehand and Eraser as icon rows. Zigzag stores each clicked or tapped point as a time, fractional bar offset and price. The second point creates a polyline, and subsequent points extend it. On mobile, a thumb drag updates the live endpoint and fixes a corner after a clear change in direction and enough travel on either side of the turn. Another drag extends the same polyline. Enter and Escape finish the drawing and keep its segments. Toggling the tool off also finishes it. The whole zigzag is one undo step. Clicking a trend line in Drawing Tools shows a handle at each endpoint. Each handle drag updates that endpoint’s time, fractional bar offset and price and records one undo step. Overlays groups the Fibonacci Retracement button and the three presets under the Risk/Reward heading. A Fibonacci drag stores each anchor's time, fractional bar offset and price. The overlay interpolates in price from the swing end (0%) back to the swing start (100%) at 23.6%, 38.2%, 50%, 61.8% and 78.6%. It projects those prices and shades the six bands between the anchors as the user drags. Dragging opposite corners of a risk/reward box sets its bounds and previews the selected ratio before release. Each box stores entry and risk per share and derives its target from the fixed reward multiple. The emerald and maroon fills use 50% opacity. Both overlays show four corner handles as the selection indicator. Delete and Backspace remove the selected overlay and record the removal in drawing undo history. Dragging a corner keeps the opposite corner fixed, preserves Fibonacci anchor direction and keeps the risk/reward ratio fixed. The eraser samples the path of a pressed pointer and removes whole drawings it crosses. Undo restores a complete sweep and tracks edits per mode, symbol and timeframe. The visible-chart Decision API capture includes the drawing overlay.
 
-Extended Hours Shading is a default-off toggle in the shared Drawing Tools panel. The price and volume series attach bottom-layer primitives so the shading renders before the grid, series and price lines. Chart captures include the shading. It groups adjacent candles by session date and phase, uses two faint yellow tones and keeps a narrow unshaded seam between adjacent extended sessions. The price pane labels each region when it has room. It identifies phases from server coverage metadata, with the regular open and close supplied by the exchange calendar in Eastern time. Live keeps the regular provider history and aggregates a separate recent Yahoo one-minute download requested with `prepost=True`. Each extended session ends its last candle at the session boundary. Unavailable extended-hours volume remains a gap, and observed counter deltas retain separate provenance. Replay shows extended-hours candles at the recorded receipt cutoff. Daily and weekly bars use regular-session trades. [Nasdaq session hours](https://www.nasdaq.com/market-activity/stock-market-holiday-schedule) · [Early-close session schedule](https://www.nasdaqtrader.com/TraderNews.aspx?id=UTP2026-34)
+Extended Hours Shading is a default-off toggle in the shared Drawing Tools panel. The price and volume series attach bottom-layer primitives so the shading renders before the grid, series and price lines. Chart captures include the shading. It groups adjacent candles by session date and phase, uses two yellow tones and keeps a narrow unshaded seam between adjacent extended sessions. Mobile uses stronger fills and darker label text for contrast. The price pane uses regular-weight Pre and Post labels at all zoom levels when they fit. It identifies phases from server coverage metadata, with the regular open and close supplied by the exchange calendar in Eastern time. Live keeps the regular provider history and aggregates a separate recent Yahoo one-minute download requested with `prepost=True`. Each extended session ends its last candle at the session boundary. Unavailable extended-hours volume remains a gap, and observed counter deltas retain separate provenance. Replay shows extended-hours candles at the recorded receipt cutoff. Daily and weekly bars use regular-session trades. [Nasdaq session hours](https://www.nasdaq.com/market-activity/stock-market-holiday-schedule) · [Early-close session schedule](https://www.nasdaqtrader.com/TraderNews.aspx?id=UTP2026-34)
 
 The desktop and mobile intraday chart draws a dotted separator in the price
 and volume panes when a candle starts a new Eastern date. The separator is

@@ -9,10 +9,9 @@ whole shares and P&L, plus the account's order history, rejection reasons and
 linked fills. Enter a supported U.S. stock ticker such as MSFT or BRK-B in the
 Live chart before submitting. Accounts start at **$1,000** with cash shared
 across tickers. **Open positions** shows holdings and valuation across tickers.
-Buy shares, sell part, or close the selected position. **Hold** keeps
-an existing position; **Wait** leaves an empty position in cash. Neither creates
-an order. Hold from cash and wait while holding return an explanation without
-an order. No broker integration or real order routing exists.
+Buy shares, sell a specified quantity, or close the selected position. Automation
+records **Hold** to keep an existing position or **Wait** to stay flat. Both are
+recorded without an order. All trades use the paper simulator.
 
 Buy/sell quantities must be integer JSON numbers from 1 through 2147483647,
 excluding booleans, strings and fractional numbers. The UI validates before
@@ -75,7 +74,7 @@ The deterministic marker fixture places a ten-share buy in one candle and two bu
 
 ## Using and relocating the ticket
 
-Under **Trade → Orders**, choose the order type and quantity, enter the displayed prices and submit with **Buy shares** or **Sell shares**. For a breakout entry, choose **Stop** and enter the buy threshold. For entry protection, select a fixed price or trailing distance, optionally enable a target, then submit the buy. With shares already held, **Attach to position** applies the configuration to the specified quantity of unprotected shares. The **Pending orders** list shows limits, triggers, execution state, group and parent links, and each trailing high-water mark. **Cancel protection** cancels both live legs in that group. [Advanced ticket](evidence/advanced-paper-2026-11-27/advanced-stop-limit-controls.png) · [Active trailing stop](evidence/advanced-paper-2026-11-27/active-trailing-stop-orders.png)
+Under **Trade → Orders**, choose the order type and quantity, enter the displayed prices and submit with **Buy shares** or **Sell shares**. For a breakout entry, choose **Stop** and enter the buy threshold. For entry protection, select a fixed price or trailing distance, optionally enable a target, then submit the buy. The **Pending orders** list shows limits, triggers, execution state, group and parent links, and each trailing high-water mark. **Cancel protection** cancels both live legs in that group. [Advanced ticket](evidence/advanced-paper-2026-11-27/advanced-stop-limit-controls.png) · [Active trailing stop](evidence/advanced-paper-2026-11-27/active-trailing-stop-orders.png)
 
 | Source | Responsibility |
 | --- | --- |
@@ -86,9 +85,10 @@ Under **Trade → Orders**, choose the order type and quantity, enter the displa
 | `frontend/src/paper-order-draft.js` | Represent the draft, determine field visibility, validate the active fields and build the API payload. |
 | `frontend/src/usePaperTrading.js`, `frontend/src/main.js` | Own the draft and one account poll at workstation scope. Submit, cancel and retry requests, and discard responses from obsolete accounts. |
 | `frontend/src/PaperOrderEntry.js`, `frontend/src/PaperTrading.js` | Render the ticket and the account's balances, pending orders, history and P&L. |
+| `frontend/src/PaperOrderFeedback.js` | Show request errors and confirmed manual fills above the workspace. |
 | `frontend/src/useMarketChart.js`, `frontend/src/execution-markers.js`, `frontend/src/CandleChart.js` | Join fills to verified candle coverage, render price-series arrows, and present exact counts for clipped stacks and assistive technology. |
 
-To place the ticket above the chart later, mount `PaperOrderEntry` there with the existing `paper`, `symbol` and `shares` props and style its rows for the new space. Keep the controller in `main.js` and leave account history in `PaperTrading`. The backend request contract and polling lifetime already support this arrangement.
+To place the ticket above the chart later, mount `PaperOrderEntry` there with the existing `paper` prop and style its rows for the new space. Keep the controller in `main.js` and leave account history in `PaperTrading`. The backend request contract and polling lifetime already support this arrangement.
 
 ## Accounts, persistence and replay isolation
 
@@ -137,11 +137,19 @@ Startup checks the existing columns inside an explicit SQLite write transaction,
 
 ## Request retries and the shared execution function
 
-Vue generates one UUID for each explicit intent. **Retry last request** resends
-that same ID and exact intent, including after a network failure. The server's
-(account ID, request ID) key returns the same order's current status instead of
+Vue generates one UUID for each explicit intent. The error dialog offers
+**Retry** when the server could have received the request and its outcome remains
+unconfirmed. Retry resends the same ID and exact intent. The server uses the
+account and request IDs to return the same order's current status without
 creating a duplicate. Reusing an ID with different details returns HTTP 409.
-The shared order controller retains the last UI retry intent until page reload or account change. Request IDs and their results remain durable in SQLite.
+Validation and broker rejections show the specific reason so the user can correct
+the order. Request IDs and their results remain durable in SQLite.
+
+The account poll distinguishes accepted pending orders from fills. A newly
+confirmed manual fill submitted in the current account view shows the ticker,
+quantity, and fill price. When browser audio is available, it plays the D6–D7
+metallic chime with 115 ms between strikes and a gradual stereo decay. Reloaded
+history stays silent.
 
 Both HTTP and approved automation call `PaperBroker.execute(...)` in
 `backend/paper.py`. Server/runner code owns the market context; no client fill
@@ -234,9 +242,9 @@ receipt times at the test's later arrival/submission time.
 
 | Action | Next arriving price | Cash | Shares |
 | --- | --- | --- | --- |
-| Start / wait | None | $1,000 | 0 |
+| Start | None | $1,000 | 0 |
 | Buy 4 | $100 | $600 | 4 |
-| Retry same buy / hold | No additional fill | $600 | 4 |
+| Retry same buy | No additional fill | $600 | 4 |
 | Sell 1 | $110 | $710 | 3 |
 | Close remaining 3 | $105 | $1,025 | 0 |
 | Sell from empty account | Rejected | $1,025 | 0 |

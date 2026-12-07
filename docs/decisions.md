@@ -67,8 +67,10 @@ Buy/sell use the saved configured size. Buys require sufficient frozen cash at
 the recorded close; sells cannot exceed held shares. Hold/close require a
 position; wait requires a flat account. Close proposes the entire position.
 These are checks against frozen facts; they do not promise a future fill price.
-The model chooses an action only. Python supplies the factual explanation and
-rule outcome, without inventing a model rationale.
+The model chooses an action only. The analyst may wait or hold on an eligible
+crossover when the evidence is unclear. Python checks the reviewer’s explicit
+support for any proposed trade and supplies the factual explanation and rule
+outcome. See [agent review](agent-review.md) for the reviewer contract.
 
 Statuses distinguish valid (including hold), invalid_proposal, missing_input,
 timeout, malformed_answer, refused, missing_credentials, configuration_error

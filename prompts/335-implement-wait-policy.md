@@ -1,0 +1,1 @@
+Implement and verify the decision policy in handoffs/part-43-wait-policy.md in the current Arbitrade checkout. When evidence is uncertain, the bot should wait. A trade takes affirmative support even after an eligible SMA crossover. Verify both abstention and eligible trades via the existing paper engine, document results, and leave changes for student review.

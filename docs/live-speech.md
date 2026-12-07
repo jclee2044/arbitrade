@@ -1,11 +1,12 @@
 # Discuss one saved decision by voice
 
-In the dashboard, scroll to **Discuss a recorded decision by voice**, choose a
-saved decision and inspect its symbol, cutoff, analyst/reviewer/validation and
-recorded paper outcome. Click **Start voice** and allow microphone access. Ask a
-question, listen, then ask a follow-up without starting another session. Incoming
-audio plays in the panel; use its Play control if autoplay is blocked. Provider
-transcript fragments appear separately for You and Assistant.
+In **AI → Desk Assistant**, select the waveform beside Send and allow microphone
+access. Voice starts with the most recent saved decision by default. To discuss
+a specific decision, open **Voice** from its paper record, then select the
+waveform. The ticker and cutoff appear in chat. Choose a different record
+between calls. Listen and ask a follow-up in the same call. If the browser
+blocks autoplay, use the audio Play control in chat. Open **Transcript** to
+see captions grouped by speaker.
 
 **The microphone and speakers belong to the computer running the browser.**
 A Mac can use its own audio while the code/backend remain on Omarchy. Use the

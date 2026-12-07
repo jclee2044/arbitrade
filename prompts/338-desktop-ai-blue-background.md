@@ -1,0 +1,1 @@
+On desktop, I've decided I'm okay with having the blue background for the AI tab. Can you bring that back please? Make sure that it looks nice right up against the emerald green and the highlight bar that shows which tab is selected on the left tab. Mobile can remain the same as it currently is.

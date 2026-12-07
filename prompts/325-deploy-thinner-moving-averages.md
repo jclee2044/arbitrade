@@ -1,0 +1,1 @@
+Yeah, this looks good. Did you deploy these changes? Because I can't see them in my phone. The thickest moving average line should be less thick. Maybe about 50% as thick. The thinnest one can be a little thinner. About 50% thinner.

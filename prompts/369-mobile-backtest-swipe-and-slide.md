@@ -1,0 +1,1 @@
+Also, on the back test tab, I should be able to swipe right from the left side of the screen and return to the AI tab. Each of these transitions should have a smooth sliding animation similar to a slot machine.

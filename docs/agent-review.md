@@ -18,7 +18,10 @@ role outputs/models, shared snapshot/hash, reviewer verdict, observed account
 facts, final checks and execution eligibility. Expand **Inspect role instructions
 and answers** to see exactly which questions and normalized answers were saved.
 
-The analyst proposes buy/sell/hold/wait/close. The reviewer receives that actual
+The analyst proposes buy/sell/hold/wait/close. A qualifying crossover allows
+evaluation. If evidence is weak, missing, conflicting or leaves unresolved doubt,
+the analyst chooses wait when flat or hold when invested, even on a qualifying
+crossover. The reviewer receives the actual
 choice, its named answers, backend facts and the identical saved snapshot. For
 chart analysis it also receives the identical saved PNG; both image hashes are
 retained. These are independent calls with different instructions, not a second
@@ -28,7 +31,10 @@ The reviewer returns one named choice, `review_verdict`:
 
 | Verdict | Meaning |
 | --- | --- |
-| accept | Reviewer considers the proposal supported |
+| accept | The proposed hold or wait is appropriate |
+| support_buy | Reviewer independently affirms the proposed buy |
+| support_sell | Reviewer independently affirms the proposed sell |
+| support_close | Reviewer independently affirms the proposed close |
 | reject_insufficient_cash | Purchase exceeds cash |
 | reject_position | Position does not support action/size |
 | reject_unsupported_signal | Strategy or crossover does not support proposal |
@@ -44,15 +50,20 @@ crossover. For example, the controlled fixture's buy100 at19 costs1900 against
 Account rules remain long-only: buy must be affordable at frozen close, sell
 cannot exceed holdings, hold/close require a position and wait requires flat cash.
 The explicit strategy rules are **buy on up crossover; sell/close on down
-crossover**. Hold preserves an existing position; wait stays flat. Both roles are
-told those rules and Python enforces them independently. Visual conflicts,
-unreadable/insufficient evidence and invalid outputs remain failures even if a
-reviewer accepts.
+crossover**. Hold preserves an existing position and wait stays flat. Both roles
+are told those rules and Python enforces them independently. A chart trade
+requires sufficient, readable visual evidence and agreement with the frozen SMA
+calculation. A valid abstention can be recorded even if the supplied chart is
+insufficient, unreadable or conflicts with the calculation. Missing or invalid
+input, malformed output and provider errors stay distinct from abstention.
 
 A review can pass for a valid hold or wait without creating an executable order.
-`review.final_check.passed` means the role/account/strategy/evidence checks passed.
-`paper_order_eligible` additionally requires complete non-constructed application
-data and an actionable buy/sell/close. Constructed fixtures stay ineligible.
+`review.final_check.passed` means the checks for the chosen action passed. For a
+trade, a generic `accept` or support for another action fails. A zero-confidence
+choice, a reported tie with the selected option, or a reported alternative that
+outranks it also blocks the trade. The policy uses no minimum confidence score.
+`review.final_check.trade_supported` records whether the exact trade passed these
+checks. `paper_order_eligible` also requires complete non-constructed data.
 Nothing in this endpoint submits an order, even when eligibility is true.
 
 The existing decisions/snapshots/image records are reused. An additive

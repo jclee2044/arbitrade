@@ -1,0 +1,1 @@
+The gradient part is fine and good, but there needs to be something more to it, more animations, like the lines or polygons moving or something like that. I know this prompt is a little vague, so could you find me some examples of what you think I might be asking for online and let me give you feedback on those?

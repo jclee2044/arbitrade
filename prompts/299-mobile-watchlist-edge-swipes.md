@@ -1,0 +1,1 @@
+On mobile: On the market analysis page, I should be able to swipe from the left side of the screen to return to the watch list. On the watch list page, I should be able to swipe from the right side of the screen and go to the chart.

@@ -1,0 +1,1 @@
+For the market analysis, why is it that when I open or expand one of the rows, it says generating ticker summary? Shouldn't that have already been created to be able to create the report in the first place?

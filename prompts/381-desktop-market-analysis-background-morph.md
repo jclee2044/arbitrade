@@ -1,0 +1,1 @@
+In desktop, when I click on market analysis, When the panel expands, it should slowly, morph into the, market analysis colors, and the background should be exactly the same, as the, AI tab itself. That, tab background is currently being worked on, so if you can just reuse whatever that ends up being, that would be best.

@@ -1,6 +1,6 @@
 # Chart indicators
 
-In the **Indicators** tab, select any combination of 10, 20, 30, 50, 100 and 200 candles for SMA and EMA. The 200-day SMA is the only preset enabled by default on desktop and mobile. SMA is blue and EMA is orange. SMA uses a solid line and EMA a dashed line. Selecting a period again removes it. Desktop selections are saved per symbol. Mobile selections carry across symbols.
+In the **Indicators** tab, select any combination of 10, 20, 30, 50, 100 and 200 candles for SMA and EMA. The 200-day SMA is the only preset enabled by default on desktop and mobile. SMA uses solid royal blue and EMA uses dashed amber. The 10-period lines are 0.5 px, 20 and 30 are 1 px, 100 is 1.5 px, and 200 is 2 px. At 50 periods the SMA is 1 px and the EMA is 1.5 px. Each preset deepens the shade. The legend groups presets by family and lookback and shows the same color, thickness and dash pattern alongside the period and source interval. Selecting a period again removes it. Desktop selections are saved per symbol. Mobile selections carry across symbols.
 
 Use the indicator API to create or edit named SMA, EMA and rolling range instances.
 Saved instances plot whenever you reopen their symbol and timeframe. A gap means
@@ -137,11 +137,11 @@ PYTHONPATH=backend/.packages /usr/bin/python -m scripts.indicator_smoke --output
 This starts feed-off FastAPI/Vite on 18000/15173 and system Chromium with the
 existing Playwright dependency. It creates a labeled fixture in one disposable
 SQLite database and saves settings to a **different** disposable database.
-It toggles a preset in the UI, creates named instances via HTTP and checks chart
-values, saved settings and the observation file. It tests Market Structure
-with a 48-receipt MSFT replay before it
-cleans up browser, services and both databases. The previous SmokeTest runners
-also isolate their configuration databases.
+It toggles presets in the UI, creates named instances via HTTP and checks chart
+values, saved settings and the observation file. It checks Market Structure
+with a 48-receipt MSFT replay and compares plotted moving-average strokes with
+their labeled swatches on desktop and mobile. It cleans up the browser,
+services and both databases.
 
 Constructed (high, low) pairs: (12,9), (15,10), (13,11). Completed outputs:
 

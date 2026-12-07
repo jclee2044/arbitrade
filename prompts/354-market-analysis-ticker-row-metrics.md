@@ -1,0 +1,1 @@
+What other information could you potentially include in the rows that have the tickers with the stock chart screenshot? There's a lot of empty space there that can be better utilized. Also, we can make it take up more of the horizontal space on the screen. Maybe about 70% total.

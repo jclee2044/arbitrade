@@ -1,0 +1,2 @@
+What I mean is that the tab on the left needs to slowly morph into the expanded market analysis tab. Currently, the green in the top bar suddenly jolts into being blue, which makes it feel unnatural.
+Also you can fix the colors in the market analysis header to match the to better pair with the background. Or do you think that green for the top would be better? Maybe we could just have it expand directly out.

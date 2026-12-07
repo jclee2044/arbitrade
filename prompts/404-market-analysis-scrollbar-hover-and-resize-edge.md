@@ -1,0 +1,1 @@
+On the Market Analysis tab, the elevator should only be visible when the cursor is hovering over it. It can be a little bit more to the left. The handles for resizing Market Analysis width absolutely need to be all the way at the right of that pan panel, directly to the right of the scroll bar.

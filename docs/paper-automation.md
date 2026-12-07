@@ -1,22 +1,30 @@
 # Apply reviewed decisions to paper trading
 
-Click **Start paper automation** in the dashboard's Paper automation panel. It
-uses the applied SMA windows, AAPL and the current live-chart interval. Only
-candles ending after Start are eligible; there is no historical backfill. Keep
-the dashboard open so it can render and capture each completed candle. Replay
-continues to use its manual controls; automation is restricted to the live chart.
+Open **Trade → Automation** and click **Play**. **Starting…** means the server is
+registering the run. If the response is lost, the panel checks the same request
+before a retry can create another run. The opening review uses the latest closed regular-session
+candle, the applied SMA windows and the account at Start. It can record **Wait**,
+**Hold**, or a trade proposal for review. Orders can come from candles that
+close after Start. Cash indexes are analysis-only. Keep the dashboard open so
+it can render and capture completed candles. Replay uses its manual controls.
 
 For every newly completed candle, the server claims a durable candle key and
-freezes its market/account snapshot. Vue renders only those records with the
+freezes its market/account snapshot. Intraday reviews freeze the latest 200
+chart candles with earlier recorded observations for indicator warm-up. The
+snapshot records the start of that source range. Vue renders those records with the
 shared manual-chart renderer and native PNG export. The fresh capture goes to
-the existing analyst/reviewer services. No stale preview is reused. A missing
-or unreadable image becomes a saved failed decision and a skipped execution.
-The panel shows the last frozen capture and an audit table linking candle/signal,
-decision ID, proposal, reviewer, final Python status, order/fill or skip reason,
-and the fill's resulting cash/shares/P&L. Manual chart questions still create
-no order.
+the existing analyst/reviewer services. No stale preview is reused. A missing or
+invalid capture becomes a saved failed decision with a skipped execution. With a
+valid capture, unclear or conflicting visual evidence can support waiting.
+The outcome row shows the SMA signal, proposal and short reason, paper action
+and balances. Missing SMA history, gaps in the observed bars, review timeouts
+and expired trade signals have distinct outcomes. A fill shows its saved cash,
+shares and P&L. Details includes the original snapshot, review, explanation and
+chart image when available. Decision history lets you revisit an attempt.
+Focusing the chat pins the decision during follow-ups. Voice uses that same
+selection. Gray entry and exit arrows mark simulated fills on the execution candle.
 
-**Stop paper automation** disables the run in SQLite and cancels its pending
+**Stop** disables the run in SQLite and cancels its pending
 orders in the simulator transaction. Late model replies can finish their saved
 analysis but cannot execute. The UI stops initiating captures immediately and
 waits for server confirmation; a network failure is shown as an unconfirmed
@@ -31,7 +39,7 @@ an open browser and working transport. Automation is off by default.
 
 Start on an observation source containing constructed `test_data` automatically
 selects a separate `test-...` paper account, initially $1,000 cash/zero shares.
-Its ID is explicit in the panel, survives restart for deduplication and never
+Its ID appears in Details, survives restart for deduplication and never
 shares balances with the ordinary live account. SmokeTest uses disposable
 SQLite files and removes this account with them. A newly tainted/mismatched live
 snapshot is skipped rather than permitted to trade the live account; Start again
@@ -41,8 +49,10 @@ Application requires all of these checks inside the simulator transaction:
 
 - The run is still enabled and the decision belongs to its account, strategy,
   symbol, interval and completed candle.
-- The stored snapshot hash, same-image hashes, complete input, visual comparison,
-  analyst result and accepted reviewer result match the saved decision.
+- The stored snapshot hash, same-image hashes and complete input match the saved
+  decision. For a trade, the analyst must find sufficient, readable chart
+  evidence that agrees with Python's SMA calculation. The reviewer must
+  independently affirm the exact action and Python must save `trade_supported`.
 - Python's frozen account/strategy rules pass: buy on up, sell/close on down;
   hold requires holdings and wait requires flat cash. Buy/sell use the frozen
   configured whole-share size. A changed simulator size skips the decision.
@@ -50,19 +60,23 @@ Application requires all of these checks inside the simulator transaction:
   its ordinary decision-level `paper_order_eligible=false`; the automation test
   route separately permits a fully reviewed, complete test simulation.
 
-Buy/sell submit that configured size; close exits the whole current position.
-Hold/wait are recorded as `no_order`. Unsupported signals, reviewer vetoes,
-invalid/missing images or answers and stale/stopped decisions are recorded as
-skips without an order.
+An SMA crossover makes a trade eligible for evaluation. When evidence leaves
+unresolved uncertainty, WAIT stays flat and HOLD preserves the open position.
+A reviewed WAIT or HOLD is recorded as `no_order` with one short reason.
+Unsupported trades, reviewer disagreement, output or provider failures and
+stale or stopped decisions are recorded as `skipped` with their own audit codes.
+No new order or fill is created in either case. Buy and sell submit the configured
+size. Close exits the whole current position.
 
 ## Fill rules, Stop and deduplication
 
 Orders use the existing simulator's next eligible newly received regular-session
-quote, never the PNG close or a browser-supplied price. Immediately before fill,
+quote. Immediately before fill,
 the same transaction rechecks approval/run state, current cash/shares, decision
-age and whether it was already handled. Decision age must be between0 and120
-seconds after candle end; source quote age must be at most30 seconds at actual
-processing time. Queued orders expire instead of filling after that deadline.
+age and whether it was already handled. Decision age must be between 0 and 120
+seconds after candle end. The quote must be at most 30 seconds old at actual
+processing time. The background broker expires queued orders after the deadline.
+Orders and Automation read the latest committed broker state during catch-up.
 Fees stay zero; manual orders retain their existing rules. FIFO manual orders
 can consume resources first; automation then rejects insufficient cash/shares.
 
@@ -71,8 +85,9 @@ candle. The strategy ID includes both SMA windows. Claims, repeat Analyze calls
 and repeated Apply calls cannot create another analysis or fill for that key.
 Starting another configuration revokes the older run for the account/symbol.
 One active controller is supported; another Start replaces the old run. There
-is no retry of a failed analysis for the same candle. A restart preserves the
-key and audit outcome, so starting again cannot reprocess it.
+is no repeat analysis for the same candle. Play can display the saved result
+when the opening candle already has a decision. A restart preserves the key and
+audit outcome.
 
 The simulator commits its receipt cursor, order/fill, cash/position, fill-linked
 P&L and the attempt's decision/order/fill link in one transaction. If P&L insertion
@@ -84,13 +99,16 @@ behavior and may change while balances are unchanged.
 
 ## API and storage
 
-- `GET /api/paper/automation?run_id=...`: run, up to50 account attempts, saved
-  decision results, current account/orders/fills/P&L. Omit run_id for the latest.
+- `GET /api/paper/automation?run_id=...`: run, up to 50 account attempts, saved
+  decision results, account, orders, fills, summary and fill-linked P&L. Omit
+  run_id for the latest.
 - `POST /api/paper/automation/start`: account_id=live, symbol, interval,
-  short_window, long_window. Backend chooses isolated test routing if needed.
+  short_window, long_window. The dashboard uses `run_only` for the Start
+  acknowledgment. The backend chooses isolated test routing if needed.
 - `POST /api/paper/automation/{run_id}/stop`: revoke and cancel.
-- `POST /api/paper/automation/claim`: run_id/candle_timestamp; returns the one
-  attempt and snapshot, or claimed=false for an existing candle key.
+- `POST /api/paper/automation/claim`: run_id and candle_timestamp. Use
+  `initial=true` for the already closed opening candle. An existing candle
+  key returns `claimed=false` and its saved attempt.
 - `POST /api/paper/automation/attempts/{id}/analyze`: capture (same PNG/manifest
   format as manual analysis) or capture_error. At most one analysis per claim;
   saves the result and attempts application only for that enabled run.
@@ -111,19 +129,21 @@ PYTHONPATH=backend/.packages /usr/bin/python -m unittest backend.test_automation
 PYTHONPATH=backend/.packages /usr/bin/python -m scripts.automation_smoke --output /tmp/arbitrade-automation-results
 ```
 
-The controlled browser test clicks Start, completes a recorded up crossover,
-automatically captures a decodable fresh PNG and compares provider/saved bytes.
-It applies the same approved decision twice, delivers the next quote at20,
-and observes exactly one buy4 fill: **cash1000→920, shares0→4**, fill P&L0.
-A subsequent reviewer veto leaves balances/fill count unchanged. Stop and an
-actual backend restart retain those values and deduplicate the original candle.
-SQLite joins verify decision/fill/P&L linkage and the other account's unchanged
-cash/shares. Services/browser/test databases are cleaned up. Unit tests also
-cover Stop during a pending reply, pending-order cancellation before restart
-catch-up, unavailable images/manual question isolation, expiry, stale quotes,
-FIFO resource rechecks, close/wait and atomic rollback.
+The controlled browser test clicks Start, completes a fixture up crossover,
+captures a fresh PNG and compares provider and saved bytes. It retries the
+approved application and observes exactly one buy of 4 shares at $20, leaving
+$920 cash and 4 shares. The reviewer veto, malformed reply and provider
+failure appear as skips. An uncertain down crossover shows HOLD with $920 and
+4 shares. The reviewed close fills at $10, leaving $960 and zero shares, and
+an uncertain up crossover shows WAIT with those same balances. Both
+abstentions show **No order**. Stop and an actual restart retain the audit
+trail and deduplicate the original candle. SQLite verifies order and fill
+counts, balance and P&L links, the capture bytes and the other account's
+unchanged balances. The test cleans up its services and disposable storage.
 
-Observed final tests/build/browser results are in [verification.md](verification.md)
+The [wait-policy verification](verification.md#part-43-wait-policy) records
+the controlled browser and unit tests. Earlier tests and a separate live chat
+observation are in [verification.md](verification.md)
 and screenshots/automation-2026-11-11/report.json. **Provider responses for this
 feature's execution checks were mocked**, with constructed recorded prices. No
 new live model request or live-account automation trade was made. The review

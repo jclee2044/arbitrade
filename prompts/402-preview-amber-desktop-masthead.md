@@ -1,0 +1,1 @@
+What other options might you propose for the top row with the Arbitrate logo on desktop? I'm thinking something a little bit more amber and bold could be nice as a complement to the emerald panel. Give me a few options with different levels of intensity, so I can evaluate what would be the best match.

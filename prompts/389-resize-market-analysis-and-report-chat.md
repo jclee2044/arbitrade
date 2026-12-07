@@ -1,0 +1,3 @@
+Show replies, and hide replies, needs to be a carrot button, for expanding and contracting that part of the menu, and it needs to be a smooth sliding animation. I need the, sent messages, to, use black for the text so they're more visible. Use cream instead of the parchment color on this, page, and I should be able to grab the top of the, chat window, to, adjust the vertical height.
+
+Can you also make it so the, right edge of that panel can also be grabbed, so I can change the, horizontal length of the panel. Then whatever I change it to is what, it should open to the next time I open market analysis.

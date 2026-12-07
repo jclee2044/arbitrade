@@ -1,0 +1,1 @@
+Remove attach for now. I’m not sure about retry. I think we could use a better user experience. Like if an error occurs, there should be a pop-up saying exactly what went wrong with an option to retry there. And if a... if an order successfully went through, there should be a success message and a popping sound, like with payment systems, where it goes CG quickly.

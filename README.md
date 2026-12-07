@@ -1,4 +1,4 @@
-# Arbitrade
+# arbitrade
 
 A local trading workstation with a Vue frontend, a Python/FastAPI backend, and SQLite market and simulation records. The chart, indicators, AI analysis, and simulated account share the same candle context. [Assignment 4 description](docs/assignment-4.md).
 
@@ -17,30 +17,42 @@ as `report.md` and excluded from Git.
 
 ## Mobile workspace
 
-At 700 px wide and below, use Watchlist, Chart, AI, and Backtest along the bottom. The bell beside the chart star enables an in-app notification when the open starred Live chart advances to a new candle. Trade on the chart opens the paper account in a charcoal sheet. The phone loads P&L history when you open it and offers older entries in 50-row pages. AI uses the current chart for assessments, chat and recorded-decision voice discussions. Backtest opens the daily strategy directly.
+The browser tab reads **arbitrade**. The installed app uses **Arbitrade** as its notification source and pairs a lowercase i with the blue diamond on the Home Screen icon.
 
-On the mobile Chart tab, pinch with fingers stacked to scale prices or side by side to scale time. Horizontal zoom keeps the center of the plot fixed, including at the latest candle. Hold one finger in place and move the other to zoom around the time under the stationary finger. If one finger lifts first, the chart holds its position until both fingers are up. A fresh drag pans again. Tap a bottom tab or swipe horizontally along the bar and release on a destination. Upward and diagonal swipes keep the current page. The mobile moving-average layout starts with the 200-day SMA on the daily chart. Added or removed presets carry across tickers in Live and Replay. Plotted indicator labels occupy one horizontally scrollable row. Indicators, Draw and Trade slide up from the bottom. Drag the handle slowly up or down to resize a sheet and release to keep its height. Flick down, tap the handle, or tap the dimmed chart to dismiss it. To remove a drawing, tap it, hold it, then tap **Delete drawing**. Touch drags on the volume bars and their right axis scale volume vertically. Drag the candlestick plot with one finger to pan through time. A long press inspects a candle until you lift your finger. Drag across the timeframe row and release to load the highlighted interval. Pull down from the emerald masthead to reveal the segmented refresh wheel above the logo, then release after a full pull. The app checks for a new version and reloads itself when one is available. Otherwise the wheel stays in place while the chart reconnects and fades as the masthead settles. Browser reloads and masthead refreshes restore the selected bottom tab in the same browser tab. Reloading clears session-only drawings.
+At 700 px wide and below, use Watchlist, Chart, AI, and Backtest along the bottom. Trade on the chart opens the paper account in a charcoal sheet. AI shows the latest Live market report, Desk Assistant and tools for the current chart. Backtest opens the daily strategy directly.
 
-The phone navigation highlight appears directly on the selected tab as you tap or drag across the row. Mobile watchlist tables show the desktop fields in order: price or index level, change since open, change since previous close, volume, and RVOL. Wide rows scroll horizontally inside the table.
+The bottom highlight slides between tabs, and the incoming screen slides and fades into place. With reduced motion enabled, the switch is immediate. The AI screen uses the shared cream background with light-blue accents on the market and assistant frames and their controls. [Omarchy rollout verification](docs/verification.md#mobile-transitions-rollout-on-omarchy).
+
+On a Live chart, tap the bell to choose **Closes above**, **Closes below**, or an **MA cross** above, below or in either direction. You can edit as soon as the popover opens. Saved rules load in the background and preserve your edits. The selector starts on the current chart interval. Use `1m`, `5m`, `15m`, `30m`, `1hr`, `D`, or `W` to view and edit alerts for that ticker while the chart stays on its current interval. A dot marks each interval with an enabled rule. Omarchy watches confirmed regular-session candles and sends each enabled rule once. Open the bell again to edit, clear or rearm it. A price notification titles the alert with the ticker and gives the saved level in the body, for example `TTWO` and `Closed above $245.00`. Tap the notification to open its chart and interval.
+
+On iPhone, open the private HTTPS dashboard through the Home Screen app and allow notifications when you first tap **Save alerts**. Omarchy continues to check while the app is closed. Its alert database retains the rules and the push identity across service restarts. Run `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.chart_alerts_smoke` to exercise the layout, rule persistence and service-worker notification with disposable services and controlled closes.
+
+On the mobile Chart tab, pinch with fingers stacked to scale prices or side by side to scale time. Horizontal zoom keeps the center of the plot fixed, including at the latest candle. Hold one finger in place and move the other to zoom around the time under the stationary finger. If one finger lifts first, the chart holds its position until both fingers are up. A fresh drag pans again. Tap a bottom tab or swipe horizontally along the bar and release on a destination. Upward and diagonal swipes keep the current page. The mobile moving-average layout starts with the 200-day SMA on the daily chart. Added or removed presets carry across tickers in Live and Replay. Plotted indicator labels occupy one horizontally scrollable row. Indicators, Draw and Trade slide up from the bottom. Drag down slowly from anywhere in the upper half of the screen to lower the sheet. Release to keep its position, or flick down to close it. The handle also moves the sheet up or down. Below the midpoint, scroll the sheet contents as usual. Tap the handle or the dimmed chart to dismiss it. To remove a drawing, tap it, hold it, then tap **Delete drawing**. Touch drags on the volume bars and their right axis scale volume vertically. Drag the candlestick plot with one finger to pan through time. Press and hold a candle to see its date, time, prices and available volume above your finger. Slide to inspect another candle, or lift to dismiss the popup. Drag across the timeframe row and release to load the highlighted interval. Pull down from the emerald masthead to reveal the segmented refresh wheel above the logo, then release after a full pull. The area above the masthead stays emerald during the refresh. The app checks for a new version and reloads itself when one is available. Otherwise the wheel stays in place while the chart reconnects and fades as the masthead settles. Browser reloads and masthead refreshes restore the selected bottom tab in the same browser tab. Reloading clears session-only drawings.
+
+The phone navigation highlight appears directly on the selected tab as you tap or drag across the row. The mobile Watchlist opens directly to the Market section. Its tables show the desktop fields in order: price or index level, change since open, change since previous close, volume, and RVOL. Wide rows scroll horizontally inside the table.
+
+On Chart, swipe right from the left edge to open Watchlist, or swipe left from the right edge to open AI. Swipe left from the right edge of Watchlist to reopen the current chart. On AI, swipe right from the left edge to open Chart, or swipe left from the right edge to open Backtest. On Backtest, swipe right from the left edge to return to AI. Start between the masthead and bottom navigation and release to switch. The outgoing and incoming workspaces slide together in the swipe direction in browsers that support view transitions. Reduce Motion switches immediately. In Market analysis, use **Back to AI** or tap **AI** in the bottom navigation to return to the summary. Run `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.market_analysis_smoke` to check report navigation and the Watchlist gesture in Chromium.
 
 The mobile Trade sheet opens at the top and keeps the Paper trading title centered below the drag handle as the account scrolls.
 
-Run the isolated workspace SmokeTest with `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.mobile_smoke`. It checks the initial 200-day SMA on both layouts, desktop preset persistence, mobile gestures and stable alignment of the four bottom tabs, including switches from scrolled screens. It also checks the Trade heading and tab restoration after a browser reload, a workspace refresh and a simulated app update.
+Run the isolated workspace SmokeTest with `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.mobile_smoke`. It checks that the chart omits the TradingView logo on both layouts and after resizing to desktop, and opens the text credit in **Indicators → Feed details**. It also checks the initial 200-day SMA on both layouts, desktop ticker submission and focus, desktop preset persistence, Chart, AI and Backtest edge swipes and their slide animations, and bottom navigation motion and alignment, including switches from scrolled screens and reduced motion. It checks bottom tab spacing at several phone safe-area sizes, sheet resizing and dismissal, the Trade heading and tab restoration after a browser reload, a workspace refresh and a simulated app update.
 
 ## Around the desk
 
-Click the Arbitrade logo above the Watchlist icon to return to the chart home view.
+Click the arbitrade logo above the Watchlist icon to return to the chart home view.
 
-- **Chart** opens the last Live ticker selected in this browser, with AAPL as the first-visit default. In Live mode, enter a ticker to the left of the instrument name and press Enter or click outside the field to load its chart. The field keeps only letters A–Z and converts them to uppercase. Submitting an empty field restores the current ticker. Press `/` to focus the ticker field and select its contents. Click or tap the ticker field to select the whole symbol for replacement. The app includes names for all watchlist instruments and chart-only entries such as TTWO. FastAPI checks the U.S. exchange listing directories for other exact symbols, with Yahoo Finance as a fallback. Hover for OHLC and reported volume. Click a candle to select it for review. The chart fills the screen below the timeframe controls. Open **Feed details** at the bottom of **Indicators** for source timestamps, status, age and the connection check.
+On desktop, animated diamond-blue facets sit behind the AI cards alongside the emerald sidebar and ice-blue selection bar. Market Analysis reveals more of the same pattern at a fixed scale while the AI and report cards slide through the transition. The facets have antialiased edges and hold still when reduced motion is enabled. The report keeps the Warm parchment desktop masthead, and its scrollbar appears at the outer right edge on hover. [Omarchy rollout verification](docs/verification.md#market-analysis-parchment-scrollbar-and-antialiased-facets-on-omarchy).
+
+- **Chart** opens the last Live ticker selected in this browser, with AAPL as the first-visit default. In Live mode, enter a ticker to the left of the instrument name and press Enter or click outside the field to load its chart. On desktop, Enter also exits the ticker field so typing no longer edits the symbol. The field keeps only letters A–Z and converts them to uppercase. Submitting an empty field restores the current ticker. Press `/` to focus the ticker field and select its contents. Click or tap the ticker field to select the whole symbol for replacement. The app includes names for all watchlist instruments and chart-only entries such as TTWO. FastAPI checks the U.S. exchange listing directories for other exact symbols, with Yahoo Finance as a fallback. Hover for OHLC and reported volume. Click a candle to select it for review. The chart fills the screen below the timeframe controls. Open **Feed details** at the bottom of **Indicators** for source timestamps, status, age and the connection check.
 - **Watchlist** is the leftmost eye tab. Click the arrow or any sector metric to show or hide its stocks. The Sector table covers Technology/AI, Industrials, Financials and Healthcare. Use the plus or minus button in the top-right corner of the Sector frame to expand or collapse all four groups. Existing rows keep their quotes while the new subscription connects. Pending rows show no price-status pill. Select a stock, index or ETF to load it in the main chart. Sector names open the fund’s weekly chart with a 30-week average and relative strength against the S&P 500. The visible Watchlist subscribes to its current roster and receives changed rows from FastAPI. It reconnects from a full snapshot after a sequence gap and can fall back to HTTP. Prices, session returns, trading volume and return colors follow incoming quotes. Completed five-minute bars supply fallback quotes and RVOL comparisons against the same interval in the previous ten sessions. **Close** marks a regular-session closing price from Yahoo’s daily data. Row labels also identify prior, delayed, disconnected and unknown prices. Hover the price, volume and RVOL cells for their separate source times. A temporary refresh failure preserves the last received quotes. Dashes indicate unavailable data. Replay hides current quotes. [Roster](docs/watchlist-roster.md) · [Company chart](docs/watchlist-company-chart.md) · [Desktop screenshot](docs/screenshots/watchlist/desktop.png).
-- **Indicators** in the emerald sidebar has a **Moving Averages** grid for SMA and EMA. On desktop and mobile, only the 200-day SMA starts enabled by default. Toggle 10, 20, 30, 50, 100 or 200 candles independently for 1m, 5m, 15m, 1hr, 1D and 1W. All EMA lines are orange and all SMA lines are blue, including custom averages, the crossover pair and saved chart images. Selections stay on the chart when its timeframe changes. Lines start once the source interval has enough completed candles. Selected buttons have a checkmark and a border matching the chart line. Selections are saved per symbol.
+- **Indicators** in the emerald sidebar has a **Moving Averages** grid for SMA and EMA. On desktop and mobile, only the 200-day SMA starts enabled by default. Toggle 10, 20, 30, 50, 100 or 200 candles independently for 1m, 5m, 15m, 1hr, 1D and 1W. SMA uses solid royal blue and EMA uses dashed amber. Shorter lookbacks are lighter and thinner, from 0.5 px at 10 periods to 2 px at 200. The chart legend uses rising diagonal swatches that match the plotted colors, widths and dash patterns. On phones the legend scrolls horizontally as needed. Selections stay on the chart when its timeframe changes. Lines start once the source interval has enough completed candles. Selected buttons have a checkmark and a border matching the chart line. Desktop selections are saved per symbol. Mobile selections carry across symbols.
 - **Smart Money Concepts** in Indicators turns on swing points, BOS and CHoCH. Swing labels sit above highs or below lows. BOS and CHoCH labels sit at the center of their visible break lines. **Overlays and recent signals** lets you choose which marks are visible and select a signal to inspect its confirming candle. [Calculation and browser check](docs/chart-indicators.md#market-structure)
 - **Relative Strength**, under **Indicators → Smart Money Concepts**, opens a Mansfield-style curve and percentage scale between price and volume. Drag within the panel vertically on a phone to scale around zero. Drag either divider to resize neighboring panes. [Benchmark and calculation](docs/chart-indicators.md#relative-strength)
 - **Confirmed crossovers** starts collapsed below Moving Averages in Indicators. Expand it to plot the strategy pair and see confirmed SMA crossovers newest first. Choose one to select its candle. **Crossover windows** sets the pair, initially 20 and 50. Closing the disclosure restores your selected overlays.
-- **Drawing Tools**, the pencil between Indicators and AI, has icon rows for Trend Line, Freehand and Eraser. After drawing a trend line, click it to show two handles, then drag either handle to adjust that endpoint. Under **Overlays**, select **Fibonacci Retracement**, then drag from the start of a price swing to its end. The chart previews six shaded bands with percentage and price labels. The swing end is 0% and the start is 100%. For risk/reward, select 1:2, 1:3, or 1:4 and drag between opposite corners to size the box. Click either overlay to show its four corner handles. Drag a corner to resize the overlay, drag the filled area to move it, or press Delete or Backspace to remove the selected overlay. Risk/Reward keeps the chosen ratio and also offers handles for width and for resizing around the entry price. Select Eraser, then press and drag across drawings to remove them. One undo restores the drawings removed by a single sweep. Command-Z on Mac or Ctrl-Z on Windows and Linux undoes the latest drawing, move, resize, or erasure. Drawings stay with their symbol, timeframe, and mode until page reload.
-- **Drawing Tools → Overlays → Extended Hours Shading** highlights actual premarket and after-hours candles with a faint yellow background behind the price and volume charts. The price chart labels each region when space permits. Choose an intraday interval from **1m** through **1hr**. Live uses recent Yahoo extended-hours history and stored quotes when available. Replay uses only receipts revealed so far. Daily and weekly candles use regular-session trades.
+- **Drawing Tools**, the pencil between Indicators and AI, has icon rows for Trend Line, Zigzag, Freehand and Eraser. Select **Zigzag** and click or tap each point. The second point draws the first segment, and each additional point extends it. On mobile, drag your thumb to draw straight segments that add corners at clear changes in direction. Lift and drag again to continue the same zigzag. Press Enter or Escape to finish, or tap the active Zigzag button again in Draw on mobile. One undo removes the whole zigzag. After drawing a trend line, click it to show two handles, then drag either handle to adjust that endpoint. Under **Overlays**, select **Fibonacci Retracement**, then drag from the start of a price swing to its end. The chart previews six shaded bands with percentage and price labels. The swing end is 0% and the start is 100%. For risk/reward, select 1:2, 1:3, or 1:4 and drag between opposite corners to size the box. Click either overlay to show its four corner handles. Drag a corner to resize the overlay, drag the filled area to move it, or press Delete or Backspace to remove the selected overlay. Risk/Reward keeps the chosen ratio and also offers handles for width and for resizing around the entry price. Select Eraser, then press and drag across drawings to remove them. One undo restores the drawings removed by a single sweep. Command-Z on Mac or Ctrl-Z on Windows and Linux undoes the latest drawing, move, resize, or erasure. Drawings stay with their symbol, timeframe, and mode until page reload.
+- **Drawing Tools → Overlays → Extended Hours Shading** highlights actual premarket and after-hours candles with yellow backgrounds behind the price and volume charts. The mobile chart uses stronger shades for both sessions. The price chart labels each region Pre or Post when space permits. Choose an intraday interval from **1m** through **1hr**. Live uses recent Yahoo extended-hours history and stored quotes when available. Replay uses only receipts revealed so far. Daily and weekly candles use regular-session trades.
 - On desktop and mobile intraday charts, a vertical dotted line runs through the first plotted candle of each new Eastern trading day, including premarket when available.
-- **AI**, the blue diamond in the sidebar, opens the AI summary and voice chat. The summary shows observed candle evidence. In its default **Chart image** mode, **Decision API** captures the visible chart and asks for **long**, **short**, or **wait** using only the PNG and identifying context. The choice and data quality appear first; audit metadata stays under Decision details. Captures are saved without an on-page screenshot. **Review paper proposal** opens the separate position-aware workflow used by paper automation. **Voice chat** discusses those saved paper decisions.
+- **AI**, the blue diamond in the sidebar, opens the Live market summary, Desk Assistant and the current chart assessment. Click anywhere in the market summary to open the full report. In its default **Chart image** mode, **Decision API** captures the visible chart and asks for **long**, **short**, or **wait** using only the PNG and identifying context. The choice and data quality appear first; audit metadata stays under Decision details. Captures are saved without an on-page screenshot. **Review paper proposal** opens the separate position-aware workflow used by paper automation. The waveform in Desk Assistant starts a voice conversation about a saved paper decision.
 - **Backtest** opens on the latest AAPL daily 20/50 crossover. Use **Previous signal** to step back and see which averages crossed, why the strategy acted, and whether it placed a simulated order. Under **What else must be true before buying?**, try a close above the 200-day simple or exponential average. The selected date stays in place so you can compare the decisions.
   Returning to Backtest keeps your selected variant and session. The browser
   validates the saved result against the server before displaying it again.
@@ -54,7 +66,7 @@ sit directly below the instrument heading; the separate last-price/change row is
 
 All four tabs share the same sidebar width. Scroll over the green sidebar to move through its controls while the tab bar stays in place. Use the green edge handle to collapse the sidebar to a 4.6 px strip or open it again. The menus slide horizontally beneath the fixed icons. A thin underline identifies the selected tab. Panel transitions honor the device’s reduced-motion setting. On phones the sidebar starts collapsed and Trade opens a drawer beneath the header. [AI and paper trading](docs/screenshots/chart-trade/ai-and-paper.png) · [Expanded chart](docs/screenshots/chart-trade/expanded-chart.png).
 
-**Starred** appears between Market and Sector on desktop and phone. Click or tap the star in the chart header to save a ticker in this browser. Use the star again to remove it, swipe left on its Starred row and tap **Remove** on a phone, or right-click its row and choose **Delete** on desktop. Each removal asks for confirmation. Starred rows use the available watchlist quotes for roster instruments.
+**Starred** appears between Market and Sector on desktop and phone. Select a row to open its chart. Add or remove a ticker using the star in that chart’s header. The icon fills when the chart is starred. Confirm when prompted to remove it. Starred tickers are saved in this browser, and roster instruments show the available watchlist quotes.
 
 In the Watchlist Sector header, outward chevrons open all sectors and inward chevrons close them on desktop and phone. Run the repeatable watchlist browser check with `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.watchlist_smoke`. It starts and stops isolated services and checks Starred, the sector toggle, chart selection, quote calculations, weekly studies and phone layout with disposable data.
 
@@ -82,6 +94,21 @@ hot reload alongside the dashboard, use
 The current Omarchy session runs the bundled frontend as the user service
 `arbitrade-dashboard.service`. Check it with `systemctl --user status arbitrade-dashboard`
 before starting another listener.
+
+On a fresh page load, **Opening Arbitrade** sits just below the blue diamond in the upper half of the screen,
+which flicks from right to left every 1.5 seconds and coasts to rest. The 20 parchment
+status lines use a gerund and noun phrase in five words or fewer. They shuffle on launch and rotate every two seconds
+below the title while Vue loads the initial data. The opening screen stays up for at least two seconds
+and until the starting view is laid out with data or a settled unavailable state.
+The live chart stays covered while it reconnects. If the wait reaches 15 seconds,
+the status reads **Still waiting for workspace data…**. When the view is ready, the app
+measures the diamond and expands the cutout to reveal the painted workspace through its facets.
+On phones, emerald spreads down
+from the status-bar edge during the reveal, and the diamond outline turns emerald
+as it crosses the solid masthead.
+The reveal includes the top safe area when the Home Screen app can draw there. Reduced motion uses the still diamond
+and reveals the workspace directly after the same readiness checks.
+Run the opening SmokeTest with `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.opening_smoke`.
 
 To measure three empty-cache Chromium visits with 150 ms simulated latency
 and 10 Mbps throughput, run `node scripts/startup_benchmark.mjs http://127.0.0.1:5173/ 150 3`.
@@ -198,7 +225,7 @@ first 200-day average.
 FastAPI keeps active chart results in bounded memory and verifies the receipt
 position, provider data, clock and study settings before reuse. On a memory
 miss it can recover observed minute bars from `observations.minutes.sqlite3`.
-Arbitrade builds this derived SQLite file automatically beside the recorder
+The app builds this derived SQLite file automatically beside the recorder
 database. The original observations and receipts support replay at its exact
 cutoff. The daily strategy Backtest uses its checksum-pinned research dataset.
 
@@ -304,18 +331,24 @@ PYTHONPATH=backend/.packages /usr/bin/python -m scripts.indicator_smoke --output
 
 ## Paper trading
 
+Orders and Automation share one panel. Drag the phone grip to resize it. The up chevron buys, the down chevron sells, and the exit arrow closes the selected position. Expand P&L for the valuation breakdown and Protection for advanced orders when the account supports them.
+
 The advanced ticket and cancellation controls require a backend that advertises
 paper order protocol version 2. The running Omarchy dashboard was verified on
 November 28 with the older API, so its ticket still shows the market-order
 controls. [Deployment check](docs/verification.md#paper-trading-ui-inventory--november-28-2026)
 
 Open **Trade → Orders** to submit whole-share market, limit, stop and stop-limit
-orders or protect a position. A buy can carry a take-profit paired with a fixed
+orders. A buy can carry a take-profit paired with a fixed
 or trailing stop. Trails use dollars or percentages, and pending orders can be
-cancelled. Hold and wait record a strategy decision. Accounts start with
+cancelled. In Automation, Hold and Wait record a strategy decision without
+placing an order. Accounts start with
 **$1,000** and zero fees. The Python broker checks eligible receipts and available
 cash or shares, then commits the fill, position, protection and P&L together.
-**Retry last request** reuses the original intent ID.
+If a request fails, the dialog shows the reason. **Retry** appears when the
+result is unconfirmed and reuses the original intent ID. A confirmed manual fill
+shows its price and quantity and plays the metallic D6–D7 chime with 115 ms
+between strikes and a longer stereo ring.
 
 Gray arrows on the chart identify completed paper executions for the selected
 account and ticker. A buy points up beneath its candle and a sell points down
@@ -346,8 +379,9 @@ command](docs/paper-trading.md).
 
 ## Profit and loss
 
-The paper panel now retains a **P&L history** table with weighted average cost,
-cumulative realized profit, unrealized profit and their total. Fill events and
+Open **P&L history** in the paper panel to browse 50 rows at a time on desktop
+or mobile. The table records weighted average cost, cumulative realized profit,
+unrealized profit and their total. Fill events and
 completed **1m** candle marks show the price/time/source used. Partial sales keep
 the remaining average cost; closed positions retain realized profit and earlier
 rows. Missing open valuation displays Unavailable. Reprocessing events or
@@ -497,20 +531,50 @@ provider payload and stored capture/result, verifies unchanged paper records and
 cleans up. It uses controlled responses and makes no live model request.
 See [assignment implementation](docs/classroom-decisions.md).
 
-### Scheduled mobile market analysis
+### Market analysis
 
-In Live, open **Watchlist → Market analysis**. **Edit tickers** sets the shared scan list.
-Omarchy saves a report at 10 am, 1 pm and 4 pm Eastern every calendar day. The
-watchlist shows an in-app new-report badge. Expand a stock to see its weekly
-breakout evidence and timestamped regular-session price. On closed days the
-report carries the latest regular close. [Method and three-iteration evaluation](docs/weinstein-market-analysis.md).
+In Live mode, the card at the top of **AI** shows the latest recommendation, summary, run time and session breadth. On desktop, the panel initially opens to 70% of the window. Drag the outer right edge, just past the scrollbar, to set the width for future visits in this browser. Hover over the scroll thumb to reveal it. The green tab strip extends with the panel and its controls fade into the report header. The report body shares the AI tab’s background, scrolls independently and keeps the chart visible on the right. On a phone, tap the card to open the full-screen report. **Back to AI** returns to the card and your current chat. On desktop, **Escape** also goes back. The report opens with
+an overall recommendation, a market summary of up to three short sentences and session breadth across the
+watched tickers. Each ranked row plots weekly candles with a thin blue 50-day
+SMA and a thicker, darker dashed 200-day SMA, sampled at each weekly close. The desktop rows also show the sector ETF, session move, 13-week strength versus SPY, weekly volume versus its prior four-week average, breakout level, and where the last completed daily close sits relative to the SMAs. Select the row
+to open its findings. On desktop the thumbnail slides down and left, expanding to 45% of the detail area,
+with the ticker paragraph beside it and the decision, indicators and checks below.
+On phones the expanded chart uses the row width. Closing the row returns the chart to its thumbnail. Both layouts honor reduced motion.
+**Ask about this report** stays at the bottom, with a compact input and Send button on desktop. Drag its top edge to set the reply height, or use the caret to slide the conversation open or closed. Ask about a ticker, compare
+findings or ask a follow-up. Replies use the saved cutoff and the agent’s findings.
+A new report starts a new conversation.
+Back, Settings, the reply caret and Send stay borderless and still on hover. Keyboard focus tints the icon buttons and underlines Send.
+When the backend has an OpenAI key, each report sends one Decisions
+request per available chart and one Responses request for the market overview.
+Open a ticker row to generate its paragraph from the saved chart and cutoff evidence.
+Reopening the row reuses the paragraph saved for that report, including after a reload.
+A row without a generated paragraph identifies the available saved evidence.
+The requests use Weinstein’s weekly market, sector and stock review and take
+daily trend, comparative strength and volume into account. Summaries can name
+stages and chart patterns when the completed bars support them.
+Tap **Run fresh analysis** below the ranked tickers to run the
+report using prices through the time you tap. The previous report stays visible
+while the new one runs. If the run fails, you can try again from the same button.
+Use the top-right gear to edit up to 50 tickers and their daily Eastern run times.
+Type a ticker and press **Enter** to add a pill. Use its **×** to remove it,
+then choose **Save**. Enter a pair such as `TGT/XLP` to set a sector ETF.
+The ticker and schedule panels fit the usual settings on one screen. Long lists
+can scroll within their panels while **Cancel** and **Save** stay visible.
+Use **Add from watchlist** to include Starred, Sector ETFs, an individual sector,
+or Benchmark ETFs. Group additions skip tickers already in the list.
+New installations start with 15 tickers and 10 am, 1 pm and 4 pm runs. Manual runs
+use the saved ticker list and leave those scheduled times in place. The AI card
+signals when a new report is available. On closed days the report carries the
+latest regular close. [Method and three-iteration evaluation](docs/weinstein-market-analysis.md).
+
+Run the isolated browser SmokeTest with `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.market_analysis_smoke`.
 
 ### Compare tickers and read the market
 
 In Live, open **AI → Compare tickers and market**. Upload a watchlist or
 multi-chart screenshot with readable ticker labels, review the suggested
 symbols, and select **Compare tickers**. You can also enter two to eight
-symbols directly. Arbitrade uses the latest completed daily session and its
+symbols directly. The app uses the latest completed daily session and its
 existing 20/50 crossover rules with the baseline, SMA 200 and EMA 200 entry
 filters. The result shows which rules passed, which tickers are waiting,
 and where history is unavailable. The top rank is a paper-research signal.
@@ -571,32 +635,21 @@ PYTHONPATH=backend/.packages /usr/bin/python -m scripts.review_smoke --output /t
 
 ## Apply reviewed paper decisions
 
-In **Trade → Automation**, **Start paper automation** analyzes each newly completed live-chart candle with
-its own frozen PNG, analyst and reviewer. Approved decisions use the simulator's
-next eligible quote and current-resource checks. **Stop paper automation** revokes
-late replies and cancels pending automation orders. It starts disabled and stays
-disabled after a backend restart. Keep the dashboard open; replay remains manual.
+Open the live chart for the ticker you want and choose **Trade → Automation → Play**. The panel shows **Starting…**, then reviews the latest closed candle using the account at Start. This first review is read-only. Keep the dashboard open for later candle closes. A reviewed trade on a new candle can fill on the next eligible quote if the account still qualifies. **Stop** cancels pending automation orders. The bot starts stopped after a restart.
 
-The automation audit links each signal and decision ID to its review, fill or skip,
-and resulting cash/shares/P&L. Constructed data uses a separate test account.
-Manual questions create no order. See [docs/paper-automation.md](docs/paper-automation.md)
-for deduplication,120second age limit, fill rules and limitations.
+An SMA crossover makes a trade eligible for review. An order requires clear chart evidence that agrees with the frozen SMA and a reviewer who affirms the exact buy, sell or close. When the evidence is unclear, **Wait** stays flat and **Hold** keeps existing shares. Both show **No order**. **Skipped** gives the reason when recorded candles, model review or order timing prevent execution.
+
+The three-row outcome table shows the SMA signal, AI decision, execution status and balances. Gray arrows mark filled entries below their candles and exits above. Expand the chevron for the explanation, execution details and saved chart. Ask Desk Assistant about the selected decision or use **Voice** to discuss it. **Decision history** lets you select an earlier record or follow the latest again. On a phone the outcome and conversation share the Trade sheet. [Approval and fill rules](docs/paper-automation.md)
 
 ```bash
 PYTHONPATH=backend/.packages /usr/bin/python -m scripts.automation_smoke --output /tmp/arbitrade-automation-results
 ```
 
-Verification used mocked provider replies and disposable recorded test prices:
-reusing an approved buy produced exactly one fill,1000→920cash/0→4shares;
-a reviewer veto and actual restart added no fill. Live automation was not enabled.
+The controlled browser check covers both waiting and supported trades and compares the account with SQLite. [Wait-policy verification](docs/verification.md#part-43-wait-policy)
 
 ## Discuss a recorded decision by voice
 
-Use **Voice chat** below the AI summary or **Discuss this decision** on a reviewed proposal. **Choose decision** opens the saved records. Inspect the selected
-record and click **Start voice**. Allow microphone access, ask a question and a
-follow-up, then **End voice**. This is a read-only conversation; it cannot trade
-or change automation. The active/off microphone indicator and audio controls
-show local capture and playback. See [docs/live-speech.md](docs/live-speech.md).
+Select the waveform beside **Send** in **AI → Desk Assistant** to start voice with the most recent saved decision by default. **Voice** on a paper decision opens chat with that record selected. The ticker and time identify the record. Select the square to end the call and **Transcript** for captions. **Mic on** indicates active microphone capture. [Live speech](docs/live-speech.md)
 
 The Mac browser uses the Mac microphone and speakers even with the backend on
 Omarchy. Open the localhost tunnel URL in Safari/Chrome; WebRTC audio connects
@@ -634,7 +687,9 @@ Approved Python additions live in `backend/.packages` with pins in
 Approved playwright-core 1.65.0 was added to the frontend dev dependencies
 and lockfile. No virtual environment was created. Follow `AGENTS.md` before installing or changing dependencies.
 
-### Arbitrade Desk Assistant
+### arbitrade Desk Assistant
+
+Trade, AI, Backtest and voice transcripts share the same bubble layout and arrival animation. Your messages appear on the right and assistant replies on the left. In AI, Send and the voice waveform sit beside the message field. The animation follows your device’s reduced-motion setting.
 
 Open **AI → Desk Assistant**, then send a question about the decision rules
 or explicitly ask for a new chart assessment. The assistant asks for
@@ -646,7 +701,9 @@ Ask for a new assessment and a comparison to use the latest successful
 assessment for the same ticker and Live or Replay mode in that chat.
 **New chat** starts with an empty transcript and assessment history.
 
-`POST /api/desk-agent` accepts a `question` and optional visible-chart
+`POST /api/desk-agent` also accepts a saved `decision_id` from Trade → Automation. Each turn reads the current execution status of that record. Follow-ups share a conversation scoped to the selected decision. This read-only path gives the model the same facts as Voice, including the linked fill and account.
+
+For ordinary chart questions, the endpoint accepts a `question` and optional visible-chart
 `capture`. The browser adapter
 `askDeskAgent(question, { includeChart: true })` uses the same PNG capture as
 the classroom Decision API. The endpoint returns `answer` and the actual
@@ -668,9 +725,9 @@ for the real OpenAI check with constructed chart data.
 
 ## Access from the Mac
 
-Omarchy runs the dashboard and API as enabled systemd user services. User lingering starts them at boot. Both retry five seconds after an unexpected exit. Check them with `systemctl --user is-active arbitrade-api arbitrade-dashboard`. The installed units are copied from `deploy/systemd/`. When deploying a new API release, update the unit's pinned app directory and installed copy, reload the user manager, and restart the API.
+Omarchy runs the dashboard and API as enabled systemd user services. User lingering starts them at boot. Both retry five seconds after an unexpected exit. Check them with `systemctl --user is-active arbitrade-api arbitrade-dashboard`. The installed units are copied from `deploy/systemd/`. The active API release is pinned by a systemd user drop-in. [AI workspace rollout and verification](docs/verification.md#ai-workspace-rollout-on-omarchy).
 
-On a desktop connected to the private Tailscale network, open [Arbitrade](https://omarchy.tail18f12c.ts.net:8449/). Omarchy must be awake and reachable. For SSH access, open the tunnel
+On a desktop connected to the private Tailscale network, open [arbitrade](https://omarchy.tail18f12c.ts.net:8449/). Omarchy must be awake and reachable. For SSH access, open the tunnel
 from the Mac to forward the dashboard and its API and WebSocket traffic:
 
 ```bash
