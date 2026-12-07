@@ -36,7 +36,7 @@ export class VoiceConnection {
    pc.addEventListener('track',e=>{
     if(token!==this.generation)return
     this.audio.srcObject=e.streams[0]||new MediaStream([e.track])
-    this.audio.play().catch(()=>{if(token===this.generation)this.state(this.phase,'Use Play on the audio controls to hear the assistant')})
+    this.audio.play().catch(()=>{if(token===this.generation)this.update({playbackBlocked:true})})
    })
    pc.addEventListener('connectionstatechange',()=>{
     if(token===this.generation&&['failed','disconnected','closed'].includes(pc.connectionState))this.cleanup('Voice disconnected; microphone released','error')
@@ -58,7 +58,7 @@ export class VoiceConnection {
      clearTimeout(this.deadline);this.state('active','Voice connected · ask your question and follow-up')
     }else if(e.type==='session.closed')this.cleanup('Voice ended · microphone released')
     else if(['session.input_transcript.delta','session.output_transcript.delta'].includes(e.type)&&typeof e.delta==='string'){
-     this.transcript({speaker:e.type==='session.input_transcript.delta'?'You':'Assistant',delta:e.delta,start_ms:e.start_ms,end_ms:e.end_ms})
+     this.transcript({speaker:e.type==='session.input_transcript.delta'?'You':'Assistant',delta:e.delta,itemId:e.item_id,start_ms:e.start_ms,end_ms:e.end_ms})
     }else if(e.type==='error')this.cleanup('Voice session reported an error; microphone released','error')
    })
    dc.addEventListener('close',()=>{if(token===this.generation&&this.dc===dc)this.cleanup('Voice disconnected; microphone released')})

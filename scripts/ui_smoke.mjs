@@ -42,6 +42,34 @@ page.on('websocket', (socket) => {
 })
 const eastern = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/New_York', dateStyle: 'short', timeStyle: 'short' })
 const usd = value => value.toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 4 })
+async function checkStructureToggle() {
+  const label = 'Smart Money Concepts'
+  const structure = page.getByRole('button', { name: label, exact: true })
+  const settings = page.getByText('Overlays and recent signals', { exact: true })
+  for (const pressed of [false, true]) {
+    assert.equal(await structure.getAttribute('aria-pressed'), String(pressed))
+    assert.equal(await structure.innerText(), label)
+    assert(await structure.evaluate(button => {
+      const text = document.createRange()
+      text.selectNodeContents(button)
+      const label = text.getBoundingClientRect()
+      const control = button.getBoundingClientRect()
+      return Math.abs(label.x + label.width / 2 - control.x - control.width / 2) < 1
+    }), 'The Smart Money Concepts label is centered')
+    await settings.waitFor({ state: pressed ? 'visible' : 'hidden' })
+    await structure.click()
+  }
+}
+async function checkShadingIcon(button, mobile = false) {
+  const icon = button.locator('svg')
+  await icon.waitFor({ state: 'visible' })
+  const fibonacci = page.getByRole('button', { name: 'Fibonacci Retracement', exact: true }).locator('svg')
+  const { width, height } = await fibonacci.boundingBox()
+  const shading = await icon.boundingBox()
+  assert.deepEqual([shading.width, shading.height], [width, height])
+  assert.equal(await icon.evaluate(svg => getComputedStyle(svg).stroke), 'rgb(0, 0, 0)')
+  if (mobile) assert.equal(await icon.evaluate(svg => getComputedStyle(svg).backgroundColor), 'rgb(205, 222, 213)')
+}
 async function compare(snapshot, index = snapshot.candles.length - 1) {
   const candle = snapshot.candles[index]
   const completion = snapshot.coverage[index]
@@ -72,12 +100,13 @@ async function checkTimeframes() {
   const buttons = page.getByRole('group', { name: 'Candle timeframe' }).getByRole('button')
   assert.deepEqual(await buttons.evaluateAll(elements => elements.map(button => button.value)), frames)
 }
-async function shadedPanes(snapshot, expected) {
+const desktopShades = { premarket: '251,247,233,255', after_hours: '251,245,226,255' }
+const mobileShades = { premarket: '243,233,201,255', after_hours: '238,219,168,255' }
+async function shadedPanes(snapshot, expected, colors = desktopShades) {
   const rows = snapshot.coverage.map(row => [Date.parse(row.timestamp) / 1000, row.session_phase ?? 'regular'])
   await until(async () => {
-    const panes = await page.locator('.chart').evaluate((el, rows) => {
+    const panes = await page.locator('.chart').evaluate((el, { rows, colors }) => {
       const { scale, size } = el.closest('.market-column').__vueParentComponent.props.market.drawingAxes()
-      const colors = { premarket: '251,246,229,255', after_hours: '251,243,220,255' }
       const xs = rows.map(([time]) => scale.timeToCoordinate(time))
       if (xs.some(x => x == null || x < 0 || x >= size.width)) return null
       const samples = rows.flatMap(([, phase], index) => {
@@ -94,7 +123,7 @@ async function shadedPanes(snapshot, expected) {
             return { shade, color: Object.values(colors).includes(color) ? color : undefined }
           })
         })
-    }, rows)
+    }, { rows, colors })
     return panes?.length && panes[0].every(({ shade }, index) => {
       const painted = panes.map(pane => pane[index].color).filter(Boolean)
       return painted.length === (shade ? expected : 0) && painted.every(color => color === shade)
@@ -179,8 +208,11 @@ try {
     assert(snapshots['1m'].coverage.some(status =>
       Date.parse(status.timestamp) === Date.parse('2026-11-10T14:29:00Z') && status.session_phase === 'premarket'))
     assert(snapshots['1d'].coverage.every(row => !row.session_phase))
+    await page.getByRole('tab', { name: 'Indicators', exact: true }).click()
+    await checkStructureToggle()
     await page.getByRole('tab', { name: 'Drawing Tools', exact: true }).click()
     const shading = page.getByRole('button', { name: 'Extended Hours Shading', exact: true })
+    await checkShadingIcon(shading)
     assert.equal(await shading.getAttribute('aria-pressed'), 'false')
     await shadedPanes(snapshots['1m'], 0)
     await checkDaySeparators(snapshots['1m'], firstNewDay)
@@ -195,6 +227,25 @@ try {
       .setVisibleLogicalRange({ from: -3, to: 11 }))
     await shadedPanes(snapshots['1m'], 2)
     await checkDaySeparators(snapshots['1m'], firstNewDay)
+    const sessionLabels = await market(page).evaluate(async el => {
+      const { scale } = el.__vueParentComponent.props.market.drawingAxes()
+      const labels = new Map()
+      const context = CanvasRenderingContext2D.prototype
+      const original = context.fillText
+      context.fillText = function (label, ...args) {
+        if (this.fillStyle === '#796b4b') labels.set(label, this.font)
+        return original.call(this, label, ...args)
+      }
+      try {
+        scale.setVisibleLogicalRange({ from: 1, to: 6 })
+        await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))
+      } finally {
+        context.fillText = original
+      }
+      return [...labels.entries()].sort()
+    })
+    assert.deepEqual(sessionLabels.map(([label]) => label), ['Post', 'Pre'])
+    assert(sessionLabels.every(([, font]) => /^(?:400 )?10px system-ui$/.test(font)))
     const priorX = await market(page).evaluate(async (el, boundary) => {
       const m = el.__vueParentComponent.props.market
       const index = m.candles.findIndex(candle => candle.time === boundary)
@@ -213,7 +264,7 @@ try {
     await shading.click()
     await shadedPanes(snapshots['1m'], 0)
     await page.getByRole('tab', { name: 'Indicators', exact: true }).click()
-    checks.push('Both panes show the lighter bands. Price-pane grid and latest-price line pixels stay unchanged with shading on. Regular candles stay clear and zoom preserves the alignment.')
+    checks.push('Both panes show the lighter bands. Price and grid lines stay visible. Wide bands keep the same regular-weight Pre and Post labels.')
     checks.push('Desktop dots track the first Eastern candle on price and volume with shading on or off and the previous day offscreen. UTC midnight adds no separator.')
     const recovery = await context.newPage()
     const attempts = { voice: 0, replay: 0 }
@@ -295,13 +346,20 @@ try {
   await compare(snapshots['1m'])
   if (!live) {
     await checkDaySeparators(snapshots['1m'], firstNewDay)
-    await page.getByRole('button', { name: 'Draw', exact: true }).click()
-    await page.getByRole('button', { name: 'Extended Hours Shading', exact: true }).click()
+    await shadedPanes(snapshots['1m'], 0, mobileShades)
+    await page.getByRole('button', { name: 'Indicators', exact: true }).click()
+    await checkStructureToggle()
     await page.getByRole('button', { name: 'Close chart tools', exact: true }).click()
-    await shadedPanes(snapshots['1m'], 2)
+    await page.getByRole('button', { name: 'Draw', exact: true }).click()
+    const shading = page.getByRole('button', { name: 'Extended Hours Shading', exact: true })
+    await checkShadingIcon(shading, true)
+    await shading.click()
+    await page.getByRole('button', { name: 'Close chart tools', exact: true }).click()
+    await shadedPanes(snapshots['1m'], 2, mobileShades)
     await checkDaySeparators(snapshots['1m'], firstNewDay)
-    checks.push('The mobile Draw sheet toggles Extended Hours Shading and the chart displays it after the sheet closes')
+    checks.push('The mobile Draw sheet enables stronger, distinct Pre and Post shades on price and volume, with a clear seam and regular hours')
     checks.push('Mobile price and volume show the same dotted Eastern day boundary with shading on or off')
+    checks.push('Desktop and mobile show the black shading icon and center the Smart Money Concepts label in both toggle states')
   }
   const mobileChart = await page.locator('.chart').boundingBox()
   assert(mobileChart.x >= 0 && mobileChart.x + mobileChart.width <= 391)

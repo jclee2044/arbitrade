@@ -1,4 +1,4 @@
-import { computed, h, nextTick, ref, Teleport, watch, withDirectives } from 'vue'
+import { computed, h, ref, withDirectives } from 'vue'
 import roster from './watchlist-roster.json' with { type: 'json' }
 
 import { quoteText, changeColor, useWatchlistQuotes } from './watchlist-quotes.js'
@@ -83,7 +83,7 @@ function section(title, headings, rows, action) {
 }
 
 export default {
-  props: { selected: String, active: Boolean, mode: String, mobile: Boolean, starred: Array, onRemoveStar: Function },
+  props: { selected: String, active: Boolean, mode: String, starred: Array },
   emits: ['open'],
   setup(props, { emit }) {
     const timeLabels = new Map()
@@ -95,45 +95,6 @@ export default {
       return timeLabels.get(stamp)
     }
     const expanded = ref(new Set(['XLK']))
-    const revealed = ref(null)
-    const menu = ref(null)
-    const menuButton = ref(null)
-    let gesture, skipClick
-    watch([() => props.active, () => props.mobile], () => {
-      menu.value = revealed.value = null
-      gesture = skipClick = null
-    })
-    function closeMenu() {
-      const trigger = menu.value?.trigger
-      menu.value = null
-      trigger?.focus({ preventScroll: true })
-    }
-    function showMenu(event, item, label, atPointer) {
-      event.preventDefault()
-      const trigger = event.currentTarget.querySelector('.watch-name') ?? event.currentTarget
-      const bounds = trigger.getBoundingClientRect()
-      const x = atPointer ? event.clientX : bounds.left
-      const y = atPointer ? event.clientY : bounds.bottom
-      menu.value = { item, label, trigger, x, y }
-      nextTick(() => menuButton.value?.focus())
-    }
-    function startSwipe(event, symbol) {
-      if (event.pointerType !== 'touch' || !event.isPrimary || event.target.closest('.watch-remove')) return
-      skipClick = null
-      gesture = { id: event.pointerId, symbol, x: event.clientX, y: event.clientY }
-    }
-    function finishSwipe(event, symbol) {
-      if (gesture?.id !== event.pointerId || gesture.symbol !== symbol) return
-      const dx = event.clientX - gesture.x
-      const dy = event.clientY - gesture.y
-      gesture = null
-      if (Math.abs(dx) < 42 || Math.abs(dx) < Math.abs(dy) * 1.4) return
-      skipClick = symbol
-      revealed.value = dx < 0 ? symbol : null
-    }
-    function cancelSwipe(event) {
-      if (gesture?.id === event.pointerId) gesture = null
-    }
     const allExpanded = computed(() => roster.sectors.every(group => expanded.value.has(group.symbol)))
     const sectorAction = computed(() => allExpanded.value ? 'Collapse all sectors' : 'Expand all sectors')
     const requested = computed(() => {
@@ -157,27 +118,16 @@ export default {
     function row(item, child = false, last = false, starred = false) {
       const label = (starred && item.stocks ? item.symbol : item.label) || item.symbol
       const parent = !starred && item.stocks
-      const swiped = starred && revealed.value === item.symbol
       const quote = props.mode === 'live' ? quotes.value[item.symbol] : null
       const asOf = quote?.asOf ? timeLabel(quote.asOf) : ''
       const state = props.mode === 'live' && instruments.has(item.symbol) ? freshness(quote, transport.value, status.value) : null
       const details = [state?.[1], asOf && 'Price as of ' + asOf].filter(Boolean).join(' · ')
       const badge = state && h('span', { class: 'watch-freshness', role: 'img',
         'data-label': state[0], 'aria-label': details, title: details })
-      function open(event) {
-        if (starred && event.detail && (skipClick === item.symbol || revealed.value)) {
-          if (skipClick !== item.symbol) revealed.value = null
-          skipClick = null
-          return
-        }
-        emit('open', item)
-      }
+      const open = () => emit('open', item)
       const button = h('button', { type: 'button', class: 'watch-name', title: item.name || item.symbol,
         'aria-label': 'Open ' + label + ' chart',
-        onKeydown: starred && !props.mobile ? event => {
-          if (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')) showMenu(event, item, label, false)
-        } : undefined,
-        onClick: event => { event.stopPropagation(); open(event) } }, label)
+        onClick: event => { event.stopPropagation(); open() } }, label)
       let arrow
       if (parent) {
         const isOpen = expanded.value.has(item.symbol)
@@ -188,26 +138,16 @@ export default {
           } }, isOpen ? '▾' : '▸')
       }
       return h('tr', { key: item.symbol, 'data-symbol': item.symbol, onClick: parent ? () => toggle(item.symbol) : open, title: details || undefined,
-        onContextmenu: starred && !props.mobile ? event => showMenu(event, item, label, true) : undefined,
-        onPointerdown: starred && props.mobile ? event => startSwipe(event, item.symbol) : undefined,
-        onPointerup: starred && props.mobile ? event => finishSwipe(event, item.symbol) : undefined,
-        onPointercancel: starred && props.mobile ? cancelSwipe : undefined,
-        class: { 'watch-parent': parent, 'watch-child': child, 'watch-last': last, 'watch-starred': starred,
+        class: { 'watch-parent': parent, 'watch-child': child, 'watch-last': last,
           'watch-selected': props.selected === item.symbol } }, [
         h('th', { scope: 'row' }, [arrow, button, badge]),
         ...fields.map(key => h('td', {
           key,
-          class: [key === 'openChange' || key === 'previousChange' ? changeColor(quote?.[key]) : null,
-            swiped && key === 'rvol' && 'watch-swiped'],
+          class: key === 'openChange' || key === 'previousChange' ? changeColor(quote?.[key]) : null,
           title: key === 'volume' && quote?.volumeAsOf ? 'Volume through ' + timeLabel(quote.volumeAsOf)
             : key === 'rvol' && quote?.rvolAsOf ? 'Volume comparison through ' + timeLabel(quote.rvolAsOf)
             : key === 'price' ? details || undefined : undefined,
-        }, [quoteText(key, quote?.[key]), swiped && key === 'rvol' ? h('button', {
-          type: 'button', class: 'watch-remove', onClick: event => {
-            event.stopPropagation()
-            if (props.onRemoveStar(item.symbol, label)) revealed.value = null
-          },
-        }, 'Remove') : null])),
+        }, quoteText(key, quote?.[key]))),
       ])
     }
     return () => [
@@ -224,24 +164,6 @@ export default {
         'stroke-width': 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true',
       }, [h('path', { d: allExpanded.value ? 'm7 4 5 5 5-5m-10 16 5-5 5 5' : 'm7 10 5-5 5 5m-10 4 5 5 5-5' })]))),
       section('Benchmark ETFs', ['Ticker', 'Price'], roster.benchmarks.map(item => row(item))),
-      menu.value ? h(Teleport, { to: 'body' }, h('div', {
-        class: 'watch-context-layer', onPointerdown: event => {
-          if (event.target === event.currentTarget) closeMenu()
-        },
-        onContextmenu: event => { event.preventDefault(); closeMenu() },
-        onKeydown: event => {
-          if (event.key !== 'Escape') return
-          event.stopPropagation()
-          closeMenu()
-        },
-      }, [h('div', { class: 'watch-context-menu', role: 'group', 'aria-label': 'Starred actions',
-        style: { '--menu-x': menu.value.x + 'px', '--menu-y': menu.value.y + 'px' },
-        onFocusout: event => { if (!event.currentTarget.contains(event.relatedTarget)) menu.value = null },
-      }, [h('button', { ref: menuButton, type: 'button', onClick: () => {
-        const { item, label } = menu.value
-        props.onRemoveStar(item.symbol, label)
-        closeMenu()
-      } }, 'Delete')])])) : null,
     ]
   },
 }

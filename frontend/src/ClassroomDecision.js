@@ -41,7 +41,6 @@ export default {
     return () => {
       const facts = result.value && decisionDetails(result.value)
       return h('section', { class: 'classroom-decision', 'aria-label': 'Chart image decision' }, [
-        h('p', { class: 'fine-print' }, props.strategy ? 'Read-only daily strategy assessment.' : 'Chart reading: long, short or wait. No trade is placed.'),
         error.value ? h('p', { role: 'alert' }, error.value) : null,
         result.value ? h('div', { id: id('result'), 'aria-live': 'polite' }, [
           result.value.strategy_facts ? h('p', strategyReading(result.value.strategy_facts)) : null,
@@ -56,6 +55,7 @@ export default {
             h('pre', JSON.stringify({ context: result.value.context, strategy_facts: result.value.strategy_facts, questions: result.value.questions, answer: result.value.answer }, null, 2))]),
         ]) : null,
         h('details', { class: 'decision-flow' }, [h('summary', 'How the Decision API works'),
+          h('p', { class: 'fine-print' }, props.strategy ? 'Read-only daily strategy assessment.' : 'Read-only chart assessment for long, short or wait.'),
           props.strategy ? h('p', 'The backend selects the frozen daily facts at the chart cutoff and sends them with the image. The model choice and probability are recorded separately from the simulated action.') : h('ol', [
             'Capture the visible chart, including volume and indicators, with identifying context.',
             'Validate the capture and ask OpenAI for long, short or wait.',

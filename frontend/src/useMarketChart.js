@@ -29,7 +29,7 @@ function initialLiveSymbol() {
   return 'AAPL'
 }
 
-export function useMarketChart(container, paperSnapshot) {
+export function useMarketChart(container, paperSnapshot, automationLedger, automationCandle) {
   const phoneViewport = window.matchMedia('(max-width: 700px)')
   const mobileStudies = ref(phoneViewport.matches)
   const presetParams = () => ({ matrix: true, mobile_presets: mobileStudies.value })
@@ -183,15 +183,19 @@ export function useMarketChart(container, paperSnapshot) {
   })
   // Fills are immutable and returned in ID order. Cash, pending orders and
   // unchanged polls cannot change the plotted executions.
+  const automationSnapshot = computed(() => mode.value === 'live' && paperAccount.value === 'live' ? automationLedger.value : null)
+  const showCrossoverPair = computed(() => crossoversOpen.value || Boolean(automationSnapshot.value))
+  const markerSnapshot = computed(() => automationSnapshot.value || paperSnapshot.value)
+  const markerAccount = computed(() => automationSnapshot.value?.account.id || paperAccount.value)
   const fillRevision = computed(() => {
-    const snapshot = paperSnapshot.value
+    const snapshot = markerSnapshot.value
     return snapshot ? `${snapshot.account.id}/${snapshot.fills.length}/${snapshot.fills.at(-1)?.id || 0}` : ''
   })
   const receiptCutoff = computed(() => mode.value === 'replay' ? replay.value?.current?.receipt_id ?? 0 : null)
-  watch([fillRevision, chartVerified, paperAccount, symbol, timeframe, receiptCutoff, candles, coverage], () => {
-    const snapshot = paperSnapshot.value
-    const groups = chartVerified.value && snapshot?.account.id === paperAccount.value && snapshot.fills.length
-      ? groupExecutions(snapshot, paperAccount.value, symbol.value, candles.value, coverage.value, receiptCutoff.value)
+  watch([fillRevision, chartVerified, markerAccount, symbol, timeframe, receiptCutoff, candles, coverage], () => {
+    const snapshot = markerSnapshot.value
+    const groups = chartVerified.value && snapshot?.account.id === markerAccount.value && snapshot?.fills.length
+      ? groupExecutions(snapshot, markerAccount.value, symbol.value, candles.value, coverage.value, receiptCutoff.value)
       : []
     if (!groups.length && !executionGroups.value.length) return
     executionGroups.value = groups
@@ -322,12 +326,12 @@ export function useMarketChart(container, paperSnapshot) {
     }
     if (!pinned.value) selectedTime.value = data.candles.at(-1).time
     for (const state of [candles, coverage, averages, configured, presets]) triggerRef(state)
-    if (crossoversOpen.value && (previouslyMarked || message.moving_averages.rows.some(row => row.signal))) renderMarkers()
+    if (showCrossoverPair.value && (previouslyMarked || message.moving_averages.rows.some(row => row.signal))) renderMarkers()
     return true
   }
 
   function renderAverages(value) {
-    if (crossoversOpen.value && averages.value !== value) changeChartSnapshot()
+    if (showCrossoverPair.value && averages.value !== value) changeChartSnapshot()
     averages.value = value
     for (const [series, field] of [[shortLine, 'short'], [longLine, 'long']]) {
       series.setData((value?.rows || []).map((row) => ({
@@ -339,7 +343,14 @@ export function useMarketChart(container, paperSnapshot) {
   }
 
   function renderMarkers() {
-    const rows = crossoversOpen.value ? signals.value.slice().reverse() : []
+    if (automationSnapshot.value) {
+      const time = Date.parse(automationCandle.value) / 1000
+      const row = signals.value.find(signal => Date.parse(signal.timestamp) / 1000 === time)
+      markers.setMarkers(row ? [{ time, position: 'aboveBar', shape: 'circle', size: .4,
+        color: '#084c3d', text: row.signal === 'up' ? '↑ Crossover' : '↓ Crossover' }] : [])
+      return
+    }
+    const rows = showCrossoverPair.value ? signals.value.slice().reverse() : []
     markers.setMarkers(rows.map(row => {
       const up = row.signal === 'up'
       return { time: Date.parse(row.timestamp) / 1000, position: up ? 'belowBar' : 'aboveBar',
@@ -381,7 +392,7 @@ export function useMarketChart(container, paperSnapshot) {
   })
   const visibleStudies = computed(() => [
     ...sectorStudies.value,
-    ...(crossoversOpen.value ? [] : [
+    ...(showCrossoverPair.value ? [] : [
       ...presets.value.toSorted((a, b) => b.type.localeCompare(a.type) || a.settings.window - b.settings.window),
       ...configured.value,
     ]),
@@ -486,13 +497,13 @@ export function useMarketChart(container, paperSnapshot) {
   watch([relativeRows, strengthZoom], changeChartSnapshot)
   watch([symbol, timeframe, mode], strengthScale.setAutoScale)
 
-  const chartStudies = computed(() => [...(crossoversOpen.value ? pair.value : []), ...visibleStudies.value.map(item => ({
+  const chartStudies = computed(() => [...(showCrossoverPair.value ? pair.value : []), ...visibleStudies.value.map(item => ({
     name: item.name, type: item.type, ...studyStyle(item),
     value: selectedTime.value == null ? null : item.rows.find(row => Date.parse(row.timestamp) === selectedTime.value * 1000)?.value,
   }))])
 
   function drawStudies() {
-    const showPair = crossoversOpen.value
+    const showPair = showCrossoverPair.value
     shortLine.applyOptions({ visible: showPair, ...pairStyles.value.short })
     longLine.applyOptions({ visible: showPair, ...pairStyles.value.long })
     const instances = visibleStudies.value
@@ -518,11 +529,21 @@ export function useMarketChart(container, paperSnapshot) {
   }
 
   function showCrossovers(open) {
-    if (crossoversOpen.value === open) return
     crossoversOpen.value = open
+  }
+
+  watch([automationCandle, () => Boolean(automationSnapshot.value)], () => {
+    if (!markers || disposed) return
+    renderMarkers()
+    changeChartSnapshot()
+  })
+
+  watch(showCrossoverPair, () => {
+    if (!markers || disposed) return
     drawStudies()
     renderMarkers()
-  }
+    changeChartSnapshot()
+  })
 
   function applyWindows() {
     const short = Number(shortWindow.value), long = Number(longWindow.value)

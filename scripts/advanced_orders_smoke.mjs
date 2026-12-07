@@ -73,6 +73,7 @@ try {
   await field('order-type').selectOption('stop')
   await field('quantity').fill('2')
   await field('stop-price').fill('110')
+  await page.locator('.paper-protection summary').click()
   await field('loss-mode').selectOption('fixed')
   assert(await field('stop-loss').isVisible())
   assert(!await field('trailing-distance').isVisible())
@@ -118,7 +119,13 @@ try {
   await field('loss-mode').selectOption('trailing')
   await field('trailing-mode').selectOption('percent')
   await field('trailing-distance').fill('10')
-  const attached = await clickRequest('Attach to position', '/api/paper/v2/actions')
+  assert.equal(await button('Attach to position').count(), 0)
+  const attachment = await page.request.post(front + '/api/paper/v2/actions', { data: {
+    account_id: 'live', request_id: crypto.randomUUID(), action: 'protect', symbol: 'AAPL', quantity: 1,
+    protection: { trailing_mode: 'percent', trailing_distance: '10' },
+  } })
+  assert.equal(attachment.status(), 200, await attachment.text())
+  const { result: attached } = await attachment.json()
   assert.equal(attached.parent_order_id, null)
   assert.equal(attached.stop_price, null)
   await pending(attached.id).waitFor()
@@ -130,11 +137,12 @@ try {
   await field('quantity').fill('3')
   const rejected = await clickRequest('Sell shares')
   assert.equal(rejected.status, 'rejected')
-  await field('result').filter({ hasText: rejected.rejection_reason }).waitFor()
+  await page.getByRole('dialog').getByText(rejected.rejection_reason, { exact: false }).waitFor()
+  await button('Dismiss').click()
   const fills = db.prepare(`SELECT f.quantity,f.price,o.origin FROM paper_fills f
     JOIN paper_orders o ON f.order_id=o.id WHERE o.account_id='live' ORDER BY f.id`).all()
   assert.deepEqual(fills.map(f => [f.quantity, f.price, f.origin]), [[2, '111', 'manual'], [2, '113', 'protective'], [1, '100', 'manual']])
-  checks.push('Attaching a 10% trailing stop initialized its $99 trigger at the next $110 receipt. An oversell rejection displayed the backend reason and left the fills unchanged.')
+  checks.push('The ticket omits Attach. A direct API attachment initialized its 10% trailing stop at $99 on the next $110 receipt. The oversell dialog showed the backend reason and fills stayed unchanged.')
 
   // A preview frontend may point at a backend that predates conditional orders.
   // Re-create that account response without changing the isolated service.

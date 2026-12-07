@@ -51,18 +51,19 @@ await page.route('**/api/voice/sessions',async route=>{
 async function closeRemote(){await page.evaluate(()=>{window.__remotePeer?.close();window.__remoteAudio?.dest.stream.getTracks().forEach(t=>t.stop());window.__remoteAudio?.osc.stop();window.__remoteAudio?.ac.close()})}
 try{
  await page.goto(base,{waitUntil:'networkidle'})
- await until(async()=>listAttempts>=2&&await button('Start voice').isEnabled())
- assert.equal(await page.getByText('Cannot load saved decisions',{exact:true}).count(),0)
- checks.push('Initial saved-decision HTTP 503 retries automatically; selected record loads, error clears and Start voice enables')
  await page.getByRole('tab', {name:'AI', exact:true}).click()
- await page.getByRole('button', { name: 'Choose decision', exact: true }).click()
- await until(async()=>await page.locator('#voice-decision option').count()>1)
- const list=await(await page.request.get(base+'/api/voice/decisions')).json();const selected=list.find(d=>d.proposal==='hold');assert(selected)
- await page.locator('#voice-decision').selectOption(selected.id)
- await until(async()=>(await page.locator('#voice-selected').textContent()).includes(selected.id))
+ const chat = page.getByRole('region',{name:'Desk Assistant',exact:true})
+ const startVoice = chat.getByRole('button',{name:'Start voice',exact:true})
+ await until(async()=>listAttempts>=2&&!!await page.locator('#voice-selected').getAttribute('data-decision-id'))
+ assert(!(await chat.getByText('Cannot load saved decisions',{exact:true}).isVisible()))
+ assert(!(await chat.locator('.voice-panel').isVisible()))
+ checks.push('Initial saved-decision HTTP 503 retries automatically and the selected record loads')
+ const list=await(await page.request.get(base+'/api/voice/decisions')).json();const [selected, earlier]=list
+ await until(async()=>await page.locator('#voice-selected').getAttribute('data-decision-id') === selected.id)
+ assert.equal(await startVoice.evaluate(el=>el.form.querySelector('textarea').id),'desk-chat-question')
  const record=await(await page.request.get(base+'/api/voice/decisions/'+selected.id)).json()
  assert.equal(record.paper_outcome.trade_recorded,false);assert.equal(record.current_recorded_account.cash,'948')
- await button('Start voice').click();await until(async()=>(await page.locator('#voice-status').textContent()).startsWith('Voice connected'))
+ await startVoice.click();await until(async()=>(await page.locator('#voice-status').textContent()).startsWith('Voice connected'))
  assert.equal(await page.locator('#voice-microphone').textContent(),'Mic on')
  await button('Trade').click()
  await page.getByRole('button', { name: 'Voice active', exact: true }).click()
@@ -73,14 +74,39 @@ try{
   ['What did the agents decide for this symbol?','For AAPL the analyst proposed hold, the reviewer accepted, and Python validation was valid. '],
   ['What happened to the paper account?','No fill is linked to this decision. The recorded account has 948 cash and 4 AAPL shares. '],
  ]){
-  await page.evaluate(({question,reply})=>{window.__remoteDc.send(JSON.stringify({type:'session.input_transcript.delta',delta:question+' ',start_ms:0,end_ms:1}));window.__remoteDc.send(JSON.stringify({type:'session.output_transcript.delta',delta:reply,start_ms:2,end_ms:3}))},{question,reply})
-  await until(async()=>(await page.locator('[data-speaker="Assistant"]').textContent()).includes(reply));heard.push({question,mocked_reply:reply})
+  await page.evaluate(({question,reply})=>{
+   for(const [speaker,text] of [['input',question],['output',reply]]) {
+    const midpoint=Math.floor(text.length/2)
+    for(const delta of [text.slice(0,midpoint),text.slice(midpoint)]) {
+     window.__remoteDc.send(JSON.stringify({type:'session.'+speaker+'_transcript.delta',item_id:question+speaker,delta}))
+    }
+   }
+  },{question,reply})
+  await until(async()=>(await page.locator('#voice-transcript [data-speaker="Assistant"]').last().textContent()).includes(reply));heard.push({question,mocked_reply:reply})
  }
  assert.equal((await(await page.request.get(backend+'/fixture/voice-calls')).json()).length,1)
+ assert.equal(await page.locator('#voice-chooser').isVisible(),false)
+ assert.equal(await page.locator('audio').isVisible(),false)
+ assert.equal(await page.locator('#voice-transcript [data-speaker="Assistant"]').last().isVisible(),false)
  await page.locator('.voice-panel').screenshot({path:resolve(output,'two-way-session.png')})
+ await page.locator('#voice-transcript summary').click()
+ assert(await page.locator('#voice-transcript [data-speaker="Assistant"]').last().isVisible())
+ assert.deepEqual(await page.locator('#voice-transcript .chat-bubble').evaluateAll(nodes => nodes.map(node=>node.dataset.speaker)), ['You','Assistant','You','Assistant'])
+ await page.locator('.voice-panel').screenshot({path:resolve(output,'voice-bubbles.png')})
+ await page.locator('#voice-transcript summary').click()
+ await page.setViewportSize({width:390,height:844})
+ if(await button('Close paper trading').isVisible())await button('Close paper trading').click()
+ await page.getByRole('navigation',{name:'Mobile workspace'}).getByRole('button',{name:'AI',exact:true}).click()
+ await page.locator('.voice-panel').screenshot({path:resolve(output,'active-phone.png')})
+ await page.setViewportSize({width:1380,height:900})
  await button('End voice').click();await until(async()=>(await page.locator('#voice-status').textContent()).includes('Voice ended'));await released()
  assert.deepEqual(await page.evaluate(()=>window.__sent.map(e=>e.type)),['session.close']);await closeRemote()
- checks.push('Mocked provider, real local WebRTC media pair: two questions/captions in one session, incoming/outgoing audio tracks, selected SQLite context, End releases native microphone tracks/peer/audio')
+ checks.push('The composer waveform starts voice on the latest saved decision. Mocked provider, real local WebRTC media pair: two questions and captions, audio tracks and End releases microphone, peer and audio')
+ await button('Choose decision').click()
+ await page.locator('#voice-decision').selectOption(earlier.id)
+ await until(async()=>await page.locator('#voice-selected').getAttribute('data-decision-id') === earlier.id)
+ assert.equal((await(await page.request.get(backend+'/fixture/voice-calls')).json()).length,1)
+ checks.push('An earlier saved decision can be selected inside chat without opening the microphone')
  await page.evaluate(()=>window.__deny=true);await button('Start voice').click()
  await until(async()=>(await page.locator('#voice-status').textContent()).includes('permission denied'));await released()
  assert.equal((await(await page.request.get(backend+'/fixture/voice-calls')).json()).length,1)
@@ -93,7 +119,10 @@ try{
  await page.evaluate(()=>window.__delay=true);await button('Start voice').click();await until(async()=>page.evaluate(()=>!!window.__resolveMic))
  await button('End voice').click();await page.evaluate(()=>window.__resolveMic());await until(async()=>page.evaluate(()=>window.__streams.every(s=>s.getTracks().every(t=>t.readyState==='ended'))));await released()
  checks.push('Denied microphone makes no provider call; failed provider, RTC disconnect and End during pending permission release all tracks and peers')
- await page.setViewportSize({width:390,height:844});await page.locator('.voice-panel').screenshot({path:resolve(output,'voice-mobile.png')})
+ await page.setViewportSize({width:390,height:844})
+ if(await button('Close paper trading').isVisible())await button('Close paper trading').click()
+ await page.getByRole('navigation', {name:'Mobile workspace'}).getByRole('button', {name:'AI',exact:true}).click()
+ await page.locator('.voice-panel').screenshot({path:resolve(output,'voice-mobile.png')})
  const box=await page.locator('.voice-panel').boundingBox();assert(box.x>=0&&box.x+box.width<=391);assert.deepEqual(errors,[])
  console.log(JSON.stringify({checks,decision_id:selected.id,mocked_conversation:heard,record,provider_calls:await(await page.request.get(backend+'/fixture/voice-calls')).json()}))
 }catch(e){await page.screenshot({path:resolve(output,'failure.png'),fullPage:true}).catch(()=>{});throw e}

@@ -1,3 +1,4 @@
+import { controlIcon } from './control-icon.js'
 import { h } from 'vue'
 
 function icon(path) {
@@ -22,8 +23,8 @@ export default {
           ]),
         ]),
         h('div', { class: 'header-actions' }, [
-          props.voiceOn ? h('button', { class: 'session-action', onClick: () => emit('voice') }, 'Voice active') : null,
-          props.automationOn ? h('button', { class: 'session-action', onClick: () => emit('stop') }, 'Stop automation') : null,
+          props.voiceOn ? h('button', { class: 'session-action control-icon active-voice', title: 'Return to voice session', 'aria-label': 'Voice active', onClick: () => emit('voice') }, controlIcon('voice')) : null,
+          props.automationOn ? h('button', { class: 'session-action control-icon stop-control', title: 'Stop automation', 'aria-label': 'Stop automation', onClick: () => emit('stop') }, controlIcon('stop')) : null,
           h('label', { class: 'sr-only', for: 'mode' }, 'Market mode'),
           h('select', { id: 'mode', class: 'mode-select', value: props.mode, onChange: e => emit('mode', e.target.value) },
             [h('option', { value: 'live' }, 'Live'), h('option', { value: 'replay' }, 'Replay')]),

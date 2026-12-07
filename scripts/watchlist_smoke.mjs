@@ -50,11 +50,16 @@ async function checkSectorToggleAlignment(toggle, expands) {
 }
 
 async function checkMobileSectorToggle() {
-  const phone = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
+  const phone = await browser.newPage({
+    viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, reducedMotion: 'reduce',
+  })
   try {
     await phone.goto(page.url())
     await phone.getByRole('navigation', { name: 'Mobile workspace' })
       .getByRole('button', { name: 'Watchlist', exact: true }).tap()
+    await phone.getByRole('heading', { name: 'Market', exact: true }).waitFor()
+    assert.equal(await phone.getByRole('heading', { name: 'Watchlist', exact: true }).count(), 0)
+    checks.push('Phone Watchlist starts with Market and desktop keeps the Watchlist heading')
     const sectors = phone.getByRole('region', { name: 'Sector', exact: true })
     const expand = sectors.getByRole('button', { name: 'Expand all sectors', exact: true })
     const collapse = sectors.getByRole('button', { name: 'Collapse all sectors', exact: true })
@@ -149,6 +154,14 @@ async function checkStarred() {
   const url = page.url()
   const key = 'arbitrade.mobile.favorites.v1'
   const region = browserPage => browserPage.getByRole('region', { name: 'Starred', exact: true })
+  const starAppearance = async (star, filled) => {
+    const { background, fill, stroke } = await star.evaluate(button => {
+      const icon = getComputedStyle(button.querySelector('svg path'))
+      return { background: getComputedStyle(button).backgroundColor, fill: icon.fill, stroke: icon.stroke }
+    })
+    assert.equal(fill, filled ? stroke : 'none', 'Only starred charts should have a filled star')
+    return background
+  }
   const confirmRemoval = async (browserPage, action, symbol, accept) => {
     const prompt = browserPage.waitForEvent('dialog', { timeout: 10000 }).then(async dialog => {
       const message = dialog.message()
@@ -166,34 +179,34 @@ async function checkStarred() {
     await starred.getByText('Star a chart to add it here.').waitFor()
     await desktop.getByRole('button', { name: 'Open AMD chart' }).click()
     const star = desktop.getByRole('button', { name: 'Star AMD', exact: true })
+    const background = await starAppearance(star, false)
     await star.click()
     await openAMD.waitFor()
+    assert.equal(await starAppearance(star, true), background, 'Starring should keep the desktop button background')
     await desktop.getByRole('button', { name: 'Collapse Technology/AI' }).click()
     await openAMD.waitFor()
     if (stage === 'quotes') await starred.getByText('105.00', { exact: true }).waitFor()
     assert.equal((await desktop.evaluate(key => JSON.parse(localStorage.getItem(key)), key)).AMD, false)
     await desktop.reload()
     assert.equal(await star.getAttribute('aria-pressed'), 'true')
+    const rowActions = desktop.getByRole('group', { name: 'Starred actions' })
     await openAMD.click({ button: 'right' })
-    const remove = desktop.getByRole('button', { name: 'Delete', exact: true })
-    await confirmRemoval(desktop, () => remove.click(), 'AMD', false)
-    await openAMD.waitFor()
+    assert.equal(await rowActions.count(), 0, 'Right-click should leave Starred rows without app actions')
     await openAMD.press('Shift+F10')
-    await remove.press('Escape')
-    await remove.waitFor({ state: 'hidden' })
-    await openAMD.click({ button: 'right' })
-    await confirmRemoval(desktop, () => remove.click(), 'AMD', true)
-    await openAMD.waitFor({ state: 'detached' })
-    assert.equal(await star.getAttribute('aria-pressed'), 'false')
-    await star.click()
+    assert.equal(await rowActions.count(), 0, 'Shift+F10 should leave Starred rows without app actions')
+    await openAMD.press('Escape')
+    await openAMD.press('Enter')
+    assert.deepEqual(await desktop.evaluate(key => JSON.parse(localStorage.getItem(key)), key), { AMD: false })
     await confirmRemoval(desktop, () => star.click(), 'AMD', false)
     assert.equal(await star.getAttribute('aria-pressed'), 'true')
+    await openAMD.waitFor()
     await confirmRemoval(desktop, () => star.click(), 'AMD', true)
     await starred.getByText('Star a chart to add it here.').waitFor()
     await desktop.reload()
     assert.equal(await star.getAttribute('aria-pressed'), 'false')
     assert.deepEqual(await desktop.evaluate(key => JSON.parse(localStorage.getItem(key)), key), {})
-    checks.push('Desktop Starred persists additions across reload and confirms removal by right-click Delete or the chart star')
+    checks.push('Desktop Starred persists across reload, has no row action on right-click or Shift+F10, and removes tickers through the chart star')
+    checks.push('Desktop chart star fills without changing the button background')
     if (stage === 'quotes') checks.push('Starred retains the AMD quote after Technology/AI collapses')
   } finally {
     await desktop.close()
@@ -211,40 +224,41 @@ async function checkStarred() {
     assert.deepEqual(await phone.locator('section.watch-group').evaluateAll(items => items.map(group => group.getAttribute('aria-label'))),
       ['Market', 'Starred', 'Sector', 'Benchmark ETFs'])
     const openAMD = starred.getByRole('button', { name: 'Open AMD chart' })
-    await openAMD.tap()
-    assert.equal(await phone.getByRole('button', { name: 'New candle notifications for AMD' }).getAttribute('aria-pressed'), 'true')
-    const star = phone.getByRole('button', { name: 'Star AMD', exact: true })
-    await confirmRemoval(phone, () => star.tap(), 'AMD', true)
-    await star.tap()
-    await nav('Watchlist').tap()
-
+    await openAMD.scrollIntoViewIfNeeded()
+    const box = await openAMD.boundingBox()
+    const x = box.x + 94
+    const y = box.y + box.height / 2
     const session = await phone.context().newCDPSession(phone)
-    const remove = starred.getByRole('button', { name: 'Remove', exact: true })
-    async function swipe(dx) {
-      const box = await openAMD.boundingBox()
-      const x = box.x + 94
-      const y = box.y + box.height / 2
-      for (const [type, touchPoints] of [
-        ['touchStart', [{ x, y }]],
-        ['touchMove', [{ x: x + dx / 2, y }]],
-        ['touchMove', [{ x: x + dx, y }]],
-        ['touchEnd', []],
-      ]) await session.send('Input.dispatchTouchEvent', { type, touchPoints })
-    }
-    await swipe(-78)
-    await remove.waitFor()
+    for (const [type, touchPoints] of [
+      ['touchStart', [{ x, y }]],
+      ['touchMove', [{ x: x - 39, y }]],
+      ['touchMove', [{ x: x - 78, y }]],
+      ['touchEnd', []],
+    ]) await session.send('Input.dispatchTouchEvent', { type, touchPoints })
+    assert.equal(await starred.getByRole('button', { name: 'Remove', exact: true }).count(), 0,
+      'A left swipe within a Starred row should leave it without a Remove button')
     assert.equal(await nav('Watchlist').getAttribute('aria-current'), 'page')
-    await confirmRemoval(phone, () => remove.tap(), 'AMD', false)
-    await remove.waitFor()
-    await swipe(78)
-    await remove.waitFor({ state: 'hidden' })
-    await swipe(-78)
-    await confirmRemoval(phone, () => remove.tap(), 'AMD', true)
-    await starred.getByText('Star a chart to add it here.').waitFor()
-    await nav('Chart').tap()
+    assert.deepEqual(await phone.evaluate(key => JSON.parse(localStorage.getItem(key)), key), { AMD: true })
+
+    await openAMD.tap()
+    const star = phone.getByRole('button', { name: 'Star AMD', exact: true })
+    assert(await phone.getByRole('button', { name: 'Chart alerts for AMD' }).isEnabled())
+    await confirmRemoval(phone, () => star.tap(), 'AMD', false)
+    assert.equal(await star.getAttribute('aria-pressed'), 'true')
+    await confirmRemoval(phone, () => star.tap(), 'AMD', true)
     assert.equal(await star.getAttribute('aria-pressed'), 'false')
+    const background = await starAppearance(star, false)
+    await nav('Watchlist').tap()
+    await starred.getByText('Star a chart to add it here.').waitFor()
     assert.deepEqual(await phone.evaluate(key => JSON.parse(localStorage.getItem(key)), key), {})
-    checks.push('Phone Starred retains existing favorites and candle settings, opens charts, reveals Remove on a left swipe, and handles cancel and confirm')
+    await nav('Chart').tap()
+    await star.tap()
+    assert.equal(await starAppearance(star, true), background, 'Starring should keep the phone button background')
+    await nav('Watchlist').tap()
+    await openAMD.waitFor()
+    assert.deepEqual(await phone.evaluate(key => JSON.parse(localStorage.getItem(key)), key), { AMD: false })
+    checks.push('Phone Starred survives a left swipe with its candle setting, opens the chart on tap, and supports removing and re-adding via the chart star')
+    checks.push('Phone chart star fills without changing the button background')
   } finally {
     await phone.close()
   }
@@ -443,6 +457,7 @@ async function checkLiveTicks() {
 try {
   await page.goto('http://127.0.0.1:' + process.env.ARBITRADE_FRONTEND_PORT)
   if (stage === 'live') await checkLiveTicks()
+  else if (stage === 'starred') await checkStarred()
   else {
     await checkLayout()
     await checkSingleLineCells()

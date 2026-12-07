@@ -22,6 +22,10 @@ export async function requestDeskAgent(question, captureChart, conversationId, d
   if (strategy) request.strategy = strategy
   const capture = await captureChart?.()
   if (capture) request.capture = capture
+  return postDeskQuestion(request)
+}
+
+export async function postDeskQuestion(request) {
   const response = await fetch('/api/desk-agent', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },

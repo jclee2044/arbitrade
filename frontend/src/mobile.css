@@ -1,13 +1,17 @@
 @media (max-width: 700px) {
   :root {
-    --phone-bottom: calc(10px + env(safe-area-inset-bottom));
+    /* Safari can expose the page canvas above the masthead during a pull. */
+    background-color: var(--emerald);
+    /* The space below the tab labels already provides part of the home indicator clearance. */
+    --phone-bottom: max(10px, calc(env(safe-area-inset-bottom, 0px) - 20px));
     --mobile-nav-height: calc(62px + var(--phone-bottom));
+    --mobile-workspace-height: calc(100dvh - var(--app-safe-top) - var(--header) - var(--mobile-nav-height));
     --header: 50px;
     --sheet-bg: #202125;
   }
   /* Keep screen scrolling out of the viewport that anchors the navigation. */
   html, body { overflow: hidden; overscroll-behavior: none; }
-  #app { height: 100dvh; }
+  #app { height: 100dvh; padding-bottom: 0; }
   .masthead { padding: 0 16px; background: var(--emerald); border-color: var(--emerald); }
   .masthead .mode-select { background: var(--parchment); color: var(--emerald); color-scheme: light; border-radius: 5px; padding-inline: 9px; }
   .masthead .mode-select option { background: var(--parchment); color: var(--emerald); }
@@ -16,11 +20,12 @@
   #desk {
     min-height: 0; margin-bottom: var(--mobile-nav-height);
     overflow: hidden auto; overscroll-behavior: contain;
+    background-color: var(--cream);
   }
   .workspace { display: block; }
   .workspace .market-desk {
     padding: 10px 14px 8px;
-    min-height: calc(100dvh - var(--header) - var(--mobile-nav-height));
+    min-height: var(--mobile-workspace-height);
   }
   .workspace:not([data-mobile-page="chart"]) .market-desk {
     /* AI capture and drawings use the same measured chart in every tab. */
@@ -44,7 +49,12 @@
     touch-action: pan-y;
     position: fixed; z-index: 7; inset: auto 0 0; display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr)); height: var(--mobile-nav-height);
-    padding-bottom: var(--phone-bottom); border-top: 1px solid var(--rule); background: var(--cream);
+    padding: 0 var(--app-safe-right) var(--phone-bottom) var(--app-safe-left); border-top: 1px solid var(--rule); background: var(--cream);
+  }
+  .mobile-nav::before {
+    content: ''; position: absolute; inset: 5px auto calc(5px + var(--phone-bottom)) calc(10px + var(--app-safe-left));
+    width: calc((100% - var(--app-safe-left) - var(--app-safe-right)) / 4 - 20px); border-radius: 10px; background: #c1dabc; pointer-events: none;
+    transform: translateX(calc(var(--mobile-tab-index) * (100% + 20px)));
   }
   .mobile-nav button {
     display: grid; grid-template-rows: 24px auto; place-items: center; align-content: center; gap: 2px;
@@ -52,10 +62,6 @@
     padding-inline: 2px; font-size: 12px; color: var(--muted); border: 0; background: transparent;
   }
   .mobile-nav button[data-highlight] { color: var(--emerald); font-weight: 750; }
-  .mobile-nav button[data-highlight]::before {
-    content: ''; position: absolute; inset: 5px 10px; z-index: -1;
-    border-radius: 10px; background: #c1dabc; pointer-events: none;
-  }
   .mobile-nav button[value="chart"] svg { color: var(--emerald); }
   .workspace .study-rail { top: auto; height: auto; max-height: none; margin: 0; }
   .workspace.rail-closed .study-rail, .study-rail .rail-heading, .study-rail .collapse-rail { display: none; }
@@ -63,19 +69,12 @@
   .workspace .rail-reveal, .workspace .rail-track { transition: none; }
   .rail-pane[inert] { display: none; }
   .rail-pane { padding: 0 16px 24px; }
+  .pane-watchlist > h2 { display: none; }
   .workspace:is([data-mobile-page="ai"],[data-mobile-page="watchlist"]) .study-rail {
-    min-height: calc(100dvh - var(--header) - var(--mobile-nav-height)); background: var(--cream); color: var(--ink);
+    min-height: var(--mobile-workspace-height); background: var(--cream); color: var(--ink);
   }
-  .mobile-ai-heading { margin: 18px 0; }
-  .mobile-ai-heading p { color: var(--muted); margin: 6px 0 16px; }
-  .rail-ai { --muted: #53645c; --ice: var(--emerald); --button-fill: var(--parchment); }
-  .rail-ai :is(.desk-chat,.desk-chat-turn,.voice-panel) { border-color: var(--rule); }
-  .rail-ai .desk-chat textarea { background: var(--parchment); }
-  .rail-ai button.primary, .rail-ai button.primary:hover { background: var(--parchment); color: var(--emerald); }
-  .rail-ai .desk-chat-question, .rail-ai :is(summary,.review-link,.text-button,.summary-meta,.bar-state,.candle-reading,.voice-intro,.study-readings) { color: var(--emerald); }
-  .rail-ai button.text-button, .rail-ai button.review-link { color: var(--emerald); }
-
-  .rail-ai [role=alert] { color: var(--maroon); }
+  /* Let vertical touch scrolling reach the workspace through the watchlist rail. */
+  .workspace[data-mobile-page="watchlist"] #rail-content { overscroll-behavior-y: auto; }
   .watch-group { border: 0; background: transparent; margin-top: 10px; overflow-x: auto; }
   .watch-group h3 { padding: 4px 0; color: var(--emerald); font: 22px var(--serif); }
   .watch-group .watch-sector-toggle { width: 44px; height: 36px; color: var(--emerald); }
@@ -88,14 +87,8 @@
   .watch-group tbody :is(th,td) { padding-block: 1px; }
   .watch-group .watch-name { min-height: 32px; font-weight: 650; text-align: left; }
   .watch-empty { background: transparent; padding-inline: 0; }
-  .watch-starred > :is(th,td) { touch-action: pan-y; }
-  .watch-swiped { position: sticky; right: 0; }
-  .watch-group .watch-remove {
-    position: absolute; z-index: 1; inset: 0 0 0 auto; width: 78px;
-    background: var(--maroon); color: white; font-weight: 650;
-  }
   #paper-workspace {
-    z-index: 9; inset: auto 0 0; width: 100%; height: var(--sheet-height, auto); max-height: 78dvh; overflow-y: auto;
+    z-index: 9; inset: auto 0 0; width: 100%; height: var(--sheet-height, 68dvh); max-height: 78dvh; overflow-y: auto;
     padding: 0 16px calc(18px + env(safe-area-inset-bottom)); border-radius: 16px 16px 0 0;
     scroll-padding-block-start: calc(56px + 2.22rem);
   }
@@ -111,6 +104,24 @@
   .mobile-notice { position: fixed; z-index: 9; bottom: var(--mobile-nav-height); left: 10px; background: var(--emerald); color: white; }
 }
 
+@media (max-width: 700px) and (prefers-reduced-motion: no-preference) {
+  html[data-mobile-edge-slide] { view-transition-name: none; }
+  html[data-mobile-edge-slide="left"] { --mobile-edge-distance: -100%; }
+  html[data-mobile-edge-slide="right"] { --mobile-edge-distance: 100%; }
+  html[data-mobile-edge-slide] { --mobile-edge-timing: 360ms cubic-bezier(.22,.68,.22,1) both; }
+  html[data-mobile-edge-slide] #desk { view-transition-name: mobile-edge-desk; }
+  html[data-mobile-edge-slide]::view-transition { pointer-events: none; }
+  ::view-transition-group(mobile-edge-desk) { overflow: clip; }
+  ::view-transition-old(mobile-edge-desk) {
+    mix-blend-mode: normal; animation: mobile-edge-exit var(--mobile-edge-timing);
+  }
+  ::view-transition-new(mobile-edge-desk) {
+    mix-blend-mode: normal; animation: mobile-edge-enter var(--mobile-edge-timing);
+  }
+  @keyframes mobile-edge-exit { to { transform: translateX(var(--mobile-edge-distance)); } }
+  @keyframes mobile-edge-enter { from { transform: translateX(calc(-1 * var(--mobile-edge-distance))); } }
+}
+
 @media (max-width: 700px) {
   #app, #app * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
   #app .ticker-form input { -webkit-user-select: text; user-select: text; }
@@ -124,8 +135,9 @@
   }
   .hover-card-mobile .facts { margin: 3px 0 0; row-gap: 2px; }
   #desk:has(.workspace[data-mobile-page="chart"]:not(.parked)) { overflow: hidden; }
+  .workspace[data-mobile-page="chart"] { height: 100%; min-height: 0; }
   .workspace[data-mobile-page="chart"] .market-desk {
-    height: calc(100dvh - var(--header) - var(--mobile-nav-height)); min-height: 0;
+    height: 100%; min-height: 0;
   }
   .market-column { min-height: 0; }
   .market-column .plot-wrap { min-height: 0; margin-right: -14px; }
@@ -181,6 +193,7 @@
   #timeframe:has([data-preview]) button { color: var(--muted); background: transparent; border-color: transparent; }
   #timeframe button[data-preview] { color: white; background: transparent; }
   @media (prefers-reduced-motion: no-preference) {
+    .mobile-nav::before { transition: transform 240ms cubic-bezier(.22,.68,.2,1), background-color 240ms ease; }
     .workspace[data-tools-sheet] .study-rail { animation: sheet-rise 260ms cubic-bezier(.18,.74,.28,1); }
     #paper-workspace { transition: transform 260ms cubic-bezier(.18,.74,.28,1), visibility 0s; }
     #paper-workspace[inert] { transition-delay: 0s, 260ms; }
@@ -190,28 +203,4 @@
     #timeframe::before, .pull-reveal { transition: none; }
   }
   .drawing-delete { min-height: 44px; padding: 0 14px; }
-}
-
-@media (max-width: 700px) {
-  .pane-watchlist .market-analysis-link {
-    display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; margin: 8px 0 16px;
-    padding: 8px 14px; border: 2px solid #26342f; border-radius: 6px; background: var(--emerald);
-    color: var(--cream); text-align: left; font-weight: 650;
-  }
-  .market-analysis-link span { margin-left: auto; font-size: 20px; }
-  .market-analysis-page { padding: 14px 0 24px; overflow-wrap: anywhere; }
-  .market-analysis-page .analysis-back { padding-left: 0; border: 0; background: transparent; color: var(--emerald); }
-  .market-analysis-page h2 { margin: 12px 0 4px; }
-  .market-analysis-page h3 { font: 23px var(--serif); margin: 18px 0 8px; }
-  .market-analysis-page p { margin: 7px 0; }
-  .market-analysis-page small, .analysis-schedule { display: block; color: var(--muted); }
-  .analysis-settings { display: grid; gap: 7px; justify-items: start; margin: 16px 0; }
-  .analysis-settings form, .analysis-settings label { display: grid; width: 100%; gap: 8px; }
-  .analysis-settings textarea { width: 100%; padding: 9px; font: inherit; }
-  .analysis-stock { border-top: 1px solid var(--rule); padding: 10px 0; }
-  .analysis-stock summary { cursor: pointer; }
-  .analysis-stock summary span { margin-left: 10px; }
-  .analysis-stock dl div { display: flex; justify-content: space-between; gap: 8px; }
-  .analysis-stock dd { margin: 0; }
-  .market-analysis-page article > small:last-child { margin: 12px 0; }
 }

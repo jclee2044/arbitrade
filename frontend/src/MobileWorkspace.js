@@ -5,8 +5,9 @@ import { readAlertLink, useChartAlerts } from './chart-alerts.js'
 import { useSlidingSelector } from './useSlidingSelector.js'
 
 const tabs = ['Watchlist', 'Chart', 'AI', 'Backtest']
+const tabValues = tabs.map(label => label.toLowerCase())
 const tabStorageKey = 'arbitrade.mobile.tab'
-const isMobileTab = page => tabs.some(label => label.toLowerCase() === page)
+const isMobileTab = page => tabValues.includes(page)
 
 export function useMobileTab() {
   let saved
@@ -35,17 +36,122 @@ function icon(name, filled = false) {
 }
 
 export const MobileNavigation = {
-  props: { active: String }, emits: ['select'],
+  props: { active: String, reportOpen: Boolean }, emits: ['select'],
   setup(props, { emit }) {
-    const select = tab => { if (tab !== props.active) emit('select', tab) }
+    const select = tab => { if (tab !== props.active || props.reportOpen) emit('select', tab) }
     const { preview, drag } = useSlidingSelector(select, { horizontalOnly: true })
-    return () => h('nav', { ...drag, class: 'mobile-nav', 'aria-label': 'Mobile workspace' }, tabs.map(label => h('button', {
-        value: label.toLowerCase(),
-        'aria-current': props.active === label.toLowerCase() ? 'page' : undefined,
-        'data-highlight': (preview.value ?? props.active) === label.toLowerCase() || undefined,
-        onClick: event => { if (event.detail === 0) select(label.toLowerCase()) },
-      }, [icon(label), label])))
+    return () => {
+      const highlighted = preview.value ?? props.active
+      return h('nav', { ...drag, class: 'mobile-nav', 'aria-label': 'Mobile workspace',
+        style: { '--mobile-tab-index': tabValues.indexOf(highlighted) },
+      }, tabs.map((label, index) => {
+        const value = tabValues[index]
+        return h('button', { value,
+          'aria-current': props.active === value ? 'page' : undefined,
+          'data-highlight': highlighted === value || undefined,
+          onClick: event => { if (event.detail === 0) select(value) },
+        }, [icon(label), label])
+      }))
+    }
   },
+}
+
+const mobileScreens = {
+  watchlist: '.pane-watchlist',
+  chart: '.market-desk',
+  ai: '.pane-ai',
+  report: '.market-analysis-page',
+  backtest: '#backtest-workspace',
+}
+const screenOrder = Object.keys(mobileScreens)
+
+export function useMobileScreenMotion(desk, activeScreen, navigate) {
+  const root = document.documentElement
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
+  let slide = null
+  function clearSlide() {
+    slide = null
+    delete root.dataset.mobileEdgeSlide
+  }
+  function cancelSlide() {
+    slide?.transition.skipTransition()
+    clearSlide()
+  }
+  onBeforeUnmount(cancelSlide)
+  watch(activeScreen, (screen, previous, onCleanup) => {
+    if (slide?.destination === screen) return
+    if (slide) cancelSlide()
+    if (!screen || !previous || reducedMotion.matches) return
+    const pane = desk.value?.querySelector(mobileScreens[screen])
+    if (!pane) return
+    const from = screenOrder.indexOf(screen) > screenOrder.indexOf(previous) ? 18 : -18
+    const motion = pane.animate([{ translate: `${from}px`, opacity: .55 }, { translate: '0px', opacity: 1 }],
+      { duration: 240, easing: 'cubic-bezier(.22,.68,.2,1)' })
+    onCleanup(() => motion.cancel())
+  }, { flush: 'post' })
+
+  return (destination, direction) => {
+    if (!document.startViewTransition || reducedMotion.matches) return navigate(destination)
+    if (slide) cancelSlide()
+    const previous = activeScreen.value
+    root.dataset.mobileEdgeSlide = direction > 0 ? 'right' : 'left'
+    const transition = document.startViewTransition(() => {
+      if (slide?.transition === transition && activeScreen.value === previous) return navigate(destination)
+    })
+    slide = { destination, transition }
+    const finish = () => { if (slide?.transition === transition) clearSlide() }
+    transition.finished.then(finish, finish)
+  }
+}
+
+const swipeEdge = 24
+const edgeDestinations = {
+  watchlist: { right: 'chart' },
+  chart: { left: 'watchlist', right: 'ai' },
+  ai: { left: 'chart', right: 'backtest' },
+  backtest: { left: 'ai' },
+}
+
+export function useMobileEdgeSwipe(activePage, navigate) {
+  let origin = null
+  function reset() { origin = null }
+  function travel(touch) {
+    const inward = (touch.clientX - origin.x) * origin.direction
+    return { inward, vertical: Math.abs(touch.clientY - origin.y) }
+  }
+  return {
+    onTouchstartCapture(event) {
+      reset()
+      if (event.touches.length !== 1) return
+      const page = activePage()
+      const { clientX: x, clientY: y } = event.touches[0]
+      const side = x <= swipeEdge ? 'left' : x >= window.innerWidth - swipeEdge ? 'right' : null
+      const destination = edgeDestinations[page]?.[side]
+      if (!destination) return
+      if (page === 'chart' && event.target.closest('#timeframe, .drawing-layer, input, textarea, select')) return
+      origin = { x, y, page, destination, direction: side === 'left' ? 1 : -1 }
+      // Reserve single touches on the canvas edge before the plot starts a pan or a candle hold.
+      if (page === 'chart' && event.target.closest('.chart')) event.stopPropagation()
+    },
+    onTouchmoveCapture(event) {
+      if (!origin) return
+      if (!event.cancelable || event.touches.length !== 1 || origin.page !== activePage()) return reset()
+      const { inward, vertical } = travel(event.touches[0])
+      if (Math.max(Math.abs(inward), vertical) < 8) return
+      if (inward <= vertical * 1.5) return reset()
+      event.preventDefault()
+    },
+    onTouchendCapture(event) {
+      if (!origin || event.touches.length || origin.page !== activePage()) return reset()
+      const { inward, vertical } = travel(event.changedTouches[0])
+      const { destination, direction } = origin
+      reset()
+      if (inward < 64 || inward <= vertical * 1.5) return
+      event.preventDefault()
+      navigate(destination, direction)
+    },
+    onTouchcancelCapture: reset,
+  }
 }
 
 const storageKey = 'arbitrade.mobile.favorites.v1'
@@ -56,7 +162,7 @@ function readFavorites() {
   } catch { return {} }
 }
 
-// Keep the existing storage key so mobile stars and candle alerts carry over.
+// Keep the existing storage key so mobile stars carry over.
 export function useStarredCharts(market, mobile) {
   const favorites = ref(readFavorites())
   const message = ref('')
@@ -68,16 +174,16 @@ export function useStarredCharts(market, mobile) {
     try { localStorage.setItem(storageKey, JSON.stringify(next)) }
     catch { message.value = 'Starred charts are available for this session only.' }
   }
-  function remove(symbol, label) {
-    if (!Object.hasOwn(favorites.value, symbol) || !window.confirm('Remove ' + label + ' from Starred?')) return false
+  function toggle(label) {
+    const symbol = market.symbol
+    if (!favorite.value) {
+      save({ ...favorites.value, [symbol]: false })
+      return
+    }
+    if (!window.confirm('Remove ' + label + ' from Starred?')) return
     const next = { ...favorites.value }
     delete next[symbol]
     save(next)
-    return true
-  }
-  function toggle(label) {
-    if (favorite.value) remove(market.symbol, label)
-    else save({ ...favorites.value, [market.symbol]: false })
   }
   function sync(event) {
     if (event.key === storageKey || event.key === null) favorites.value = readFavorites()
@@ -85,13 +191,6 @@ export function useStarredCharts(market, mobile) {
   window.addEventListener('storage', sync)
   onBeforeUnmount(() => window.removeEventListener('storage', sync))
   watch([() => market.symbol, () => market.timeframe, () => market.mode, mobile], () => { message.value = '' })
-  watch(() => [market.symbol, market.timeframe, market.latest?.time, market.chartVerified, market.mode], (now, prev) => {
-    const [symbol, interval, time, verified, mode] = now
-    if (mobile.value && favorites.value[symbol] === true && mode === 'live' && prev[4] === mode &&
-      verified && prev[3] && symbol === prev[0] && interval === prev[1] && time > prev[2]) {
-      message.value = symbol + ' · New ' + interval + ' candle'
-    }
-  })
   function controls(label) {
     return h('div', { class: 'chart-star-actions' }, [
       h('button', { type: 'button', 'aria-label': 'Star ' + label, 'aria-pressed': favorite.value,
@@ -100,7 +199,7 @@ export function useStarredCharts(market, mobile) {
       mobile.value && market.mode === 'live' ? chartAlerts(icon('bell')) : null,
     ])
   }
-  return { favorites, controls, message, remove }
+  return { favorites, controls, message }
 }
 
 export function usePhoneTouch(workspace, refreshWorkspace) {
@@ -181,14 +280,14 @@ export function usePhoneTouch(workspace, refreshWorkspace) {
   return { pull, refreshing, strip }
 }
 
-// Drive all three phone sheets from their grab area. The contents keep native scrolling.
 export function useSheetDismiss(onClose) {
-  let drag, closing = false
+  let drag, touchDrag, closing = false
   function sheet() { return document.querySelector('[data-tools-sheet] .study-rail, #paper-workspace:not([inert])') }
   async function close() {
     const panel = sheet()
     if (!panel || closing) return
     closing = true
+    touchDrag = null
     const end = panel.offsetHeight
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     const motion = panel.animate([{ translate: '0 0px' }, { translate: '0 ' + end + 'px' }],
@@ -205,43 +304,103 @@ export function useSheetDismiss(onClose) {
     panel.style.removeProperty('--sheet-height')
     closing = false
   }
+  function startDrag(panel, y, time) {
+    return { panel, y, start: time, height: panel.offsetHeight,
+      previousHeight: panel.style.getPropertyValue('--sheet-height'), moved: false }
+  }
+  function resizeSheet(gesture, distance, time) {
+    gesture.moved = true
+    gesture.lastMove = time
+    gesture.panel.style.setProperty('--sheet-height', Math.max(110, gesture.height - distance) + 'px')
+  }
+  function isFlick(gesture, distance, time) {
+    const speed = distance / Math.max(1, time - gesture.start)
+    return distance >= 9 && speed >= .55 && time - gesture.lastMove < 100
+  }
+  function cancelDrag(gesture) {
+    if (gesture?.moved) gesture.panel.style.setProperty('--sheet-height', gesture.previousHeight)
+  }
+  function cancelTouch() {
+    cancelDrag(touchDrag)
+    touchDrag = null
+  }
+  const touch = {
+    onTouchstart(event) {
+      cancelTouch()
+      if (closing || event.touches.length !== 1 || event.target.closest('.sheet-grip')) return
+      const { clientX, clientY } = event.touches[0]
+      const backdrop = Boolean(event.target.closest('.mobile-sheet-backdrop'))
+      const upperHalf = clientY < window.innerHeight / 2
+      const panel = sheet()
+      if (panel && (backdrop || (upperHalf && panel.contains(event.target)))) {
+        touchDrag = { ...startDrag(panel, clientY, event.timeStamp), x: clientX, backdrop, upperHalf }
+      }
+    },
+    onTouchmove(event) {
+      if (!touchDrag) return
+      const gesture = touchDrag
+      const { clientX, clientY } = event.touches[0]
+      const distance = clientY - gesture.y
+      const sideways = Math.abs(clientX - gesture.x)
+      if (!gesture.moved) {
+        if (Math.max(Math.abs(distance), sideways) < 4) return
+        // Hand upward and horizontal gestures in the sheet to native scrolling.
+        if (!gesture.upperHalf || distance <= sideways) {
+          if (gesture.backdrop) event.preventDefault()
+          return cancelTouch()
+        }
+      }
+      if (!event.cancelable) return cancelTouch()
+      event.preventDefault()
+      resizeSheet(gesture, distance, event.timeStamp)
+    },
+    onTouchend(event) {
+      if (!touchDrag) return
+      const gesture = touchDrag
+      touchDrag = null
+      const { clientX, clientY } = event.changedTouches[0]
+      const distance = clientY - gesture.y
+      if (gesture.moved || gesture.backdrop) event.preventDefault()
+      const backdropTap = gesture.backdrop && !gesture.moved &&
+        Math.max(Math.abs(distance), Math.abs(clientX - gesture.x)) < 4
+      if (backdropTap || isFlick(gesture, distance, event.timeStamp)) close()
+    },
+    onTouchcancel: cancelTouch,
+  }
   function handle(label, id) {
     return h('button', { class: 'sheet-grip', id, 'aria-label': label,
       onVnodeBeforeUnmount(vnode) {
         vnode.el.closest('aside')?.style.removeProperty('--sheet-height')
         drag = null
+        touchDrag = null
       },
       onPointerdown(event) {
         if (closing || !event.isPrimary) return
         const panel = event.currentTarget.closest('aside')
-        drag = { panel, id: event.pointerId, y: event.clientY, start: event.timeStamp,
-          height: panel.offsetHeight, previousHeight: panel.style.getPropertyValue('--sheet-height'), moved: false }
+        drag = { ...startDrag(panel, event.clientY, event.timeStamp), id: event.pointerId }
         event.currentTarget.setPointerCapture(event.pointerId)
       },
       onPointermove(event) {
         if (drag?.id !== event.pointerId) return
         const distance = event.clientY - drag.y
         if (!drag.moved && Math.abs(distance) < 4) return
-        drag.moved = true
-        drag.lastMove = event.timeStamp
-        drag.panel.style.setProperty('--sheet-height', Math.max(110, drag.height - distance) + 'px')
+        resizeSheet(drag, distance, event.timeStamp)
       },
       onPointerup(event) {
         if (drag?.id !== event.pointerId) return
         const distance = event.clientY - drag.y
-        const speed = distance / Math.max(1, event.timeStamp - drag.start)
-        const flick = distance >= 9 && speed >= .55 && event.timeStamp - drag.lastMove < 100
+        const flick = isFlick(drag, distance, event.timeStamp)
         const tap = !drag.moved && Math.abs(distance) < 4
         drag = null
         if (tap || flick) close()
       },
       onPointercancel(event) {
         if (drag?.id !== event.pointerId) return
-        drag.panel.style.setProperty('--sheet-height', drag.previousHeight)
+        cancelDrag(drag)
         drag = null
       },
       onClick(event) { if (event.detail === 0) close() },
     })
   }
-  return { handle, close }
+  return { handle, close, touch }
 }

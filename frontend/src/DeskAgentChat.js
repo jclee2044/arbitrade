@@ -1,14 +1,30 @@
+import ChatBubble from './ChatBubble.js'
+import VoicePanel from './VoicePanel.js'
+import { aiDiamond } from './ai-diamond.js'
+import { controlIcon } from './control-icon.js'
 import { h, nextTick, reactive, ref } from 'vue'
-import { decisionDetails, strategyReading } from './desk-agent.js'
+import { decisionDetails, postDeskQuestion, strategyReading } from './desk-agent.js'
+
+function sendIcon() {
+  return h('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true' }, [
+    h('path', { fill: 'currentColor', d: 'M2 10.4 21.5 3l-3.6 18-6.2-4.8-3.3 3 .5-5.2 9-8.1-11 7.1z' }),
+  ])
+}
 
 export default {
-  props: { market: Object, decisionBusy: Boolean, presentAssessment: Function, strategy: Object, sessionLabel: String, idPrefix: { type: String, default: 'desk-chat' } },
-  emits: ['busy', 'new-chat'],
-  setup(props, { emit }) {
+  props: { showVoice: Boolean, market: Object, decisionBusy: Boolean, presentAssessment: Function, strategy: Object,
+    sessionLabel: String, chartLabel: String, decisionId: String, idPrefix: { type: String, default: 'desk-chat' } },
+  emits: ['busy', 'new-chat', 'pin', 'voice', 'voice-session'],
+  setup(props, { emit, expose }) {
     const question = ref('')
     const busy = ref(false)
     const transcript = ref(null)
     const messages = reactive([])
+    const voice = ref(null)
+    expose({
+      selectVoiceDecision: (id, reveal) => voice.value?.selectDecision(id, reveal),
+      focusVoice: () => voice.value?.focusVoice(),
+    })
     let conversationId
 
     function newChat() {
@@ -27,6 +43,7 @@ export default {
       const m = props.market
       const revision = m.chartRevision
       const id = conversationId ??= crypto.randomUUID()
+      if (props.decisionId) emit('pin', props.decisionId)
       const message = reactive({ question: text, revision, session: props.sessionLabel, pending: true })
       messages.push(message)
       question.value = ''
@@ -34,10 +51,13 @@ export default {
       emit('busy', true)
       let capture
       try {
-        const response = await m.askDeskAgent(text, { conversationId: id, strategy: props.strategy, capture: async () => {
+        const captureChart = async () => {
           if (!m.waiting && m.candles.length) capture = await m.captureVisibleChart()
           return capture
-        } })
+        }
+        const response = props.decisionId
+          ? await postDeskQuestion({ question: text, conversation_id: id, decision_id: props.decisionId })
+          : await m.askDeskAgent(text, { conversationId: id, strategy: props.strategy, capture: captureChart })
         if (id !== conversationId) return
         message.answer = response.answer
         message.tools = response.tool_results
@@ -69,10 +89,10 @@ export default {
       const facts = message.assessment && decisionDetails(message.assessment)
       const prior = message.previousAssessment && decisionDetails(message.previousAssessment)
       return h('article', { class: 'desk-chat-turn' }, [
-        message.session ? h('p', { class: 'fine-print' }, message.session) : null,
-        h('p', { class: 'desk-chat-question' }, message.question),
+        message.session && !props.decisionId ? h('p', { class: 'fine-print' }, message.session) : null,
+        h(ChatBubble, { class: 'desk-chat-question', speaker: 'You', text: message.question }),
         message.pending ? h('p', { role: 'status' }, 'Waiting for the assistant…') : null,
-        message.answer ? h('p', { class: 'desk-chat-answer' }, message.answer) : null,
+        message.answer ? h(ChatBubble, { class: 'desk-chat-answer', speaker: 'Assistant', text: message.answer }) : null,
         message.error ? h('p', { role: 'alert' }, `Assistant request failed · ${message.error}`) : null,
         message.reading ? h('p', { class: 'desk-chat-assessment' }, strategyReading(message.reading)) : null,
         facts ? h('div', { class: 'desk-chat-assessment' }, [
@@ -96,21 +116,42 @@ export default {
       ])
     }
 
-    return () => h('section', { class: 'desk-chat', 'aria-labelledby': props.idPrefix + '-title' }, [
+    function composer(call) {
+      return h('form', { onSubmit: send }, [
+        h('label', { for: props.idPrefix + '-question', class: 'sr-only' }, 'Message for Desk Assistant'),
+        h('textarea', { id: props.idPrefix + '-question', rows: props.showVoice ? 1 : 3, maxlength: 2000,
+          placeholder: props.showVoice ? 'Ask anything…' : props.decisionId ? (messages.length ? 'Ask a follow-up…' : 'Ask a question…')
+            : props.sessionLabel ? 'Ask why the strategy acted on this signal' : 'Ask about a rule or request a chart assessment', value: question.value,
+          onKeydown: event => {
+            if ((props.decisionId || props.showVoice) && event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
+              event.preventDefault(); event.currentTarget.form.requestSubmit()
+            }
+          },
+          onFocus: () => { if (props.decisionId) emit('pin', props.decisionId) },
+          onInput: event => { question.value = event.target.value } }),
+        h('button', { class: 'composer-icon', 'aria-label': 'Send', title: 'Send', type: 'submit', disabled: busy.value || props.decisionBusy || !question.value.trim() }, sendIcon()),
+        call || (props.decisionId ? h('button', { class: 'composer-icon', 'aria-label': 'Voice', title: 'Voice chat', type: 'button', onClick: () => {
+          emit('pin', props.decisionId)
+          emit('voice', props.decisionId)
+        } }, controlIcon('voice')) : null),
+      ])
+    }
+
+    return () => h('section', { class: ['desk-chat', props.showVoice && 'chart-chat', props.decisionId && 'paper-chat'], 'data-decision-id': props.decisionId, 'aria-labelledby': props.idPrefix + '-title' }, [
       h('div', { class: 'desk-chat-heading' }, [
-        h('h2', { id: props.idPrefix + '-title' }, 'Desk Assistant'),
-        h('button', { type: 'button', class: 'text-button', onClick: newChat }, 'New chat'),
+        props.showVoice ? h('span', { class: 'chat-diamond' }, aiDiamond(22)) : null,
+        props.chartLabel ? h('div', [
+          h('h2', { id: props.idPrefix + '-title' }, 'Desk Assistant'),
+          h('p', { class: 'desk-session' }, props.chartLabel),
+        ]) : h('h2', { id: props.idPrefix + '-title' }, 'Desk Assistant'),
+        messages.length ? h('button', { type: 'button', class: 'control-icon', title: 'New chat', 'aria-label': 'New chat', onClick: newChat }, controlIcon('compose')) : null,
       ]),
-      props.sessionLabel ? h('p', { class: 'desk-session' }, 'Discussing ' + props.sessionLabel) : null,
+      props.sessionLabel ? h('p', { class: 'desk-session' }, props.sessionLabel) : null,
       messages.length ? h('div', { class: 'desk-chat-log', ref: transcript, role: 'log', 'aria-label': 'Desk Assistant messages' },
         messages.map(turn)) : null,
-      h('form', { onSubmit: send }, [
-        h('label', { for: props.idPrefix + '-question', class: 'sr-only' }, 'Message for Desk Assistant'),
-        h('textarea', { id: props.idPrefix + '-question', rows: 3, maxlength: 2000,
-          placeholder: props.sessionLabel ? 'Ask why the strategy acted on this signal' : 'Ask about a rule or request a chart assessment', value: question.value,
-          onInput: event => { question.value = event.target.value } }),
-        h('button', { class: 'primary', type: 'submit', disabled: busy.value || props.decisionBusy || !question.value.trim() }, 'Send'),
-      ]),
+      props.showVoice ? h(VoicePanel, { ref: voice, onSession: value => emit('voice-session', value) }, {
+        default: ({ details, call }) => [details, composer(call)],
+      }) : composer(),
     ])
   },
 }

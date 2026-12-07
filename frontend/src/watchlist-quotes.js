@@ -34,6 +34,7 @@ export function useWatchlistQuotes(requested) {
 
   watch([requested, visible], ([symbols, showing], _, cleanup) => {
     transport.value = 'waiting'
+    status.value = undefined
     if (!symbols || !showing) return
 
     // A sector toggle changes the subscription, but overlapping rows can keep
@@ -118,6 +119,7 @@ export function useWatchlistQuotes(requested) {
       } catch {
         if (controller.signal.aborted) return
         transport.value = 'offline'
+        status.value = 'unavailable'
         pollDelay = Math.min(retryLimit, pollDelay * 2)
       } finally {
         if (pollController === controller) {

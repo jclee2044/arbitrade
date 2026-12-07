@@ -9,8 +9,8 @@ from scripts.history_smoke import verify
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--stage', choices=('layout', 'chart', 'quotes', 'live', 'stream', 'latency'), default='quotes',
-                        help='Verify through the named stage, or use live/stream for open-session ticks and push recovery.')
+    parser.add_argument('--stage', choices=('layout', 'chart', 'quotes', 'starred', 'live', 'stream', 'latency'), default='quotes',
+                        help='Verify through the named stage, or run only Starred, live ticks, or stream checks.')
     parser.add_argument('--output', type=Path, default=Path('/tmp/arbitrade-watchlist'))
     args = parser.parse_args()
     extended = args.stage in ('stream', 'latency')

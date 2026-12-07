@@ -14,7 +14,7 @@ function candleReading(bar, signal, market, ended) {
 }
 
 export default {
-  props: { market: Object, decision: Object, busy: Boolean, message: String, proposalOpen: Boolean },
+  props: { market: Object, decision: Object, busy: Boolean, message: String, proposalOpen: Boolean, mobile: Boolean },
   emits: ['analyze', 'review'],
   setup(props, { emit, slots }) {
     return () => {
@@ -25,16 +25,16 @@ export default {
       const signal = m.crossoversOpen && m.selectedAverage?.signal
       const candleLabel = m.pinned ? 'Selected candle' : 'Latest candle'
       return h('section', { class: 'summary-card', 'aria-labelledby': 'summary-title' }, [
-        h('h2', { id: 'summary-title' }, 'AI summary'),
+        h('h2', { id: 'summary-title' }, 'Chart assessment'),
         result ? h('div', { class: 'model-summary', 'aria-live': 'polite' }, [
           h('p', { class: 'summary-meta' }, [result.model_call_kind, result.provider, result.model].filter(Boolean).join(' · ')),
           h('h3', result.proposal ? 'Model proposal · ' + result.proposal : 'Analysis unavailable'),
           result.image_analysis?.answers?.crossover ? h('p', 'Chart reading · ' + result.image_analysis.answers.crossover.choice) : null,
           result.review?.reviewer?.verdict ? h('p', 'Reviewer · ' + result.review.reviewer.verdict.replaceAll('_',' ')) : null,
           h('p', result.error_code ? 'Result · ' + result.error_code.replaceAll('_',' ') : 'Validation · ' + result.validation_status),
-        ]) : bar && !ended ? h('p', { class: 'summary-meta' }, 'Decision API can interpret the visible chart, including a forming candle.') : null,
+        ]) : null,
         h('div', { class: 'observed-candle' }, [
-          h('p', { class: 'summary-meta' }, bar ? candleLabel + ' · ' + formatEastern(bar.time) : 'Candle evidence'),
+          bar ? h('p', { class: 'summary-meta' }, candleLabel + ' · ' + formatEastern(bar.time)) : null,
           h('h3', !bar ? 'Awaiting a candle' : signal ? (signal === 'up' ? 'Upward' : 'Downward') + ' SMA crossover' : (ended ? 'Close ' : 'Latest price ') + price(bar.close)),
           bar ? h('p', { class: 'candle-reading' }, candleReading(bar, signal, m, ended)) : null,
           bar ? h('p', { class: 'bar-state' }, (ended ? 'Ended' : 'Forming') + ' · ' + (m.selectedCoverage.coverage_complete ? 'Complete coverage' : 'Partial coverage')) : null,
@@ -45,11 +45,12 @@ export default {
         ]),
         props.message ? h('p', { class: 'summary-note', role: 'status' }, props.message) : null,
         m.lastEnded && !ended ? h('button', { class: 'text-button inspect-last', onClick: () => m.pin(m.lastEnded.time) }, 'Inspect last close') : null,
+        slots.controls?.(),
         h('div', { class: 'summary-actions' }, [
           h('button', { class: 'primary', disabled: props.busy || !m.chartVerified || !m.candles.length, onClick: () => emit('analyze') },
-            props.busy ? 'Analyzing…' : 'Decision API'),
-          m.symbol === 'AAPL' ? h('button', { class: 'review-link', 'aria-expanded': props.proposalOpen, 'aria-controls': 'proposal-view',
-            onClick: () => emit('review') }, props.proposalOpen ? 'Close paper proposal' : 'Review paper proposal') : null,
+            props.busy ? 'Analyzing…' : props.mobile ? 'Assess chart' : 'Decision API'),
+          h('button', { class: 'review-link', 'aria-expanded': props.proposalOpen, 'aria-controls': 'proposal-view',
+            onClick: () => emit('review') }, props.proposalOpen ? 'Close paper proposal' : 'Review paper proposal'),
         ]),
         slots.default?.(),
       ])

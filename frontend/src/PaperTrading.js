@@ -1,3 +1,4 @@
+import { controlIcon } from './control-icon.js'
 import { formatEasternTimestamp } from './chart-data.js'
 import { computed, h, ref, toRef } from 'vue'
 import PaperOrderEntry from './PaperOrderEntry.js'
@@ -53,16 +54,11 @@ export default {
     const pending = computed(() => (state.value?.orders || []).filter(order => order.status === 'pending'))
     const fillsByOrder = computed(() => new Map((state.value?.fills || []).map(fill => [fill.order_id, fill])))
     const pnlSummary = computed(() => state.value?.pnl_summary?.find((item) => item.symbol === props.symbol))
-    const pnlRows = computed(() => (state.value?.pnl_history || []).filter((item) => item.symbol === props.symbol))
     const openPositions = computed(() => (state.value?.pnl_summary || []).filter((position) => position.shares > 0))
     const historyOpen = ref(false)
     const holding = () => state.value?.positions.find((item) => item.symbol === props.symbol)?.shares || 0
     return () => h('div', { class: 'paper-trading', 'aria-labelledby': 'paper-title', 'data-account-id': props.accountId }, [
-      h('h3', { id: 'paper-title' }, props.accountId?.startsWith('replay-') ? 'Replay paper account' : 'Live paper account'),
-      h('details', [h('summary', 'Simulation rules'),
-        h('p', 'Long-only · $1,000 starting cash · Zero fees. Market orders use the next eligible receipt. Stops activate on reaching their trigger. Limits can fill at the limit or better.'),
-        h('p', props.accountId?.startsWith('replay-') ? 'Only newly revealed observations can fill orders. Restarting replay creates a separate account.' : 'Orders remain pending while the feed is disabled or no eligible price arrives.'),
-      ]),
+      h('h3', { id: 'paper-title', class: 'sr-only' }, props.accountId?.startsWith('replay-') ? 'Replay paper account' : 'Live paper account'),
       paper.connectionError ? h('p', { role: 'alert' }, paper.connectionError) : null,
       !props.accountId ? h('p', 'Waiting for a replay account.') : null,
       state.value ? h('dl', { class: 'paper-balances' }, [
@@ -81,15 +77,15 @@ export default {
         ]),
       ]) : null,
       !paper.tradeable ? h('p', 'Manual orders use U.S. stock tickers in Yahoo format, such as MSFT or BRK-B.') : null,
-      h(PaperOrderEntry, { paper, symbol: props.symbol, shares: holding() }),
+      h(PaperOrderEntry, { paper }),
       pending.value.length ? h('section', { class: 'paper-pending', 'aria-label': 'Pending orders' }, [
         h('h4', 'Pending orders'),
         ...pending.value.map(order => h('article', { key: order.id, 'data-pending-order-id': order.id }, [
           h('strong', `#${order.id} · ${order.symbol} · ${roles[order.protection_role] || orderTypes[order.order_type] || 'Market'}`),
           h('div', `${order.side} ${order.quantity} · ${orderStatus(order)}`),
           h('div', orderTerms(order)),
-          paper.advanced ? h('button', { disabled: paper.busy, onClick: () => paper.cancel(order),
-            'aria-label': `Cancel order ${order.id}` }, order.protection_group_id ? 'Cancel protection' : 'Cancel') : null,
+          paper.advanced ? h('button', { class: 'control-icon', title: order.protection_group_id ? 'Cancel protection' : 'Cancel order', disabled: paper.busy, onClick: () => paper.cancel(order),
+            'aria-label': `Cancel order ${order.id}` }, controlIcon('cancel')) : null,
         ])),
       ]) : null,
       h('details', [h('summary', 'Paper order history'),
@@ -106,24 +102,29 @@ export default {
           ].map((text) => h('td', String(text))))
         })),
       ])]),
-      !state.value?.orders.length ? h('p', 'No paper orders. Hold and wait do not create orders.') : null]),
+      !state.value?.orders.length ? h('p', 'No paper orders.') : null]),
       h('div', { class: 'pnl-panel', 'aria-labelledby': 'pnl-title' }, [
-        h('h4', { id: 'pnl-title' }, `${props.symbol} profit and loss · USD`),
-        h('p', 'Based on weighted average purchase cost.'),
+        h('details', [h('summary', { id: 'pnl-title' }, [
+          'P&L ', h('strong', { id: 'pnl-total' }, pnlUsd(pnlSummary.value?.total ?? (holding() ? null : '0'))),
+        ]),
         h('dl', { class: 'paper-balances pnl-summary' }, [
           h('dt', 'Average cost / share'), h('dd', { id: 'pnl-average' }, holding() ? pnlUsd(pnlSummary.value?.average_cost) : '—'),
           h('dt', 'Realized P&L'), h('dd', { id: 'pnl-realized' }, pnlUsd(pnlSummary.value?.realized ?? '0')),
           h('dt', 'Unrealized P&L'), h('dd', { id: 'pnl-unrealized' }, pnlUsd(pnlSummary.value?.unrealized ?? (holding() ? null : '0'))),
-          h('dt', 'Total P&L'), h('dd', { id: 'pnl-total' }, pnlUsd(pnlSummary.value?.total ?? (holding() ? null : '0'))),
         ]),
         h('p', { id: 'pnl-price' }, pnlSummary.value?.price != null
           ? `Valuation price: ${usd(pnlSummary.value.price)} · ${pnlSummary.value.price_source} · Price time (ET): ${formatEasternTimestamp(pnlSummary.value.price_time)}`
           : holding() ? 'Valuation unavailable: no usable price for this open position.' : 'No open position to value.'),
+        ]),
         h('details', { onToggle: e => { historyOpen.value = e.currentTarget.open } }, [h('summary', 'P&L history'),
-        props.mobile ? props.visible && historyOpen.value && props.accountId && h(MobilePnlHistory, {
+        props.visible && historyOpen.value && props.accountId && h(MobilePnlHistory, {
           key: JSON.stringify([props.accountId, props.symbol]), accountId: props.accountId, symbol: props.symbol,
           latestId: pnlSummary.value?.id,
-        }, { default: ({ rows }) => historyTable(rows) }) : historyTable(pnlRows.value)]),
+        }, { default: ({ rows }) => historyTable(props.mobile ? rows : rows.toReversed()) })]),
+      ]),
+      h('details', [h('summary', 'Simulation rules'),
+        h('p', 'Long-only · $1,000 starting cash · Zero fees. Market orders use the next eligible receipt. Stops activate on reaching their trigger. Limits can fill at the limit or better.'),
+        h('p', props.accountId?.startsWith('replay-') ? 'Only newly revealed observations can fill orders. Restarting replay creates a separate account.' : 'Orders remain pending while the feed is disabled or no eligible price arrives.'),
       ]),
     ])
   },

@@ -33,7 +33,7 @@ try{
   if(index==0){assert.equal(d.review.final_check.passed,true);assert.equal(d.proposal,'hold')}
   if(index==1){assert.equal(d.review.reviewer.verdict,'reject_unsupported_signal');assert.equal(d.review.final_check.passed,false)}
   if(index==2){
-   assert.equal(d.review.analyst.proposal,'buy');assert.equal(d.review.reviewer.verdict,'accept')
+   assert.equal(d.review.analyst.proposal,'buy');assert.equal(d.review.reviewer.verdict,'support_buy')
    assert.equal(d.review.supporting_facts.cash,'948');assert.equal(d.review.supporting_facts.configured_buy_cost,'1900')
    assert((await page.locator('#reviewer-explanation').textContent()).includes('cash 948'))
    assert((await page.locator('#reviewer-explanation').textContent()).includes('configured buy cost 1900'))

@@ -144,7 +144,7 @@ try {
   await page.mouse.up()
   await page.waitForFunction(old => document.querySelector('.trade-scroll input').value !== old, oldStart, { timeout: 3000 })
   await root.getByRole('button', { name: 'Center on signal' }).click()
-  await panel.getByText(/Discussing AAPL · 2025-06-06 16:00 ET · 20\/50 baseline/).waitFor()
+  await panel.locator('.desk-session').filter({ hasText: 'AAPL · 2025-06-06 16:00 ET · 20/50 baseline' }).waitFor()
   const initial = await send("it doesn't seem like this one had a huge return. why was it worthwhile as a buy signal?", 'read_strategy_facts')
   const followup = await send('this particular signal', 'read_strategy_facts')
   assert.equal(initial.result.strategy_facts.verdict, 'buy')
@@ -175,14 +175,29 @@ try {
   await page.getByRole('tab', { name: 'AI', exact: true }).click()
   await page.getByLabel('Assessment mode').selectOption('sma200')
   const liveChat = page.getByRole('region', { name: 'Desk Assistant' })
-  const live = await send('Why did the strategy act on this session?', 'read_strategy_facts', liveChat)
-  const previousDay = r.facts.find(f => f.cutoff.startsWith('2026-11-09'))
-  assert.deepEqual(live.result.strategy_facts, previousDay)
+  // A daily candle captured after the close can use that session. The 10:06 ET
+  // minute candle caps its evidence at 10:07 ET, before that day's close.
+  await page.clock.setFixedTime(new Date('2026-11-10T21:01:00Z'))
+  const verifiedCutoffs = {}
+  for (const [interval, candleStart, expectedCutoff] of [
+    ['1d', '2026-11-10T14:30:00Z', '2026-11-10T21:00:00Z'],
+    ['1m', '2026-11-10T15:06:00Z', '2026-11-09T21:00:00Z'],
+  ]) {
+    await page.locator(`[data-frame="${interval}"]`).click()
+    await page.getByRole('button', { name: 'Decision API', exact: true }).and(page.locator(':enabled')).waitFor()
+    const live = await send('Why did the strategy act on this session?', 'read_strategy_facts', liveChat)
+    assert.equal(live.capture.interval, interval)
+    assert.equal(Date.parse(live.capture.candle_timestamp), Date.parse(candleStart))
+    assert.equal(live.result.strategy_facts.cutoff, expectedCutoff)
+    assert.deepEqual(live.result.strategy_facts, r.facts.find(row => row.cutoff === expectedCutoff))
+    verifiedCutoffs[interval] = expectedCutoff
+  }
   assert.deepEqual(errors, [])
   writeFileSync(resolve(output, 'strategy.json'), JSON.stringify({
     selected_facts: facts, outcomes: observedOutcomes, assessment_candles: request.capture.visible_candles,
     identical_assessment_images_with_outcomes_open: true,
-    intraday_daily_cutoff: previousDay.cutoff, comparisons: r.comparisons, model_choice: manual.choice,
+    daily_cutoff: verifiedCutoffs['1d'], intraday_daily_cutoff: verifiedCutoffs['1m'],
+    comparisons: r.comparisons, model_choice: manual.choice,
     model_probability: .65, failure: failure.result.error_code, answer: assessment.reply.answer,
   }, null, 2))
   console.log('PASS: session-aware follow-up and New chat, 50-session scrolling, signal/entry/exit markers, open and skipped trades, cutoff-only AI evidence, outcomes and timeout')

@@ -159,8 +159,8 @@ function railIcon(tab) {
 }
 
 export default {
-  props: { showMarketAnalysis: Boolean, market: Object, collapsed: Boolean, menu: String, parked: Boolean,
-    mobile: Boolean, starred: Array, onRemoveStar: Function },
+  props: { market: Object, collapsed: Boolean, menu: String, parked: Boolean,
+    starred: Array },
   emits: ['collapse', 'select', 'openInstrument'],
   setup(props, { emit, slots }) {
     const content = ref(null)
@@ -187,7 +187,7 @@ export default {
     }
     return () => {
       const m = props.market
-      return h('aside', { class: 'study-rail', 'aria-label': 'Chart tools' }, [
+      return h('aside', { class: 'study-rail', 'aria-label': 'Chart tools', 'data-active-menu': props.menu }, [
         slots.sheetClose?.(),
         h('div', { class: 'rail-heading', onWheel: scrollFromHeader }, [
           h('div', { class: 'rail-tabs', role: 'tablist', 'aria-label': 'Chart tools', onKeydown: tabKey }, tabs.map(tab =>
@@ -208,9 +208,9 @@ export default {
               class: 'rail-track', style: { '--slide': (-100 * tabs.indexOf(props.menu)) + '%' },
             },
               tabs.map(tab => h('div', { key: tab, class: ['rail-pane', 'pane-' + tab], inert: tab !== props.menu }, tab === 'ai' ? slots.default?.() : [
-                tab === 'watchlist' && props.showMarketAnalysis ? null : h('h2', labels[tab]),
-                ...(tab === 'watchlist' ? [slots.watchlist?.(), props.showMarketAnalysis ? null : h(WatchlistPanel, { selected: m.symbol, mode: m.mode, active: props.menu === tab && !props.parked && !props.collapsed,
-                  mobile: props.mobile, starred: props.starred, onRemoveStar: props.onRemoveStar,
+                h('h2', labels[tab]),
+                ...(tab === 'watchlist' ? [h(WatchlistPanel, { selected: m.symbol, mode: m.mode, active: props.menu === tab && !props.parked && !props.collapsed,
+                  starred: props.starred,
                   onOpen: item => emit('openInstrument', item) })] : tab === 'drawing' ? drawingPanel(m) : [
                   structurePanel(m),
                   h('details', { class: 'moving-averages rail-details', open: true }, [
