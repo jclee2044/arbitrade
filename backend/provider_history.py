@@ -35,16 +35,40 @@ def months_before(day, months):
     return date(year, month + 1, min(day.day, monthrange(year, month + 1)[1]))
 
 
-def download_daily(symbol='AAPL'):
+def download_daily(symbol='AAPL', *, start=None, end=None):
     import yfinance as yf
     # Leave room for a 200-session seed before the oldest pageable provider candle.
-    start = months_before(datetime.now(MARKET_ZONE).date(), DAILY_CHART_MONTHS + DAILY_WARMUP_MONTHS)
-    frame = yf.Ticker(symbol).history(start=start.isoformat(), interval='1d', auto_adjust=False,
-                                     actions=False, prepost=False, timeout=10, raise_errors=True)
+    start = start or months_before(datetime.now(MARKET_ZONE).date(), DAILY_CHART_MONTHS + DAILY_WARMUP_MONTHS)
+    ticker = yf.Ticker(symbol)
+    frame = ticker.history(start=start.isoformat(), **({'end': end.isoformat()} if end else {}),
+                           interval='1d', auto_adjust=False, actions=False, prepost=False,
+                           timeout=10, raise_errors=True)
+    if not frame.empty and frame['Close'].isna().iat[-1]:
+        restore_daily_close(frame, ticker.history_metadata)
+    # Yahoo can include a session with no usable price alongside years of valid bars.
+    frame = frame.dropna(subset=['Open', 'High', 'Low', 'Close'])
     return [dict(date=str(index.date()), **{
         key: float(row[column]) for key, column in
         [('open', 'Open'), ('high', 'High'), ('low', 'Low'), ('close', 'Close'), ('volume', 'Volume')]
     }) for index, row in frame.iterrows()]
+
+
+def restore_daily_close(frame, metadata):
+    """Use the same Yahoo response's regular-market quote at the exchange close."""
+    stamp = metadata.get('regularMarketTime')
+    if not isinstance(stamp, datetime) or stamp.utcoffset() is None or stamp > datetime.now(UTC):
+        return
+    label = frame.index[-1].date()
+    if stamp.astimezone(MARKET_ZONE).date() != label:
+        return
+    price = metadata.get('regularMarketPrice')
+    bar = frame.iloc[-1]
+    if (isinstance(price, bool) or not isinstance(price, (int, float))
+            or not math.isfinite(price) or not bar.Low <= price <= bar.High):
+        return
+    sessions = exchange_sessions('NASDAQ', (label - timedelta(days=7)).isoformat(), label.isoformat())
+    if any(session.closed == stamp for session in sessions):
+        frame.iat[-1, frame.columns.get_loc('Close')] = price
 
 
 def validate(rows, key="date"):

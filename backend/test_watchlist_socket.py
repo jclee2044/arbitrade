@@ -115,9 +115,16 @@ class WatchlistSocketTests(unittest.IsolatedAsyncioTestCase):
         restarted = self.socket('AMD')
         self.assertEqual((await restarted.next())['quotes']['AMD'], first.rows['AMD'])
         self.assertNotEqual(first.epoch, restarted.epoch)
-        bad = self.socket('UNLISTED')
+        custom = self.socket('LAES')
+        await custom.until(lambda p: p.get('status') == 'unavailable')
+        self.tick(symbol='LAES', price=3.75, volume=400)
+        await custom.until(lambda _: custom.rows['LAES']['price'] == 3.75)
+        status, snapshot = await self.http('LAES')
+        self.assertEqual(status, 200)
+        self.assertEqual(snapshot['quotes']['LAES'], custom.rows['LAES'])
+        bad = self.socket('INVALID%*')
         self.assertEqual((await bad.next())['code'], 1008)
-        self.assertEqual((await self.http('UNLISTED'))[0], 422)
+        self.assertEqual((await self.http('INVALID%*'))[0], 422)
 
     async def test_unserviceable_slow_socket_leaves_and_resyncs(self):
         with patch('backend.watchlist_socket.SEND_TIMEOUT', .05):

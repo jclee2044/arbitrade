@@ -13,24 +13,26 @@ from backend.timeframes import exchange_sessions
 
 
 def quote_bars(symbols, interval):
-    """Daily Yahoo chart inputs for the Nov 25 close and ten comparable sessions."""
-    sessions = exchange_sessions('NASDAQ', '2026-11-01', '2026-11-25')[-11:]
+    """Yahoo inputs for the Nov 25 close, including an older comparison window."""
+    sessions = exchange_sessions('NASDAQ', '2026-11-01', '2026-11-25')[-12:]
     result = {}
     for symbol in symbols:
         if symbol == 'ANT':
             continue
         # Seed a range of realistic signs and volume bands so layout evidence exercises the color scale.
         seed = sum(map(ord, symbol))
-        price = {'AMD': 105, 'XLK': 105, 'XLI': 57, '^GSPC': 5010, 'SGOV': 101}.get(symbol, 50 + seed % 290)
-        opening = 100 if symbol in ('AMD', 'XLK') else round(price / (1 + ((seed % 17) - 8) / 350), 2)
-        previous = 110 if symbol in ('AMD', 'XLK') else round(price / (1 + ((seed % 27) - 13) / 500), 2)
+        price = {'AMD': 105, 'XLK': 105, 'XLI': 57, '^GSPC': 5010, 'SGOV': 101, 'LAES': 5.25}.get(symbol, 50 + seed % 290)
+        opening = 100 if symbol in ('AMD', 'XLK') else 5 if symbol == 'LAES' else round(price / (1 + ((seed % 17) - 8) / 350), 2)
+        previous = 110 if symbol in ('AMD', 'XLK') else 5 if symbol == 'LAES' else round(price / (1 + ((seed % 27) - 13) / 500), 2)
         rows = []
         for session in sessions:
             current = session == sessions[-1]
             close = price if current else previous
-            volume = 1_500_000 if symbol in ('AMD', 'XLK') else 1_000_000 + (seed % 29 - 14) * 61_000
+            volume = 1_500_000 if symbol in ('AMD', 'XLK', 'LAES') else 1_000_000 + (seed % 29 - 14) * 61_000
             if interval == '1d':
-                rows.append(dict(date=session.label, open=opening, close=close, volume=volume if current else 1_000_000))
+                if not current:
+                    volume = None if symbol in ('AMD', 'XLK') and session == sessions[-2] else 1_000_000
+                rows.append(dict(date=session.label, open=opening, close=close, volume=volume))
             else:
                 # The live-stage clock is just past the first completed five-minute bar.
                 rows.append(dict(timestamp=session.opened.isoformat(), open=opening, close=close, volume=100_000))

@@ -14,13 +14,13 @@ from backend.candles import utc_datetime, utc_label
 from backend.provider_history import MARKET_ZONE
 from backend.timeframes import exchange_sessions
 from backend.watchlist_socket import stream_quotes
-from backend.watchlist_symbols import INDEX_SYMBOLS, ROSTER
+from backend.watchlist_symbols import INDEX_SYMBOLS, valid_chart_symbol
 from backend.watchlist_ticks import accept_tick, overlay_tick
 
 router = APIRouter()
-SYMBOLS = frozenset(item['symbol'] for group in ROSTER.values() for item in group) | frozenset(
-    stock['symbol'] for sector in ROSTER['sectors'] for stock in sector['stocks'])
 BAR = timedelta(minutes=5)
+MAX_SYMBOL_QUERY = 6000
+RVOL_SESSIONS = 10
 
 
 @lru_cache(maxsize=2)
@@ -30,7 +30,7 @@ def sessions_through(day):
 
 def recent_sessions(now):
     sessions = sessions_through(now.astimezone(MARKET_ZONE).date())
-    return [s for s in sessions if s.opened <= now][-12:]
+    return [s for s in sessions if s.opened <= now]
 
 
 def yahoo_bars(symbols, interval):
@@ -89,45 +89,56 @@ def window_volume(bars, session, elapsed):
     return None
 
 
+def comparison_sessions(sessions, elapsed):
+    return (s for s in reversed(sessions[:-1]) if s.closed - s.opened >= elapsed)
+
+
 def quote_for(symbol, daily, intraday, sessions, now):
     session = sessions[-1]
-    previous = sessions[-11:-1]
     days = {row['date']: row for row in daily}
     bars = {utc_datetime(row['timestamp']): row for row in intraday}
     closed = now >= session.closed
     today = days.get(session.label, {})
-    if closed:
-        price = number(today.get('close'), 0)
-        opening = number(today.get('open'), 0)
+    daily_close = number(today.get('close'), 0) if closed else None
+    opening = number(today.get('open'), 0)
+    if daily_close:
+        price = daily_close
         end = session.closed
     else:
-        stamps = [t for t in bars if session.opened <= t and t + BAR <= now
+        cutoff = min(now, session.closed)
+        stamps = [t for t in bars if session.opened <= t and t + BAR <= cutoff
                   and (t - session.opened) % BAR == timedelta(0) and number(bars[t].get('close'), 0)]
         if not stamps:
             return None
         last = max(stamps)
         price = number(bars[last].get('close'), 0)
-        opening = number(bars.get(session.opened, {}).get('open'), 0) or number(today.get('open'), 0)
+        opening = number(bars.get(session.opened, {}).get('open'), 0) or opening
         end = last + BAR
-    if not price:
-        return None
-    prev_close = number(days.get(previous[-1].label, {}).get('close'), 0) if previous else None
+    prev_close = number(days.get(sessions[-2].label, {}).get('close'), 0) if len(sessions) > 1 else None
     volume = rvol = None
     if symbol not in INDEX_SYMBOLS:
         elapsed = end - session.opened
-        volume = number(today.get('volume'), 0) if closed else window_volume(bars, session, elapsed)
-        if volume is not None and len(previous) == 10:
+        at_close = end == session.closed
+        daily_volume = number(today.get('volume'), 0) if at_close else None
+        volume = daily_volume if daily_volume is not None else window_volume(bars, session, elapsed)
+        if volume is not None:
             baseline = []
-            for prior in previous:
-                if closed and prior.closed - prior.opened == elapsed:
-                    baseline.append(number(days.get(prior.label, {}).get('volume'), 0))
-                else:
-                    baseline.append(window_volume(bars, prior, elapsed))
-            if all(v is not None for v in baseline) and sum(baseline) > 0:
-                rvol = volume * len(baseline) / sum(baseline)
+            for prior in comparison_sessions(sessions, elapsed):
+                historical = None
+                if at_close and prior.closed - prior.opened == elapsed:
+                    historical = number(days.get(prior.label, {}).get('volume'), 0)
+                if historical is None:
+                    historical = window_volume(bars, prior, elapsed)
+                if historical is not None:
+                    baseline.append(historical)
+                    if len(baseline) == RVOL_SESSIONS:
+                        break
+            total = sum(baseline)
+            if len(baseline) == RVOL_SESSIONS and total > 0:
+                rvol = volume * RVOL_SESSIONS / total
     return dict(price=price, openChange=pct(price, opening), previousChange=pct(price, prev_close),
                 volume=volume, rvol=rvol, asOf=utc_label(end), session=session.label,
-                sessionOpen=opening, previousClose=prev_close, source='daily-close' if closed else 'bar')
+                sessionOpen=opening, previousClose=prev_close, source='daily-close' if daily_close else 'bar')
 
 
 def displayed_row(row, sessions, now, connected):
@@ -197,7 +208,7 @@ class WatchlistQuotes:
         if self.path:
             try:
                 cache = json.loads(self.path.read_text())
-                self.quotes = {s: row for s, row in cache['quotes'].items() if s in SYMBOLS
+                self.quotes = {s: row for s, row in cache['quotes'].items() if valid_chart_symbol(s)
                                and number(row.get('price'), 0) and row.get('asOf')}
                 if cache.get('format') != 2:
                     # Old downloaded caches have no proof that a zero was a
@@ -235,7 +246,7 @@ class WatchlistQuotes:
 
     def accept_tick(self, message):
         symbol = message.get('id') if isinstance(message, dict) else None
-        if not isinstance(symbol, str) or symbol not in SYMBOLS:
+        if not isinstance(symbol, str) or not valid_chart_symbol(symbol):
             return
         now = self.clock()
         session = recent_sessions(now)[-1]
@@ -336,11 +347,26 @@ class WatchlistQuotes:
             provisional = {}
         daily = self._bars(batch, '1d')
         if not regular:
-            shortened = any(s.closed - s.opened > current.closed - current.opened for s in sessions[:-1])
-            if shortened:
-                self._publish_partial(self._bar_rows(batch, daily, {}, sessions, now), phase, now)
-                intraday = self._bars(batch, '5m')
-            return self._bar_rows(batch, daily, intraday, sessions, now), {}
+            closes = self._bar_rows(batch, daily, {}, sessions, now)
+            elapsed = current.closed - current.opened
+            nearest = list(comparison_sessions(sessions, elapsed))[:RVOL_SESSIONS]
+            daily_comparisons = {s.label for s in nearest if s.closed - s.opened == elapsed}
+            needs_bars = batch - closes.keys()
+            for symbol in closes.keys() - INDEX_SYMBOLS:
+                available = {row['date'] for row in daily[symbol] if number(row.get('volume'), 0) is not None}
+                # A newer five-minute window can replace an older daily comparison.
+                if (closes[symbol]['volume'] is None or len(daily_comparisons) < len(nearest)
+                        or not daily_comparisons.issubset(available)):
+                    needs_bars.add(symbol)
+            if needs_bars:
+                self._publish_partial(closes, phase, now)
+                intraday = self._bars(needs_bars, '5m')
+                closes.update(self._bar_rows(needs_bars, daily, intraday, sessions, now))
+            # If today's close and completed bars are missing, show the prior
+            # session with its own timestamp rather than implying a new price.
+            if len(sessions) > 1 and (missing := batch - closes.keys()):
+                closes.update(self._bar_rows(missing, daily, {}, sessions[:-1], sessions[-2].closed))
+            return closes, {}
 
         fresh = {}
         refs = {}
@@ -414,12 +440,25 @@ class WatchlistQuotes:
                 self.opening_refs.update({s: self._known_references(s, row) for s, row in refs.items()})
                 fresh = {s: self._known_references(s, row) for s, row in fresh.items()
                          if not predates_cache(row, self.quotes.get(s), now)}
+                for symbol, row in fresh.items():
+                    cached = self.quotes.get(symbol, {})
+                    if (row['source'] == 'bar' and cached.get('source') == 'daily-close'
+                            and cached['asOf'] == row['asOf']):
+                        # Keep the confirmed price if Yahoo temporarily drops the daily close.
+                        if row['volume'] == cached.get('volume') and row['rvol'] is not None:
+                            fresh[symbol] = dict(cached, rvol=row['rvol'])
+                        else:
+                            fresh[symbol] = cached
                 self.quotes.update(fresh)
                 self.failures.difference_update(fresh)
                 self.failures.update(batch - fresh.keys())
                 deadline = time.monotonic()
-                self.retry_at.update(dict.fromkeys(batch - fresh.keys(), deadline + min(60, refresh_after)))
-                self.retry_at.update(dict.fromkeys(fresh, deadline + refresh_after))
+                retry_after = min(60, refresh_after)
+                self.retry_at.update(dict.fromkeys(batch - fresh.keys(), deadline + retry_after))
+                for symbol, row in fresh.items():
+                    waiting_for_close = now >= current.closed and (
+                        row['session'] != current.label or row['source'] != 'daily-close')
+                    self.retry_at[symbol] = deadline + (retry_after if waiting_for_close else refresh_after)
                 if fresh:
                     self.refreshed_at = utc_label(now)
                 self._changed(batch)
@@ -460,19 +499,19 @@ def requested_symbols(symbols):
 
 
 @router.websocket('/api/watchlist/stream')
-async def watchlist_socket(websocket: WebSocket, symbols: str = Query(min_length=1, max_length=600)):
+async def watchlist_socket(websocket: WebSocket, symbols: str = Query(min_length=1, max_length=MAX_SYMBOL_QUERY)):
     requested = requested_symbols(symbols)
-    if not requested <= SYMBOLS:
+    if not all(map(valid_chart_symbol, requested)):
         await websocket.close(code=1008)
         return
     await stream_quotes(websocket, getattr(websocket.app.state, 'watchlist_quotes', None), requested)
 
 
 @router.get('/api/watchlist/quotes')
-def quotes(request: Request, symbols: str = Query(min_length=1, max_length=600)):
+def quotes(request: Request, symbols: str = Query(min_length=1, max_length=MAX_SYMBOL_QUERY)):
     requested = requested_symbols(symbols)
-    if not requested <= SYMBOLS:
-        raise HTTPException(422, 'Choose symbols from the watchlist')
+    if not all(map(valid_chart_symbol, requested)):
+        raise HTTPException(422, 'Enter valid ticker symbols')
     service = getattr(request.app.state, 'watchlist_quotes', None)
     return (service.get(requested) if service else
             dict(status='unavailable', refreshedAt=None, quotes={}))

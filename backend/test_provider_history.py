@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from unittest.mock import Mock, patch
 
-from backend.provider_history import ProviderHistory, months_before, validate
+from backend.provider_history import ProviderHistory, restore_daily_close, months_before, validate
 from backend.timeframes import MinuteVersion, derive_timeframe, exchange_sessions
 
 NOW = datetime(2026, 11, 12, 18, tzinfo=UTC)
@@ -39,6 +39,25 @@ class HistoryTests(unittest.TestCase):
             result = history.merge(self.empty, self.empty, '1m', NOW)
             intraday.assert_called_once_with('1m', None, symbol='MSFT')
             self.assertEqual(result['candles'], [minute])
+
+    def test_missing_daily_close_requires_same_session_regular_close_quote(self):
+        from pandas import DataFrame, to_datetime
+
+        # The day after Thanksgiving ends at 1 p.m. Eastern.
+        closed = datetime(2026, 11, 27, 18, tzinfo=UTC)
+        observation = dict(Open=10., High=12., Low=9., Close=float('nan'), Volume=1100)
+        frame = DataFrame([observation], index=to_datetime(['2026-11-27']))
+        for stamp, price in ((closed - timedelta(minutes=1), 11), (closed + timedelta(minutes=1), 11),
+                             (closed - timedelta(days=1), 11), (closed.replace(tzinfo=None), 11),
+                             (closed, 15), (closed, float('nan'))):
+            with self.subTest(stamp=stamp, price=price):
+                restore_daily_close(frame, dict(regularMarketTime=stamp, regularMarketPrice=price))
+                self.assertTrue(frame['Close'].isna().all())
+        restore_daily_close(frame, dict(regularMarketTime=closed, regularMarketPrice=11))
+        self.assertEqual(frame.iloc[0].to_dict(), dict(observation, Close=11))
+        weekend = DataFrame([observation], index=to_datetime(['2026-11-28']))
+        restore_daily_close(weekend, dict(regularMarketTime=closed + timedelta(days=1), regularMarketPrice=11))
+        self.assertTrue(weekend['Close'].isna().all())
 
     def test_extended_minutes_are_separate_from_regular_ohlcv(self):
         history = ProviderHistory(self.path, extended_hours=True)
