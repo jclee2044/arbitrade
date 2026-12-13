@@ -12,7 +12,7 @@ import sqlite3
 from statistics import fmean
 
 from fastapi import APIRouter, HTTPException, Query, Request
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, StrictBool, field_validator
 
 from backend.chart_commands import (BENCHMARK as RS_BENCHMARK, completed_source, download_report_minutes,
                                     merge_archives, pack_source)
@@ -57,6 +57,7 @@ class Selection(BaseModel):
 
 class Settings(Selection):
     times: list[str] = Field(min_length=1, max_length=24 * 60)
+    schedule_enabled: StrictBool | None = None
 
     @field_validator('times')
     @classmethod
@@ -81,6 +82,15 @@ def slots(now, times=DEFAULT_TIMES):
     valid = [(stamp.astimezone(UTC), stamp) for stamp in candidates
              if stamp.astimezone(UTC).astimezone(MARKET_ZONE) == stamp]
     return max(x for x in valid if x[0] <= now)[1], min(x for x in valid if x[0] > now)[1]
+
+
+def active_slots(now, times, enabled_since):
+    if enabled_since is None:
+        return None, None
+    due, upcoming = slots(now, times)
+    if enabled_since and due < datetime.fromisoformat(enabled_since):
+        due = None
+    return due, upcoming
 
 
 def price_reading(days, receipt, session, previous, cutoff, intraday):
@@ -292,6 +302,9 @@ class MarketAnalysis:
             db.execute('INSERT OR IGNORE INTO analysis_list VALUES (1,1,?)', (json.dumps(DEFAULTS),))
             db.execute('CREATE TABLE IF NOT EXISTS analysis_schedule (id INTEGER PRIMARY KEY, times TEXT)')
             db.execute('INSERT OR IGNORE INTO analysis_schedule VALUES (1,?)', (json.dumps(DEFAULT_TIMES),))
+            db.execute('CREATE TABLE IF NOT EXISTS analysis_schedule_state (id INTEGER PRIMARY KEY, enabled_since TEXT)')
+            # NULL pauses the schedule. An empty value keeps existing schedules active without a resume cutoff.
+            db.execute("INSERT OR IGNORE INTO analysis_schedule_state VALUES (1,'')")
             db.execute('''CREATE TABLE IF NOT EXISTS market_reports (
                 slot TEXT, revision INTEGER, body TEXT, attempts INTEGER, PRIMARY KEY(slot,revision))''')
             db.execute('''CREATE TABLE IF NOT EXISTS market_ticker_summaries (
@@ -301,38 +314,42 @@ class MarketAnalysis:
     def state(self, saved_revision=None, saved_slot=None):
         with closing(sqlite3.connect(self.path)) as db, db:
             db.execute('BEGIN')
-            revision, tickers, times = self.configuration(db)
-            row = db.execute('SELECT body FROM market_reports WHERE revision=? AND slot=?',
+            revision, tickers, times, enabled_since = self.configuration(db)
+            due, upcoming = active_slots(self.clock(), times, enabled_since)
+            row = db.execute('SELECT body, revision FROM market_reports WHERE revision=? AND slot=?',
                              (saved_revision, saved_slot)).fetchone() if saved_slot else None
-            if row:
-                report = self.report_with_summaries(db, saved_revision, row)
-            else:
-                row = db.execute('''SELECT body FROM market_reports WHERE revision=?
+            if not row:
+                row = db.execute('''SELECT body, revision FROM market_reports WHERE revision=?
                     ORDER BY julianday(slot) DESC, slot DESC LIMIT 1''', (revision,)).fetchone()
-                report = self.report_with_summaries(db, revision, row)
-                saved_revision = revision
+            if not row and due is None:
+                # A settings edit can open a new revision before it has a report.
+                row = db.execute('''SELECT body, revision FROM market_reports
+                    ORDER BY julianday(slot) DESC, slot DESC, revision DESC LIMIT 1''').fetchone()
+            saved_revision = row[1] if row else revision
+            report = self.report_with_summaries(db, saved_revision, row)
         if report:
             report.pop('chart_archive', None)
         for row in (report or {}).get('entries', []):
             row.pop('daily_chart', None)
         if report and (summary := overview_for_display(report)) is not None:
             report.setdefault('analysis', {})['summary'] = summary
-        due, upcoming = slots(self.clock(), times)
         manual_status = self.manual_status if self.manual_request and (
             self.manual_status == 'running' or self.manual_request[0] == revision) else None
         labels = LABELS
         if report and report.get('rule_version') == 'weekly-breakout-v3':
             labels = dict(LABELS, entry_distance='Weekly close no more than 5% above the breakout level')
         return dict(revision=saved_revision, tickers=tickers, times=times, report=report,
-                    due=due.isoformat(), next=upcoming.isoformat(), labels=labels, manual_status=manual_status)
+                    schedule_enabled=enabled_since is not None, due=due.isoformat() if due else None,
+                    next=upcoming.isoformat() if upcoming else None, labels=labels, manual_status=manual_status)
 
     @staticmethod
     def configuration(db):
-        revision, tickers, times = db.execute('''SELECT revision,tickers,times FROM analysis_list
-            JOIN analysis_schedule USING (id) WHERE id=1''').fetchone()
-        return revision, json.loads(tickers), json.loads(times)
+        revision, tickers, times, enabled_since = db.execute('''SELECT revision,tickers,times,enabled_since
+            FROM analysis_list JOIN analysis_schedule USING (id)
+            JOIN analysis_schedule_state USING (id) WHERE id=1''').fetchone()
+        return revision, json.loads(tickers), sorted(json.loads(times)), enabled_since
 
-    def save(self, tickers, times=None):
+    def save(self, tickers, times=None, schedule_enabled=None):
         encoded = json.dumps(tickers)
         with closing(sqlite3.connect(self.path)) as db, db:
             changed = 0
@@ -340,6 +357,12 @@ class MarketAnalysis:
                 schedule = json.dumps(times)
                 changed = db.execute('UPDATE analysis_schedule SET times=? WHERE id=1 AND times<>?',
                                      (schedule, schedule)).rowcount
+            if schedule_enabled is False:
+                db.execute('UPDATE analysis_schedule_state SET enabled_since=NULL WHERE id=1')
+            elif schedule_enabled is True:
+                enabled_since = self.clock().astimezone(UTC).isoformat()
+                db.execute('UPDATE analysis_schedule_state SET enabled_since=? WHERE id=1 AND enabled_since IS NULL',
+                           (enabled_since,))
             db.execute('UPDATE analysis_list SET revision=revision+1,tickers=? WHERE id=1 AND (tickers<>? OR ?)',
                        (encoded, encoded, changed))
         self.wakeup.set()
@@ -350,7 +373,7 @@ class MarketAnalysis:
             raise HTTPException(503, 'Market analysis is unavailable.')
         if self.manual_status != 'running':
             with closing(sqlite3.connect(self.path)) as db:
-                revision, tickers, _ = self.configuration(db)
+                revision, tickers, _, _ = self.configuration(db)
             self.manual_request = revision, tickers, self.clock().astimezone(MARKET_ZONE)
             self.manual_status = 'running'
             self.wakeup.set()
@@ -368,6 +391,7 @@ class MarketAnalysis:
                 await self.models.enrich(report, lambda _report: None)
             self.store_report(report, revision, report['slot'])
             self.manual_status = 'ready'
+            return revision, report
         except Exception as error:
             self.manual_status = 'failed'
             logging.getLogger(__name__).warning('On-demand market report failed (%s)', type(error).__name__)
@@ -375,8 +399,10 @@ class MarketAnalysis:
     async def run_once(self):
         with closing(sqlite3.connect(self.path)) as db, db:
             db.execute('BEGIN')
-            revision, tickers, times = self.configuration(db)
-            slot, _ = slots(self.clock(), times)
+            revision, tickers, times, enabled_since = self.configuration(db)
+            slot, _ = active_slots(self.clock(), times, enabled_since)
+            if slot is None:
+                return None
             stamp = slot.isoformat()
             prior = db.execute('SELECT body,attempts FROM market_reports WHERE slot=? AND revision=?',
                                (stamp,revision)).fetchone()
@@ -509,16 +535,23 @@ class MarketAnalysis:
             delay = 70
             try:
                 if self.manual_status == 'running':
-                    await self.run_manual()
-                revision, report = await self.run_once()
+                    manual = await self.run_manual()
+                    if self.alerts and manual:
+                        await asyncio.to_thread(self.alerts.queue_market_summary, *manual, self.clock())
+                result = await self.run_once()
                 with closing(sqlite3.connect(self.path)) as db:
-                    current_revision, _, times = self.configuration(db)
+                    current_revision, _, times, enabled_since = self.configuration(db)
                 now = self.clock().astimezone(UTC)
-                if self.alerts and revision == current_revision:
-                    candidates = strong_long_candidates(report)
-                    await asyncio.to_thread(self.alerts.queue_market_alerts, revision, report, candidates, now)
-                _, upcoming = slots(now, times)
-                delay = max(.05, min(delay, (upcoming - now).total_seconds()))
+                if self.alerts and result is not None and enabled_since is not None:
+                    revision, report = result
+                    if revision == current_revision and (
+                        not enabled_since or datetime.fromisoformat(report['slot']) >= datetime.fromisoformat(enabled_since)
+                    ):
+                        await asyncio.to_thread(self.alerts.queue_market_summary, revision, report, now)
+                        candidates = strong_long_candidates(report)
+                        await asyncio.to_thread(self.alerts.queue_market_alerts, revision, report, candidates, now)
+                _, upcoming = active_slots(now, times, enabled_since)
+                delay = max(.05, min(delay, (upcoming - now).total_seconds())) if upcoming else None
             except Exception as error:
                 logging.getLogger(__name__).warning('Scheduled market report failed (%s)', type(error).__name__)
             try:
@@ -564,4 +597,4 @@ async def update_tickers(body: Selection, request: Request):
 
 @router.put('/settings')
 async def update_settings(body: Settings, request: Request):
-    return request.app.state.market_analysis.save(body.tickers, body.times)
+    return request.app.state.market_analysis.save(body.tickers, body.times, body.schedule_enabled)

@@ -2,6 +2,11 @@
 .analysis-run p { color: var(--muted); font-size: 13px; }
 .analysis-run p:not(:empty) { margin-bottom: 8px; }
 .analysis-run button { min-height: 44px; }
+.analysis-run-home {
+  gap: 6px; margin: 0; padding: 0 10px 9px;
+}
+.analysis-run-home p:empty { display: none; }
+.analysis-run-home p:not(:empty) { margin-bottom: 0; }
 .analysis-header {
   position: sticky; top: var(--header); z-index: 2; margin-inline: -4px; padding: 9px 4px 10px;
   display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: start; column-gap: 5px;
@@ -134,9 +139,22 @@
 .analysis-run-time input { width: 106px; min-width: 0; padding-inline: 4px; background: #fffdf8; }
 .analysis-run-time .analysis-icon { width: 24px; padding: 0; }
 .analysis-run-time .analysis-icon svg { width: 14px; height: 14px; }
-.analysis-schedule { position: relative; }
-.analysis-schedule legend { margin-bottom: 8px; padding-inline-end: 72px; }
-.analysis-schedule fieldset > button { position: absolute; inset: 4px 8px auto auto; min-height: 24px; }
+.analysis-schedule-heading { display: flex; align-items: center; gap: 5px; }
+.analysis-settings .analysis-add-time { margin-inline-start: auto; min-height: 26px; }
+.analysis-settings .analysis-schedule-switch {
+  position: relative; flex: 0 0 44px; min-height: 32px; padding: 0;
+  border: 0; border-radius: 999px; background: transparent;
+}
+.analysis-schedule-switch::before, .analysis-schedule-switch::after { content: ''; position: absolute; }
+.analysis-schedule-switch::before {
+  inset: 6px 3px; border: 1px solid #667a78; border-radius: 999px; background: #667a78;
+}
+.analysis-schedule-switch::after {
+  inset-block-start: 9px; inset-inline-start: 6px;
+  width: 14px; height: 14px; border-radius: 50%; background: #fffdf8;
+}
+.analysis-schedule-switch[aria-checked="true"]::before { border-color: var(--emerald); background: var(--emerald); }
+.analysis-schedule-switch[aria-checked="true"]::after { inset-inline-start: 24px; }
 .analysis-settings-footer { display: grid; gap: 5px; flex: none; }
 .analysis-settings-controls { display: flex; align-items: center; justify-content: space-between; gap: 5px; }
 .analysis-settings-actions { justify-content: end; }
@@ -170,7 +188,7 @@
   border: 0; border-radius: 11px; background: transparent; text-align: start; font-weight: 400;
 }
 .market-preview-open > :not(.market-preview-heading) { margin-inline: 12px; }
-.market-preview-open:hover .market-preview-heading { background: #d5edf8; }
+button.market-preview-open:hover .market-preview-heading { background: #d5edf8; }
 .market-preview-heading {
   display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 8px;
   padding: 7px 12px; border-radius: 11px 11px 0 0; border-bottom: 1px solid var(--ai-border);
@@ -517,7 +535,6 @@ form.chat-composer > button.dictation-mic { margin-inline-end: -3px; justify-ite
   .analysis-ticker-editor { gap: 3px; }
   .analysis-ticker-editor input { flex-basis: 52px; min-height: 26px; }
   .analysis-ticker-pill { padding-inline-start: 4px; }
-  .analysis-schedule fieldset > button { inset-block-start: 1px; }
 }
 @media (width > 700px) {
   :root {

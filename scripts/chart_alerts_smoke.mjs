@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { generateKeyPairSync } from 'node:crypto'
 import { resolve } from 'node:path'
 import { chromium } from '../frontend/node_modules/playwright-core/index.mjs'
+import { seedOpeningChart } from './chart-browser.mjs'
 
 const url = 'http://127.0.0.1:' + process.env.ARBITRADE_FRONTEND_PORT
 const api = 'http://127.0.0.1:' + process.env.ARBITRADE_BACKEND_PORT
@@ -20,13 +21,15 @@ const page = await context.newPage()
 const errors = []
 page.on('pageerror', error => errors.push(error.message))
 try {
+  await seedOpeningChart(page)
   await context.grantPermissions(['notifications'], { origin: url })
   await context.addInitScript(subscription => {
     // The browser test never registers an endpoint with Apple or Google.
-    PushManager.prototype.getSubscription = async () => null
+    PushManager.prototype.getSubscription = async () => localStorage.getItem('fixture-push') ? { toJSON: () => subscription } : null
     PushManager.prototype.subscribe = async function (options) {
       window.gestureSubscription = navigator.userActivation.isActive && options.userVisibleOnly &&
         options.applicationServerKey.length === 65
+      localStorage.setItem('fixture-push', 'on')
       return { toJSON: () => subscription }
     }
   }, fixtureSubscription)
@@ -179,9 +182,80 @@ try {
   assert.equal(await page.getByRole('textbox', { name: 'Ticker' }).inputValue(), 'MSFT')
   assert.equal(await page.locator('[data-frame="5m"]').getAttribute('aria-pressed'), 'true')
   assert(!(new URL(page.url()).searchParams.has('chart-alert')))
+
+  const nextScheduled = async index => {
+    const response = await page.request.post(api + '/fixture/market-alerts?index=' + index)
+    assert(response.ok(), await response.text())
+    return response.json()
+  }
+  await page.getByRole('navigation', { name: 'Mobile workspace' }).getByRole('button', { name: 'AI', exact: true }).tap()
+  await page.getByRole('button', { name: 'Market analysis', exact: true }).tap()
+  const gear = page.getByRole('button', { name: 'Market analysis settings', exact: true })
+  const alerts = page.getByRole('button', { name: 'Strong setup alerts', exact: true })
+  await gear.tap()
+  await alerts.tap()
+  const enable = page.getByRole('button', { name: 'Enable on this device', exact: true })
+  const disable = page.getByRole('button', { name: 'Turn off on this device', exact: true })
+  await enable.tap()
+  await page.getByText('Enabled on this device.', { exact: true }).waitFor()
+  await page.getByRole('button', { name: 'Back to settings', exact: true }).tap()
+  const summarySwitch = page.getByRole('switch', { name: 'Push notifications', exact: true })
+  await summarySwitch.tap()
+  await page.waitForFunction(() => document.getElementById('analysis-push-switch')?.getAttribute('aria-checked') === 'true')
+  assert.deepEqual(await nextScheduled(0), [], 'Existing scheduled report is quiet')
+  const [strong, summary, ...others] = await nextScheduled(1)
+  assert.equal(others.length, 0, 'One summary and one qualifying Long are sent')
+  assert.equal(strong.title, 'MSFT · Strong long setup')
+  assert.equal(strong.body, 'Stage 2 continuation · Pivot $100.00 · Invalidation $96.00.')
+  assert.equal(summary.title, 'Market Analysis')
+  assert.equal(summary.body, 'SPY rose 1.00%. 4 rose and 0 fell on the watchlist.')
+  assert.deepEqual(await nextScheduled(1), [], 'Replaying the same slot stays quiet')
+  assert.deepEqual((await nextScheduled(2)).map(notice => notice.title), ['Market Analysis'],
+    'A repeating breakout stays quiet and the new report sends its summary')
+  const manualResponse = await page.request.post(api + '/fixture/market-alerts/manual')
+  assert(manualResponse.ok())
+  const [manualSummary, ...otherManualNotices] = await manualResponse.json()
+  assert.equal(otherManualNotices.length, 0)
+  assert.equal(manualSummary.body, summary.body)
+  const manualLink = new URL(url + manualSummary.url)
+  const manualReport = await (await page.request.get(url + '/api/market-analysis' + manualLink.search)).json()
+  assert.equal(manualReport.report.trigger, 'manual')
+  await session.send('ServiceWorker.deliverPushMessage', { origin: url, registrationId, data: JSON.stringify(summary) })
+  await page.waitForFunction(async ({ title, body, url }) => {
+    const worker = await navigator.serviceWorker.ready
+    return (await worker.getNotifications()).some(notice => notice.title === title && notice.body === body && notice.data.url === url)
+  }, summary)
+  await page.goto(url + summary.url)
+  const summaryLink = new URL(url + summary.url)
+  const linkedReport = await (await page.request.get(url + '/api/market-analysis' + summaryLink.search)).json()
+  await page.locator('#market-analysis-panel header time').waitFor()
+  assert.equal(await page.locator('#market-analysis-panel header time').getAttribute('datetime'), linkedReport.report.generated_at)
+  await session.send('ServiceWorker.deliverPushMessage', { origin: url, registrationId, data: JSON.stringify(strong) })
+  await page.waitForFunction(async ({ title, url }) => {
+    const worker = await navigator.serviceWorker.ready
+    return (await worker.getNotifications()).some(notice => notice.title === title && notice.data.url === url)
+  }, strong)
+  await page.goto(url + strong.url)
+  await page.locator('[data-analysis-ticker="MSFT"] details[open]').waitFor()
+  const linked = new URL(url + strong.url)
+  const fromAlert = await (await page.request.get(url + '/api/market-analysis' + linked.search)).json()
+  const latest = await (await page.request.get(url + '/api/market-analysis')).json()
+  assert.equal(fromAlert.report.slot, linked.searchParams.get('slot'))
+  assert.notEqual(fromAlert.report.slot, latest.report.slot)
+  assert.equal(await page.locator('#market-analysis-panel header time').getAttribute('datetime'), fromAlert.report.generated_at)
+  await gear.tap()
+  await page.waitForFunction(() => document.getElementById('analysis-push-switch')?.getAttribute('aria-checked') === 'true')
+  await summarySwitch.tap()
+  await page.waitForFunction(() => document.getElementById('analysis-push-switch')?.getAttribute('aria-checked') === 'false')
+  await alerts.tap()
+  await disable.tap()
+  await enable.waitFor()
+  assert.deepEqual(await nextScheduled(3), [], 'Opting out silences the next breakout')
   assert.deepEqual(errors, [])
   console.log(JSON.stringify({ viewports: [320, 390], rules: rules.length, notifications: notices.map(({ title, body }) => ({ title, body })),
-    stored: true, editableWhileLoading: true, timeframeSelector: true, enabledDots: true, oneShot: true, workerDisplayed: true, deepLink: true }))
+    stored: true, editableWhileLoading: true, timeframeSelector: true, enabledDots: true, oneShot: true, workerDisplayed: true, deepLink: true,
+    marketSummary: { body: summary.body, linkedSavedReport: true, manual: true, optOut: true },
+    marketAlert: { title: strong.title, scheduled: true, historicalQuiet: true, duplicatesQuiet: true, linkedSavedReport: true, optOut: true } }))
 } catch (error) {
   await page.screenshot({ path: resolve(output, 'failure.png') }).catch(() => {})
   throw error

@@ -29,6 +29,13 @@ const waitReasons = {
   tracked_followup_incomplete: 'The latest completed daily follow-up is unavailable.',
 }
 const reportCacheKey = 'arbitrade.analysis.latestReport.v1'
+const reportLifetime = 24 * 60 * 60 * 1000
+
+function canOpenReport(body, now = Date.now()) {
+  if (body?.schedule_enabled !== false) return true
+  const stamp = Date.parse(body.report?.generated_at || body.report?.slot)
+  return now - stamp < reportLifetime
+}
 
 function readCachedReport() {
   try {
@@ -288,9 +295,11 @@ export default {
     let openingChart = false
     let latestState = readCachedReport()
     const state = ref(linkedReport ? null : latestState), error = ref(''), settingsError = ref(''), saving = ref(false), editing = ref(false)
+    const reportCheckedAt = ref(Date.now())
     const edgeSwipe = useMobileEdgeSwipe(() => props.mobile && props.open && !editing.value ? 'analysis' : null, back)
     const alertOptions = ref(false), alertButton = ref(null)
     const alertSettings = useMarketAlerts(alertOptions)
+    const summaryNotifications = useMarketAlerts(() => props.mobile && editing.value && !alertOptions.value, true)
     const openRows = ref(new Map())
     const summaryRequests = ref(new Map())
     const renderReportChat = useReportChat(state, () => props.deskVoiceActive)
@@ -320,15 +329,18 @@ export default {
       ...roster.sectors.map(group => ({ id: group.symbol, label: group.label, symbols: group.stocks.map(stock => stock.symbol) })),
       { id: 'benchmarks', label: 'Benchmark ETFs', symbols: roster.benchmarks.map(item => item.symbol) },
     ]
-    const times = ref([])
-    const settingsButton = ref(null), settingsHeading = ref(null), reportHeading = ref(null), card = ref(null)
+    const times = ref([]), scheduleEnabled = ref(true)
+    const settingsButton = ref(null), homeRunButton = ref(null)
+    const settingsHeading = ref(null), reportHeading = ref(null), card = ref(null)
     let sequence = 0, timer, pendingTimer, renderer, timeId = 0
     let disposed = false
     const capture = (bars, resistance) => (renderer ??= createPreviewRenderer()).screenshot(bars, resistance)
     function pollSoon(body, delay = 3000) {
       clearTimeout(pendingTimer)
-      if (!linkedReport && props.active && body && (body.manual_status === 'running' || !body.report ||
-          Date.parse(body.report.slot) < Date.parse(body.due) || body.report.analysis?.status === 'pending')) {
+      if (linkedReport || !props.active || !body) return
+      const scheduledPending = body.due && (!body.report ||
+        Date.parse(body.report.slot) < Date.parse(body.due) || body.report.analysis?.status === 'pending')
+      if (body.manual_status === 'running' || scheduledPending) {
         pendingTimer = setTimeout(load, delay)
       }
     }
@@ -397,6 +409,7 @@ export default {
     })
     async function load() {
       if (disposed || !props.active || saving.value || requesting.value) return
+      reportCheckedAt.value = Date.now()
       const version = ++sequence
       try {
         const endpoint = '/api/market-analysis' + (linkedReport ? '?' + linkedReport.query : '')
@@ -457,9 +470,10 @@ export default {
       }
       await nextTick()
       if (open !== props.open) return
-      if (open) reportHeading.value?.focus({ preventScroll: true })
+      if (open) (editing.value ? settingsHeading.value : reportHeading.value)?.focus({ preventScroll: true })
       else {
-        if (props.active && !openingChart) card.value?.focus({ preventScroll: true })
+        const target = card.value || homeRunButton.value
+        if (props.active && !openingChart) target?.focus({ preventScroll: true })
         openingChart = false
       }
     })
@@ -473,6 +487,9 @@ export default {
     function openSettings() {
       return props.slide(-1, showSettings)
     }
+    function sortTimes() {
+      times.value.sort((left, right) => (left.value || '24:00').localeCompare(right.value || '24:00'))
+    }
     async function showSettings() {
       tickers.value = [...state.value.tickers]
       tickerInput.value = ''
@@ -480,6 +497,8 @@ export default {
       watchlistChoice.value = ''
       watchlistStatus.value = ''
       times.value = state.value.times.map(value => ({ value, id: ++timeId }))
+      sortTimes()
+      scheduleEnabled.value = state.value.schedule_enabled !== false
       settingsError.value = ''
       editing.value = true
       if (props.mobile) {
@@ -490,6 +509,7 @@ export default {
       settingsHeading.value?.focus({ preventScroll: true })
     }
     function closeSettings() {
+      if (!linkedReport && !canOpenReport(state.value)) return emit('back')
       return props.slide(1, hideSettings)
     }
     async function hideSettings() {
@@ -579,7 +599,7 @@ export default {
       try {
         const response = await fetch('/api/market-analysis/settings', {
           method: 'PUT', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ tickers: tickers.value, times: runTimes }),
+          body: JSON.stringify({ tickers: tickers.value, times: runTimes, schedule_enabled: scheduleEnabled.value }),
         })
         if (!response.ok) {
           throw new Error(response.status === 422 ? 'Enter 1–50 distinct tickers with valid sector ETFs.' : 'Could not save settings.')
@@ -645,17 +665,24 @@ export default {
             ]),
           ]),
           h('div', { class: 'analysis-settings-card analysis-schedule' }, [
-            h('fieldset', { disabled: saving.value }, [
-              h('legend', 'Daily run times (Eastern)'),
+            h('fieldset', { disabled: saving.value, 'aria-labelledby': 'analysis-daily-label' }, [
+              h('div', { class: 'analysis-schedule-heading' }, [
+                h('label', { id: 'analysis-daily-label', for: 'analysis-daily-switch' }, 'Daily run times'),
+                h('button', { id: 'analysis-daily-switch', type: 'button', role: 'switch', class: 'analysis-schedule-switch',
+                  'aria-checked': scheduleEnabled.value ? 'true' : 'false', 'aria-labelledby': 'analysis-daily-label',
+                  onClick: () => { scheduleEnabled.value = !scheduleEnabled.value } }),
+                h('button', { type: 'button', class: 'analysis-add-time',
+                  onClick: () => times.value.push({ value: '', id: ++timeId }) }, 'Add time'),
+              ]),
               h('div', { class: 'analysis-run-times' }, times.value.map((time, index) => h('div', { key: time.id, class: 'analysis-run-time' }, [
                 h('input', { type: 'time', value: time.value, required: true, 'aria-label': 'Run time ' + (index + 1),
-                  onInput: event => { time.value = event.target.value } }),
+                  onInput: event => { time.value = event.target.value }, onBlur: sortTimes }),
                 h('button', { type: 'button', class: 'analysis-icon', 'aria-label': 'Remove run time ' + (index + 1),
                   disabled: times.value.length === 1, onClick: () => times.value.splice(index, 1) }, controlIcon('cancel')),
               ]))),
-              h('button', { type: 'button', onClick: () => times.value.push({ value: '', id: ++timeId }) }, 'Add time'),
             ]),
           ]),
+          props.mobile ? summaryNotifications() : null,
         ]),
         h('footer', { class: 'analysis-settings-footer' }, [
           settingsError.value ? h('p', { role: 'alert' }, settingsError.value) : null,
@@ -672,35 +699,53 @@ export default {
     }
     return () => {
       const report = state.value?.report
+      const emptyReport = state.value?.schedule_enabled === false ? 'Daily runs are off.' : 'Preparing report…'
       const runStatus = state.value?.manual_status
       const running = requesting.value || runStatus === 'running'
       const failure = runError.value || (runStatus === 'failed' ? 'Market analysis failed. Try again.' : '')
+      const paused = state.value?.schedule_enabled === false
+      function runControls(home = false) {
+        return h('footer', { class: ['analysis-run', home && 'analysis-run-home'] }, [
+          h('p', { role: 'status' }, running ? 'Running fresh market analysis…'
+            : runStatus === 'ready' && report?.trigger === 'manual' && !failure &&
+              report.analysis?.error_code !== API_LIMIT_REACHED ? 'Market analysis updated.' : ''),
+          !running && failure ? h('p', { role: 'alert' }, failure) : null,
+          h('button', { type: 'button', ref: home ? homeRunButton : undefined,
+            class: 'primary', disabled: !state.value || running, onClick: runNow }, 'Run fresh analysis'),
+        ])
+      }
       function previewCard() {
-        const preview = report && marketOverview(report)
-        const highlights = report ? previewSetups(report) : []
-        const stamp = report?.generated_at || report?.slot
+        const openable = canOpenReport(state.value, reportCheckedAt.value)
+        const recent = openable ? report : null
+        const preview = recent && marketOverview(recent)
+        const highlights = recent ? previewSetups(recent) : []
+        const stamp = recent?.generated_at || recent?.slot
         const description = [preview && 'market-preview-recommendation', 'market-preview-summary',
           stamp && 'market-preview-date'].filter(Boolean).join(' ')
         return h('div', { class: 'market-analysis-card',
           'data-opening-pending': props.active && !state.value && !error.value || undefined }, [
-          h('button', { ref: card, type: 'button', class: 'market-preview-open',
-            'aria-labelledby': 'market-preview-title', 'aria-describedby': description, 'aria-controls': 'market-analysis-view',
-            onClick: () => emit('open') }, [
+          h(openable ? 'button' : 'div', { class: 'market-preview-open', ...(openable ? {
+            ref: card, type: 'button', 'aria-labelledby': 'market-preview-title', 'aria-describedby': description,
+            'aria-controls': 'market-analysis-view', onClick: () => {
+              reportCheckedAt.value = Date.now()
+              if (canOpenReport(state.value, reportCheckedAt.value)) emit('open')
+            },
+          } : {}) }, [
             h('span', { class: 'market-preview-heading' }, [
               h('span', { class: 'market-preview-label' }, [
                 h('span', { id: 'market-preview-title' }, 'Market analysis'),
                 stamp ? h('time', { class: 'ai-briefing-date', id: 'market-preview-date', datetime: stamp },
                   'As of ' + inlineDate(when(stamp))) : null,
               ]),
-              h('span', { class: 'market-preview-arrow' }, controlIcon('forward')),
+              openable ? h('span', { class: 'market-preview-arrow' }, controlIcon('forward')) : null,
             ]),
             preview ? h('span', { class: 'market-preview-recommendation', id: 'market-preview-recommendation' }, recommendations[preview.action]) : null,
             h('span', { class: 'market-preview-summary', id: 'market-preview-summary' }, preview?.summary ||
-              (error.value ? 'Report unavailable' : state.value ? 'Preparing report…' : 'Loading report…')),
+              (error.value ? 'Report unavailable' : state.value ? emptyReport : 'Loading report…')),
           ]),
-          report?.analysis?.error_code === API_LIMIT_REACHED
+          recent?.analysis?.error_code === API_LIMIT_REACHED
             ? h('p', { role: 'alert', class: 'market-preview-summary', style: { margin: '0 12px 10px' } },
-              apiErrorText(report.analysis.error_code)) : null,
+              apiErrorText(recent.analysis.error_code)) : null,
           highlights.length ? h('ul', { class: 'market-preview-setups', role: 'list', 'aria-label': 'Market setups and alerts' },
             highlights.map(item => h('li', { key: `${item.ticker}/${item.side}` }, [
               item.alert ? h('span', 'Alert · ') : null,
@@ -709,6 +754,7 @@ export default {
                 'aria-label': `${item.alert ? 'Alert · ' : ''}${item.ticker} · ${item.label}`,
                 onClick: () => openTicker(item.ticker) }, ' · ' + item.label),
             ]))) : null,
+          paused ? runControls(true) : null,
         ])
       }
       function reportPanel() {
@@ -740,18 +786,12 @@ export default {
             h('div', { class: 'analysis-scroll', tabindex: props.mobile ? undefined : 0,
               role: props.mobile ? undefined : 'region', 'aria-label': props.mobile ? undefined : 'Report content' }, [
               error.value ? h('p', { role: 'alert', class: 'analysis-message' }, [error.value, ' ', h('button', { onClick: load }, 'Refresh')]) : null,
-              !report ? h('p', { role: 'status', class: 'analysis-message' }, state.value ? 'Preparing report…' : 'Loading market analysis…') :
+              !report ? h('p', { role: 'status', class: 'analysis-message' }, state.value ? emptyReport : 'Loading market analysis…') :
                 [overview(report), h('ol', { class: 'analysis-list', role: 'list', 'aria-label': 'Ranked tickers' },
                   report.entries.map((row, index) => entry(row, index + 1, state.value.labels, capture,
                     report.analysis?.status === 'pending', openRows.value, props.mobile, summaryRequests.value.get(row.ticker),
                     ticker => emit('backtest', { ticker, cutoff: report.slot }), openChart)))],
-              h('footer', { class: 'analysis-run' }, [
-                h('p', { role: 'status' }, running ? 'Running fresh market analysis…'
-                  : runStatus === 'ready' && report?.trigger === 'manual' && !failure &&
-                    report.analysis?.error_code !== API_LIMIT_REACHED ? 'Market analysis updated.' : ''),
-                !running && failure ? h('p', { role: 'alert' }, failure) : null,
-                h('button', { type: 'button', class: 'primary', disabled: !state.value || running, onClick: runNow }, 'Run fresh analysis'),
-              ]),
+              runControls(),
             ]),
             report ? renderReportChat(report) : null,
           ],

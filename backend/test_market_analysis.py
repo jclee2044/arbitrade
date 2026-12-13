@@ -131,6 +131,57 @@ class ScheduleTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(service.state()['report']['slot'], settings['due'])
             self.assertEqual(service.save(['AMD'])['revision'], settings['revision'])
 
+    async def test_paused_schedule_survives_restart_and_skips_missed_slots(self):
+        now = et('2026-12-02', 10)
+        built = []
+
+        async def build(tickers, slot):
+            built.append(slot)
+            return dict(slot=slot.isoformat(), market=True, quote={'price': 1},
+                        generated_at=now.isoformat(), entries=[])
+
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / 'state.sqlite3'
+            with closing(sqlite3.connect(path)) as db, db:
+                db.execute('CREATE TABLE analysis_schedule (id INTEGER PRIMARY KEY, times TEXT)')
+                db.execute('INSERT INTO analysis_schedule VALUES (1, ?)', ('["10:00", "13:00"]',))
+            service = MarketAnalysis(path, build, clock=lambda: now)
+            original = service.state()
+            self.assertTrue(original['schedule_enabled'])
+            await service.run_once()
+
+            paused = service.save(original['tickers'], original['times'], schedule_enabled=False)
+            self.assertFalse(paused['schedule_enabled'])
+            self.assertIsNone(paused['due'])
+            self.assertIsNone(paused['next'])
+            self.assertEqual(paused['revision'], original['revision'])
+            self.assertEqual(paused['report']['slot'], now.isoformat())
+            self.assertEqual(paused['times'], original['times'])
+
+            now = et('2026-12-02', 14)
+            service = MarketAnalysis(path, build, clock=lambda: now)
+            self.assertFalse(service.save(original['tickers'], original['times'])['schedule_enabled'])
+            self.assertIsNone(await service.run_once())
+            self.assertEqual(built, [et('2026-12-02', 10)])
+
+            new_times = ['10:00', '12:30']
+            edited = service.save(original['tickers'], new_times, schedule_enabled=False)
+            self.assertEqual(edited['times'], new_times)
+            self.assertEqual(edited['report'], paused['report'])
+            self.assertEqual(edited['revision'], paused['revision'])
+            resumed = service.save(original['tickers'], new_times, schedule_enabled=True)
+            self.assertTrue(resumed['schedule_enabled'])
+            self.assertIsNone(resumed['due'])
+            self.assertEqual(resumed['next'], et('2026-12-03', 10).isoformat())
+            self.assertEqual(resumed['report'], paused['report'])
+            service = MarketAnalysis(path, build, clock=lambda: now)
+            self.assertIsNone(await service.run_once())
+            now = et('2026-12-03', 10, 5)
+            service.save(original['tickers'], new_times, schedule_enabled=True)
+            await service.run_once()
+            self.assertEqual(service.state()['revision'], original['revision'] + 1)
+            self.assertEqual(built, [et('2026-12-02', 10), et('2026-12-03', 10)])
+
     async def test_model_checkpoint_resumes_and_data_retry_reuses_completed_summary(self):
         now = et('2026-12-02', 10, 2)
         builds, model_calls = [], []

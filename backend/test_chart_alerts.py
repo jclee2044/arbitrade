@@ -92,6 +92,39 @@ class ChartAlertTest(TestCase):
             self.assertFalse(reopened.market_preference('device')['enabled'])
             self.assertEqual(len(reopened.armed()), 1)
 
+    def test_market_summary_is_per_device_and_delivered_once_per_report(self):
+        cutoff = self.now + timedelta(minutes=5)
+        report = dict(slot=cutoff.isoformat(), trigger='manual', quote={'change_pct': -0.4},
+                      entries=[{'quote': {'change_pct': 0.3}}, {'quote': {'change_pct': -1}}, {'quote': None}])
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / 'state.sqlite3'
+            alerts = ChartAlerts(path)
+            alerts.save_market_preference('device', SaveMarketAlerts(enabled=True, subscription=self.subscription),
+                                          self.now, summary=True)
+            reopened = ChartAlerts(path)
+            self.assertTrue(reopened.market_preference('device', summary=True)['enabled'])
+            self.assertFalse(reopened.market_preference('device')['enabled'])
+            self.assertFalse(reopened.market_preference('other', summary=True)['enabled'])
+            historical = dict(report, slot=self.start.isoformat())
+            reopened.queue_market_summary(1, historical, cutoff)
+            reopened.queue_market_summary(1, dict(report, analysis={'status': 'pending'}), cutoff)
+            with patch.object(reopened.push, 'send', return_value=201) as delivery:
+                reopened.deliver_market(cutoff)
+                delivery.assert_not_called()
+                reopened.queue_market_summary(1, report, cutoff)
+                reopened.deliver_market(cutoff)
+                reopened.queue_market_summary(1, report, cutoff)
+                reopened.deliver_market(cutoff)
+                delivery.assert_called_once()
+                payload = delivery.call_args.args[1]
+                self.assertEqual(payload['body'], 'SPY fell 0.40%. 1 rose and 1 fell on the watchlist.')
+                self.assertIn('market-alert=summary&revision=1&slot=', payload['url'])
+                next_report = dict(report, slot=(cutoff + timedelta(minutes=1)).isoformat())
+                reopened.queue_market_summary(1, next_report, cutoff + timedelta(minutes=1))
+                reopened.save_market_preference('device', SaveMarketAlerts(enabled=False), cutoff, summary=True)
+                reopened.deliver_market(cutoff + timedelta(minutes=1))
+                delivery.assert_called_once()
+
     def test_persistence_scoping_delivery_retry_and_rearm(self):
         with TemporaryDirectory() as directory:
             path = Path(directory) / 'state.sqlite3'

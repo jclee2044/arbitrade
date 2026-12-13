@@ -19,6 +19,7 @@ from typing import Annotated, Literal
 
 from backend.candles import utc_datetime
 from backend.indicators import indicator_rows
+from backend.market_analysis_models import session_moves
 from backend.timeframes import EASTERN, Frame, TIMEFRAMES, sessions_for_chart
 from backend.watchlist_symbols import ROSTER, valid_chart_symbol
 
@@ -81,6 +82,32 @@ def alert_payload(symbol, frame, rule, direction, identifier):
         body = f'Closed {direction} ${dollars}.{cents.rstrip("0").ljust(2, "0")}'
     return dict(title=title, body=body, tag=f'chart-alert-{identifier}',
                 url='/?' + urlencode({'chart-alert': symbol, 'interval': frame}))
+
+
+def market_summary_payload(revision, report):
+    change = (report.get('quote') or {}).get('change_pct')
+    if change is None:
+        benchmark = 'SPY’s session move was unavailable.'
+    elif change == 0:
+        benchmark = 'SPY was flat.'
+    else:
+        direction = 'rose' if change > 0 else 'fell'
+        benchmark = f'SPY {direction} {abs(change):.2f}%.'
+    moves = session_moves(report)
+    if moves['up'] or moves['down']:
+        breadth = f'{moves["up"]} rose and {moves["down"]} fell on the watchlist.'
+    elif moves['flat']:
+        breadth = 'All quoted watchlist tickers were flat.'
+    else:
+        breadth = 'Watchlist moves were unavailable.'
+    query = urlencode({'market-alert': 'summary', 'revision': revision, 'slot': report['slot']})
+    return dict(title='Market Analysis', body=f'{benchmark} {breadth}', tag=f'market-summary-{report["slot"]}', url='/?' + query)
+
+
+def market_notification_tables(summary):
+    if summary:
+        return 'market_summary_preferences', 'market_summary_deliveries'
+    return 'market_alert_preferences', 'market_alert_deliveries'
 
 
 def regular_bars(snapshot):
@@ -198,6 +225,13 @@ class ChartAlerts:
                     ticker TEXT NOT NULL, week TEXT NOT NULL, cutoff REAL NOT NULL, payload TEXT, retry REAL,
                     UNIQUE(device, ticker, week)
                 );
+                CREATE TABLE IF NOT EXISTS market_summary_preferences (
+                    device TEXT PRIMARY KEY REFERENCES alert_devices(device) ON DELETE CASCADE, armed REAL NOT NULL
+                );
+                CREATE TABLE IF NOT EXISTS market_summary_deliveries (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT, device TEXT NOT NULL REFERENCES alert_devices(device) ON DELETE CASCADE,
+                    report TEXT NOT NULL, cutoff REAL NOT NULL, payload TEXT, retry REAL, UNIQUE(device, report)
+                );
             """)
             connection.execute('BEGIN IMMEDIATE')
             row = connection.execute('SELECT private FROM push_identity WHERE id=1').fetchone()
@@ -264,13 +298,15 @@ class ChartAlerts:
                            SET endpoint=excluded.endpoint, subscription=excluded.subscription''',
                            (device, endpoint, json.dumps(subscription)))
 
-    def market_preference(self, device):
+    def market_preference(self, device, *, summary=False):
+        preferences, _ = market_notification_tables(summary)
         with self.connection() as db:
-            enabled = db.execute('''SELECT 1 FROM market_alert_preferences JOIN alert_devices USING(device)
+            enabled = db.execute(f'''SELECT 1 FROM {preferences} JOIN alert_devices USING(device)
                 WHERE device=? AND subscription IS NOT NULL''', (device,)).fetchone()
         return dict(enabled=bool(enabled), public_key=self.push.public_key)
 
-    def save_market_preference(self, device, settings, now):
+    def save_market_preference(self, device, settings, now, *, summary=False):
+        preferences, deliveries = market_notification_tables(summary)
         with self.connection() as db, db:
             db.execute('BEGIN IMMEDIATE')
             if settings.enabled:
@@ -279,11 +315,21 @@ class ChartAlerts:
                 if not db.execute('SELECT 1 FROM alert_devices WHERE device=? AND subscription IS NOT NULL',
                                   (device,)).fetchone():
                     raise ValueError('Enable notifications on this device to receive Market Analysis alerts')
-                db.execute('INSERT OR IGNORE INTO market_alert_preferences VALUES (?, ?)', (device, now.timestamp()))
+                db.execute(f'INSERT OR IGNORE INTO {preferences} VALUES (?, ?)', (device, now.timestamp()))
             else:
-                db.execute('DELETE FROM market_alert_preferences WHERE device=?', (device,))
-                db.execute('DELETE FROM market_alert_deliveries WHERE device=? AND retry IS NOT NULL', (device,))
-        return self.market_preference(device)
+                db.execute(f'DELETE FROM {preferences} WHERE device=?', (device,))
+                db.execute(f'DELETE FROM {deliveries} WHERE device=? AND retry IS NOT NULL', (device,))
+        return self.market_preference(device, summary=summary)
+
+    def queue_market_summary(self, revision, report, now):
+        cutoff = datetime.fromisoformat(report['slot']).timestamp()
+        if not 0 <= now.timestamp() - cutoff < 3600 or (report.get('analysis') or {}).get('status') == 'pending':
+            return
+        with self.connection() as db, db:
+            db.execute('''INSERT OR IGNORE INTO market_summary_deliveries (device,report,cutoff,payload,retry)
+                SELECT device,?,?,?,? FROM market_summary_preferences JOIN alert_devices USING(device)
+                WHERE armed<=? AND subscription IS NOT NULL''',
+                       (report['slot'], cutoff, json.dumps(market_summary_payload(revision, report)), now.timestamp(), cutoff))
 
     def queue_market_alerts(self, revision, report, candidates, now):
         if not candidates:
@@ -353,11 +399,15 @@ class ChartAlerts:
                         logger.warning('Chart push returned HTTP %d', status)
 
     def deliver_market(self, now):
+        for summary in (False, True):
+            self.deliver_market_notifications(now, *market_notification_tables(summary))
+
+    def deliver_market_notifications(self, now, preferences, deliveries):
         stamp = now.timestamp()
         with self.connection() as db, db:
-            db.execute('DELETE FROM market_alert_deliveries WHERE retry IS NOT NULL AND cutoff<=?', (stamp - 3600,))
-            rows = db.execute('''SELECT a.*, d.subscription FROM market_alert_deliveries a
-                JOIN market_alert_preferences USING(device) JOIN alert_devices d USING(device)
+            db.execute(f'DELETE FROM {deliveries} WHERE retry IS NOT NULL AND cutoff<=?', (stamp - 3600,))
+            rows = db.execute(f'''SELECT a.*, d.subscription FROM {deliveries} a
+                JOIN {preferences} USING(device) JOIN alert_devices d USING(device)
                 WHERE a.retry<=? ORDER BY a.retry, a.id LIMIT 12''', (stamp,)).fetchall()
         for row in rows:
             subscription = row['subscription']
@@ -373,14 +423,16 @@ class ChartAlerts:
                     expired = db.execute('UPDATE alert_devices SET subscription=NULL,endpoint=NULL WHERE device=? AND subscription=?',
                                          (row['device'], subscription)).rowcount
                     if expired:
-                        db.execute('DELETE FROM market_alert_preferences WHERE device=?', (row['device'],))
-                        db.execute('DELETE FROM market_alert_deliveries WHERE device=? AND retry IS NOT NULL', (row['device'],))
+                        for kind in (False, True):
+                            device_preferences, device_deliveries = market_notification_tables(kind)
+                            db.execute(f'DELETE FROM {device_preferences} WHERE device=?', (row['device'],))
+                            db.execute(f'DELETE FROM {device_deliveries} WHERE device=? AND retry IS NOT NULL', (row['device'],))
                 if 200 <= status < 300:
-                    db.execute('UPDATE market_alert_deliveries SET payload=NULL,retry=NULL WHERE id=?', (row['id'],))
+                    db.execute(f'UPDATE {deliveries} SET payload=NULL,retry=NULL WHERE id=?', (row['id'],))
                 elif status in (404, 410, 422):
-                    db.execute('DELETE FROM market_alert_deliveries WHERE id=?', (row['id'],))
+                    db.execute(f'DELETE FROM {deliveries} WHERE id=?', (row['id'],))
                 else:
-                    db.execute('UPDATE market_alert_deliveries SET retry=? WHERE id=?', (stamp + 60, row['id']))
+                    db.execute(f'UPDATE {deliveries} SET retry=? WHERE id=?', (stamp + 60, row['id']))
 
     async def run(self, subscriptions):
         feeds = {}
@@ -437,6 +489,21 @@ def save_market_alerts(request: Request, response: Response, device: Device, set
     response.headers['Cache-Control'] = 'no-store'
     try:
         return alert_service(request, device).save_market_preference(device, settings, datetime.now(UTC))
+    except ValueError as error:
+        raise HTTPException(422, str(error)) from error
+
+
+@router.get('/market-analysis/summary')
+def read_market_summary_notifications(request: Request, response: Response, device: Device):
+    response.headers['Cache-Control'] = 'no-store'
+    return alert_service(request, device).market_preference(device, summary=True)
+
+
+@router.put('/market-analysis/summary')
+def save_market_summary_notifications(request: Request, response: Response, device: Device, settings: SaveMarketAlerts):
+    response.headers['Cache-Control'] = 'no-store'
+    try:
+        return alert_service(request, device).save_market_preference(device, settings, datetime.now(UTC), summary=True)
     except ValueError as error:
         raise HTTPException(422, str(error)) from error
 
