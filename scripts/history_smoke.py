@@ -11,7 +11,7 @@ from scripts.smoke_test import ROOT, stop, wait_ready
 
 
 def verify(output, fixture='scripts.history_fixture:app', driver='scripts/history_smoke.mjs',
-           data='constructed three-day history', *, ports=(18152, 15252), timeout=90):
+           data='constructed three-day history', *, ports=(18152, 15252), timeout=90, frontend=None, api_root=ROOT):
     output.mkdir(parents=True, exist_ok=True)
     backend_port, frontend_port = ports
     for port in (backend_port, frontend_port):
@@ -26,15 +26,19 @@ def verify(output, fixture='scripts.history_fixture:app', driver='scripts/histor
                    ARBITRADE_LIVE_FEED='off', ARBITRADE_BACKEND_PORT=str(backend_port),
                    ARBITRADE_FRONTEND_PORT=str(frontend_port), PYTHONPATH=str(ROOT/'backend/.packages'))
         env.pop('OPENAI_API_KEY', None)
-        def launch(command):
-            process = subprocess.Popen(command, cwd=ROOT, env=env, stdout=logs, stderr=logs, start_new_session=True)
+        def launch(command, cwd=ROOT):
+            process = subprocess.Popen(command, cwd=cwd, env=env, stdout=logs, stderr=logs, start_new_session=True)
             processes.append(process)
             return process
         try:
-            server = launch(['/usr/bin/python', '-m', 'uvicorn', fixture, '--host', '127.0.0.1', '--port', str(backend_port)])
+            server = launch(['/usr/bin/python', '-m', 'uvicorn', fixture, '--host', '127.0.0.1', '--port', str(backend_port)], cwd=api_root)
             wait_ready(server, f'http://127.0.0.1:{backend_port}/api/health')
-            frontend = launch(['npm', '--prefix', 'frontend', 'run', 'dev'])
-            wait_ready(frontend, f'http://127.0.0.1:{frontend_port}')
+            command = ['npm', '--prefix', 'frontend', 'run', 'dev']
+            if frontend:
+                command = ['npm', '--prefix', 'frontend', 'run', 'preview', '--',
+                           '--port', str(frontend_port), '--outDir', str(frontend)]
+            web = launch(command)
+            wait_ready(web, f'http://127.0.0.1:{frontend_port}')
             result = subprocess.run(['node', driver, str(output)], cwd=ROOT, env=env, capture_output=True, text=True, timeout=timeout)
             (output/'browser.log').write_text(result.stdout + result.stderr)
             assert result.returncode == 0, 'Browser failed: see browser.log and failure.png'

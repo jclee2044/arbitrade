@@ -277,7 +277,8 @@ const Workspace = {
       }, [
         backtestOpened.value ? h('div', { id: 'backtest-workspace', class: { parked: tool.value !== 'backtest' },
           inert: tool.value !== 'backtest', 'aria-hidden': tool.value !== 'backtest' ? 'true' : undefined },
-        [h(DailyBacktest, { active: tool.value === 'backtest' })]) : null,
+        [h(DailyBacktest, { active: tool.value === 'backtest', chartSymbol: m.symbol,
+          replayMode: m.mode === 'replay', replayCutoff: m.replay?.current?.received_at_utc })]) : null,
         h('div', { id: 'market-analysis-view', 'data-open': analysisOpen.value || undefined, inert: !analysisOpen.value }),
         h('div', { inert: tool.value === 'backtest' || analysisOpen.value,
           'aria-hidden': tool.value === 'backtest' || analysisOpen.value ? 'true' : undefined,

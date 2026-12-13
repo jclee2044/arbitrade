@@ -8,6 +8,8 @@ frontend/dist/
 *.log
 backend/.packages/
 backend/data/*.sqlite3
+backend/data/*.backtest.lock
+backend/data/.backtest-*
 backend/data/*.sqlite3-*
 backend/data/*.history.json
 backend/data/*.watchlist.json

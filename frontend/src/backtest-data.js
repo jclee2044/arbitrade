@@ -1,23 +1,21 @@
-// The route supports three variants. Keep their last verified results for this page session.
-const results = new Map()
-const pending = new Map()
+// Keep a small session cache. Every open validates the snapshot with the server.
+const responses = new Map()
 
-export function loadBacktest(variant) {
-  if (pending.has(variant)) return pending.get(variant)
-  const request = fetchRun(variant).finally(() => pending.delete(variant))
-  pending.set(variant, request)
-  return request
-}
-
-async function fetchRun(variant) {
-  const previous = results.get(variant)
-  const response = await fetch('/api/backtests/daily?variant=' + encodeURIComponent(variant), {
-    cache: 'no-store',
-    headers: previous?.etag ? { 'If-None-Match': previous.etag } : {},
-  })
-  if (response.status === 304 && previous?.etag) return previous.run
-  if (!response.ok) throw Error('Daily history could not be loaded.')
-  const run = await response.json()
-  results.set(variant, { run, etag: response.headers.get('ETag') })
-  return run
+export async function readBacktest(path, signal) {
+  const previous = responses.get(path)
+  const response = await fetch(path, { signal, cache: 'no-store',
+    headers: previous ? { 'If-None-Match': previous.tag } : {} })
+  if (response.status === 304 && previous) return previous.body
+  if (!response.ok) {
+    const data = await response.json().catch(() => ({}))
+    throw Object.assign(new Error(typeof data.detail === 'string' ? data.detail : 'Backtest could not be loaded.'), { status: response.status })
+  }
+  const body = await response.json()
+  const tag = response.headers.get('ETag')
+  if (tag) {
+    responses.delete(path)
+    responses.set(path, { tag, body })
+    if (responses.size > 20) responses.delete(responses.keys().next().value)
+  }
+  return body
 }

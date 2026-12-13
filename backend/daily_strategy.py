@@ -1,6 +1,6 @@
 """Reproducible daily crossover simulation and read-only, as-of assessment evidence."""
 from dataclasses import dataclass
-from datetime import timedelta
+from datetime import datetime, timedelta
 from fractions import Fraction
 from functools import lru_cache
 from typing import Literal
@@ -8,7 +8,8 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict
 
 from backend.candles import utc_datetime
-from backend.daily_history import daily_history
+from backend.daily_history import bounded_daily_history, daily_history
+from backend.provider_history import MARKET_ZONE
 from backend.decision_provider import ProviderFailure
 from backend.pnl import apply_fill, money
 from backend.timeframes import sessions_for_chart, TIMEFRAMES
@@ -88,24 +89,30 @@ def simulate(history, variant):
         skipped=sum(f['reason']=='entry_filter_failed' for f in facts)))
 
 
-@lru_cache(maxsize=3)
-def simulation(variant):
-    return simulate(daily_history(), variant)
+@lru_cache(maxsize=9)
+def simulation(variant, day=None):
+    history = daily_history() if day is None else bounded_daily_history(day)
+    if history is None:
+        raise ProviderFailure('unavailable', 'insufficient_daily_warmup')
+    return simulate(history, variant)
 
 
-def backtest(variant):
-    history = daily_history()
-    run = simulation(variant)
+def backtest(variant, day=None):
+    run = simulation(variant, day)
+    history = daily_history() if day is None else bounded_daily_history(day)
     return dict(ticker=history.symbol, source=history.source, dataset_id=history.digest, rule_version=VERSION,
         start=history.bars[199]['date'], end=history.bars[-1]['date'], assumptions=RULES,
-        comparisons=[dict(simulation(key).summary, label=label) for key, label in VARIANTS.items()],
+        comparisons=[dict(simulation(key, day).summary, label=label) for key, label in VARIANTS.items()],
         bars=history.bars, facts=run.facts, orders=run.orders)
 
 
 def capture_facts(capture, selection, mode):
     if capture is None:
         raise ProviderFailure('missing_capture', 'chart_capture_required')
-    history = daily_history()
+    day = datetime.now(MARKET_ZONE).date() if mode == 'backtest' else None
+    history = bounded_daily_history(day) if day else daily_history()
+    if history is None:
+        raise ProviderFailure('unavailable', 'insufficient_daily_warmup')
     if capture.ticker != history.symbol:
         raise ProviderFailure('unavailable', 'no_daily_history_for_ticker')
     if (selection.dataset_id is not None and selection.dataset_id != history.digest
@@ -137,7 +144,7 @@ def capture_facts(capture, selection, mode):
     index = history.index_at(cutoff)
     if index is None:
         raise ProviderFailure('unavailable', 'completed_daily_history_unavailable')
-    facts = simulation(selection.variant).facts[index]
+    facts = simulation(selection.variant, day).facts[index]
     if facts['reason'] == 'warmup':
         raise ProviderFailure('unavailable', 'insufficient_daily_warmup')
     return facts

@@ -77,3 +77,18 @@ def daily_history():
     if digest != DIGEST:
         raise ValueError('Frozen research history checksum mismatch')
     return DailyHistory(json.loads(raw), digest)
+
+@lru_cache(maxsize=2)
+def bounded_daily_history(day):
+    from backend.provider_history import months_before
+    raw = HISTORY.read_bytes()
+    if sha256(raw).hexdigest() != DIGEST:
+        raise ValueError('Frozen research history checksum mismatch')
+    data = json.loads(raw)
+    floor = months_before(day, 30).isoformat()
+    rows = [r for r in data['rows'] if floor <= r['date'] <= day.isoformat()]
+    if len(rows) < 200:
+        return None
+    scoped = dict(data, rows=rows, requested_start=rows[0]['date'], valid_through=rows[-1]['date'])
+    digest = sha256((DIGEST + floor + day.isoformat()).encode()).hexdigest()
+    return DailyHistory(scoped, digest)

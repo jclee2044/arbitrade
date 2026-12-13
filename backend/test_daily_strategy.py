@@ -1,6 +1,7 @@
 """Independent numerical reference and causal execution checks for frozen daily research."""
 import copy
-from datetime import timedelta
+from datetime import date, datetime, timedelta
+from unittest.mock import patch
 from fractions import Fraction
 import json
 from types import SimpleNamespace
@@ -9,7 +10,7 @@ import unittest
 import pandas as pd
 
 from backend.classroom_decisions import ChartCapture
-from backend.daily_history import DailyHistory, HISTORY, daily_history
+from backend.daily_history import DailyHistory, HISTORY, bounded_daily_history, daily_history
 from backend.daily_strategy import StrategySelection, backtest, capture_facts, simulate, simulation
 from backend.decision_provider import ProviderFailure
 from backend.test_classroom_decisions import capture
@@ -105,7 +106,16 @@ class DailyStrategyTests(unittest.TestCase):
         def cap(**kwargs):
             return ChartCapture.model_validate(dict(capture(), **kwargs))
         selection = StrategySelection(variant='sma200', dataset_id=h.digest)
-        self.assertEqual(capture_facts(cap(interval='1d', candle_timestamp=first['cutoff']), selection, 'backtest'), first)
+        day = date(2026, 12, 8)
+        bounded = bounded_daily_history(day)
+        historical = next(f for f in backtest('sma200', day)['facts'] if f['reason']=='entry_filter_failed')
+        with patch('backend.daily_strategy.datetime') as clock:
+            clock.now.return_value = datetime(2026,12,8)
+            current = StrategySelection(variant='sma200', dataset_id=bounded.digest)
+            recorded = cap(interval='1d', candle_timestamp=historical['cutoff'])
+            self.assertEqual(capture_facts(recorded, current, 'backtest'), historical)
+            with self.assertRaises(ProviderFailure):
+                capture_facts(recorded, selection, 'backtest')
         for mode in ('live','replay'):
             before = cap(interval='1m', candle_timestamp=first['cutoff'].replace('20:00','19:58'),
                          last_quote_at=first['cutoff'])

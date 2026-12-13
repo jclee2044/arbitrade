@@ -534,7 +534,7 @@ try {
   if (!process.argv[3] || process.env.ARBITRADE_OPENING_DELAY_CHECK === '1') {
     data = await delayedData()
     await restoredTab('ai', '**/api/market-analysis', '.market-analysis-card[data-opening-pending]', 'Report unavailable')
-    await restoredTab('backtest', '**/api/backtests/daily?*', '.backtest[data-opening-pending]', 'Daily history could not be loaded.')
+    await restoredTab('backtest', '**/api/backtests/outcomes?*', '.bt-page[data-opening-pending]', 'Opening SmokeTest offline fixture')
     await stayCoveredWhileWaiting()
   }
   console.log(JSON.stringify({ opening: 'desktop, phone, reduced motion and static fallback passed',

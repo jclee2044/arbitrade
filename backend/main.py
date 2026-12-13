@@ -21,6 +21,7 @@ from dotenv import load_dotenv
 
 from fastapi import FastAPI, Header, HTTPException, WebSocket, WebSocketDisconnect, Response
 
+from backend.backtest_api import router as backtest_router, update_loop as update_backtests
 from backend.daily_history import daily_history
 from backend.chart_alerts import ChartAlerts, router as chart_alerts_router
 from backend.daily_strategy import Mode, Variant, StrategySelection, backtest
@@ -35,7 +36,7 @@ from backend.indicator_store import IndicatorStore, DEFAULT_CONFIG_DATABASE
 
 from backend.replay import Replay, selections
 from backend.live import LiveFeed, LiveSubscriptions
-from backend.provider_history import ProviderHistory
+from backend.provider_history import MARKET_ZONE, ProviderHistory
 from backend.relative_strength import RelativeStrengthHistory
 from backend.snapshot_cache import SnapshotCache
 from backend.chart_pages import compact_page, compact_update, live_page, older_page, page_status
@@ -89,6 +90,7 @@ async def lifespan(app):
     report_worker = asyncio.create_task(reports.run()) if enabled else None
     alerts = app.state.chart_alerts
     alert_worker = asyncio.create_task(alerts.run(app.state.subscriptions)) if enabled and alerts is not None else None
+    backtest_worker = asyncio.create_task(update_backtests(app.state.feed.database, app.state.indicator_store.path)) if enabled else None
     worker = None
     try:
         await app.state.subscriptions.track_paper(app.state.paper.tracked_symbols())
@@ -96,6 +98,10 @@ async def lifespan(app):
         yield
     finally:
         try:
+            if backtest_worker is not None:
+                backtest_worker.cancel()
+                with suppress(asyncio.CancelledError):
+                    await backtest_worker
             if alert_worker is not None:
                 alert_worker.cancel()
                 with suppress(asyncio.CancelledError):
@@ -116,6 +122,7 @@ async def lifespan(app):
 
 
 app = FastAPI(title="arbitrade", lifespan=lifespan)
+app.include_router(backtest_router)
 app.include_router(market_analysis_router)
 app.include_router(watchlist_router)
 app.include_router(decision_research_router)
@@ -671,16 +678,19 @@ def chart_questions():
 
 
 @lru_cache(maxsize=3)
-def daily_backtest_payload(variant):
+def daily_backtest_payload(variant, day):
     # The strategy runs on a checksum-pinned dataset for this process's lifetime.
-    body = json.dumps(backtest(variant), separators=(',', ':'), ensure_ascii=False,
+    body = json.dumps(backtest(variant, day), separators=(',', ':'), ensure_ascii=False,
                       allow_nan=False).encode()
     return body, '"' + sha256(body).hexdigest() + '"'
 
 
 @app.get('/api/backtests/daily')
 def daily_backtest(variant: Variant = 'baseline', if_none_match: Annotated[str | None, Header()] = None):
-    body, tag = daily_backtest_payload(variant)
+    try:
+        body, tag = daily_backtest_payload(variant, datetime.now(MARKET_ZONE).date())
+    except ProviderFailure as error:
+        raise HTTPException(404, error.code) from error
     headers = {'ETag': tag, 'Cache-Control': 'private, no-cache'}
     if if_none_match and any(value.strip().removeprefix('W/') in ('*', tag)
                              for value in if_none_match.split(',')):
