@@ -27,7 +27,7 @@ Desk Assistant sits inside a cream frame in the Automation panel. Messages, a wh
 
 Trade → Automation joins a saved attempt to its order, fill and per-fill account entry. The selected attempt provides the signal, proposal and reason. The outcome sits under the chart on desktop and inside the open Trade sheet on a phone. Each gray arrow comes from a fill in the displayed ledger and uses the fill candle. The selected crossover has a separate label on the signal candle.
 
-Focusing chat, opening Details or selecting history pins the record. The UI continues to follow that order from pending through filled. Text and voice submit its decision ID. FastAPI resolves the same saved data for both. The text agent can read the decision, reviewer and execution facts and has no trading tools. [Design mockup](mockups/part-43-paper-outcome.png) · [Verified implementation](verification.md#part-43-paper-outcome-and-grounded-chat)
+Focusing chat, opening Details or selecting history pins the record. The UI continues to follow that order from pending through filled. Text and voice submit its decision ID. FastAPI resolves the same saved data for both. The text agent can read the decision, reviewer and execution facts and has no trading tools. Design mockup · [Verified implementation](verification.md#part-43-paper-outcome-and-grounded-chat)
 
 ## Starred watchlist · December 2, 2026
 
@@ -298,13 +298,6 @@ before/after table for student review.
 
 The [swing chart-review knowledge base](swing-knowledge.md) provides offline topic search and a reviewer packet from 20 videos. The read-only desk agent calls topic search. The full reviewer packet is available through the CLI. Blinded chart evaluation and strategy evaluation remain open.
 
-## Submission artifacts · November 16, 2026
-
-The supplied [Assignment 4.1 demonstration](../demos/Assignment%204.1%20Demo.mov)
-is preserved unchanged in `demos/` and linked from the README. The local
-`report.md` links to the same video and is excluded from Git. The recording
-is a supplied artifact; adding it does not constitute a fresh application check.
-
 ## Observed volume correction · November 16, 2026
 
 Yahoo updates in the saved capture share source timestamps while cumulative day
@@ -318,7 +311,7 @@ the stream is a complete trade tape or matches downloaded provider bar volume.
 Intraday live overlays use this observed delta rather than dropping it or adding
 it to cached provider volume. The recorded-volume SmokeTest independently queries
 endpoint counters, compares HTTP and browser WebSocket candles, inspects the
-visible chart, saves screenshots and cleans up. See [evidence](part-41-evidence.md).
+visible chart, saves screenshots and cleans up. See evidence.
 
 ## Current trading desk
 
@@ -375,7 +368,7 @@ The parchment header contains the wordmark, mode and an emerald Trade toggle. It
 
 `main.js` keeps the chart and tool components mounted as navigation changes. Inactive panels leave the tab order immediately. The outgoing panel keeps its height through the slide, then the viewport fits the selected panel. A mounted chart canvas can still produce the native PNG used by automation. Draft SMA inputs become active strategy windows when the user applies them. The price and volume panes fill the workspace below the timeframe controls and active study legend. The Indicators tab ends with Feed details, which contains source timestamps, upstream status and age, FastAPI transport, cache status and the health check.
 
-The [assignment](assignment-4.md) allows students to choose navigation. Part 4.1 is demonstrated through the chart, source status, recording, replay and outage evidence. The other panels expose existing later-stage work. Historical strategy backtesting with performance results and the final presentation are separate assignment deliverables.
+The chart, source status, recording, replay and outage evidence cover the live-data workflow.
 
 Implemented flow as of prompt 08:
 

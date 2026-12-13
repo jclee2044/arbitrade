@@ -14,7 +14,6 @@
 
 The student reviewed and approved eight commits and the push to GitHub. The commits cover the Market Analysis backend, the paper review and automation backend, mobile chart alerts, chart studies and drawing, the integrated workspace UI, the animated opening and branding, evidence and previews, and project records. Temporary Git indexes verified that the end tree contains all local work. The six application snapshots each compiled with `npm --prefix frontend run build` and imported `backend.main` with system Python. Fifty focused backend tests passed on the intermediate paper automation snapshot. Verify the push with `git ls-remote --heads origin main` and compare its tip to `git rev-parse HEAD`.
 
-The final preflight detected new video-review images under `work/assignment-4.3-video-review/` after the review snapshot. The approved submission uses the reviewed trees and the updated verification and handoff records. The concurrent images are left in the working tree for their separate review.
 
 Review finding. The frozen chart draws both crossover SMAs in blue and distinguishes them by stroke width, while the image question still directs the model to inspect an amber long SMA. Controlled model fixtures do not assess whether the live model recognizes those lines. See [the image question](../backend/chart_decisions.py#L23) and [the frozen chart renderer](../frontend/src/chart-capture.js#L40).
 
@@ -699,38 +698,9 @@ December 7, 2026. [Prompt 338](../prompts/338-desktop-ai-blue-background.md). Re
 
 The [Omarchy rollout](#chart-star-deployment-on-omarchy) verifies the hosted change. Physical Safari remains open. Student review precedes any commit.
 
-## Part 4.3 report draft and process evidence
-
-December 7, 2026. [Report prompt and student follow-up](../prompts/336-part-43-report-draft.md). Compared the working tree and commit history against the submitted Part 4.2 commit `041a1d8426be859a5deec9699df4c33f2bfb24fe`. `git log --oneline 041a1d8426..HEAD` showed 11 commits through `c52ceb205fe88473b62b001686ce3079384b473b`. `git status --short --branch` also showed pre-existing uncommitted source and evidence, including the linked outcome and chat, alerts, market-analysis layout, and latest wait policy. The final report needs the reviewed submission commit and the recording that the student will make. Reused the ignored root `report.md` and preserved the Part 4.2 copy in a temporary backup.
-
-| Question or instruction | Code or test | Observation and decision |
-| --- | --- | --- |
-| Confirm which daily evidence the assistant can use when the live chart is daily versus intraday. [Submission-readiness prompt](../prompts/287-part-43-submission-readiness.md) | [Generated cutoff test](../scripts/daily_strategy_smoke.mjs#L177-L194) | [GitHub Actions failed](https://github.com/jclee2044/arbitrade/actions/runs/46939965988) because the test expected November 9 while the assistant returned November 10. The old test relied on the daily chart default. The revised browser check sets the clock, selects each timeframe explicitly, and asserts the captured interval, candle and returned daily cutoff. The daily case uses November 10 and the intraday case uses the November 9 close. The [local regression passed](#part-43-paper-outcome-and-grounded-chat). Hosted CI verification of the revised code awaits the submission commit. |
-| Allow the bot to wait for confirmation when a crossover could be a liquidity sweep or false breakout. [Student rationale](../prompts/336-part-43-report-draft.md#follow-up-replies) | [Reviewer validation](../backend/decision_review.py) · [Simulator approval](../backend/automation.py) | The [controlled December 7 check](#part-43-wait-policy) verified that WAIT and HOLD created no order. A trade required sufficient visual agreement with Python and support for the exact action. The fixture also exercised malformed replies, reviewer veto and provider failure. A fresh live-provider run of this policy remains open. |
-| Make active alert timeframes visible while keeping the current chart in place. [Selector prompt](../prompts/330-chart-alert-timeframe-selector.md) | [Alert form](../frontend/src/chart-alerts.js) · [Browser driver](../scripts/chart_alerts_smoke.mjs) | The [phone-width checks](#chart-alert-timeframe-selector) verified that daily and one-minute dots were visible together, editing daily left the chart at one minute, and the one-minute dot cleared after its rules fired. Physical iPhone delivery remains open. |
-
-Consulted [the local assignment overview](assignment-4.md) for Section 6. The web tool could not open the linked Canvas page. The draft check matched all 27 Markdown reference uses to their definitions and verified the pending-commit file paths and anchors in the working tree. The initial whitespace assertion flagged a deliberate Markdown line break in the submission heading. The corrected check allowed the two intended line breaks and passed. `git diff --check`, `node --check scripts/daily_strategy_smoke.mjs`, and all five tests in `node scripts/test_execution_markers.mjs` passed. GitHub access for the final commit, a SmokeTest from its clean checkout, a spoken microphone and playback demonstration, and video link access remain to be checked. The draft uses the existing verification records for live provider and application results.
-
-Report follow-up. Added the student's proposed grant and trading activity tracker and news research agent to Remaining limitations. Read back that section and ran `git diff --check`. This was a report edit.
-
-[Report usability and design follow-up](../prompts/396-part-43-report-usability-and-design.md). Added the desktop Enter shortcut, the animated blue background that continues into the Market Analysis summary, and the student's reason for building the animated loading screen. A `/usr/bin/python` comparison against the prior draft confirmed the requested wording, preserved the verification and submission sections, resolved all 35 reference uses, and matched the three new links to the existing verification headings. The linked browser observations come from the original feature checks. The submission commit and video link are pending.
-
-## Part 4.3 wait policy
-
-December 7, 2026. [Prompt 335](../prompts/335-implement-wait-policy.md) implements the [wait policy handoff](../handoffs/part-43-wait-policy.md). The analyst can choose WAIT or HOLD on any eligible crossover. A chart trade requires sufficient visual evidence that agrees with Python, the reviewer's affirmative verdict for the exact action, and the existing frozen and current simulator checks. A generic acceptance, support for a different action, or a reported tie with the selected option fails the trade check. [Policy and audit statuses](paper-automation.md#accounts-and-approval)
-
-- CHECK found the existing Omarchy 4.5.0 environment, `/usr/bin/python` 3.14.8 with FastAPI 0.156.8, Uvicorn 0.54.0 and Pydantic 2.14.1, Node 26.13.0, npm 11.20.0, Vite 8.3.7, Playwright Core 1.65.0 and Chromium 155. Imports and version checks passed without installing anything or changing dependencies.
-- `PYTHONPATH=backend/.packages /usr/bin/python -m unittest backend.test_decisions backend.test_chart_decisions backend.test_decision_review backend.test_automation backend.test_paper backend.test_paper_api backend.test_paper_migration -q` passed 47 tests with local socket access. On qualifying up crossovers while flat and down crossovers while invested, explicit abstention, insufficient visual support for a trade, generic acceptance, reviewer disagreement, malformed output and provider failure left the order and fill lists, cash and shares unchanged after later quotes. The tests also checked ties in the reported probabilities for each role, blocked a pending trade after removing its saved affirmation and exercised supported BUY and CLOSE through simulator fills. Initial sandboxed async runs stalled and were stopped.
-- `npm --prefix frontend run build -- --outDir /tmp/arbitrade-335-build --emptyOutDir` built 72 modules. `node --check scripts/automation_smoke.mjs`, `node --check scripts/review_smoke.mjs` and `git diff --check` passed.
-- Chromium initially could not bind loopback inside the sandbox. With loopback access, the first two runs passed the original entry, reviewer veto and restart checks, then the new post-restart cases encountered the dashboard defaults. The browser driver now reapplies the one-minute timeframe and the 2/3 SMA windows after reload.
-- `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.automation_smoke --output /tmp/arbitrade-335-automation-final` passed. Starting from $1,000 and zero shares, the account filled one reviewed BUY of 4 shares at $20. An uncertain down crossover showed HOLD and No order at $920 and 4 shares. The reviewer veto, malformed response and provider failure showed Skipped with separate audit codes. A supported CLOSE sold all 4 at $10. An uncertain up crossover showed WAIT and No order at $960 and zero shares, including after the next quote. SQLite confirmed exactly two orders and fills, final P&L of −$40, unchanged balances in the fixture's ordinary live account, and matching provider and saved PNG bytes. Restart and duplicate claims kept the original decision and fill. The runner stopped both fixture services and Chromium and removed the temporary databases. The audit and screenshots `report.json`, `hold-uncertain.png` and `wait-uncertain.png` are in `/tmp/arbitrade-335-automation-final/`.
-- `ARBITRADE_BACKEND_PORT=18563 ARBITRADE_FRONTEND_PORT=15563 PYTHONPATH=backend/.packages /usr/bin/python -m scripts.workstation_smoke --output /tmp/arbitrade-335-workstation` passed. The browser and SQLite confirmed supported BUY 4 at $100, SELL 1 at $110 and CLOSE 3 at $105, ending at $1,025 cash, zero shares and $25 realized P&L. The reviewer veto added no fill. Stop prevented a later attempt and the fixture services stopped.
-- `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.review_smoke --output /tmp/arbitrade-335-review`, `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.decision_smoke --output /tmp/arbitrade-335-decision` and `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.chart_smoke --output /tmp/arbitrade-335-chart` passed on shared loopback ports in sequence. Chromium and SQLite confirmed the reviewer could not override insufficient cash, saved failures kept their distinct statuses, and proposal-only requests left the paper ledger unchanged. Services and disposable databases were cleaned up.
-- These tests use constructed prices, controlled model responses and disposable SQLite storage. A fresh live Yahoo or OpenAI observation and Omarchy deployment remain outside this verification. Changes are uncommitted for student review.
-
 ## Wait policy handoff
 
-December 7. Inspected Git status, validate_proposal and the automation approval and submission checks. Confirmed WAIT requires a flat position and HOLD preserves shares. The [handoff](../handoffs/part-43-wait-policy.md) defines the policy change and its acceptance tests. This inspection did not exercise or modify the trading engine.
+December 7. Inspected Git status, validate_proposal and the automation approval and submission checks. Confirmed WAIT requires a flat position and HOLD preserves shares. The handoff defines the policy change and its acceptance tests. This inspection did not exercise or modify the trading engine.
 
 ## Chart legend spacing and diagonal swatches
 
@@ -1293,11 +1263,11 @@ darker text on mobile.
 
 ## Stable Trade panel and compact Orders
 
-[Prompt 296](../prompts/296-stable-trade-panel.md). The built frontend passed with 64 modules. The paper browser and SQLite SmokeTest passed the order lifecycle and panel geometry checks. The first geometry measurement sampled the opening transition. Waiting for the transition to finish isolated tab switching. The advanced-orders SmokeTest passed cancellation, protection and retry with constructed quotes. Chromium opened the private HTTPS dashboard without submitting a hosted order. At 1380 × 900 the panel remained at (1044.61, 79.39) with height 795.59 px. At 390 × 844 it stayed at y=270.09 with height 573.91 px. After dragging the grip, both tabs stayed at y=332 with height 512 px. The complete mobile SmokeTest passed on isolated ports after adjusting the flick test to begin above the screen midpoint. Earlier runs were interrupted by a page reload during development and a terminated runner. The final run exercised touch scrolling, resizing, tab changes and dismissal. [Desktop Orders](evidence/part-43-orders/desktop.png) · [Mobile Orders](evidence/part-43-orders/phone.png)
+[Prompt 296](../prompts/296-stable-trade-panel.md). The built frontend passed with 64 modules. The paper browser and SQLite SmokeTest passed the order lifecycle and panel geometry checks. The first geometry measurement sampled the opening transition. Waiting for the transition to finish isolated tab switching. The advanced-orders SmokeTest passed cancellation, protection and retry with constructed quotes. Chromium opened the private HTTPS dashboard without submitting a hosted order. At 1380 × 900 the panel remained at (1044.61, 79.39) with height 795.59 px. At 390 × 844 it stayed at y=270.09 with height 573.91 px. After dragging the grip, both tabs stayed at y=332 with height 512 px. The complete mobile SmokeTest passed on isolated ports after adjusting the flick test to begin above the screen midpoint. Earlier runs were interrupted by a page reload during development and a terminated runner. The final run exercised touch scrolling, resizing, tab changes and dismissal. Desktop Orders · Mobile Orders
 
 ## Compact voice conversation
 
-[Prompt 295](../prompts/295-voice-panel-visible-text.md). The production build passed. The existing voice SmokeTest passed with local WebRTC, a synthetic microphone and a controlled provider. Chromium verified that the active session hides the chooser, player and captions, that the transcript opens, and that ending a call releases the microphone. Permission denial, failed negotiation and disconnect checks passed. [Desktop](evidence/part-43-voice-compact/two-way-session.png) · [Mobile](evidence/part-43-voice-compact/active-phone.png)
+[Prompt 295](../prompts/295-voice-panel-visible-text.md). The production build passed. The existing voice SmokeTest passed with local WebRTC, a synthetic microphone and a controlled provider. Chromium verified that the active session hides the chooser, player and captions, that the transcript opens, and that ending a call releases the microphone. Permission denial, failed negotiation and disconnect checks passed. Desktop · Mobile
 
 ## Workstation control options · December 4, 2026
 
@@ -1314,7 +1284,7 @@ darker text on mobile.
 
 ## Compact paper sheet · December 4, 2026
 
-[Prompt 292](../prompts/292-compact-paper-sheet.md). The December 2 pinned API and older frontend were still served. The compact build passed with 63 modules. The existing automation SmokeTest passed for desktop and 390 px Chromium with controlled quotes and model responses. The 27 px green circles retain 44 px buttons. The stopped empty view omits the history, rules and empty account. A guarded rollout found zero active runs and pending live-account orders, restarted the API on the new compact release and replaced the dashboard entry after confirming the saved-decision API schema. The private HTTPS dashboard showed TTWO, its interval, Stopped and an enabled Start control at 390 px. Verification left automation stopped. [Hosted TTWO sheet](evidence/part-43-compact/ttwo-mobile.png) · [Filled phone view](evidence/part-43-compact/composer-mobile.png)
+[Prompt 292](../prompts/292-compact-paper-sheet.md). The December 2 pinned API and older frontend were still served. The compact build passed with 63 modules. The existing automation SmokeTest passed for desktop and 390 px Chromium with controlled quotes and model responses. The 27 px green circles retain 44 px buttons. The stopped empty view omits the history, rules and empty account. A guarded rollout found zero active runs and pending live-account orders, restarted the API on the new compact release and replaced the dashboard entry after confirming the saved-decision API schema. The private HTTPS dashboard showed TTWO, its interval, Stopped and an enabled Start control at 390 px. Verification left automation stopped. Hosted TTWO sheet · Filled phone view
 
 ## Paper trading action buttons · December 4, 2026
 
@@ -1326,62 +1296,7 @@ Ran `PYTHONPATH=backend/.packages /usr/bin/python -m unittest backend.test_paper
 
 [Prompt 291](../prompts/291-chat-icons-and-chart-tickers.md). Reviewed automation calls the same PaperBroker.execute used by the order ticket. Each order carries the selected symbol through the review and fill. The isolated account used for constructed observations is selected using that symbol’s receipts.
 
-The production build (`npm --prefix frontend run build -- --outDir /tmp/arbitrade-composer-final`) passed with 63 modules. With `PYTHONPATH=backend/.packages`, `/usr/bin/python -m unittest backend.test_automation backend.test_decisions -q` passed 19 tests with host access. The MSFT test used a controlled review. An intervening AAPL quote left the order pending. The MSFT quote filled four shares at $20, leaving $920. The sandboxed unit invocation experienced delays. The browser SmokeTest (`/usr/bin/python -m scripts.automation_smoke --output /tmp/arbitrade-ticker-icons`) passed on desktop and at 390 px, including send, follow-up and Voice selection. The provider and quotes were controlled. Deployment and physical phone testing remain open. [Desktop](evidence/part-43-chat-icons/approved-fill.png) · [Mobile](evidence/part-43-chat-icons/automation-mobile.png)
-
-## Part 4.3 paper outcome and grounded chat
-
-[Build plan and scope](../prompts/290-build-paper-outcome-and-chat.md) · December 3, 2026. Built the reviewed outcome row and conversation in the existing FastAPI and Vue application. The browser and SQL tests below used temporary databases. Only the separate chat request contacted OpenAI. All orders were simulated.
-
-| Step | Verification | Observed result |
-| --- | --- | --- |
-| 1. Establish the baseline | Inspected Git and the handoff. Ran the production build, existing automation browser smoke and 16 automation/voice tests before changing the decision path. | Passed. The original fixture filled four shares at $20, recorded $920 cash, skipped the veto and survived a restart. The original marker test selected the account internally. |
-| 2. Ground the conversation | Added a saved decision ID to the existing chat route. Used the read-only SQLite summary already used by voice. Ran the focused Desk Assistant, automation and voice unit tests before integrating the UI. | All 23 passed. Checked pending and filled records, missing IDs, incompatible inputs, follow-ups, isolation between decisions and read-only ledger behavior. |
-| 3. Build the interface | Chose the matched automation ledger for chart arrows. Added the outcome, disclosure controls and pinned conversation. Ran the frontend build and inspected the result in Chromium. | Production build passed with 63 modules. Desktop places the outcome under the chart. The phone Trade sheet uses two columns. Both moving averages retain the existing blue SMA convention. |
-| 4. Exercise the workflow | Used the ordinary Start, chat, history, Voice and Stop controls on desktop and in a 390 px viewport. Compared the UI, provider inputs and SQL records. | The selected conversation followed its pending order through fill and stayed pinned after a later veto. Voice received its decision ID. A missing record returned 404. A controlled provider outage returned 502 and preserved the ledger. |
-
-**Simulated outcomes.** The focused run bought four shares at $20 on the first eligible quote, leaving $920 cash, four shares and $0 P&L. Duplicate application and a reviewer veto added zero fills. The independent workstation run bought four at $100, sold one at $110 and closed three at $105, ending with $1,025 cash, zero shares and $25 realized P&L. The chart groups those three fills under their three execution candles. [Focused browser and SQLite results](evidence/part-43-paper-outcome/automation.json) · [Workstation results](evidence/part-43-paper-outcome/workstation.json)
-
-**Live model observation.** The actual Desk Assistant endpoint sent one read-only request to OpenAI about a constructed paper fill. Both the provider and endpoint returned HTTP 200. The response correctly identified the up crossover, accepted buy, four shares at $20 and $920 remaining. Before and after SQL reads matched. The analyst and reviewer for this example used controlled replies. [Sanitized request result and balances](evidence/part-43-paper-outcome/live-chat.json)
-
-**Regression checks.** All 229 backend unit tests and five marker tests passed. Generic Desk Assistant and daily strategy browser checks passed. The daily test now explicitly exercises both the completed daily close and the prior close for an intraday capture. The complete mobile suite passed. The voice suite checked local two-way WebRTC, microphone denial, retry, provider error and disconnect cleanup with a controlled peer. Physical microphone and speaker use remain unverified. [Voice test](evidence/part-43-paper-outcome/voice.json) · [Earlier live provider audio session](screenshots/voice-live-provider-2026-11-11/report.json)
-
-**Corrections observed during verification.** The first integrated marker check used the pending attempt before it had a fill ID. Reading the settled attempt passed the browser and SQL comparison. A mobile refresh run coincided with a Vite page reload during source edits. The full suite passed on stable sources. The original voice screenshot targeted AI while the phone Trade sheet was open. Closing Trade and opening AI passed the visible-panel check. The final screenshot run also checks that the chart viewport includes the entry and both exits.
-
-**Rerun locally.** Use the installed system Python, the existing project packages and a local Chromium browser. Run the fixed-port browser checks one at a time.
-
-```sh
-export PYTHONPATH=backend/.packages
-/usr/bin/python -m unittest discover -s backend -p 'test_*.py' -q
-npm --prefix frontend run build -- --outDir /tmp/arbitrade-43-final-bundle
-node scripts/test_execution_markers.mjs
-/usr/bin/python -m scripts.automation_smoke --output /tmp/arbitrade-43-outcome-review
-/usr/bin/python -m scripts.workstation_smoke --output /tmp/arbitrade-43-arrows-review
-/usr/bin/python -m scripts.desk_chat_smoke --output /tmp/arbitrade-43-generic-chat
-/usr/bin/python -m scripts.desk_chat_smoke --strategy --output /tmp/arbitrade-part43-build-strategy
-/usr/bin/python -m scripts.mobile_smoke
-/usr/bin/python -m scripts.voice_smoke --output /tmp/arbitrade-43-voice-review
-```
-
-[Desktop fill and explanation](evidence/part-43-paper-outcome/approved-fill.png) · [Gray entry and exit arrows](evidence/part-43-paper-outcome/entry-and-exit-arrows.png) · [Phone Trade sheet](evidence/part-43-paper-outcome/automation-mobile.png) · [Reviewer veto](evidence/part-43-paper-outcome/reviewer-veto.png)
-
-Submission still requires the Part 4.3 report, a reviewed commit verified from a clean checkout, and the accessible 30–60 second recording with a spoken live exchange. The checks above ran from this workspace.
-
-## Part 4.3 paper outcome and chat mockup · December 3, 2026
-
-[Prompt 288](../prompts/288-part-43-outcome-and-chat-plan.md) requests a PNG mockup and an implementation plan for the outcome row and linked chat. The [desktop mockup](mockups/part-43-paper-outcome.png) uses the existing workstation palette and the controlled automation fixture’s up crossover and four-share fill at $20. The chart geometry and chat dialogue illustrate the proposed interface. The screenshot is design material, with the demo data and mock model identified on screen.
-
-- Reused system Python 3.14.8, Node 26.13.0, installed Playwright Core and Chromium. `node /tmp/arbitrade-part43-outcome-render.mjs` initially hit Chromium’s socket restriction in the sandbox. The local execution passed its assertions for loaded brand assets, visible outcome and chat, and no clipping at 1380 × 774. The PNG was visually inspected. `git diff --check` passed.
-- Planned Vue work uses existing automation attempts for the focus row and history. Planned FastAPI work reuses the read-only decision summary already used by voice to answer about the selected saved record. Implementation and browser regression verification remain pending.
-- [Prompt 289](../prompts/289-part-43-mockup-execution-arrows.md) pointed out the missing gray execution arrows. Revised the PNG using `frontend/src/execution-markers.js` in the temporary render. The Chromium check verified gray pixels at the grouped buy below the 10:09 fill candle, plus an illustrative buy below 10:03 and close above 10:07 to show both arrow directions. Visually inspected the revised render. The earlier round trip is sample history for the mockup. The app source was outside this revision.
-
-## Part 4.3 submission readiness · December 3, 2026
-
-[Prompt 287](../prompts/287-part-43-submission-readiness.md) asks what remains before submission and prioritizes a concise interface. Inspected the current chart assessment, reviewed paper proposal, paper automation, Desk Assistant and voice routes and UI. The chart assessment sends the visible PNG and identifying metadata. Paper automation uses a separate frozen market, SMA and account snapshot and checks analyst, reviewer and simulator outcomes. Text chat reads chart and historical backtest context. Voice already reads linked paper outcomes through `backend.voice.summary`. The Part 4.2 demo uses controlled model responses in disposable storage. Earlier real text/model and voice evidence is recorded below. The real voice test used synthetic input and did not establish physical microphone or speaker operation.
-
-- `git status --short --branch` showed `main` at `c52ceb2` with 38 pre-existing changed or untracked paths. GitHub confirmed public repository visibility and [failed push CI](https://github.com/jclee2044/arbitrade/actions/runs/46939965988) on that commit. The checked-in `report.md` is for Part 4.2. The linked Canvas overview could not be opened by the web tool. Confirm Section 6 in Canvas before uploading.
-- Checked Omarchy 4.5.0, system Python 3.14.8, FastAPI 0.156.8, Uvicorn 0.54.0, Node 26.13.0, npm 11.20.0 and installed frontend dependencies. `npm --prefix frontend run build -- --outDir /tmp/arbitrade-part43-readiness-build` expected a production build and passed with 61 modules. `git diff --check` passed.
-- `env PYTHONPATH=backend/.packages /usr/bin/python -m scripts.desk_chat_smoke --strategy --output /tmp/arbitrade-part43-readiness-strategy` expected the intraday fixture to read the prior completed daily session. The first attempt hit the sandbox socket restriction. With local socket access, the browser reached `scripts/daily_strategy_smoke.mjs:180` and reproduced the CI mismatch. The model tool result used November 10 at 21:00 UTC where the test expected November 9 at 21:00 UTC. The UI defaults to `1d`, and that test section does not explicitly select an intraday interval. Verify the capture interval and check both daily and intraday expectations before changing application logic. The runner cleaned up its services and test databases.
-- Open for submission are the cutoff check, a compact demo workflow, a fresh checked provider-backed paper outcome with independent market/model provenance, actual browser microphone and speaker verification, final evidence and documents, verification of the reviewed submission commit from a clean checkout and an accessible 30–60 second video. No source code, deployment or credentials were changed for this readiness assessment.
+The production build (`npm --prefix frontend run build -- --outDir /tmp/arbitrade-composer-final`) passed with 63 modules. With `PYTHONPATH=backend/.packages`, `/usr/bin/python -m unittest backend.test_automation backend.test_decisions -q` passed 19 tests with host access. The MSFT test used a controlled review. An intervening AAPL quote left the order pending. The MSFT quote filled four shares at $20, leaving $920. The sandboxed unit invocation experienced delays. The browser SmokeTest (`/usr/bin/python -m scripts.automation_smoke --output /tmp/arbitrade-ticker-icons`) passed on desktop and at 390 px, including send, follow-up and Voice selection. The provider and quotes were controlled. Deployment and physical phone testing remain open. Desktop · Mobile
 
 ## Mobile sheet gestures · December 3, 2026
 
@@ -2974,7 +2889,7 @@ Reviewed 92 changed paths against local `2e9e5e5`. The Git index began empty. A 
 | `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.chart_benchmark --verify-cache --output /tmp/arbitrade-commit-review-chart` | Chromium confirmed 512 restored candles, a row-free validation, replacement after a stale revision, and an exact tail update. |
 | `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.watchlist_smoke --stage stream --output /tmp/arbitrade-commit-review-watchlist` | Chromium verified the 31- and 59-symbol rosters, push updates, sequence-gap recovery and HTTP fallback. |
 | `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.recorded_volume_smoke --output /tmp/arbitrade-commit-review-volume` | SQL counter differences matched HTTP, WebSocket and the visible candle. The receipt data remained in disposable storage. |
-| Evidence review | All 24 evidence JSON files parsed. FFmpeg decoded the 44.76-second Assignment 4.2 fixture video. A credential-pattern scan of changed text files and the two existing local commits' resulting files reported no matches. |
+| Evidence review | All 24 evidence JSON files parsed. A credential-pattern scan of changed text files and the two existing local commits' resulting files reported no matches. |
 
 The three browser commands initially failed on sandboxed socket creation. Their host runs passed and all reported that their temporary services stopped. The historical live market-open result still shows the running dashboard probe failed and the isolated checkout passed. See the [market-open report](evidence/market-open-2026-11-27/report.md).
 
@@ -6439,14 +6354,9 @@ Rendered the Studies, Paper, and AI panel SVGs to PNG. Inspected the AI preview 
 ### Expanding rail and feature preservation
 Inspected the six current Vue components and mapped existing user operations and navigation-sensitive state to docs/brand/interface/feature-checklist.md. Rendered the two-state SVG with rsvg-convert and visually confirmed uniform ivory icons, no captions at rest, and right-side labels for all four expanded icons. This is a design review; runtime acceptance is pending implementation.
 
-### Diamond AI rail and Part 4.1 readiness review
-Rendered and inspected the 13-diamond-ai concept. Compared the provided assignment with the existing live browser/SQLite report, documented constructed disconnect and replay checks, and repository submission files. The real live example had unknown volume. No submission report.md or accessible demonstration video link was identified in the reviewed repo materials. This was a review of recorded evidence, not a new live run.
-
-The clarified AI icon uses the exact faceted light-blue brand diamond artwork. Rendered 14-brand-diamond-ai.svg at 2× and visually confirmed both rail states.
-
 ## Trading desk redesign · November 11, 2026
 
-The student requested the chart-first layout, Indicators in the sidebar, Paper trading in the upper right, and continued access to every existing operation. The supplied assignment allows the student to choose the interface. Its Part 4.1 source, age, and upstream status requirements determined which feed details appear beneath the plot. FastAPI health, transport and exact timestamps are available through Feed details. [Prompt 43](../prompts/43-redesign-workstation.md) · [Assignment text](assignment-4.md) · [Feature inventory](brand/interface/feature-checklist.md).
+The student requested the chart-first layout, Indicators in the sidebar, Paper trading in the upper right, and continued access to every existing operation. FastAPI health, transport and exact timestamps are available through Feed details. [Prompt 43](../prompts/43-redesign-workstation.md) · [Feature inventory](brand/interface/feature-checklist.md).
 
 The desktop and touch previews show the running Vue app with 378 recorded Yahoo AAPL candles. The browser reported a stale feed during inspection. The latest recorded bar had unknown share volume, so its histogram has a gap. Hover showed OHLC and volume availability. Clicking pinned a candle, and Follow latest restored the newest selection. The earlier in-session evidence records an actual Yahoo price change reaching the chart and SQLite. [Desktop](screenshots/workstation-redesign/desktop.png) · [Touch layout](screenshots/workstation-redesign/mobile.png) · [Earlier in-session report](screenshots/live-check-2026-11-11/report.json).
 
@@ -6462,7 +6372,6 @@ The desktop and touch previews show the running Vue app with 378 recorded Yahoo 
 
 The first indicator check timed out looking for detailed source text after a page reload. Chromium found the text inside the closed Feed details disclosure. The test now reopens it as a user would, and passed with its original persistence and numerical assertions. A desktop keyboard probe initially used programmatic focus immediately after a mouse click. Using a real Tab verified native keyboard focus and revealed the labels. An initial backend unit run stalled inside the socket-restricted sandbox and was interrupted. The bounded rerun with loopback access passed.
 
-The browser checks used controlled providers and synthetic microphone input for AI and speech. A physical microphone/speaker demonstration is a separate check. The Part 4.1 Canvas submission still needs the student's reviewed commit, report and accessible 30–60 second video. Later requirements include historical strategy evaluation with its trades and performance, a grounded text chatbot and the presentation. [Condensed browser results](screenshots/workstation-redesign/report.json) · [Constructed outage with known volume](screenshots/workstation-redesign/constructed-outage.png) · [AI-use record](../AI-USE.md).
 
 ## Chart-preserving workspace mockups · November 11, 2026
 
@@ -6486,7 +6395,7 @@ Used the existing system Python and `backend.history.history_response` to read A
 
 ## Indicator tabs and chart timeframes · November 11, 2026
 
-[Prompt 47](../prompts/47-tabbed-indicators-timeframes.md) revises the [single desktop mockup](brand/interface/22-tabbed-indicators-timeframes.png). Indicators holds the SMA and EMA controls and rolling price range. The second tab, Signals, is for confirmed SMA crossovers. The mockup uses the preceding example’s 360 illustrative daily candles. The original [assignment description](assignment-4.md) gives students the choice of market instruments and makes EMA optional.
+[Prompt 47](../prompts/47-tabbed-indicators-timeframes.md) revises the [single desktop mockup](brand/interface/22-tabbed-indicators-timeframes.png). Indicators holds the SMA and EMA controls and rolling price range. The second tab, Signals, is for confirmed SMA crossovers. The mockup uses the preceding example’s 360 illustrative daily candles. The original assignment description gives students the choice of market instruments and makes EMA optional.
 
 | Check | Expected and observed |
 | --- | --- |
@@ -6517,14 +6426,14 @@ The student asked to see the actual app. Loopback checks inside the sandbox coul
 
 ## Indicators and Signals workspace
 
-November 11, 2026. The student approved implementation of the two parchment-header designs in the running Vue/FastAPI workstation. The chart now has six independent periods for each average, eight candle intervals, and two sidebar tabs. A confirmed signal, its pinned chart marker, candle inspector and model request use the same candle. A reviewed result selects the associated voice record. Paper trading remains in the header. [Prompt](../prompts/49-implement-indicators-signals-workspace.md) · [Assignment](assignment-4.md).
+November 11, 2026. The student approved implementation of the two parchment-header designs in the running Vue/FastAPI workstation. The chart now has six independent periods for each average, eight candle intervals, and two sidebar tabs. A confirmed signal, its pinned chart marker, candle inspector and model request use the same candle. A reviewed result selects the associated voice record. Paper trading remains in the header. [Prompt](../prompts/49-implement-indicators-signals-workspace.md) · Assignment.
 
 | Command or operation | Expected result | Observed result |
 | --- | --- | --- |
 | Inspect Git, interpreters, package files and installed tools | Preserve existing work and reuse the project environment | `main` tracked `origin/main` with prior design work. Linux x86_64, `/usr/bin/python` 3.14.8, Node 26.13.0, npm 11.20.0, system Chromium and existing project packages were available. Dependency manifests and lockfile have no diff. |
 | `PYTHONPATH=backend/.packages /usr/bin/python -m unittest discover -s backend -p 'test_*.py' -q` | Existing contracts and new calculation/storage tests pass | 102 tests passed in the final run (7.080 seconds). Coverage includes EMA initialization, warm-up, revisions, independent preset persistence, half-hour boundaries, early holiday closes and calendar weeks/months. Pandas emitted its existing timezone-array deprecation warning. |
 | `npm --prefix frontend run build` and `git diff --check` | Production bundle builds and patch has valid whitespace | Vite 8.3.7 built 29 modules. The whitespace check passed. |
-| `ARBITRADE_BACKEND_PORT=18001 ARBITRADE_FRONTEND_PORT=15174 PYTHONPATH=backend/.packages /usr/bin/python -m scripts.ui_smoke --output /tmp/arbitrade49-final/market` | The Part 4.1 dashboard follows recorded and incoming data, including an outage | Chromium compared all eight chart intervals with backend OHLCV, checked a same-minute revision and rollover, and saw a disconnected upstream while the chart socket stayed open. Constructed volume was visible. |
+| `ARBITRADE_BACKEND_PORT=18001 ARBITRADE_FRONTEND_PORT=15174 PYTHONPATH=backend/.packages /usr/bin/python -m scripts.ui_smoke --output /tmp/arbitrade49-final/market` | The dashboard follows recorded and incoming data, including an outage | Chromium compared all eight chart intervals with backend OHLCV, checked a same-minute revision and rollover, and saw a disconnected upstream while the chart socket stayed open. Constructed volume was visible. |
 | `./scripts/smoke-test --output /tmp/arbitrade49-review/workstation` | User operations and SQLite agree across the workstation | Passed in Chromium. Replay, named indicator edits, chart-image review, handoff to Voice, automation and Stop worked. SQLite agreed with the three simulated fills, final cash of $1,025, zero shares and $25 realized P&L. |
 | `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.<name>_smoke --output /tmp/arbitrade49-extra/<name>` | Each existing feature remains reachable and exercises its normal operation | All ten feature checks passed after corrections. Names are `indicator`, `sma`, `replay` (add `--constructed`), `decision`, `chart`, `review`, `voice`, `paper`, `pnl` and `automation`. The final paper/P&L reports are under `/tmp/arbitrade49-rerun`. Decision, voice and SMA were also repeated after the integration changes. The decision test checks an exact saved result and independent paper ledger, selected-candle isolation, insufficient history and the voice decision ID. |
 | Read the production API via the Vite proxy and inspect the running app with Chromium | The dashboard uses the installed backend, recorded AAPL data and responsive layout | Health returned `ok`. The catalog returned SMA, EMA and rolling price range. Recorded history produced 14 half-hour candles, one weekly candle and one monthly candle. The 1m chart displayed 378 candles and eight confirmed 20/50 crossovers. The browser pinned the newest event, followed the latest candle, and opened proposal, Voice, Trade and Automation. The header and AI card both computed to `#f1ebdd`. All five viewport widths, 320 through 1440, fit without horizontal page overflow or uncaught page errors. [Browser measurements](screenshots/indicators-signals/report.json). |
@@ -6533,7 +6442,7 @@ Two integrated runs found the long SMA window input had zero rendered width afte
 
 The old review backend lacked EMA. The process command and project root were verified and its paper automation was idle before restarting it with its original arguments and environment. An initial read-only catalog probe assumed an object wrapper. The actual API returns a list, which the corrected probe checked through port 5173. The dashboard is served at `http://127.0.0.1:5173/`. The Codex panel open request was queued. The screenshots come from Chromium against that running address. [Indicators](screenshots/indicators-signals/desktop.png) · [Pinned signal](screenshots/indicators-signals/signals.png) · [Mobile](screenshots/indicators-signals/mobile.png).
 
-The live subscription is AAPL. The latest recorded minute had unknown volume. The source strip and inspector show that condition, and the repeatable outage check covers reported volume with controlled data. Model and voice regression tests used controlled replies and synthetic input. Fresh live-provider analysis and a physical microphone conversation were outside these checks. Earlier actual in-session chart evidence is available for the student's Part 4.1 report and video. [Recorded live check](screenshots/live-check-2026-11-11/report.json).
+The live subscription is AAPL. The latest recorded minute had unknown volume. The source strip and inspector show that condition, and the repeatable outage check covers reported volume with controlled data. Model and voice regression tests used controlled replies and synthetic input. Fresh live-provider analysis and a physical microphone conversation were outside these checks. [Recorded live check](screenshots/live-check-2026-11-11/report.json).
 
 ## Reviewed redesign commit
 
@@ -6638,102 +6547,6 @@ Attempted `PYTHONPATH=backend/.packages /usr/bin/python -m unittest backend.test
 Read the user-supplied activity text and inspected current Git status, backend/chart_decisions.py, backend/decision_provider.py, backend/main.py dotenv location, frontend/src/DecisionPanel.js and main.js, README and docs/chart-questions.md. Core chart-image decision integration exists, but differs from the classroom prompt: model receives PNG plus structured frozen snapshot (including candle data), uses buy/sell/hold/wait/close instead of long/short/wait, and captures a reconstructed frozen chart. Analyze candle uses snapshot-only analysis; Ask about chart followed by Analyze captured chart selects the image path. Backend loads backend/.env, rather than the project-root .env specified in the activity. No educational flowchart found in searched frontend/docs/README text.
 
 Read-only source inspection; no fresh tests, browser check or provider requests performed. Prior live image result is historical and recorded in docs/chart-questions.md. Search exit 1 means no matching flowchart text, not an application failure. Added prompt 56 and records only; no dependency/source changes or commit.
-
-## Assignment image-only Decision API · November 12, 2026
-
-Implemented prompt 57 in `/home/jlrj/Documents/arbitrade`, preserving all existing
-chart/history/gesture/button edits and records. No dependency installation, manifest
-or lockfile change, credential migration or commit. Environment checks: Linux,
-`/usr/bin/python` 3.14.8, Node v26.13.0, npm 11.20.0, existing Vue/Vite/Playwright
-manifest and pinned calendar/Yahoo requirements. Existing backend/.packages reused.
-`git check-ignore .env backend/.env` confirms both private paths ignored.
-
-### Implemented contract
-
-Main **Decision API** button exports the actual visible chart canvas, including
-volume/overlays, with only the supplied activity's context fields. It allows a
-forming candle and does not require an account or SMA warm-up. New
-`backend/classroom_decisions.py` accepts a strict context allowlist, validates PNGs,
-prepares one question with exactly long/short/wait, makes one bounded provider
-call and stores sanitized results/images separately in `classroom_decisions`.
-No candle/indicator/account lookup, analyst/reviewer call, paper order, or automation
-attempt occurs in this handler. Extra capture fields are rejected before a call.
-Provider failures retain a null choice rather than inventing wait. Optional
-probability metadata is validated and inspectable when supplied.
-
-`POST /api/decisions` dispatches capture-only requests to this handler. Explicit
-snapshot_id requests retain the paper path. Shared GET routes retrieve classroom
-or existing paper records/images. Root .env loads after existing process variables
-and before legacy backend/.env; no secret files were changed. Root .env.example
-contains a placeholder. New UI shows capture timestamps, image/result, inspectable
-question/context/answer and six connected educational flowchart boxes.
-**Review paper proposal** retains the frozen numeric-data, position-aware workflow;
-**Paper trading → Automation** remains on its existing buy/sell/hold/wait/close
-implementation. Updated existing smoke selectors and removed obsolete main-button
-snapshot-only expectations from the paper smoke; new classroom smoke covers them.
-README, design pipeline and paper workflow documentation distinguish both paths.
-
-### CHECK / TAKE ACTION / VERIFY and AutoLoop
-
-- `npm --prefix frontend run build`: expected production bundle; PASS after initial
-  implementation and final changes (31 modules). `git diff --check`: PASS.
-- Import check using `PYTHONPATH=backend/.packages /usr/bin/python`: classroom
-  models/service and FastAPI import successfully.
-- First sandboxed classroom unit attempt hung at asyncio.to_thread. A minimal
-  `timeout 8 /usr/bin/python -c 'import asyncio; asyncio.run(asyncio.to_thread(print, "thread OK"))'`
-  also timed out (124). Interrupted suite (130); neither is a pass. Unsandboxed
-  controlled execution resolves this environment issue, also explaining the prior
-  status-inspection unit interruption. No application workaround was introduced.
-- First unsandboxed classroom suite: 4 tests passed, HTTP integration test failed
-  because httpx is absent. Corrected the test to invoke ASGI directly, using the
-  installed stack, without installing a dependency. Corrected test connection
-  cleanup after nonfatal ResourceWarnings. Subsequent tests passed.
-- `PYTHONPATH=backend/.packages /usr/bin/python -m unittest backend.test_classroom_decisions backend.test_automation -v`:
-  expected classroom contract and paper regressions; PASS, 16 tests.
-- Final focused suite:
-  `PYTHONPATH=backend/.packages /usr/bin/python -m unittest backend.test_classroom_decisions backend.test_decisions backend.test_chart_decisions backend.test_decision_review backend.test_automation -q`:
-  PASS, 34 tests in 3.841s. Existing pandas timezone deprecation warnings remain
-  nonfatal. Covers allowed choices, optional probabilities, rejected extra data,
-  PNG and timestamp validation, durable images/results, HTTP dispatch and errors,
-  and preserved paper/reviewer/automation behavior.
-- `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.classroom_smoke --output /tmp/arbitrade-classroom-final`:
-  PASS (also passed before final text corrections). Starts disposable backend18162,
-  Vite15262 and Chromium; exercises real UI captures and all three answers, malformed
-  answer, timeout and provider error. Browser compares preview and retrieved PNG,
-  answers and SQLite. Provider receipts confirm exact image/context-only input and
-  choices. All paper tables identical before/after; zero paper decisions and zero
-  automation attempts. Desktop/mobile screenshots visually inspected. Browser had
-  no uncaught errors. Services/browser stopped and temporary databases removed.
-- `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.automation_smoke --output /tmp/arbitrade-classroom-automation`:
-  PASS: approved paper buy yields exactly one four-share fill at20, cash920/shares4;
-  duplicate application, reviewer veto and actual backend restart behave correctly.
-  Isolated services/browser cleaned up.
-- `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.decision_smoke --output /tmp/arbitrade-classroom-paper`:
-  PASS: existing frozen snapshot, valid hold, timeout/malformed/missing-input states,
-  unchanged ledger and mobile panel behavior. Isolated services/browser cleaned up.
-- Inspected running review ports: Vite5173 remained, backend8000 was absent. Started
-  updated live backend with `PYTHONPATH=backend/.packages /usr/bin/python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000`,
-  exec session8134, log `/tmp/arbitrade-assignment-backend.log`. Chromium checked
-  proxied health200, loaded app, Decision API control and six flowchart stages;
-  PASS, no model request. Screenshot `/tmp/arbitrade-assignment-live-ui.png`.
-  Backend/frontend intentionally remain running for student review.
-
-### Evidence and remaining checks
-
-[Successful controlled result](screenshots/classroom-2026-11-12/success.png),
-[mobile error/flowchart layout](screenshots/classroom-2026-11-12/mobile.png),
-[final browser report](screenshots/classroom-2026-11-12/report.json).
-All new model-response checks were controlled, using constructed data and no key.
-No fresh live OpenAI decision was requested; current provider/account access and a
-live long/short/wait response remain unverified. Historical paper/image provider
-checks do not establish that new contract. No full workstation regression rerun
-was needed after the focused backend/classroom/paper automation checks passed.
-Student review required before any commit; no commit made.
-
-## Restart and open assignment app · November 12, 2026
-
-Inspected Git status and handoff; preserved all edits. Verified process cwd and command identity before stopping backend642259 and Vite6971 with SIGTERM. Restarted `PYTHONPATH=backend/.packages /usr/bin/python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000` (session63238) and `npm --prefix frontend run dev` (session48559). Logs: /tmp/arbitrade-assignment-backend.log and /tmp/arbitrade-assignment-frontend.log. HTTP checks for backend health, frontend page and proxied health all returned200. Requested Codex browser panel opening of http://127.0.0.1:5173/. Panel rendering not independently inspected in this restart; no model calls, dependency changes or commit. Services intentionally left running.
-
 
 ## Longer release glide · November 12, 2026
 
@@ -7174,53 +6987,6 @@ manifest or lockfile changes.
   and private-key patterns: no matches. No credential values were printed.
 - UI SmokeTest was not rerun in this preparation; earlier browser results remain
   recorded below. Commit, push and remote synchronization remain outstanding.
-## Part 4.1 readiness review · November 15, 2026
-
-Reviewed prompt 88, supplied assignment text, AGENTS.md, handoff procedure/current
-handoff, README, design pipeline, recorder/live/replay implementation and tests,
-and existing actual Yahoo browser/SQLite evidence. Git is a repository; many
-pre-existing tracked modifications and untracked files were preserved. HEAD was
-`d2f46b7` (Redesign Arbitrade workspace with indicators and signals); origin is
-https://github.com/jclee2044/arbitrade.git. Remote contents/access were not checked.
-
-Environment CHECK: Omarchy 4.5.0, /usr/bin/python 3.14.8 (no virtual environment),
-Node v26.13.0, npm 11.20.0, /usr/bin/chromium, existing frontend package manifest/
-lockfile and backend requirement files. Reused backend/.packages and existing
-frontend modules. No packages installed or dependency files changed.
-
-Commands and results:
-
-- `PYTHONPATH=backend/.packages /usr/bin/python -m unittest backend.test_observations backend.test_yahoo_stream backend.test_candles backend.test_timeframes backend.test_live backend.test_replay -q`:
-  expected recorder/stream/candle/timeframe/live/replay contracts pass; observed
-  **45 tests PASS**. Existing pandas timezone deprecation warnings appeared.
-- `npm --prefix frontend run build`: expected production bundle; **PASS**, 32 modules.
-- `ARBITRADE_BACKEND_PORT=18241 ARBITRADE_FRONTEND_PORT=15441 PYTHONPATH=backend/.packages /usr/bin/python -m scripts.ui_smoke --output /tmp/arbitrade-part41-audit`:
-  first attempt failed at socket creation with sandbox EPERM. Same command with
-  approved socket access **PASS**: real Chromium on labeled constructed input,
-  exact OHLCV, same-minute update, rollover/completion, all timeframe selectors,
-  advancing source age, upstream disconnect with browser WebSocket open,
-  desktop/mobile rendering, no uncaught JS errors. Test services/browser and
-  temporary SQLite were cleaned up. Report/screenshots are local /tmp artifacts.
-
-Existing actual Yahoo evidence in screenshots/live-check-2026-11-11/report.json
-records a changing chart close matching SQLite observation 197 and live feed age.
-It has null volume; it is historical evidence, not a fresh live run today.
-Known-volume/revision/outage constructed checks do not establish actual provider
-volume or provider correction semantics. Live Yahoo does not infer correction
-links from equal source timestamps. Completion is derived from saved observations
-and evaluation time, not stored as a candle table in the observation database.
-
-Remaining submission work: no root report.md or accessible Part 4.1 demonstration
-video link found; review/commit/push the intended submission and identify its
-commit in the report; verify instructor access. Capture convincing actual Yahoo
-price/volume evidence and distinguish historical provider OHLCV from recorded
-quote-derived volume. Refresh replay/provider-history browser checks for the
-final reviewed version. Reconcile older README/design/candle prose with provider
-history and document SQLite schema/initialization and clean-checkout setup
-concisely; AGENTS.md currently has generic process rules rather than a market
-data contract. No application code changed, commit made, or Canvas upload done.
-
-
 ## Volume zero anchor · November 16, 2026
 
 Prompt 89 fixes volume-axis wheel/drag scaling around the midpoint. The gesture
@@ -7355,44 +7121,6 @@ Signals/frozen-image colors inspected in source and compiled, but separate
 Signals/frozen browser checks and full backend/workstation suites were not run.
 Student visual review and choice of lookback styling remain; no styling choice
 implemented and no commit made.
-
-## Part 4.1 report draft · November 16, 2026
-
-Prompt 92 requests a conversational report with the student's design account,
-repository first, final-commit/video placeholders, and DB Browser screenshot
-evidence. Inspected Git status, AGENTS.md, handoff instructions/current handoff,
-actual source, existing live/constructed reports and screenshots. Preserved all
-existing changes. Created report.md (929 words) and docs/part-41-evidence.md.
-The report includes future replay/trading UI work and requested indicators as
-plans rather than completed Part 4.1 features. No application edits or commit.
-
-Reused /usr/bin/python 3.14.8 with standard-library SQLite 3.54.0. The preceding
-readiness check recorded OS/Node/npm/dependency versions; no new dependency was
-needed for this documentation task. `command -v sqlitebrowser` and
-`command -v db-browser-for-sqlite` found neither executable. Computer-use
-`cua.getState()` returned apps=[] and browsers=[]; native computer APIs were
-disabled by the available tool entry point. Closed the CUA portion with its
-completion summary. No software installed, native DB Browser opened, or new
-DB Browser/backend/chart screenshots captured. Report explicitly marks that
-requested trace incomplete; evidence guide provides the exact read-only query.
-
-Read-only SQLite query for observation197 confirmed Yahoo/AAPL source time
-2026-11-11T14:45:07+00:00, price353.3325, receipt201 at
-2026-11-11T14:45:08.304419+00:00. Programmatic comparison with the prior real-live
-report's backend close and visible inspector close PASS. Visually inspected
-the existing live-page.png: those values, source time/status and forming state
-are visible. The old UI screenshot is identified as historical, not current.
-Only selected market-data fields were queried; no credentials exposed.
-
-`/usr/bin/python` local validation of all eight report GitHub file-link targets,
-required final-commit/video placeholders and first-section order PASS. GitHub
-links resolve to local files, but remote publication and instructor access have
-not been verified. The 45-test/build/browser results cited in the report are
-the November15 checks, not reruns today. No application test rerun was needed
-for prose edits. Outstanding: student review, DB Browser/new full trace capture,
-actual live-volume evidence, final commit/video, documentation reconciliation,
-push/access checks. No Canvas upload performed.
-
 
 ## DB Browser access retry and report wording · November 16, 2026
 
@@ -7850,39 +7578,6 @@ Earlier recovery regression passes remain documented above. Client forwarded
 Chrome not inspected; user should refresh existing preview to try updated UI.
 
 
-## Demo and modular commit preparation · November 16, 2026
-
-Prompt103 records the commit request and follow-up. Inspected AGENTS.md, Git
-status, existing README/report/design pipeline, commit review and handoff before
-edits. Existing tracked/untracked work preserved; no new commit, staging or
-push. `report.md` was untracked and is now excluded by root `/report.md` rule.
-Copied supplied video unchanged to `demos/Assignment 4.1 Demo.mov` (75,921,890
-bytes); linked it in local report, README and design pipeline. README removes
-stale process/log assertions and clarifies the distinction between missing
-stream observations and downloaded chart history. Updated modular review scope.
-
-Environment CHECK: `uname -s` Linux; `/usr/bin/python --version`3.14.8;
-`command -v python node npm git` found existing tools; Node26.13.0/npm11.20.0.
-Inspected frontend/package.json and dependency/lockfile inventory (frontend
-package-lock.json, backend requirements-calendar.txt/requirements-yahoo.txt).
-No installation, environment creation or dependency-file changes needed.
-
-VERIFY: `/usr/bin/python` inline pathlib/hashlib script compared streaming
-SHA-256 hashes of attachment and copy: expected equality, PASS. Same script
-resolved Markdown local targets with urllib.parse.unquote: expected all exist,
-PASS README28, report1, design pipeline12, each including the video.
-`git ls-files -- report.md`: expected empty, PASS;
-`git check-ignore -v report.md`: expected `/report.md`, PASS line28.
-`git check-ignore -q 'demos/Assignment 4.1 Demo.mov'`: expected exit1
-(eligible for Git), PASS. `git diff --check`: expected no errors, PASS.
-
-No application code changed in this task; application SmokeTests/build were
-not rerun. Prior results remain above. Video playback/duration and published
-GitHub access are not verified by checksum/link checks. Final report commit
-placeholder remains pending the reviewed commits. Next: student reviews the
-modular scope and diff, then authorize committing under AGENTS.md.
-
-
 ## Approved modular commit execution · November 16, 2026
 
 Prompt104 gives explicit student review approval for the four groups and push
@@ -7942,10 +7637,8 @@ and independently compare remote main to HEAD before updating local report.
 
 Prompt105: attached report matched ignored workspace report byte for byte.
 Replaced only the relative demo URL with
-https://github.com/jclee2044/arbitrade/blob/main/demos/Assignment%204.1%20Demo.mov
 so submitting the Markdown alone does not require a sibling demos directory.
 `/usr/bin/python`3.14.8 inline assertions PASS exact replacement;
-`git cat-file -e 'HEAD:demos/Assignment 4.1 Demo.mov'` PASS;
 `git ls-files -- report.md` empty and `git check-ignore -q report.md` exit0
 PASS. Prior session successfully pushed main and verified remote
 e40aa4de9829091bd8e9ea85c90fecfc22e26b4e. Web open of GitHub video returned
@@ -8387,31 +8080,6 @@ risk rules, assistant evidence tools and broader stock coverage. A longer
 point-in-time dataset and benchmarks are necessary for meaningful filter
 evaluation. No app, market data, dependency manifest, or lockfile edits.
 No external provider calls or commit.
-
-## Book-informed Part 4.2 scope · November 17, 2026
-
-Prompt 116 supplies the Part 4.2 indicators, simulated accounting,
-historical backtest, verification and submission rubric. Read the current
-handoff, Git status, checked-in assignment summary, swing research
-specification, workflow and test coverage. The linked Canvas overview
-was inaccessible through the browser tool. Used the supplied requirements
-and local assignment summary.
-
-`PYTHONPATH=backend/.packages /usr/bin/python -W ignore -m unittest backend.test_indicators backend.test_paper backend.test_pnl`
-expected the existing reference SMA, crossover, accounting, replay-prefix
-and persistence checks to pass. Observed 17 passes. The existing stock
-workstation SmokeTest passed in prompt 115. Neither check establishes
-historical strategy performance.
-
-Proposed Part 4.2 scope is a frozen completed-daily-bar SMA crossover
-backtest and explainable orders, fills, ledger and equity curve. Grimes's
-trade review supplies the trigger, failure and exit evidence. An
-O'Neil-inspired extension limit can be one separately named optional
-experiment after the baseline passes. The previously inspected AAPL
-cache has 25 completed weeks and cannot initialize the 30-week Weinstein
-variant. Full CAN SLIM, Elliott Wave, and options are deferred. No
-implementation, app restart, dependency changes, backtest result,
-submission upload, or commit.
 
 ## Daily 200-period history and assistant plan · November 17, 2026
 
@@ -8877,46 +8545,6 @@ pane fixed. Horizontal panning and pinch zoom share the time scale.
 - The final UI SmokeTest rerun at `/tmp/arbitrade-full-chart-ui-final`
   passed after the pointer-driver changes and cleaned up its services.
 
-## Part 4.2 submission readiness · November 19, 2026
-
-[Prompt 125](../prompts/125-part-42-submission-readiness.md) asks what remains
-before submission. Inspected the assignment against the working tree, existing
-report and demo, source and evidence, and push workflow. Reused Omarchy,
-`/usr/bin/python` 3.14.8, `backend/.packages`, Node 26.13.0, npm 11.20.0 and
-the existing Chromium and locked frontend packages.
-
-- `PYTHONPATH=backend/.packages /usr/bin/python -W ignore -m unittest backend.test_daily_strategy backend.test_indicators backend.test_pnl backend.test_paper backend.test_automation`
-  passed 32 focused tests with local socket access. The sandboxed invocation
-  stalled after 22 test markers and was stopped. The suite includes pandas
-  reference, online calculation and historical-prefix parity, candle cutoffs,
-  known-price fills and accounting, and guarded paper automation.
-- `./scripts/smoke-test --output /tmp/arbitrade-part42-audit-workstation-retry`
-  passed in Chromium with controlled market data and stubbed analyst/reviewer.
-  The browser and SQLite agreed on $1,025 cash, zero shares, $25 realized P&L
-  and $0 unrealized after the three fills. The earlier partial sale showed
-  $10 realized and $30 unrealized. The first attempt failed at socket creation
-  inside the sandbox. The successful retry stopped its test services.
-- `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.sma_smoke --output /tmp/arbitrade-part42-audit-sma`
-  passed the seven-row hand reference, all replay prefixes, and two visible
-  crossover markers. The forming candle withheld the down signal until it
-  ended. The test verified database immutability and cleaned up its services.
-- `PYTHONPATH=backend/.packages /usr/bin/python -W ignore -m scripts.desk_chat_smoke --strategy --output /tmp/arbitrade-part42-audit-strategy`
-  passed the historical signal/entry/exit, trade outcomes, cutoff evidence,
-  saved decisions and unchanged paper-ledger checks with controlled providers.
-- The GitHub connector confirmed `jclee2044/arbitrade` is public. `gh run list --repo jclee2044/arbitrade --workflow smoke-test.yml --event push --limit 4 --json headSha,conclusion,status,url,createdAt`
-  initially failed in the network sandbox. The read-only retry found a
-  [successful push run](https://github.com/jclee2044/arbitrade/actions/runs/43979780251)
-  for `e40aa4de9829091bd8e9ea85c90fecfc22e26b4e`. That run predates the working
-  tree's daily reference and backtest browser workflow steps.
-
-Outstanding: review the Part 4.2 commit scope, publish the application and
-supporting evidence, verify a successful push run for the submitted version,
-prepare the Part 4.2 `report.md`, and link a playable 30–60-second Part 4.2
-video. The current `report.md` and checked-in demo are for Part 4.1. The final
-report needs the GitHub URL, full submitted SHA, and accessible evidence and
-video links. Canvas receives only `report.md`. Application code, dependencies,
-the existing report and Git history were untouched during this audit.
-
 ## Three-tier latency assessment · November 19, 2026
 
 For [prompt 126](../prompts/126-three-tier-latency-assessment.md), inspected
@@ -8942,31 +8570,9 @@ above are historical measurements and exclude rendering.
   bars and a validated read path from older Parquet partitions. New browser
   latency measurements, archive parity and recovery tests await implementation.
 
-## Part 4.2 report draft · November 19, 2026
-
-[Prompt 127](../prompts/127-part-42-report-draft.md) requested a Part 4.2
-draft in the Part 4.1 tone using the student's supplied wording. Updated
-the root `report.md` and kept the original as local `report-part-41.md`.
-Both report files are ignored by Git. Checked the
-book review, implemented strategy, paper execution and existing test evidence
-before describing the student's design and results.
-
-- `PYTHONPATH=backend/.packages /usr/bin/python -W ignore -m unittest backend.test_daily_strategy`
-  passed all four tests in the existing environment.
-- An inline Python check in the same environment verified all eight local
-  evidence paths and their heading anchors, compared the report's date window
-  and rounded metrics with `backtest('baseline')`, and checked the submitted
-  commit and video placeholders and pending CI statement. All checks passed.
-
-The final commit SHA, Part 4.2 push run and playable video still need to be
-added or confirmed. Evidence checks were against the working tree and public
-availability depends on the reviewed push. No application or dependency
-changes, fresh browser run, commit, push or Canvas upload in this drafting pass.
-
-
 ## Modular commit review · November 19, 2026
 
-[Prompt 128](../prompts/128-modular-commits-and-push.md) requests modular commits and a GitHub push. The opening inventory contained 114 changed or new files. The proposed series covers swing lessons, multi-ticker market data and paper accounting, the daily strategy backend, the desk agent API, the trading workspace, the assistant and backtest UI, and project records. Review patches use the opening file versions plus this task's records. A concurrent Part 4.2 report draft has its own prompt and log entries.
+[Prompt 128](../prompts/128-modular-commits-and-push.md) requests modular commits and a GitHub push. The opening inventory contained 114 changed or new files. The proposed series covers swing lessons, multi-ticker market data and paper accounting, the daily strategy backend, the desk agent API, the trading workspace, the assistant and backtest UI, and project records. Review patches use the opening file versions plus this task's records.
 
 | Check | Expected | Observed |
 | --- | --- | --- |
@@ -8978,34 +8584,6 @@ changes, fresh browser run, commit, push or Canvas upload in this drafting pass.
 | `git diff --check` and `git check-ignore report.md` | Clean tracked diff and local-only report | Both passed. |
 
 Student review, committing, pushing and checking the remote SHA are pending at this review checkpoint.
-
-## Part 4.2 demo recording · November 19, 2026
-
-Saved [the request](../prompts/128-part-42-demo.md) and [captioned screen recording](../demos/Assignment%204.2%20Demo.mp4).
-Checked Omarchy, system Python 3.14.8, Node 26.13.0, npm 11.20.0, the existing frontend lockfile, Python manifests, Chromium, Playwright and FFmpeg. No installation.
-
-- `PYTHONPATH=backend/.packages /usr/bin/python -m unittest backend.test_daily_strategy` expected the frozen reference to pass. All four tests passed with pandas deprecation warnings.
-- `/usr/bin/python -m scripts.part42_demo` launched the existing workstation fixture with temporary databases on loopback. Chromium applied 2/3, enabled paper automation and selected the 10:08 ET up crossover (16/11). The account started at $1,000/0. The actual decision history row showed an accepted buy, filled 4 @ 20, cash 920, shares 4.
-- Chromium selected June 6, 2025 in the daily 20/50 baseline. The timeline showed entry June 9 at $204.39 and exit June 17 at $197.20. The full baseline returned 4.37% and ended at $1,043.70. The successful recording closed its browser and stopped its temporary services.
-- Initial sandbox launch could not start the loopback service. Recording retries exposed a missing signal on an in-progress attempt, browser timeouts and an EOF at the post-fill prompt. Guarded the optional field, isolated the recording on fresh ports and kept the server available until Ctrl+C. The corrected rehearsal and final recording both completed.
-- `ffprobe -v error -show_entries format=duration,size:stream=codec_name,width,height -of json 'demos/Assignment 4.2 Demo.mp4'` expected an MP4 lasting 30–60 seconds. Observed 44.76 s, H.264, 1440 × 998, 1,426,038 bytes. FFmpeg decoded the entire file without errors. A fresh Chromium session opened the local MP4, sought to 1 s, 15 s, 27 s and the final two seconds and confirmed playback advanced without a media error. Captions are burned in. There is no voice track.
-- External viewer playback is pending a sharing destination or URL. The report still has its shared-link placeholder.
-
-
-### Reviewed commits published
-
-The student approved all seven patches and the push to `jclee2044/arbitrade` on `main`. For each patch, `git apply --cached`, `git write-tree` and `git commit` produced a commit matching its reviewed tree. The resulting commits in order are `a8ae41b`, `44d8f05`, `e6d5fa9`, `46b5d63`, `d74b4a2`, `ee83fe2` and `c98c6dd`.
-
-`git push origin main:refs/heads/main` advanced GitHub from `e40aa4d` to `c98c6dd`. Both `git ls-remote --heads origin main` and `git rev-parse HEAD` returned `c98c6ddfb1b6ced8c1cf258555ae55ffb27a6742`. The post-push index was empty. Separate report and demo work remained local.
-
-`gh run watch 44653075815 --repo jclee2044/arbitrade --exit-status` returned zero. Both fresh-account workstation invocations, the daily strategy reference and evidence check, and evidence upload passed. The runner issued a Node.js action-runtime deprecation warning. [GitHub Actions run](https://github.com/jclee2044/arbitrade/actions/runs/44653075815)
-
-### Part 4.2 report commit reference
-
-`git show -s --format='%H %s' HEAD` and the same command for `origin/main`
-both returned `c98c6ddfb1b6ced8c1cf258555ae55ffb27a6742`. Added that commit
-and the verified passing run above to the local report. `ffprobe` reconfirmed
-the local demo duration at 44.76 seconds. A shared video link is pending.
 
 ## Dashboard opened in Chromium · November 19, 2026
 
@@ -9052,22 +8630,6 @@ Playwright Core 1.65.0.
 - Rechecked the prior horizontal behavior with `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.history_smoke --output /tmp/arbitrade-vertical-baseline`. The sandbox denied the local socket. The baseline passed with loopback access.
 - `npm --prefix frontend run build` passed with 38 modules. `git diff --check` passed.
 - `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.history_smoke --output /tmp/arbitrade-vertical-history` passed. Chromium switched from a manually scaled AAPL chart to MSFT at one minute and back to AAPL at five minutes. Expected the latest candle 85–95% across the plot and top and bottom wick clearance within two pixels of each other. Both checks measured the latest candle at 235.25 of 270 pixels across, with 67.8 pixels above the highest wick and 68.8 below the lowest. History paging, gestures, volume scaling, replay and stored fixture values also passed. The runner stopped its temporary services.
-
-## Chart fix push and Part 4.2 report · November 19, 2026
-
-- The frontend build passed. The sandbox denied the history SmokeTest its local socket. With loopback access, `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.history_smoke --output /tmp/arbitrade-vertical-prepush` passed for both ticker switches and stopped its temporary services.
-- `git diff --cached --check` passed before committing. `git push origin main` succeeded. `git ls-remote --exit-code origin refs/heads/main` matched local HEAD at `041a1d8426be859a5deec9699df4c33f2bfb24fe`.
-- `gh run watch 44659114620 --repo jclee2044/arbitrade --exit-status` returned zero. The local Part 4.2 report links the pushed SHA and its [passing workflow](https://github.com/jclee2044/arbitrade/actions/runs/44659114620) and describes the ticker-switch problem and fix. The report content check passed and `git check-ignore -v report.md` confirmed its local-only status.
-
-## Part 4.2 submission links · November 19, 2026
-
-[Prompt 133](../prompts/133-part-42-submission-links.md) requested public links in the standalone Markdown report and replaced the first attachment with a recording within the time limit. Reused Omarchy, `/usr/bin/python` 3.14.8, Node 26.13.0, npm 11.20.0, FFmpeg 9.0.2, `gh` 2.103.3, and the existing locked Playwright and system Chromium. Inspected the existing Python dependency manifests and frontend lockfile. No installation or manifest change was needed.
-
-- `ffprobe` measured the replacement MOV at 58.072 seconds with one H.264 video stream at 3420 × 1682 and no audio. `ffmpeg -map 0:v:0 -c copy -movflags +faststart` repackaged it as a 58.117-second MP4 without editing or re-encoding the footage. `ffmpeg -c copy -f streamhash -hash sha256 -` produced the same video stream digest for both containers. FFmpeg decoded the MP4 fully with `-xerror` and no errors.
-- `gh release create assignment-4-2-demo … --target 041a1d8426be859a5deec9699df4c33f2bfb24fe --latest=false` published the [GitHub release](https://github.com/jclee2044/arbitrade/releases/tag/assignment-4-2-demo). `gh release view` confirmed the published state, commit, and uploaded asset size of 54,947,818 bytes. The reported SHA-256 matched the upload. The first sandboxed GitHub CLI lookup failed on network access. The network-enabled retry confirmed the public repository and successful Actions run 44659114620 for the submitted commit.
-- In a fresh Chromium browser context, clicking the [report’s MP4 link](https://github.com/jclee2044/arbitrade/releases/download/assignment-4-2-demo/assignment-4-2-demo.mp4) downloaded the complete video without signing in. Chromium opened it and playback advanced without errors after seeks to 2, 20, 31, 50, and 56 seconds. `cmp` matched the download to the upload byte for byte. Anonymous `curl -fsSL` separately returned HTTP 200 and the same bytes.
-- The final anonymous check returned HTTP 200 for all 14 report links. Verified the three deep links in `docs/verification.md` in signed-out Chromium after the initial raw-HTML check missed the browser-rendered anchors. GitHub returned HTTP 503 for its commit-diff page, so the report points to the repository snapshot at the same full SHA. All linked evidence files exist at that SHA. The report links the saved automated fill, paper accounting and SMA browser results, and the backtest entry and exit evidence. The submitted video shows the paper controls and an open historical trade. The saved screenshots supply the completed fill and exit.
-- `PYTHONPATH=backend/.packages /usr/bin/python -W ignore -m unittest backend.test_daily_strategy` passed four tests. The existing working changes were preserved. The report remains local and ignored. No source commit or Canvas upload was made. The Canvas copy is the root `report.md`.
 
 ## Live watchlist and sector toggles · November 28, 2026
 

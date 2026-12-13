@@ -1,19 +1,10 @@
 # arbitrade
 
-A local trading workstation with a Vue frontend, a Python/FastAPI backend, and SQLite market and simulation records. The chart, indicators, AI analysis, and simulated account share the same candle context. [Assignment 4 description](docs/assignment-4.md).
+A local trading workstation with a Vue frontend, a Python/FastAPI backend, and SQLite market and simulation records. The chart, indicators, AI analysis, and simulated account share the same candle context.
 
 Search the [swing chart-review knowledge base](docs/swing-knowledge.md) for 33 research lessons from 20 videos, source evidence, risk checks and example chart assessments.
 
 See the [proposed platform and indicator priorities](docs/platform-and-indicator-research.md) for the daily and weekly swing-trading workflow.
-
-## Demonstration
-
-[Download the submitted Part 4.2 demo (58 seconds)](https://github.com/jclee2044/arbitrade/releases/download/assignment-4-2-demo/assignment-4-2-demo.mp4).
-To reproduce the paper-fill example from the [45-second test recording](demos/Assignment%204.2%20Demo.mp4) with disposable AAPL data, run `/usr/bin/python -m scripts.part42_demo` from the project root and follow the terminal prompts.
-
-[Watch or download the Assignment 4.1 demo](demos/Assignment%204.1%20Demo.mov)
-(QuickTime `.mov`, about 72.4 MiB). The submission report is maintained locally
-as `report.md` and excluded from Git.
 
 ## Mobile workspace
 
@@ -146,7 +137,7 @@ day counter. Increasing updates sharing a source timestamp are accepted in
 receipt order; resets, decreases and missing baselines remain unavailable.
 The hover card labels this as **Observed volume**. Downloaded Yahoo bar volume is a separate
 measurement; when fresh quotes revise a cached intraday bar, the observed delta
-replaces its volume without adding the two. See [volume evidence](docs/part-41-evidence.md).
+replaces its volume without adding the two. See volume evidence.
 
 Reproduce the saved real-Yahoo SQL → HTTP/WebSocket → chart volume check:
 
@@ -499,92 +490,6 @@ PYTHONPATH=backend/.packages /usr/bin/python -m backend.yahoo_stream --ticker AA
 
 The standalone Yahoo command remains bounded to one observation; the server
 uses the continuous receiver. Recorder verification uses constructed data.
-
-## Decision API: assignment chart reading
-
-Click **Decision API** beside the chart. Vue captures the actual visible chart,
-including its volume pane and displayed indicators. FastAPI sends only that PNG
-and ticker, interval, capture/candle timestamps, visible-candle count, receipt/source
-times, freshness and volume status to OpenAI. No candle arrays, numeric indicator
-values, account balances, positions or calculated signals are sent as JSON.
-The model chooses **long**, **short**, or **wait**. A forming candle or incomplete
-indicator warm-up does not block this chart-reading exercise. Stale or unclear
-context instructs the model to choose wait; an API error never becomes wait.
-
-The image, context, question and answer are saved; optional probabilities are
-available under **Decision details**. The panel shows the choice/status and a compact
-freshness/volume line without a screenshot preview or image link. **How the Decision API
-works** opens the educational flowchart. No paper order, analyst/reviewer cycle,
-or automation attempt is created by this control.
-
-Put `OPENAI_API_KEY=your_actual_key` in the project-root `.env` (beside `frontend/`
-and `backend/`), using `.env.example` as a template, and restart FastAPI. Process
-settings take precedence, then root `.env`, then legacy `backend/.env` fallback.
-Both private locations are ignored by Git. Never put credentials in frontend code.
-
-```bash
-PYTHONPATH=backend/.packages /usr/bin/python -m scripts.classroom_smoke --output /tmp/arbitrade-classroom-results
-```
-
-This command starts disposable services, exercises Chromium, checks the actual
-provider payload and stored capture/result, verifies unchanged paper records and
-cleans up. It uses controlled responses and makes no live model request.
-See [assignment implementation](docs/classroom-decisions.md).
-
-### Market analysis
-
-In Live mode, the card at the top of **AI** shows the latest recommendation, summary, run time and session breadth. On desktop, the panel initially opens to 70% of the window. Drag the outer right edge, just past the scrollbar, to set the width for future visits in this browser. Hover over the scroll thumb to reveal it. The green tab strip extends with the panel and its controls fade into the report header. The report body shares the AI tab’s background, scrolls independently and keeps the chart visible on the right. On a phone, tap the card to open the full-screen report. **Back to AI** returns to the card and your current chat. On desktop, **Escape** also goes back. The report opens with
-an overall recommendation, a market summary of up to three short sentences and session breadth across the
-watched tickers. Each ranked row plots weekly candles with a thin blue 50-day
-SMA and a thicker, darker dashed 200-day SMA, sampled at each weekly close. The desktop rows also show the sector ETF, session move, 13-week strength versus SPY, weekly volume versus its prior four-week average, breakout level, and where the last completed daily close sits relative to the SMAs. Select the row
-to open its findings. On desktop the thumbnail slides down and left, expanding to 45% of the detail area,
-with the ticker paragraph beside it and the decision, indicators and checks below.
-On phones the expanded chart uses the row width. Closing the row returns the chart to its thumbnail. Both layouts honor reduced motion.
-**Ask about this report** stays at the bottom, with a compact input and Send button on desktop. Drag its top edge to set the reply height, or use the caret to slide the conversation open or closed. Ask about a ticker, compare
-findings or ask a follow-up. Replies use the saved cutoff and the agent’s findings.
-A new report starts a new conversation.
-Back, Settings, the reply caret and Send stay borderless and still on hover. Keyboard focus tints the icon buttons and underlines Send.
-When the backend has an OpenAI key, each report sends one Decisions
-request per available chart and one Responses request for the market overview.
-Open a ticker row to generate its paragraph from the saved chart and cutoff evidence.
-Reopening the row reuses the paragraph saved for that report, including after a reload.
-A row without a generated paragraph identifies the available saved evidence.
-The requests use Weinstein’s weekly market, sector and stock review and take
-daily trend, comparative strength and volume into account. Summaries can name
-stages and chart patterns when the completed bars support them.
-Tap **Run fresh analysis** below the ranked tickers to run the
-report using prices through the time you tap. The previous report stays visible
-while the new one runs. If the run fails, you can try again from the same button.
-Use the top-right gear to edit up to 50 tickers and their daily Eastern run times.
-Type a ticker and press **Enter** to add a pill. Use its **×** to remove it,
-then choose **Save**. Enter a pair such as `TGT/XLP` to set a sector ETF.
-The ticker and schedule panels fit the usual settings on one screen. Long lists
-can scroll within their panels while **Cancel** and **Save** stay visible.
-Use **Add from watchlist** to include Starred, Sector ETFs, an individual sector,
-or Benchmark ETFs. Group additions skip tickers already in the list.
-New installations start with 15 tickers and 10 am, 1 pm and 4 pm runs. Manual runs
-use the saved ticker list and leave those scheduled times in place. The AI card
-signals when a new report is available. On closed days the report carries the
-latest regular close. [Method and three-iteration evaluation](docs/weinstein-market-analysis.md).
-
-Run the isolated browser SmokeTest with `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.market_analysis_smoke`.
-
-### Compare tickers and read the market
-
-In Live, open **AI → Compare tickers and market**. Upload a watchlist or
-multi-chart screenshot with readable ticker labels, review the suggested
-symbols, and select **Compare tickers**. You can also enter two to eight
-symbols directly. The app uses the latest completed daily session and its
-existing 20/50 crossover rules with the baseline, SMA 200 and EMA 200 entry
-filters. The result shows which rules passed, which tickers are waiting,
-and where history is unavailable. The top rank is a paper-research signal.
-
-**Market overview** shows the latest completed regular-session change from
-the previous close for the S&P 500, Dow, Nasdaq-100 and Russell 2000. It
-summarizes their direction and gives a paper-research next step. Screenshot
-reading runs locally with Tesseract and its English language data. Both
-research views work without an OpenAI key.
-[Research API and ranking rules](docs/classroom-decisions.md#ticker-comparison-and-market-overview).
 
 ## Review a paper decision proposal
 

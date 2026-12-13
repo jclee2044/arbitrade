@@ -1,13 +1,3 @@
-## Git review and approved submission · December 7, 2026
-
-Arbitrade is the Vue and FastAPI trading workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 409](../prompts/409-review-modular-commits-and-push.md) requests review, modular commits, and a push to GitHub. Local and remote `main` started at `c52ceb2` with an empty index. The student approved the eight reviewed commit groups and the push to the public repository at `origin`. No dependency changes were needed.
-
-Updated three stale test assertions for the explicit reviewer verdict and lean account polling. The 253 backend tests, frontend build, six proposed application snapshots, workstation and focused browser SmokeTests, saved Yahoo volume check, and both existing Omarchy routes passed. The review found a mismatch between the model's long-SMA color instruction and the frozen chart styling. [Commands, observed failures, and review finding](../docs/verification.md#git-review-and-proposed-commit-series--december-7-2026).
-
-On resumption, read `AGENTS.md`, inspect `git status --short --branch` and `git log --oneline -8`, and compare `git ls-remote --heads origin main` with `git rev-parse HEAD`. Use `/usr/bin/python` and installed tools. The frozen chart's prompt and color mismatch remains open.
-
-The untracked images under `work/assignment-4.3-video-review/` appeared after the student review and are outside the approved submission.
-
 ## Brief market summaries deployed · December 7, 2026
 
 Arbitrade is the Vue and FastAPI trading workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 408](../prompts/408-shorten-market-summaries.md) requests an overview of at most three sentences. The original 720-character cutoff was present in the saved model text. New reports use a validated one-to-three-sentence format with 120 characters per sentence. The dashboard displays complete opening sentences that fit the overview budget for older reports, with their original SQLite records preserved.
@@ -404,7 +394,6 @@ Arbitrade is the Vue and FastAPI simulated trading workstation at `/home/jlrj/Do
 
 Updated `frontend/src/main.js`, `MarketAnalysis.js`, `MarketAnalysisChart.js`, `ai-workspace.css`, the Market Analysis SmokeTest, README, design pipeline, and report usage documentation. The production build and disposable browser suite passed. A first rollout was rolled back after visual review exposed blank ticker previews. The corrected `index-analysis-drawer-25d53380a847292b.js` and `index-analysis-drawer-64ab2cc2c90625a4.css` passed the staged and live browser checks with rendered previews, and both private HTTPS and loopback served the final assets with a healthy API. [Commands, results and rollback](../docs/verification.md#desktop-market-analysis-drawer-on-omarchy).
 
-On resumption, read `AGENTS.md`, inspect Git status and verify the active entry using `/usr/bin/python /tmp/arbitrade-346-analysis-drawer/release-final.py verify` and `node /tmp/arbitrade-346-analysis-drawer/probe.mjs live` with host access. Reuse `/usr/bin/python` and the installed dependencies. Show changes for student review before any commit. Physical Safari and the separate Part 4.3 submission remain open.
 
 ## Continuous desktop AI shimmer previewed · December 7, 2026
 
@@ -422,7 +411,6 @@ Arbitrade is the Vue and FastAPI simulated trading workstation at `/home/jlrj/Do
 
 Arbitrade is the Vue and FastAPI simulated trading workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 343](../prompts/343-deploy-selected-diamond-blue.md) selects `#79AED1` for the desktop AI background. Updated `frontend/src/ai-workspace.css`, the existing Market Analysis browser check, README and the design pipeline. The private dashboard serves `index-desktop-ai-b768db62fe274342.css` with the existing JavaScript bundle. The production build, disposable SmokeTest, staged and live Chromium checks, and served byte and health checks passed. The dashboard and API processes stayed active through the stylesheet release. [Verification and rollback](../docs/verification.md#desktop-diamond-blue-live-on-omarchy).
 
-On resumption, inspect Git status and the served entry. If this release is still active, rerun `/usr/bin/python /tmp/arbitrade-343-ai-rollout/release.py verify` and `node /tmp/arbitrade-343-ai-rollout/probe.mjs live` with host access. Student review precedes a commit. Physical Safari verification and the separate Part 4.3 submission remain open.
 
 ## Desktop AI diamond blues compared · December 7, 2026
 
@@ -442,13 +430,11 @@ On resumption, inspect Git status and the served entry. Rerun `node /tmp/arbitra
 
 Arbitrade is the Vue and FastAPI simulated trading workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 340](../prompts/340-deploy-desktop-ai-blue-background.md) published the desktop AI palette to the private dashboard. It serves `index-desktop-ai-321b1ae9dd405132.css` with the existing mobile-motion JavaScript. The stylesheet release built on the live chart-star update. Loopback and private HTTPS asset and health checks passed. Read-only Chromium confirmed the new desktop colors and the existing mobile colors at 320 and 390 CSS px. See [commands, results and rollback](../docs/verification.md#desktop-ai-colors-deployed-on-omarchy).
 
-On resumption, read `AGENTS.md`, inspect Git status and rerun `/usr/bin/python /tmp/arbitrade-340-ai-rollout/release.py verify` with host access if this is still the active release. Student review precedes a commit. Physical Safari verification and the separate Part 4.3 submission remain open.
 
 ## Desktop AI blue background · December 7, 2026
 
 Arbitrade is the Vue and FastAPI simulated trading workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 338](../prompts/338-desktop-ai-blue-background.md) restores pale blue behind the desktop AI cards with an ice-blue selection bar on the emerald strip. Phone colors stay cream and light blue. Updated `frontend/src/ai-workspace.css`, the Market Analysis browser check, README and design pipeline. The existing system Python and frontend dependencies were reused. The production build, Chromium desktop and phone checks, and visual review passed. [Commands, sandbox retry, and screenshots](../docs/verification.md#desktop-ai-blue-background).
 
-On resumption, read `AGENTS.md`, inspect Git status and rerun `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.market_analysis_smoke` with loopback access. The source is ready for student review before any commit. See the latest entry for rollout verification. The Part 4.3 submission remains a separate task below.
 
 ## Chart star fill · December 7, 2026
 
@@ -456,25 +442,9 @@ Arbitrade is the Vue and FastAPI simulated trading workstation at `/home/jlrj/Do
 
 On resumption, inspect Git status and rerun `env PYTHONPATH=backend/.packages /usr/bin/python -m scripts.watchlist_smoke --stage starred` with loopback access. Reuse `/usr/bin/python` and the existing dependencies. The star is deployed as documented above. Physical Safari verification and student review before any commit remain open.
 
-## Part 4.3 report draft · December 7, 2026
-
-Arbitrade is the Vue and FastAPI simulated trading workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 336](../prompts/336-part-43-report-draft.md) requests a report in the student's words and a comparison with Part 4.2 at `041a1d8426`. Drafted the ignored root `report.md`, preserved the previous copy at `/tmp/arbitrade-part-42-report.k1hNHI/report.md`, and updated [the tool and model disclosure](../AI-USE.md) and [the verification and process evidence](../docs/verification.md#part-43-report-draft-and-process-evidence). The student explained the WAIT/HOLD rationale and will record the video. Report references resolved against the working tree. The marker tests, strategy smoke driver syntax and Git whitespace checks passed. No application code or dependencies changed.
-
-The student's follow-up adds a grant and trading activity tracker and a news research agent as future work in Remaining limitations. On resumption, inspect Git status and read the draft and verification entry. The baseline comparison includes committed and pre-existing uncommitted work. Student review precedes a commit. Then verify that commit from a clean checkout, reconcile the final live-provider and spoken-session evidence, and replace `SUBMISSION_COMMIT` in the report with its full hash. When the student supplies the 30–60 second video's shareable URL, verify its access and add it to `report.md`. Canvas receives only the report.
-
-[Prompt 396](../prompts/396-part-43-report-usability-and-design.md) adds three first-person details to the draft: Enter applies the desktop ticker and exits editing, the animated blue AI view expands into the Market Analysis summary, and the animated opening screen reveals the workspace once it is ready. The draft comparison and all three local verification anchors passed. See [report verification](../docs/verification.md#part-43-report-draft-and-process-evidence). The submission commit and student recording are pending.
-
-## Part 4.3 wait policy implemented · December 7, 2026
-
-Arbitrade is the Python/FastAPI and Vue paper workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 335](../prompts/335-implement-wait-policy.md) implements the [policy handoff](part-43-wait-policy.md). A crossover allows evaluation. A trade requires sufficient matching chart evidence, an independent verdict affirming the exact action, and Python and simulator checks. WAIT keeps a flat account and HOLD keeps existing shares. Both show No order and a concise reason. Skipped attempts preserve distinct failure or rejection codes.
-
-Updated `backend/decision_provider.py`, `backend/decision_review.py`, `backend/decisions.py`, `backend/chart_decisions.py`, `backend/automation.py`, the outcome component, controlled test fixtures and drivers, README, design pipeline and policy docs. Existing checkout changes were preserved. The existing `/usr/bin/python` and dependencies were reused. The 47-test backend suite, 72-module build, automation and workstation browser tests, and three proposal/review browser regressions passed. The controlled Automation check showed HOLD at $920 and 4 shares and WAIT at $960 and zero shares, with no extra orders or fills. The supported BUY and CLOSE filled 4 shares each. See [commands, retries, evidence and results](../docs/verification.md#part-43-wait-policy).
-
-On resumption, read `AGENTS.md`, inspect Git status and rerun `PYTHONPATH=backend/.packages /usr/bin/python -m scripts.automation_smoke --output /tmp/arbitrade-335-automation-final` with loopback access. Next is student review before any commit. Fresh live verification and deployment were outside this task. The video and Canvas report remain in the separate submission workflow.
-
 ## Wait policy handoff · December 7, 2026
 
-The [Part 4.3 decision policy handoff](part-43-wait-policy.md) covers implementation and tests in the existing paper engine. Inspection confirmed the current WAIT and HOLD account rules. Policy changes and behavioral verification are pending in the follow-up task. See [verification](../docs/verification.md#wait-policy-handoff).
+The decision policy review covers implementation and tests in the existing paper engine. Inspection confirmed the current WAIT and HOLD account rules. Policy changes and behavioral verification are pending in the follow-up task. See [verification](../docs/verification.md#wait-policy-handoff).
 
 ## Chart legend spacing and diagonal swatches · December 6, 2026
 
@@ -705,22 +675,6 @@ Arbitrade is the Vue and FastAPI paper workstation at `/home/jlrj/Documents/arbi
 ## Chat icons and ticker support · December 4, 2026
 
 Arbitrade in `/home/jlrj/Documents/arbitrade` now uses green Send and Voice icons in the chat composer. Automation accepts the selected chart ticker and uses the existing PaperBroker for eligible paper orders. The new MSFT regression covers independent symbol pricing. Changes span the decision and automation services, their unit tests, chart proposal controls and chat UI. Build, 19 tests and desktop/mobile automation SmokeTest passed. See [verification](../docs/verification.md#chat-icons-and-ticker-support--december-4-2026). Check Git status and rerun the focused automation test on resumption. Workspace changes await student review and deployment.
-
-## Part 4.3 paper outcome and grounded chat · December 3, 2026
-
-Arbitrade is the FastAPI and Vue paper workstation in `/home/jlrj/Documents/arbitrade`. [Prompt 290](../prompts/290-build-paper-outcome-and-chat.md) implements the reviewed outcome row and decision-grounded chat. Trade → Automation now shows the signal, checked decision, fill or skip and balances on desktop and phone. Gray chart arrows use the matched automation ledger. Chat and Voice share the selected, server-resolved decision. The implementation touches the Desk Assistant request, voice summary, chart, automation panel, assistant component and browser smoke fixtures. The runbook, design pipeline and [verification record](../docs/verification.md#part-43-paper-outcome-and-grounded-chat) include the commands, screenshots, failures and fixes.
-
-On resumption read AGENTS.md, inspect the existing work and Git status and run the focused automation SmokeTest using system Python and the current packages. The final build, 229 backend tests, desktop and mobile flows passed. Read the recorded live OpenAI chat result separately from the constructed trades and controlled WebRTC test. No new dependencies. Numerous earlier tracked and untracked changes coexist on main. Student review precedes a commit. The pinned Omarchy release, clean checkout of a submission commit, spoken live demonstration and Canvas submission remain open.
-
-## Part 4.3 paper outcome and chat mockup · December 3, 2026
-
-The [arrow revision](../prompts/289-part-43-mockup-execution-arrows.md) uses the current execution-marker renderer in the PNG. It shows the buy on the 10:09 fill candle and an illustrative earlier entry and exit. Chromium checked the marker pixels and the image was visually inspected.
-
-Arbitrade is the Vue and FastAPI paper-trading workstation at `/home/jlrj/Documents/arbitrade` on Omarchy. [Prompt 288](../prompts/288-part-43-outcome-and-chat-plan.md) requested the [PNG mockup](../docs/mockups/part-43-paper-outcome.png) and a plan for a compact outcome row and linked Desk Assistant chat. The Chromium render and visual inspection passed. See [verification](../docs/verification.md#part-43-paper-outcome-and-chat-mockup--december-3-2026). The proposed layout places the outcome below the chart and the selected-record chat in the existing Automation tab, with Start/Stop in the same tab. Reuse the automation state and the read-only decision summary already used by voice. On resumption check Git status, review the mockup and rerender with `node /tmp/arbitrade-part43-outcome-render.mjs` if revisions are needed and the temporary files remain. Implementation, feature smoke checks, student review and submission remain open.
-
-## Part 4.3 submission readiness · December 3, 2026
-
-Arbitrade is the Vue/FastAPI paper-trading workstation on Omarchy at `/home/jlrj/Documents/arbitrade`. [Prompt 287](../prompts/287-part-43-submission-readiness.md) requests a readiness assessment and a concise demo interface. Added the prompt and [verification entry](../docs/verification.md#part-43-submission-readiness--december-3-2026). The existing app has a reviewed paper automation path, chart vision, grounded backtest chat and a voice session backed by saved decisions. The dirty workspace production build passed. GitHub's failed Desk Assistant browser cutoff check reproduced locally. The test assumes intraday, while the current UI starts on the daily chart. On resumption check Git status, confirm the test's captured interval and cutoff, then rerun the offline check. Keep the existing edits for review, all trading paper-only, and credentials private. Fresh provider-backed paper automation, a spoken live exchange, final report/evidence, clean checkout and 30–60 second recording remain open. The checked-in report is for Part 4.2. No code edit, service change or commit was made in this assessment.
 
 ## Mobile sheet gestures · December 3, 2026
 
@@ -1855,7 +1809,7 @@ Arbitrade at `/home/jlrj/Documents/arbitrade` serves the existing Omarchy dashbo
 
 # Git review awaiting approval · November 27, 2026
 
-Arbitrade is the Python, FastAPI and Vue market workstation at `/home/jlrj/Documents/arbitrade`. The working changes were grouped into six proposed commits covering the Assignment 4.2 demo, Yahoo chart inputs, watchlist push, chart revision handling, retrieval benchmarks and market-open verification. A watchlist cache test now uses its frozen session clock for both reads. No dependency changes were needed. The 187 backend tests, production build and three isolated Chromium checks passed. The prior market-open dashboard probe failed while the isolated live checkout passed.
+Arbitrade is the Python, FastAPI and Vue market workstation at `/home/jlrj/Documents/arbitrade`. The working changes were grouped into six proposed commits covering the Yahoo chart inputs, watchlist push, chart revision handling, retrieval benchmarks and market-open verification. A watchlist cache test now uses its frozen session clock for both reads. No dependency changes were needed. The 187 backend tests, production build and three isolated Chromium checks passed. The prior market-open dashboard probe failed while the isolated live checkout passed.
 
 The patches have been presented for student review and are available in `/tmp/arbitrade-commit-previews.zyoNga`. Local `main` is at `2e9e5e5` and GitHub `main` was verified at `7019641`. After approval, apply the reviewed patches, push normally to `origin/main` and compare its SHA with local `HEAD`. Preserve the real ledger and market recordings. [Prompt 164](../prompts/164-review-modular-commits-and-push.md) · [Verification](../docs/verification.md#modular-commit-review--november-27-2026)
 
@@ -2092,18 +2046,6 @@ The first implementation task is a repeatable click-to-correct-chart baseline,
 including cold and warm runs. Archive dependency approval and student review
 before any commit still apply.
 
-# Part 4.2 submission links verified · November 19, 2026
-
-For Arbitrade at `/home/jlrj/Documents/arbitrade`, [prompt 133](../prompts/133-part-42-submission-links.md) requested a standalone report with public evidence links and supplied a replacement demo. Repackaged that 58-second recording as MP4 with the original video stream and published it as the [Assignment 4.2 GitHub release](https://github.com/jclee2044/arbitrade/releases/tag/assignment-4-2-demo) on `041a1d8426be859a5deec9699df4c33f2bfb24fe`. A signed-out Chromium context downloaded and played the release asset. The local `report.md` has the download link, the submitted snapshot, the passing Actions run and links to commit-pinned verification, including the completed paper fill and backtest exit. See the [verification record](../docs/verification.md#part-42-submission-links--november-19-2026).
-
-On resumption inspect Git status, preserve the existing local demo launcher and related edits, and recheck the public demo URL and report links if needed. The student submits only `report.md` to Canvas. The report stayed local and ignored, and the release used the existing commit. Review local documentation changes before any source commit.
-
-# Chart fix pushed and Part 4.2 report updated · November 19, 2026
-
-For the Arbitrade workstation at `/home/jlrj/Documents/arbitrade`, [prompt 132](../prompts/132-push-chart-fix-and-update-report.md) authorized the chart commit and push. GitHub main matched `041a1d8426be859a5deec9699df4c33f2bfb24fe` and Actions passed. The local `report.md` includes the first-person ticker-switch account, commit link and workflow link. See the [verification record](../docs/verification.md#chart-fix-push-and-part-42-report--november-19-2026).
-
-On resumption, check Git status and preserve the separate demo and documentation edits. The report still needs the accessible demo URL and a viewer playback check before submission.
-
 # Vertical candle centering · November 19, 2026
 
 [Prompt 131](../prompts/131-vertical-candle-centering.md) clarifies the previous ticker-switch request for the Vue/FastAPI workstation at `/home/jlrj/Documents/arbitrade`. Updated `frontend/src/useMarketChart.js` to place the newest candle near the right edge and center the visible wick range vertically. Updated the chart check in `scripts/history_smoke.mjs`, the README and the design pipeline. The build and Chromium history SmokeTest passed. See the [verification record](../docs/verification.md#vertical-candle-centering--november-19-2026) for both ticker switches and their measured margins.
@@ -2120,7 +2062,6 @@ Next step is student review before committing. On resumption, inspect Git status
 
 Checked Arbitrade's default AAPL one-minute chart at `/home/jlrj/Documents/arbitrade` for [prompt 129](../prompts/129-volume-and-candle-accuracy.md). All 256 bars in the running dashboard snapshot matched the downloaded Yahoo OHLCV cache. The saved Yahoo browser SmokeTest passed for observed volume. The November 16 10:17 ET counter change was 143 shares below the downloaded minute bar. See the [verification record](../docs/verification.md#volume-and-candle-accuracy--november-19-2026) for commands, loopback retry and scope. Only the prompt, verification record and handoff changed for this check. Preserve the student's existing edits and review before committing.
 
-On resumption check Git status and rerun the recorded volume SmokeTest for the stable comparison. An independent exchange reference would be needed to verify exchange-level totals. The Part 4.2 report still awaits a shared demo link and a viewer playback check.
 
 # Dashboard opened in Chromium · November 19, 2026
 
@@ -2132,49 +2073,14 @@ Chromium. A separate Chromium check rendered the AAPL one-minute chart,
 received 256 candles and passed the UI connection check. Updated this
 handoff and the [verification log](../docs/verification.md#dashboard-opened-in-chromium--november-19-2026).
 
-On resumption check Git status and both health URLs. The Part 4.2 report
 still needs the shared demo link and a viewer playback check before
 submission. Preserve existing student work and review before any commit.
-
-# Part 4.2 report commit reference · November 19, 2026
-
-For Arbitrade at `/home/jlrj/Documents/arbitrade`, local HEAD and `origin/main`
-both point to `c98c6ddfb1b6ced8c1cf258555ae55ffb27a6742`. Linked that SHA and
-passing GitHub Actions run 44653075815 in the local `report.md`. Rechecked the
-local demo duration at 44.76 seconds. On resumption inspect Git status and the
-[verification log](../docs/verification.md#part-42-report-commit-reference).
-The report still needs the shared video link and a playback check before
-Canvas submission. No application edits, new commit, push or upload.
-
-# Part 4.2 demo recording · November 19, 2026
-
-Arbitrade at `/home/jlrj/Documents/arbitrade` is a local Vue/FastAPI/SQLite workstation on Omarchy. [Prompt 128](../prompts/128-part-42-demo.md) requested a timed demo and recording steps. Added a captioned MP4 under `demos/`, the disposable `scripts.part42_demo` launcher, a README entry and [verification results](../docs/verification.md#part-42-demo-recording--november-19-2026). The recording shows the confirmed 2/3 crossover, next-quote four-share paper fill, daily 20/50 round trip and baseline performance. FFmpeg and Chromium verified the local 44.76-second file. Four daily reference tests passed. Services stopped, existing work preserved, no installs or commit.
-
-On resumption inspect Git status and verify the MP4 metadata with ffprobe. Obtain the student's sharing destination or viewer URL, check unauthenticated playback there, then update the local report with the verified link. Review changes with the student before any commit.
 
 # Modular commit review · November 19, 2026
 
 Arbitrade is the Vue/FastAPI/SQLite workstation at `/home/jlrj/Documents/arbitrade`. [Prompt 128](../prompts/128-modular-commits-and-push.md) requested a modular GitHub push. Seven review patches cover the original 114 paths and this task's records. Separate report-draft edits arrived during preparation. The base is `e40aa4d` on local and remote main. The focused tests, builds and both controlled browser checks passed. See the [verification record](../docs/verification.md#modular-commit-review--november-19-2026).
 
 The student approved all seven patches. Each commit matched its reviewed tree. The push succeeded, and GitHub main matched local HEAD at `c98c6ddfb1b6ced8c1cf258555ae55ffb27a6742`. The [hosted SmokeTest](https://github.com/jclee2044/arbitrade/actions/runs/44653075815) passed. The report and demo work that arrived during review remains local. On resumption inspect Git status and the verification log before continuing that work.
-
-# Part 4.2 report draft · November 19, 2026
-
-Drafted [report.md](../report.md) for the Arbitrade Vue/FastAPI/SQLite
-workstation at `/home/jlrj/Documents/arbitrade` using the student's text in
-[Prompt 127](../prompts/127-part-42-report-draft.md) and the Part 4.1 report,
-preserved as local `report-part-41.md`. Both reports are ignored by Git.
-The draft covers indicators, paper execution, daily backtest
-results, verification, design choices and limitations. Treated the trading
-books as design research and described the implemented crossover and filters.
-[Verification](../docs/verification.md#part-42-report-draft--november-19-2026)
-records four passing daily strategy tests and the report content check.
-Application code and dependencies were untouched.
-
-On resumption check Git status, reread the report and verify its evidence
-targets. Review the submission scope with the student, publish the app and
-evidence, confirm passing Actions on the submitted SHA, and fill the report's
-SHA and 30–60-second video link. No commit, push or Canvas upload.
 
 # Three-tier latency assessment · November 19, 2026
 
@@ -2189,23 +2095,6 @@ If implementation is chosen, measure chart switches and Backtest tab opens
 first. Resume with Git status and the focused daily strategy check. Keep
 Yahoo receipts immutable and seek student approval for a Parquet dependency
 and review before commit. Application and package files were untouched.
-
-# Part 4.2 submission readiness · November 19, 2026
-
-Reviewed Arbitrade at `/home/jlrj/Documents/arbitrade`, the Vue/FastAPI/SQLite
-workstation, against [Prompt 125](../prompts/125-part-42-submission-readiness.md).
-Recorded commands, access retries and outcomes in the
-[verification log](../docs/verification.md#part-42-submission-readiness--november-19-2026).
-Using `/usr/bin/python` with `backend/.packages`, 32 focused tests and the
-workstation accounting, hand-reference SMA and daily-strategy Chromium checks
-passed. GitHub is public. The successful hosted run covers `e40aa4d` and the
-daily strategy workflow steps are local. Only the prompt, verification log
-and handoff changed. Existing application work and Part 4.1 artifacts remain.
-
-On resumption check Git status and rerun the smallest relevant focused check.
-Next, identify the Part 4.2 commit scope for student review, prepare the Part
-4.2 report and demo, and verify a successful push workflow and working links
-for the submitted SHA. No dependency changes, commit, push or Canvas upload.
 
 # Full-height chart and volume scrolling · November 19, 2026
 
@@ -2413,21 +2302,6 @@ deferred. The new dataset is staged locally, not loaded by the running
 chart or assistant. See [verification](../docs/verification.md#daily-200-period-history-and-assistant-plan--november-17-2026).
 No commit or backtest performance result.
 
-# Book-informed Part 4.2 scope · November 17, 2026
-
-Arbitrade at `/home/jlrj/Documents/arbitrade` uses Python, FastAPI, Vue and
-SQLite. Prompt 116 supplies the Part 4.2 rubric. Recommended a deterministic
-SMA crossover backtest on frozen completed daily bars, with Grimes-informed
-trade review, signal/fill audit and expectancy. Optional controlled
-comparison: an O'Neil-inspired rule that skips overly extended entries.
-The prior cache inventory falls below Weinstein's 30-week warm-up. Full
-CAN SLIM, Elliott Wave, and options remain outside this milestone.
-
-Existing indicator, paper and P&L suite passed 17 tests. The Canvas overview
-could not be opened through the browser tool. Used the user-supplied rubric
-and checked-in assignment summary. No app changes, installs, or commit.
-See [verification](../docs/verification.md#book-informed-part-42-scope--november-17-2026).
-
 # Class transcript strategy readiness review · November 17, 2026
 
 Arbitrade at `/home/jlrj/Documents/arbitrade` uses Python, FastAPI, Vue and
@@ -2565,7 +2439,6 @@ Resume using create-handoff.md, actual Git/services and smallest HTTP checks.
 # Standalone report link updated · November 16, 2026
 
 Prompt105 replaces the ignored local report's relative video link with the
-absolute GitHub blob/main URL for demos/Assignment%204.1%20Demo.mov. Attached
 report matched workspace copy before edit; only link changed. Exact edit,
 committed video existence and report ignore/untracked checks PASS. Web fetch
 cache miss: public access/playback not freshly verified. No application edits,
@@ -2623,26 +2496,6 @@ success from this precommit record; the final response records the outcome.
 No dependencies changed; keep report ignored and Yahoo receipts immutable.
 See [verification](../docs/verification.md#approved-modular-commit-execution--november-16-2026).
 Resume via handoffs/create-handoff.md and inspect actual Git state.
-
-# Demo and modular commit preparation · November 16, 2026
-
-Arbitrade remains `/home/jlrj/Documents/arbitrade`, Python/FastAPI/Vue. User
-requested modular commits, then demo/report/README edits first. Copied original
-75,921,890-byte video to `demos/Assignment 4.1 Demo.mov`. Local report and
-README link it; `/report.md` ignore rule keeps the untracked report out of Git.
-Updated README stale runtime/history text, design pipeline, prompt103 and
-[modular review scope](../docs/commit-review.md). Existing work preserved.
-
-Hash equality, local links in README/report/pipeline, report ignore/untracked
-state, demo Git eligibility and whitespace checks PASS. No application test
-rerun or playback/publication verification. No installation/dependency change,
-staging, commit or push. Report final-commit placeholder still pending.
-See [verification](../docs/verification.md#demo-and-modular-commit-preparation--november-16-2026).
-
-Next: show completed scope/diff for student review before committing, as
-AGENTS.md requires. Resume with handoffs/create-handoff.md, actual Git status
-and smallest recorded checks; reuse /usr/bin/python, preserve existing work
-and immutable Yahoo observations/receipts. Earlier handoffs follow.
 
 # Restarted to review recovery fix · November 16, 2026
 
@@ -3072,36 +2925,6 @@ Next: student tests the longer physical trackpad glide and reviews before commit
 
 Arbitrade at `/home/jlrj/Documents/arbitrade` remains Python/FastAPI/Vue. User requested restart/open. Verified and stopped prior backend/Vite, restarted backend8000 (exec63238) and frontend5173 (exec48559), and verified all three direct/proxied HTTP checks200. Requested Codex browser opening at http://127.0.0.1:5173/. Logs in /tmp/arbitrade-assignment-{backend,frontend}.log. Services remain running for review. Preserved existing edits; no model calls, dependency changes or commit. Next: student reviews the app; use /usr/bin/python and existing backend/.packages. Resume with Git status, AGENTS.md and actual service health. [Verification](../docs/verification.md#restart-and-open-assignment-app--november-12-2026).
 
-# Assignment image-only Decision API · November 12, 2026
-
-Arbitrade at `/home/jlrj/Documents/arbitrade` remains Python/FastAPI/Vue. Implemented
-prompt57: main **Decision API** captures the actual visible chart and sends only PNG
-plus strict identifying context for long/short/wait. New classroom service/table,
-Vue panel, flowchart, placeholder root .env.example, focused unit/browser checks and
-docs are present. Root .env takes priority over legacy backend/.env; no secrets moved
-or displayed. **Review paper proposal** and **Paper trading → Automation** retain
-the prior numeric snapshot, buy/sell/hold/wait/close and reviewer implementation.
-Preserved earlier chart/history/gesture/button work. No dependencies changed or commit.
-
-Final focused backend suite34/34 PASS; production build31 modules and diff check
-PASS; classroom browser SmokeTest PASS with actual outgoing payload/storage audit,
-all choices and error states and unchanged paper records. Separate automation
-browser check PASS (one approved fill, veto, duplicates, restart) and paper decision
-browser check PASS. Initial sandbox asyncio hang and missing httpx test dependency
-were resolved by unsandboxed test execution and direct ASGI testing, respectively;
-no installation. See [verification](../docs/verification.md#assignment-image-only-decision-api--november-12-2026)
-and [classroom contract](../docs/classroom-decisions.md) for commands, evidence and limits.
-
-Review frontend5173 retained; backend8000 was absent and was started with updated
-code, exec session8134, log `/tmp/arbitrade-assignment-backend.log`. Live app browser
-control/health/flowchart check PASS without a model request. Services intentionally
-remain for review. Isolated test services/browser were cleaned up. New provider
-calls were controlled only: a live long/short/wait response/account access remains
-unverified. Next: student tries **Decision API** in the running chart and reviews
-changes before any commit. Resume with AGENTS.md, Git status, actual files and
-service health; use `/usr/bin/python` with existing backend/.packages. Do not
-claim an unexecuted live provider check or full workstation regression pass.
-
 # Decision API classroom comparison · November 12, 2026
 
 Arbitrade at `/home/jlrj/Documents/arbitrade` remains Python/FastAPI/Vue. Compared supplied classroom activity to source. Image path exists via Review decision proposal → Ask about chart → Analyze captured chart. Current model receives PNG plus structured snapshot and chooses buy/sell/hold/wait/close; this is not an exact implementation of image-only long/short/wait. Analyze candle uses snapshot-only analysis. Key location is backend/.env. No fresh runtime checks or provider calls; historical live image conflict is documented. Added prompt 56 and verification/handoff only; preserved all existing changes, no install or commit. Next task is student-directed; exact classroom alignment remains a possible requested change, not implemented in this turn. Resume with AGENTS.md, Git status and actual files; use /usr/bin/python and backend/.packages. [Verification](../docs/verification.md#decision-api-classroom-comparison--november-12-2026).
@@ -3162,9 +2985,8 @@ Arbitrade is the local Python/FastAPI and Vue stock workstation at `/home/jlrj/D
 
 Frontend changes are in `frontend/src/main.js`, `useMarketChart.js`, `chart-studies.js`, the chart/navigation/panel components and stylesheet. Python changes are in `backend/timeframes.py`, `indicators.py`, `indicator_store.py`, `main.py`, `decisions.py` and `automation.py`. Preset overrides use an additive table in the existing configuration database. Existing named indicators keep their IDs. The assignment, calculation notes, README, design pipeline, AI-use record and saved prompt document the implementation.
 
-The final backend suite passed 102 tests. The Vite build, Part 4.1 chart/outage browser check, standalone checks for all ten features and `./scripts/smoke-test` passed. Browser checks exercised actual recorded AAPL at five widths and followed a confirmed event to its evidence. The integration fixtures verified the selected model/voice decision and exactly three paper fills ending at $1,025 and zero shares. See [the verification log](../docs/verification.md#indicators-and-signals-workspace) for commands, failed iterations, corrections, output locations and coverage limits.
+The final backend suite passed 102 tests. The Vite build, chart and outage browser check, standalone checks for all ten features and `./scripts/smoke-test` passed. Browser checks exercised actual recorded AAPL at five widths and followed a confirmed event to its evidence. The integration fixtures verified the selected model/voice decision and exactly three paper fills ending at $1,025 and zero shares. See [the verification log](../docs/verification.md#indicators-and-signals-workspace) for commands, failed iterations, corrections, output locations and coverage limits.
 
-Resume by reading AGENTS.md and checking Git status. The tree includes earlier uncommitted work on `main`. No dependency installation or commit was made. Reuse `/usr/bin/python` with `backend/.packages` and the current frontend dependencies. The review services on 8000 and 5173 were running. The next step is student review before committing. Part 4.1 still needs the student report, accessible 30–60 second demo and reviewed submission commit. The physical microphone demonstration remains outstanding.
 
 # Parchment header and Signals design review · November 11, 2026
 
@@ -3200,9 +3022,9 @@ Arbitrade is the local Vue/FastAPI/SQLite market workstation at `/home/jlrj/Docu
 
 The frontend changes are in `main.js`, `DeskNavigation.js`, `CandleChart.js`, `useMarketChart.js`, `ChartSummary.js`, `IndicatorPanel.js`, `style.css` and the existing paper, automation, decision and voice components. Active work survives navigation. The assignment, prompt 43, README, design pipeline, AI-use disclosure, feature inventory, verification record and screenshots document the change. The browser drivers follow the new controls. The backend integration and SQLite schemas are the existing ones. Existing uncommitted brand assets and design records belong to the student.
 
-Observed checks include the Vite production build, 99 backend tests, the Part 4.1 browser check, `./scripts/smoke-test`, and the ten individual feature SmokeTests. Chromium verified recorded Yahoo data on the desktop and touch layouts, navigation, and the icon assets. The constructed market check showed volume and loss of feed. The offline workstation check traced three simulated fills to $1,025 cash and zero shares. The indicator test needed to reopen Feed details after reloading. Full commands, failures, evidence and limits are in [verification](../docs/verification.md#trading-desk-redesign--november-11-2026).
+Observed checks include the Vite production build, 99 backend tests, the chart browser check, `./scripts/smoke-test`, and the ten individual feature SmokeTests. Chromium verified recorded Yahoo data on the desktop and touch layouts, navigation, and the icon assets. The constructed market check showed volume and loss of feed. The offline workstation check traced three simulated fills to $1,025 cash and zero shares. The indicator test needed to reopen Feed details after reloading. Full commands, failures, evidence and limits are in [verification](../docs/verification.md#trading-desk-redesign--november-11-2026).
 
-Use `/usr/bin/python` with `backend/.packages` and the existing frontend dependencies. The review app was reachable at `http://127.0.0.1:5173`. The test processes used separate loopback ports. There were no installations, dependency changes or commits. Git showed `main` tracking `origin/main`. At resumption, inspect the actual working tree and review the UI with the student before committing. Part 4.1 still needs a report, an accessible short demo and the reviewed commit. Later backtesting, text-chat and physical voice demonstration evidence remain separate from this redesign. [Assignment](../docs/assignment-4.md) · [Screenshots and results](../docs/screenshots/workstation-redesign/report.json).
+Use `/usr/bin/python` with `backend/.packages` and the existing frontend dependencies. The review app was reachable at `http://127.0.0.1:5173`. The test processes used separate loopback ports. There were no installations, dependency changes or commits. Git showed `main` tracking `origin/main`. At resumption, inspect the actual working tree and review the UI with the student before committing. Later backtesting, text-chat and physical voice demonstration evidence remain separate from this redesign. Assignment · [Screenshots and results](../docs/screenshots/workstation-redesign/report.json).
 
 # Published to GitHub — November 11, 2026
 
@@ -3831,7 +3653,6 @@ Sidebar concepts 11-studies-panel, 11-paper-panel and 11-ai-panel are in [interf
 
 [Rail states](../docs/brand/interface/12-rail-states.svg) and the [feature preservation checklist](../docs/brand/interface/feature-checklist.md) govern the proposed navigation. See [prompt 41](../prompts/41-rail-feature-parity.md) and [verification](../docs/verification.md). Implementation and runtime parity checks are pending.
 
-[Diamond AI rail concept](../docs/brand/interface/13-diamond-ai.svg) and [Part 4.1 readiness review](../docs/verification.md) follow prompt 42. The redesign remains a presentation and navigation change. Part 4.1 packaging, video accessibility and selected submission revision need confirmation.
 
 User clarified that AI uses the original light-blue logo diamond. [Updated rail preview](../docs/brand/interface/14-brand-diamond-ai.png) supersedes the outlined treatment.
 # Daily and weekly history diagnosis · November 12, 2026
@@ -3912,50 +3733,6 @@ checks passed; sandboxed async checks stalled. No dependencies changed.
 See [verification](../docs/verification.md). On resumption inspect status and
 confirm the reviewed scope still matches the workspace. Preserve credentials
 and existing work; reuse /usr/bin/python and backend/.packages.
-# Part 4.1 readiness review · November 15, 2026
-
-Reviewed Arbitrade at /home/jlrj/Documents/arbitrade against the supplied Part 4.1
-requirements. Prompt 88 and [verification](../docs/verification.md) record scope,
-commands and results. Reused /usr/bin/python with backend/.packages and existing
-Vue/FastAPI/Chromium dependencies. No application/dependency edits or commit.
-Pre-existing work remains intact; HEAD d2f46b7 does not include current edits.
-
-45 focused backend tests, frontend build and constructed browser OHLCV/update/
-completion/outage SmokeTest passed. Browser first hit sandbox socket EPERM, then
-passed with socket access; test services/browser/storage cleaned up. Evidence
-/tmp/arbitrade-part41-audit. Prior November 11 actual Yahoo chart/SQLite evidence
-exists but has null volume; no new live check today.
-
-Remaining: report.md, accessible 30–60-second Part 4.1 video, student review and
-submission commit/push/access verification; strengthen actual price/volume
-evidence, reconcile documentation/schema/init/setup and generic agent guidance,
-and rerun final replay/provider-history checks. Next task is student choosing to
-finish this submission package. Resume by reading AGENTS.md and this handoff,
-checking Git/current files, and rerunning the smallest relevant recorded check.
-
-# Part 4.1 report draft · November 16, 2026
-
-Arbitrade remains at /home/jlrj/Documents/arbitrade, Python/FastAPI/Vue. Prompt92
-created report.md and docs/part-41-evidence.md; the student's design narrative
-is retained with light edits. Repository entry comes first, final commit and
-video remain placeholders. Existing changes preserved; no commit/dependencies
-or application edits. See [verification](../docs/verification.md).
-
-Read-only SQLite observation197/receipt201 matched prior actual Yahoo backend
-and visible inspector evidence at price353.3325. Existing screenshot visually
-checked. Eight report file-link targets, placeholders and section order PASS
-using /usr/bin/python. No fresh live/browser run today; report dates old checks.
-
-DB Browser computer-use request remains incomplete: no apps/browsers exposed,
-native APIs disabled and no DB Browser executable found. No installation or
-fabricated screenshot. Report and evidence guide disclose this and provide a
-query for capture. Next: student reviews draft, capture DB Browser/current
-backend/chart trace when computer access exists, fill final commit/video and
-publish supporting files. Live volume and older documentation also need review.
-On resumption read AGENTS.md/handoff, inspect actual Git/files, and rerun the
-smallest relevant read-only evidence check. Do not commit without student review.
-
-
 # DB Browser access retry · November 16, 2026
 
 Prompt93: replaced only the selected report.md volume sentence with the existing

@@ -21,8 +21,7 @@ Approved commits, in order:
    drivers and decision fixture updates; related decision/review/chart guides
    and workspace screenshots.
 4. **Add assignment demo and update project records** — original supplied
-   `demos/Assignment 4.1 Demo.mov`, `.gitignore` report exclusion, README,
-   AGENTS.md, design pipeline, Part 4.1 evidence guide, prompt records 51–104,
+   AGENTS.md, design pipeline, prompt records 51–104,
    verification, handoff and this review. The report itself stays local.
 
 Some features share route wiring and chart components, so the complete series
