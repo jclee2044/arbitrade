@@ -153,6 +153,11 @@ export default {
       if (event.defaultPrevented || event.isComposing || event.shiftKey || event.altKey) return
       if (event.target.isContentEditable || event.target.closest?.('input,textarea,select,[role="textbox"]')) return
       const modifier = event.metaKey || event.ctrlKey
+      if (!modifier && event.key === 'Escape' && m.drawingTool === 'eraser') {
+        cancel()
+        event.preventDefault()
+        return
+      }
       if (!modifier && m.drawingTool === 'zigzag' && (event.key === 'Enter' || event.key === 'Escape')) {
         end()
         event.preventDefault()
@@ -357,8 +362,12 @@ export default {
           return
         }
         const before = { ...shape }
-        const bounds = shape.type === 'line' ? null : overlayBounds(shape, axes)
-        gesture = { shape, handle, bounds, inverse: () => Object.assign(shape, before) }
+        gesture = { shape, handle, inverse: () => Object.assign(shape, before) }
+        if (handle === 'move-path') {
+          gesture.path = before.points.map(p => ({
+            x: project(p, axes.scale), y: axes.prices.priceToCoordinate(p.price),
+          }))
+        } else if (shape.type !== 'line') gesture.bounds = overlayBounds(shape, axes)
       } else return
       if (gesture.handle === 'stroke' || gesture.handle === 'create') {
         const list = drawings.value
@@ -416,6 +425,8 @@ export default {
         const next = point(x, y, axes)
         if (shape.type === 'line') shape.points[1] = next
         else shape.points.push(next)
+      } else if (handle === 'move-path') {
+        shape.points = gesture.path.map(p => point(p.x + dx, p.y + dy, axes))
       } else if (shape.type === 'line') {
         // Replace the array so the gesture's undo snapshot keeps both original anchors.
         const points = shape.points.slice()
@@ -488,13 +499,15 @@ export default {
         const coords = shape.points.map(p => [project(p, scale, spacing), prices.priceToCoordinate(p.price)])
         if (coords.some(([x, y]) => x == null || y == null)) return null
         const points = coords.map(p => p.join(',')).join(' ')
+        const movable = shape.type !== 'line' && selected.value === shape
         const stroke = h('polyline', { 'data-drawing': shape.type, points,
-          fill: 'none', stroke: '#174e56', 'stroke-width': props.mobile && shape.type !== 'line' && selected.value === shape ? 4 : 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' })
-        const selectable = props.active && !m.drawingTool && (shape.type === 'line' || props.mobile)
+          fill: 'none', stroke: '#174e56', 'stroke-width': movable ? 4 : 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' })
+        const selectable = props.active && !m.drawingTool
         const hitArea = selectable || m.drawingTool === 'eraser'
           ? h('polyline', { points, fill: 'none', stroke: 'transparent', 'stroke-width': props.mobile ? 20 : 10,
-            class: selectable ? 'editable' : null, 'data-action': selectable ? 'select' : null,
-            style: { pointerEvents: 'stroke', cursor: selectable ? 'pointer' : undefined },
+            'stroke-linejoin': 'round', 'stroke-linecap': 'round', class: selectable ? 'editable' : null,
+            'data-action': selectable ? (movable ? 'move-path' : 'select') : null,
+            style: { pointerEvents: 'stroke', cursor: selectable ? (movable ? 'move' : 'pointer') : undefined },
           })
           : null
         return h('g', { 'data-index': index }, [stroke, hitArea])

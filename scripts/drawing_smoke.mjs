@@ -1,7 +1,79 @@
 import assert from 'node:assert/strict'
 
+async function drag(page, x, y, dx, dy, steps = 6) {
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  await page.mouse.move(x + dx, y + dy, { steps })
+  await page.mouse.up()
+}
+
+export async function checkStrokeEditing(page) {
+  const tab = page.getByRole('tab', { name: 'Drawing Tools' })
+  if (await tab.getAttribute('aria-selected') !== 'true') await tab.click()
+  const layer = page.locator('.drawing-layer')
+  const plot = await layer.boundingBox()
+  const button = name => page.getByRole('button', { name, exact: true })
+  const eraser = button('Eraser')
+  const y = Math.round(plot.height / 2)
+  const clickPoint = ([x, y]) => page.mouse.click(plot.x + x, plot.y + y)
+  const readPoints = async drawing => (await drawing.getAttribute('points')).split(' ')
+    .map(pair => pair.split(',').map(Number))
+
+  await eraser.click()
+  assert.equal(await eraser.getAttribute('aria-pressed'), 'true')
+  await page.keyboard.press('Escape')
+  assert.equal(await eraser.getAttribute('aria-pressed'), 'false')
+  assert.equal(await layer.evaluate(svg => svg.classList.contains('armed')), false)
+
+  for (const [label, type] of [['Freehand', 'freehand'], ['Zigzag', 'zigzag']]) {
+    await button(label).click()
+    if (type === 'freehand') {
+      await drag(page, plot.x + 80, plot.y + y, 90, -40)
+    } else {
+      for (const vertex of [[80, y], [125, y - 40], [180, y + 5]]) await clickPoint(vertex)
+      await page.keyboard.press('Escape')
+    }
+    const drawing = layer.locator('polyline[data-drawing="' + type + '"]')
+    const original = await readPoints(drawing)
+    const midpoint = original[0].map((value, i) => (value + original[1][i]) / 2)
+    assert.equal(await drawing.getAttribute('stroke-width'), '2')
+    await clickPoint(midpoint)
+    assert.equal(await drawing.getAttribute('stroke-width'), '4')
+    assert.deepEqual(await readPoints(drawing), original)
+    const dx = 47, dy = 26
+    await drag(page, plot.x + midpoint[0], plot.y + midpoint[1], dx, dy)
+    const moved = await readPoints(drawing)
+    assert.equal(moved.length, original.length)
+    for (const [i, [x, y]] of moved.entries()) {
+      assert(Math.hypot(x - original[i][0] - dx, y - original[i][1] - dy) < 1)
+    }
+    assert.equal(await drawing.getAttribute('stroke-width'), '4')
+    await page.keyboard.press('Control+z')
+    assert.deepEqual(await readPoints(drawing), original)
+
+    await eraser.click()
+    await page.mouse.move(plot.x + midpoint[0], plot.y + midpoint[1] + 12)
+    await page.mouse.down()
+    await page.mouse.move(plot.x + midpoint[0], plot.y + midpoint[1] - 12)
+    assert.equal(await drawing.count(), 0)
+    await page.keyboard.press('Escape')
+    assert.equal(await eraser.getAttribute('aria-pressed'), 'false')
+    await page.mouse.up()
+    assert.deepEqual(await readPoints(drawing), original)
+    await clickPoint(midpoint)
+    const key = type === 'freehand' ? 'Delete' : 'Backspace'
+    await page.keyboard.press(key)
+    assert.equal(await drawing.count(), 0)
+    await page.keyboard.press('Control+z')
+    assert.deepEqual(await readPoints(drawing), original)
+    await clickPoint(midpoint)
+    await page.keyboard.press('Delete')
+    assert.equal(await drawing.count(), 0)
+  }
+}
+
 export async function checkDrawings(page, screenshot) {
-  await page.getByRole('tab', { name: 'Drawing Tools' }).click()
+  await checkStrokeEditing(page)
   const layer = page.locator('.drawing-layer')
   const plot = await layer.boundingBox()
   const button = name => page.getByRole('button', { name, exact: true })
@@ -25,17 +97,11 @@ export async function checkDrawings(page, screenshot) {
   assert(await headingSize(riskGroup.getByRole('heading', { level: 4 })) < await headingSize(parentHeading))
   const drawingButtonSize = await headingSize(button('Trend Line'))
   for (const ratio of ['1:2', '1:3', '1:4']) assert.equal(await headingSize(button(ratio)), drawingButtonSize)
-  async function drag(x, y, dx, dy, steps = 6) {
-    await page.mouse.move(x, y)
-    await page.mouse.down()
-    await page.mouse.move(x + dx, y + dy, { steps })
-    await page.mouse.up()
-  }
   const handles = layer.locator('[data-handle]')
   const cornerNames = ['top-left', 'top-right', 'bottom-left', 'bottom-right']
   async function dragHandle(name, dx, dy) {
     const bounds = await layer.locator('[data-handle="' + name + '"]').boundingBox()
-    await drag(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2, dx, dy)
+    await drag(page, bounds.x + bounds.width / 2, bounds.y + bounds.height / 2, dx, dy)
   }
   async function checkCorners() {
     assert.deepEqual((await handles.evaluateAll(nodes => nodes.map(node => node.dataset.handle)))
@@ -74,7 +140,7 @@ export async function checkDrawings(page, screenshot) {
   assert.equal(await zigzag.count(), 0)
   for (const [label, type] of [['Trend Line', 'line'], ['Freehand', 'freehand']]) {
     await button(label).click()
-    await drag(plot.x + 50, plot.y + plot.height / 2, 70, -20)
+    await drag(page, plot.x + 50, plot.y + plot.height / 2, 70, -20)
     const points = (await layer.locator('[data-drawing="' + type + '"]').getAttribute('points')).split(' ')
     assert(type === 'line' ? points.length === 2 : points.length > 2)
     assert.notEqual(points[0], points.at(-1))
@@ -150,7 +216,7 @@ export async function checkDrawings(page, screenshot) {
       assert(handle === 'width' ? after.width > before.width : after.height > before.height)
     }
     const before = await region.boundingBox()
-    await drag(before.x + 15, before.y + 15, 9, 7)
+    await drag(page, before.x + 15, before.y + 15, 9, 7)
     const moved = await region.boundingBox()
     assert(Math.abs(moved.x - before.x - 9) < 1 && Math.abs(moved.y - before.y - 7) < 1)
     assert(Math.abs(moved.height - before.height) < 1 && Math.abs(moved.width - before.width) < 1)
@@ -190,13 +256,14 @@ export async function checkDrawings(page, screenshot) {
   assert.equal(await last.count(), 1)
   await page.mouse.click(before.x + 10, before.y + 10)
   assert.equal(await last.count(), 1)
-  await drag(before.x - 8, before.y + 10, 30, 0)
+  await drag(page, before.x - 8, before.y + 10, 30, 0)
   assert.equal(await last.count(), 0)
   await page.keyboard.press('Meta+z')
   assert.equal(await last.count(), 1)
   await page.mouse.move(before.x + 10, before.y + 10)
   assert.equal(await last.count(), 1)
-  await button('Eraser').click()
+  await page.keyboard.press('Escape')
+  assert.equal(await button('Eraser').getAttribute('aria-pressed'), 'false')
   await page.keyboard.press('Control+z') // move
   const restored = await last.boundingBox()
   assert(Math.abs(before.x - restored.x - 9) < 1)
@@ -204,7 +271,7 @@ export async function checkDrawings(page, screenshot) {
   assert.equal(await last.count(), 0)
   assert.equal(await layer.locator('[data-drawing="box"]').count(), 2)
   await button('Eraser').click()
-  await drag(plot.x + 30, plot.y + plot.height / 2 - 10, 120, 0, 1)
+  await drag(page, plot.x + 30, plot.y + plot.height / 2 - 10, 120, 0, 1)
   assert.equal(await layer.locator('polyline[data-drawing]').count(), 0)
   await page.keyboard.press('Control+z')
   assert.equal(await layer.locator('polyline[data-drawing]').count(), 2)
@@ -269,7 +336,7 @@ export async function checkDrawings(page, screenshot) {
   await button('Eraser').click()
   await page.mouse.click(right - 18, top + 22)
   assert.equal(await fibonacci.count(), 1)
-  await drag(right + 12, top + 22, -30, 0)
+  await drag(page, right + 12, top + 22, -30, 0)
   assert.equal(await fibonacci.count(), 0)
   await page.keyboard.press('Control+z')
   await fibonacci.waitFor({ state: 'visible' })
@@ -277,7 +344,7 @@ export async function checkDrawings(page, screenshot) {
   assert.equal(await fibonacci.count(), 0)
 
   await tool.click()
-  await drag(right, top, left - right, bottom - top)
+  await drag(page, right, top, left - right, bottom - top)
   await checkLevels(top, bottom)
   await page.mouse.click(right - 18, top + 22)
   await checkCorners()
