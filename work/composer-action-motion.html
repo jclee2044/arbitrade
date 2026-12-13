@@ -1,0 +1,196 @@
+<div id="arbitrade-composer-motion" class="viz-carousel viz-dotted-background" aria-label="Voice to Send animation options">
+  <section data-variant="Crossfade" aria-label="Crossfade animation" class="motion-option motion-fade">
+    <div class="motion-demo">
+      <div class="motion-caption"><span>Live AI Tools</span><span class="motion-duration">120 ms</span></div>
+      <div class="motion-composer">
+        <input aria-label="Crossfade draft" placeholder="Ask anything…" autocomplete="off">
+        <span class="motion-action" role="img" aria-label="Voice">
+          <span class="motion-icon motion-voice" aria-hidden="true"><i data-lucide="audio-lines"></i></span>
+          <span class="motion-icon motion-send" aria-hidden="true"><i data-lucide="send"></i></span>
+        </span>
+      </div>
+      <button class="motion-sample cursor-interaction" type="button">Try a draft</button>
+    </div>
+  </section>
+  <section data-variant="Short slide" aria-label="Short slide animation" class="motion-option motion-slide" hidden>
+    <div class="motion-demo">
+      <div class="motion-caption"><span>Live AI Tools</span><span class="motion-duration">150 ms</span></div>
+      <div class="motion-composer">
+        <input aria-label="Short slide draft" placeholder="Ask anything…" autocomplete="off">
+        <span class="motion-action" role="img" aria-label="Voice">
+          <span class="motion-icon motion-voice" aria-hidden="true"><i data-lucide="audio-lines"></i></span>
+          <span class="motion-icon motion-send" aria-hidden="true"><i data-lucide="send"></i></span>
+        </span>
+      </div>
+      <button class="motion-sample cursor-interaction" type="button">Try a draft</button>
+    </div>
+  </section>
+  <section data-variant="Soft pop" aria-label="Soft pop animation" class="motion-option motion-pop" hidden>
+    <div class="motion-demo">
+      <div class="motion-caption"><span>Live AI Tools</span><span class="motion-duration">160 ms</span></div>
+      <div class="motion-composer">
+        <input aria-label="Soft pop draft" placeholder="Ask anything…" autocomplete="off">
+        <span class="motion-action" role="img" aria-label="Voice">
+          <span class="motion-icon motion-voice" aria-hidden="true"><i data-lucide="audio-lines"></i></span>
+          <span class="motion-icon motion-send" aria-hidden="true"><i data-lucide="send"></i></span>
+        </span>
+      </div>
+      <button class="motion-sample cursor-interaction" type="button">Try a draft</button>
+    </div>
+  </section>
+</div>
+
+<style>
+  #arbitrade-composer-motion .motion-option {
+    --motion-ink: light-dark(#173e52, #d5eaf3);
+    --motion-surface: light-dark(#eaf4f8, #233944);
+    --motion-field: light-dark(#fffefa, #172931);
+    --motion-muted: light-dark(#4f6570, #aec4cf);
+    --motion-outline: light-dark(#a3c6d7, #56788a);
+    --motion-voice-fill: light-dark(#e5f2f7, #314b58);
+    --motion-send-fill: light-dark(#cce8f4, #3c6174);
+    --motion-ease: cubic-bezier(.2, .65, .3, 1);
+    box-sizing: border-box;
+    padding: 14px 12px 10px;
+    font: 14px/1.4 system-ui, sans-serif;
+  }
+  #arbitrade-composer-motion .motion-demo {
+    box-sizing: border-box;
+    display: grid;
+    gap: 8px;
+    max-width: 460px;
+    min-width: 0;
+    margin-inline: auto;
+    padding: 10px 12px;
+    border: 1px solid var(--motion-outline);
+    border-radius: 12px;
+    background: var(--motion-surface);
+    color: var(--motion-ink);
+  }
+  #arbitrade-composer-motion .motion-caption {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 0 2px;
+    font-weight: 600;
+  }
+  #arbitrade-composer-motion .motion-duration {
+    color: var(--motion-muted);
+    font-size: 12px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+  }
+  #arbitrade-composer-motion .motion-composer {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    min-width: 0;
+    padding: 3px 9px 3px 12px;
+    border: 1px solid var(--motion-outline);
+    border-radius: 28px;
+    background: var(--motion-field);
+  }
+  #arbitrade-composer-motion .motion-composer input {
+    flex: 1;
+    width: 100%;
+    min-width: 0;
+    height: 44px;
+    box-sizing: border-box;
+    padding: 0;
+    border: 0;
+    border-radius: 3px;
+    background: transparent;
+    color: var(--motion-ink);
+    font: 16px/24px system-ui, sans-serif;
+  }
+  #arbitrade-composer-motion .motion-composer input::placeholder { color: var(--motion-muted); opacity: 1; }
+  #arbitrade-composer-motion .motion-action {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    overflow: hidden;
+    border-radius: 50%;
+    background: var(--motion-voice-fill);
+    transition: background-color var(--motion-time) var(--motion-ease);
+  }
+  #arbitrade-composer-motion .motion-composer[data-draft] .motion-action { background: var(--motion-send-fill); }
+  #arbitrade-composer-motion .motion-icon {
+    grid-area: 1 / 1;
+    display: grid;
+    place-items: center;
+    transition: opacity var(--motion-time) var(--motion-ease), transform var(--motion-time) var(--motion-ease);
+  }
+  #arbitrade-composer-motion .motion-icon svg { width: 19px; height: 19px; }
+  #arbitrade-composer-motion .motion-send,
+  #arbitrade-composer-motion .motion-composer[data-draft] .motion-voice { opacity: 0; }
+  #arbitrade-composer-motion .motion-composer[data-draft] .motion-send { opacity: 1; }
+  #arbitrade-composer-motion .motion-fade { --motion-time: 120ms; }
+  #arbitrade-composer-motion .motion-slide { --motion-time: 150ms; }
+  #arbitrade-composer-motion .motion-slide .motion-send { transform: translateY(5px); }
+  #arbitrade-composer-motion .motion-slide .motion-composer[data-draft] .motion-voice { transform: translateY(-5px); }
+  #arbitrade-composer-motion .motion-slide .motion-composer[data-draft] .motion-send { transform: translateY(0); }
+  #arbitrade-composer-motion .motion-pop { --motion-time: 160ms; }
+  #arbitrade-composer-motion .motion-pop .motion-send,
+  #arbitrade-composer-motion .motion-pop .motion-composer[data-draft] .motion-voice { transform: scale(.78); }
+  #arbitrade-composer-motion .motion-pop .motion-composer[data-draft] .motion-send {
+    transform: scale(1);
+    transition-timing-function: var(--motion-ease), cubic-bezier(.22, 1.8, .45, 1);
+  }
+  #arbitrade-composer-motion .motion-sample {
+    justify-self: end;
+    min-height: 32px;
+    padding: 4px 10px;
+    border: 1px solid var(--motion-outline);
+    border-radius: 7px;
+    background: var(--motion-field);
+    color: var(--motion-ink);
+    font: 500 13px/1.4 system-ui, sans-serif;
+  }
+  @media (pointer: coarse) {
+    #arbitrade-composer-motion .motion-sample { min-height: 44px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #arbitrade-composer-motion :is(.motion-action, .motion-icon) { transition: none; }
+  }
+</style>
+
+<script>
+  (() => {
+    const root = document.getElementById('arbitrade-composer-motion');
+    const durations = [120, 150, 160];
+
+    for (const [index, option] of Array.from(root.querySelectorAll('.motion-option')).entries()) {
+      const composer = option.querySelector('.motion-composer');
+      const input = composer.querySelector('input');
+      const action = composer.querySelector('.motion-action');
+      const sample = option.querySelector('.motion-sample');
+      const duration = option.querySelector('.motion-duration');
+
+      function updateDraft() {
+        const hasDraft = Boolean(input.value.trim());
+        composer.toggleAttribute('data-draft', hasDraft);
+        action.setAttribute('aria-label', hasDraft ? 'Send' : 'Voice');
+        sample.textContent = hasDraft ? 'Clear draft' : 'Try a draft';
+      }
+
+      input.addEventListener('input', updateDraft);
+      sample.addEventListener('click', () => {
+        input.value = input.value.trim() ? '' : 'What stood out today?';
+        updateDraft();
+      });
+      updateDraft();
+
+      if (globalThis.Tweak) {
+        const timing = { duration: durations[index] };
+        const tweak = new Tweak({ container: option, onChange: () => {
+          option.style.setProperty('--motion-time', `${timing.duration}ms`);
+          duration.textContent = `${timing.duration} ms`;
+        } });
+        tweak.addSlider(timing, 'duration', { label: 'Duration', min: 80, max: 260, step: 10, unit: 'ms' });
+      }
+    }
+  })();
+</script>

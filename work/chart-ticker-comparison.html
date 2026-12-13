@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arbitrade | Chart ticker comparison mockups</title>
+<style>
+:root{--cream:#faf8f2;--green:#084c3d;--ink:#20231f;--muted:#53645c;--line:#d8d8cd;--warm:#f2e1be;--tint:#e7efe5;color:var(--ink);font:14px/1.45 "Adwaita Sans",system-ui,sans-serif;background:#eceee8}
+*{box-sizing:border-box}
+body{margin:0}
+main{max-width:1190px;margin:auto;padding:32px}
+h1,h2,h3,p{margin:0}
+h1{font:400 40px/1.1 Georgia,serif;letter-spacing:-.045em}
+.intro{margin:8px 0 24px;color:var(--muted)}
+.options,.expanded{display:grid;gap:18px;align-items:start}
+.options{grid-template-columns:repeat(3,minmax(0,1fr))}
+.expanded{grid-template-columns:minmax(0,1fr) minmax(0,390px)}
+.label{font-weight:680;font-size:16px;color:var(--ink);margin-bottom:9px}
+.note{font-size:13px;color:var(--muted);margin:9px 0 0}
+.frame{background:var(--cream);border:1px solid #c9cec2;border-radius:10px;overflow:hidden;position:relative;min-width:0}
+.masthead{display:flex;align-items:center;justify-content:space-between;height:43px;padding:0 14px;background:var(--warm);border-bottom:1px solid #d3be96}
+.masthead img{display:block;width:111px}
+.masthead span{font-size:12px;color:var(--green);font-weight:650}
+.instrument{display:flex;align-items:center;gap:8px;padding:12px 12px 10px;min-width:0}
+.instrument h3{font:400 20px/1.1 Georgia,serif;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+button,input{font:inherit}
+button{min-width:0;font-weight:620;color:var(--green);display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
+.ticker,.compare,.star{height:36px}
+.ticker,.compare{border:1px solid #aebdb1;border-radius:5px;background:var(--cream);padding:0 9px}
+.ticker{color:var(--green);font:650 13px ui-monospace,monospace;width:63px}
+.compare svg,.star svg{width:17px;height:17px;flex:none}
+.compare{font-size:12px}
+.split{display:flex;flex:none}
+.split .ticker{border-radius:5px 0 0 5px}
+.split .compare{border-radius:0 5px 5px 0;border-left:0;background:#eff2e9}
+.split .compare.on{background:#dbe9d9}
+.star{border:0;padding:0 2px;background:none}
+.second-row{padding:0 12px 8px}
+.second-row .compare{height:31px}
+.market{margin:0 12px 12px;border-top:1px solid #a7b6a9}
+.quote{display:flex;align-items:baseline;gap:9px;padding:9px 1px 0}
+.quote b{font:400 27px Georgia,serif;letter-spacing:-.045em}
+.quote span{color:var(--green);font-size:11px;font-weight:650}
+.quote small{color:var(--muted);font-size:10px}
+.plot{display:block;width:100%;height:143px}
+.range{display:flex;gap:16px;padding:6px 1px 0;border-top:1px solid var(--line);color:var(--muted);font-size:11px}
+.range b{color:var(--green)}
+.scan{padding:15px;margin:0 12px 12px;background:var(--cream);border:1px solid #aebdb1;border-radius:8px;box-shadow:0 8px 22px #263c2914}
+.scan header{display:flex;align-items:start;justify-content:space-between;gap:8px}
+.scan h3{font:400 24px/1.15 Georgia,serif;letter-spacing:-.025em}
+.scan p{margin:4px 0 12px;color:var(--muted);font-size:12px}
+.close,.upload{border:0;background:none;padding:0;color:var(--green)}
+.close{width:28px;height:25px;font-size:22px;font-weight:400}
+.scan label{display:block;font-size:12px;font-weight:650;color:var(--green)}
+.entry{display:flex;gap:7px;margin-top:5px}
+.entry input{border:1px solid #aebdb1;border-radius:5px;background:white;padding:6px 9px;flex:1;min-width:0;color:var(--ink)}
+.primary{background:var(--green);color:white;border:1px solid var(--green);border-radius:5px;min-height:34px;padding:4px 9px;font-size:12px}
+.upload{margin:9px 0 12px;font-size:12px;text-decoration:underline;text-underline-offset:3px}
+.scan footer{border-top:1px solid var(--line);padding-top:7px;font-size:12px}
+.result{display:flex;justify-content:space-between;gap:8px;padding-top:6px}
+.result strong{font:650 12px ui-monospace,monospace}
+.result .entry-status{color:var(--green);font-weight:650}
+.desktop .plot{height:173px}
+.phone .masthead{background:var(--green)}
+.phone .masthead span{color:#f8f2dc}
+.phone .star{width:28px}
+.phone .compare,.phone .ticker{height:44px}
+.phone .instrument{padding:9px 12px}
+.phone .plot{height:228px}
+.phone .scan{z-index:1;position:absolute;inset:auto 0 0;margin:0;background:var(--cream);border-radius:13px 13px 0 0;padding:16px 14px;border-bottom:0}
+.phone .market{margin-bottom:63px}
+.phone .scrim{position:absolute;inset:43px 0 0;background:#24292329}
+.phone .close{height:35px}
+.phone .primary{min-height:42px}
+.phone .handle{display:block;width:34px;height:4px;border-radius:3px;background:#c3c9bc;margin:-8px auto 8px}
+@media(max-width:830px){.options,.expanded{grid-template-columns:minmax(0,1fr)}.expanded>.phone-example{max-width:390px;width:100%}}
+@media(max-width:460px){main{padding:16px}.instrument h3{font-size:17px}.compare{gap:4px;padding:0 6px}.instrument{gap:6px}.ticker{width:57px}}
+</style>
+<main id="preview"></main>
+<script>
+const splitIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/></svg>'
+const starIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m12 3 2.8 5.7 6.3.9-4.6 4.4 1.1 6.2-5.6-2.9-5.6 2.9 1.1-6.2L3 9.6l6.2-.9Z"/></svg>'
+const button = active => '<button class="compare' + (active ? ' on' : '') + '" type="button" aria-expanded="' + active + '">' + splitIcon + 'Compare</button>'
+const ticker = '<input class="ticker" aria-label="Chart ticker" value="AAPL" readonly>'
+const company = '<h3 title="Apple Inc.">Apple Inc.</h3>'
+const star = '<button class="star" type="button" aria-label="Star ticker">' + starIcon + '</button>'
+function chart() {
+  return '<div class="market"><div class="quote"><b>254.72</b><span>+1.13%</span><small>Daily</small></div><canvas class="plot" aria-label="Illustrative AAPL candlestick chart"></canvas><div class="range"><span>5m</span><span>30m</span><b>1D</b><span>1W</span></div></div>'
+}
+function scan(phone) {
+  return '<section class="scan" aria-label="Open daily crossover scan">' + (phone ? '<span class="handle"></span>' : '') +
+    '<header><div><h3>Daily crossover scan</h3><p>20/50 SMA and 200-day filters · Last completed close</p></div><button class="close" aria-label="Close scan" type="button">×</button></header>' +
+    '<label for="tickers-' + (phone ? 'phone' : 'desktop') + '">Tickers · 2–8</label><div class="entry"><input id="tickers-' + (phone ? 'phone' : 'desktop') + '" value="AAPL, MSFT, NVDA" readonly><button class="primary" type="button">Run scan</button></div>' +
+    '<button class="upload" type="button">Read tickers from a screenshot</button><footer><div class="result"><strong>MSFT</strong><span class="entry-status">Entry · 3 of 3 rules passed</span></div><div class="result"><strong>AAPL</strong><span>Wait · No new entry</span></div><div class="result"><strong>NVDA</strong><span>Wait · No new entry</span></div></footer></section>'
+}
+function frame(kind, open = false, phone = false) {
+  const head = kind === 'split' ? '<div class="split">' + ticker + button(open) + '</div>' + company + star :
+      ticker + company + (kind === 'inline' ? button(false) : '') + star
+  return '<div class="frame ' + (phone ? 'phone' : open ? 'desktop' : '') + '"><header class="masthead"><img alt="Arbitrade" src="../frontend/public/brand/arbitrade-wordmark' + (phone ? '-on-emerald' : '') + '.svg"><span>Live</span></header>' +
+    '<div class="instrument">' + head + '</div>' + (kind === 'below' ? '<div class="second-row">' + button(false) + '</div>' : '') +
+    (open && !phone ? scan(false) : '') + chart() + (phone ? '<div class="scrim"></div>' + scan(true) : '') + '</div>'
+}
+const preview = document.querySelector('#preview')
+const open = new URLSearchParams(location.search).has('open')
+preview.innerHTML = open ?
+  '<h1>Daily crossover scan</h1><p class="intro">The recommended split control, opened on desktop and phone. Illustrative data.</p><div class="expanded"><section><h2 class="label">Desktop · panel beneath ticker</h2>' + frame('split', true) +
+    '</section><section class="phone-example"><h2 class="label">Phone · bottom sheet</h2>' + frame('split', true, true) + '</section></div>' :
+  '<h1>Compare from the chart</h1><p class="intro">Three placements for the daily crossover scan.</p><div class="options">' +
+  [['split', 'A. Split ticker control', 'Compare sits directly beside the editable ticker.'],
+   ['inline', 'B. Separate header button', 'Compare has its own button beside the star.'],
+   ['below', 'C. Action below the ticker', 'Compare leaves more room for the company name.']].map(([kind, label, note]) =>
+    '<section><h2 class="label">' + label + '</h2>' + frame(kind) + '<p class="note">' + note + '</p></section>').join('') + '</div>'
+function draw(canvas) {
+  const {width, height} = canvas.getBoundingClientRect()
+  const scale = devicePixelRatio
+  canvas.width = width * scale
+  canvas.height = height * scale
+  const ctx = canvas.getContext('2d')
+  ctx.scale(scale, scale)
+  const plotWidth = width - 32
+  ctx.lineWidth = 1
+  ctx.font = '10px system-ui'
+  for (let i = 0; i < 4; i++) {
+    const y = 15 + i * (height - 42) / 3
+    ctx.fillStyle = '#e3e3d9'
+    ctx.fillRect(0, y, plotWidth, 1)
+    ctx.fillStyle = '#637167'
+    ctx.fillText([260, 250, 240, 230][i], plotWidth + 6, y + 3)
+  }
+  let prior = .75
+  const steps = Math.floor(plotWidth / 9)
+  for (let i = 0; i < steps; i++) {
+    const progress = i / (steps - 1)
+    const close = .73 - progress * .49 + .12 * Math.sin(progress * 14) + .045 * Math.sin(i * 2.3)
+    const x = (i + .55) * plotWidth / steps
+    const y1 = prior * (height - 24) + 7
+    const y2 = close * (height - 24) + 7
+    ctx.fillStyle = close < prior ? '#2c7561' : '#9e5a65'
+    ctx.fillRect(x, Math.min(y1,y2) - 3, 1, Math.abs(y1-y2) + 6)
+    ctx.fillRect(x - 2, Math.min(y1,y2), 5, Math.max(2, Math.abs(y1-y2)))
+    prior = close
+  }
+}
+for (const canvas of document.querySelectorAll('canvas')) new ResizeObserver(() => draw(canvas)).observe(canvas)
+</script>
+</html>

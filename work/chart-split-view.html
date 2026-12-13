@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arbitrade | Desktop split-chart mockup</title>
+<style>
+:root{--cream:#faf8f2;--emerald:#084c3d;--maroon:#682d40;--ink:#20231f;--muted:#53645c;--rule:#d8d8cd;--blue:#c4e3ee;--serif:"C059",Georgia,serif;--share:1fr;color:var(--ink);background:var(--cream);font:14px/1.45 "Adwaita Sans",system-ui,sans-serif}
+*{box-sizing:border-box}
+body,h1,h2,h3,p{margin:0}
+button,input{font:inherit}
+button{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:0;background:none;color:var(--emerald);min-height:32px}
+button svg{width:18px;height:18px;flex:none}
+.masthead{height:54px;display:flex;align-items:center;justify-content:space-between;padding:0 22px;background:#f2e1be;border-bottom:1px solid #d3be96}
+.masthead img{display:block;width:132px}
+.masthead strong{font-size:13px;color:var(--emerald)}
+.workspace{display:grid;grid-template-columns:274px minmax(0,1fr);min-height:calc(100vh - 54px)}
+.rail{min-width:0;background:#a3d1e4;position:relative;border-right:1px solid #8bb6c8;overflow:hidden}
+.facets{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.tabs{position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:stretch;background:var(--emerald);height:57px}
+.tabs button{color:#c8dcd2;border-bottom:3px solid transparent}
+.tabs button[aria-current]{border-bottom-color:#a1cee3;color:#e5f4fa}
+.tabs button svg{width:23px;height:23px}
+.rail-content{position:relative;display:grid;gap:13px;padding:13px 11px}
+.card{padding:13px 14px;border:1px solid #a7c3d1;border-radius:12px;background:#fffdf8;box-shadow:0 2px 5px #15394b13}
+.report{background:#dceff7;color:#153d50}
+.card h2{font:400 23px/1.18 var(--serif);letter-spacing:-.04em}
+.card p{margin-top:7px;font-size:13px}
+.report-head{display:flex;align-items:center;justify-content:space-between;gap:4px}
+.report-head button{width:33px;border-radius:50%;background:#a9d7e9;color:#143e52;font-size:19px}
+.report time{display:block;margin-top:7px;font-size:12px;color:#47636f}
+.tag{display:inline-block;margin-top:8px;padding:2px 7px;border-radius:4px;background:#a9d7e9;font-size:12px;font-weight:650}
+.agent{display:flex;align-items:start;gap:8px}
+.agent img{width:34px;height:34px;padding:5px;border-radius:8px;background:#e4f3f8}
+.agent-name{font:400 16px var(--serif);padding:2px 6px;border:1px solid #9cbac7;border-radius:5px}
+.agent small{display:block;margin-top:3px;color:#4f6571}
+.composer{margin-top:11px;border:1px solid #b3cfde;border-radius:24px;padding:8px 10px;color:#546a76;font-size:12px}
+.assess button{padding:0;text-decoration:underline;color:#205674}
+.desk{display:flex;flex-direction:column;min-width:0;padding:14px 18px 12px}
+.toolbar{display:flex;align-items:center;gap:9px;min-height:45px;border-bottom:1px solid var(--emerald);padding:0 0 8px}
+.frames{display:flex;align-items:center;gap:4px;min-width:0}
+.frames-label{margin-right:7px;color:var(--muted);white-space:nowrap}
+.frames button{min-width:34px;padding:0 8px;font-weight:650;border:1px solid transparent;border-radius:5px}
+.frames button[aria-pressed=true]{background:var(--blue);border-color:#a4ccdb;color:#153e4b}
+.split-toggle{margin-left:auto;flex:none;border:1px solid #adbcb2;border-radius:5px;padding-inline:9px;font-size:13px;font-weight:650;white-space:nowrap}
+.split-toggle[aria-pressed=false]{background:#edf2e9}
+.panes{display:grid;grid-template-columns:minmax(0,var(--share)) 15px minmax(0,1fr);flex:1;min-height:0}
+.panes.single{grid-template-columns:minmax(0,1fr)}
+.pane{min-width:0;display:flex;flex-direction:column}
+.panes:not(.single) .pane:first-child{padding-right:8px}
+.comparison{padding-left:8px}
+.ticker-head{display:flex;gap:11px;align-items:center;min-height:57px;padding-top:2px;border-bottom:1px solid var(--rule)}
+.ticker-head input{width:68px;flex:none;padding:5px 8px;border:1px solid #afbcb0;border-radius:5px;background:transparent;font:650 14px ui-monospace,monospace;color:var(--emerald)}
+.ticker-head h2{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:400 26px/1.12 var(--serif);letter-spacing:-.04em}
+.star{flex:none;width:34px;padding:0}
+.star svg{width:22px;height:22px}
+.study{display:flex;align-items:center;gap:8px;min-height:37px;font-size:13px}
+.study::before{content:"";width:18px;height:2px;background:#28489e;transform:rotate(-28deg)}
+.plot{display:block;width:100%;flex:1;min-height:385px}
+.divider{position:relative;display:grid;justify-items:center;align-items:center;cursor:col-resize}
+.divider::before{content:"";position:absolute;top:0;bottom:0;left:7px;width:1px;background:#a4b3a8}
+.grip{position:relative;display:flex;align-items:center;justify-content:center;gap:3px;width:15px;height:38px;border:1px solid #9bb3a6;border-radius:5px;background:#edf2e9}
+.grip i{display:block;width:1px;height:14px;background:#52766b}
+@media(max-width:1030px){.workspace{grid-template-columns:224px minmax(0,1fr)}.desk{padding-inline:12px}.ticker-head h2{font-size:22px}}
+@media(max-width:700px){
+  .masthead{height:50px;background:var(--emerald);border:0;padding-inline:14px}
+  .masthead strong{color:var(--cream)}
+  .workspace{display:block;min-height:calc(100vh - 50px)}
+  .rail,.split-toggle,.divider,.comparison{display:none}
+  .desk{padding:8px 12px}
+  .panes{display:block}
+  .panes:not(.single) .pane:first-child{padding:0}
+  .frames{gap:2px}
+  .frames-label{margin-right:4px;font-size:12px}
+  .frames button{min-width:26px;padding:0 4px;font-size:12px}
+  .plot{height:calc(100vh - 210px);min-height:255px}
+}
+</style>
+<header class="masthead">
+  <picture>
+    <source media="(max-width:700px)" srcset="../frontend/public/brand/arbitrade-wordmark-on-emerald.svg">
+    <img src="../frontend/public/brand/arbitrade-wordmark.svg" alt="Arbitrade">
+  </picture>
+  <strong>Live</strong>
+</header>
+<main class="workspace">
+  <aside class="rail" aria-label="AI tools">
+    <svg class="facets" preserveAspectRatio="none" viewBox="0 0 274 680" aria-hidden="true">
+      <path fill="#b0d7e8" d="M0 48h205L66 195zM0 297l136 58L0 587zM142 520l132 39-52 121H61z"/>
+      <path fill="#88bbd2" d="M205 48h69v173zM66 195l208-65-47 175zM0 587l142-67-20 160H0z"/>
+      <path fill="#79abc6" d="M227 305l47-84v338l-132-39zM61 680l161-122 52 122z"/>
+      <path fill="#96c9df" d="M0 297l66-102 161 110-91 50zM0 587l136-232 6 165z"/>
+    </svg>
+    <nav class="tabs" aria-label="Chart tools"></nav>
+    <div class="rail-content">
+      <section class="card report">
+        <div class="report-head"><h2>Market analysis</h2><button type="button" aria-label="Open market analysis">→</button></div>
+        <time>Dec 8, 2026 · 5:56 AM EST</time>
+        <span class="tag">Defensive</span>
+        <p>SPY closed below its 30-week SMA. Breadth was 6 up versus 15 down, with no validated longs.</p>
+      </section>
+      <section class="card">
+        <div class="agent">
+          <img src="../frontend/public/brand/arbitrade-diamond.svg" alt="">
+          <div><span class="agent-name">Company Reporter ▾</span><small>NVDA · 1D</small></div>
+        </div>
+        <div class="composer">Ask about NVDA…</div>
+      </section>
+      <section class="card assess"><h2>Chart assessment</h2><button type="button">Inspect last close</button></section>
+    </div>
+  </aside>
+  <section class="desk" aria-label="Chart workspace">
+    <div class="toolbar">
+      <div class="frames" role="group" aria-label="Candle timeframe">
+        <span class="frames-label">Timeframe</span>
+      </div>
+      <button type="button" class="split-toggle"></button>
+    </div>
+    <div class="panes"></div>
+  </section>
+</main>
+<script>
+const icon = (path) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + path + '</svg>'
+const star = icon('<path d="m12 3 2.8 5.7 6.3.9-4.6 4.4 1.1 6.2-5.6-2.9-5.6 2.9 1.1-6.2L3 9.6l6.2-.9Z"/>')
+const split = icon('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/>')
+const params = new URLSearchParams(location.search)
+const single = params.has('single')
+const splitToggle = document.querySelector('.split-toggle')
+splitToggle.setAttribute('aria-pressed', String(!single))
+splitToggle.innerHTML = split + (single ? 'Split view' : 'Exit split view')
+for (const [label, shape] of [
+  ['Watchlist','<path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="3"/>'],
+  ['Indicators','<path d="M3 8h18M3 16h18M8 4v8m8 0v8"/>'],
+  ['Drawing','<path d="m4 16 12-12 4 4-12 12-5 1 1-5Z"/>'],
+  ['AI','<path d="M2 9l4-5h12l4 5-10 11L2 9Zm0 0h20M6 4l6 16 6-16"/>'],
+]) {
+  document.querySelector('.tabs').insertAdjacentHTML('beforeend', '<button type="button" aria-label="' + label + '"' +
+    (label === 'AI' ? ' aria-current="page"' : '') + '>' + icon(shape) + '</button>')
+}
+for (const label of ['1m','5m','15m','30m','1hr','D','W']) {
+  document.querySelector('.frames').insertAdjacentHTML('beforeend', '<button type="button" aria-pressed="' + (label === 'D') + '">' + label + '</button>')
+}
+function pane(ticker, company, comparison = false){
+  return '<section class="pane' + (comparison ? ' comparison' : '') + '" aria-label="' + ticker + ' chart">' +
+    '<header class="ticker-head"><input aria-label="' + (comparison ? 'Comparison' : 'Primary') + ' ticker" value="' + ticker + '" readonly><h2>' + company + '</h2><button type="button" class="star" aria-label="Star ' + ticker + '">' + star + '</button></header>' +
+    '<div class="study">SMA 200 · 1D</div><canvas class="plot" role="img" aria-label="' + ticker + ' illustrative daily candles and volume"></canvas></section>'
+}
+const panes = document.querySelector('.panes')
+panes.classList.toggle('single', single)
+panes.innerHTML = pane('NVDA', 'NVIDIA')
+if (!single) {
+  panes.insertAdjacentHTML('beforeend', '<div class="divider" role="separator" aria-label="Chart split" aria-orientation="vertical"><span class="grip"><i></i><i></i></span></div>' + pane('AAPL', 'Apple Inc.', true))
+}
+if (params.has('wider')) document.documentElement.style.setProperty('--share','1.45fr')
+const priceSeries = [
+  [211,216,218,214,208,205,201,208,197,177,183,174,168,179,166,154,160,154,158,151,146,125,155,160,151,144,151,153,149,148,146,139,131,132],
+  [333,335,338,341,344,341,339,343,347,349,344,346,342,338,334,329,343,348,346,352,357,356,352,353,346,341,351,355,358,356,349,347,350,353],
+]
+function draw(canvas, index) {
+  const {width, height} = canvas.getBoundingClientRect()
+  if (!width || !height) return
+  canvas.width = width * devicePixelRatio
+  canvas.height = height * devicePixelRatio
+  const ctx = canvas.getContext('2d')
+  ctx.scale(devicePixelRatio, devicePixelRatio)
+  ctx.font = '12px "Adwaita Sans", system-ui, sans-serif'
+  const axis = 58, labelHeight = 27
+  const xMax = width - axis, bottom = height - labelHeight
+  const volumeTop = Math.round(bottom * .80), priceBottom = volumeTop - 12
+  const prices = priceSeries[index]
+  const ticks = index === 0 ? [240,220,200,180,160,140,120] : [365,360,355,350,345,340,335,330,325,320]
+  const y = price => (ticks[0] - price) / (ticks[0] - ticks.at(-1)) * (priceBottom - 20) + 11
+  const dx = (xMax - 6) / (prices.length + 2)
+  const step = slot => 5 + dx * (slot + .5)
+  function line(x1, y1, x2, y2, color) {
+    ctx.strokeStyle = color
+    ctx.beginPath()
+    ctx.moveTo(x1, y1)
+    ctx.lineTo(x2, y2)
+    ctx.stroke()
+  }
+  function label(value, x, baseline) {
+    ctx.fillStyle = '#53645c'
+    ctx.fillText(value, x, baseline)
+  }
+  for (const tick of ticks) {
+    const pos = Math.round(y(tick)) + .5
+    line(0, pos, xMax, pos, '#dcddd2')
+    label(tick.toFixed(2), xMax + 7, pos + 4)
+  }
+  line(0, volumeTop + .5, width, volumeTop + .5, '#c8cec2')
+  line(0, bottom + .5, width, bottom + .5, '#c8cec2')
+  for (const [position, tick] of (index === 0 ? [[.25,'800M'],[.66,'400M']] : [[.25,'80M'],[.66,'40M']])) {
+    const vy = volumeTop + (bottom - volumeTop) * position
+    line(0, vy, xMax, vy, '#e0e1d7')
+    label(tick, xMax + 7, vy + 4)
+  }
+  for (const [slot, date] of [[2,'Oct 27'], [10,'Nov 6'], [19,'Nov 19'], [27,'Dec 1'], [33,'Dec 8']]) {
+    const x = Math.min(step(slot) - ctx.measureText(date).width / 2, xMax - ctx.measureText(date).width)
+    label(date, x, bottom + 18)
+  }
+  prices.forEach((close, slot) => {
+    const oscillation = Math.sin(slot * 9.61 + index * 2)
+    const open = (prices[slot - 1] ?? close - 1) + oscillation * (index === 0 ? 4.3 : 1.8)
+    const wick = .6 + Math.abs(Math.sin(slot * 17)) * (index === 0 ? 4 : 2.1)
+    const x = step(slot)
+    const tone = close >= open ? '#084c3d' : '#682d40'
+    const candleWidth = Math.max(2, Math.min(11, Math.round(dx * .68)))
+    line(Math.round(x) + .5, y(Math.max(open, close) + wick), Math.round(x) + .5, y(Math.min(open, close) - wick), tone)
+    ctx.fillStyle = tone
+    ctx.fillRect(x - candleWidth / 2, y(Math.max(open,close)), candleWidth, Math.max(1, Math.abs(y(close) - y(open))))
+    const volume = (.10 + Math.min(.83, Math.abs(close - open) * (index === 0 ? .026 : .042) + (oscillation + 1) * .14)) * (bottom - volumeTop - 7)
+    ctx.fillStyle = close >= open ? '#608b7a' : '#a3717e'
+    ctx.fillRect(x - candleWidth / 2, bottom - volume, candleWidth, volume)
+  })
+  ctx.beginPath()
+  ctx.lineWidth = 2
+  ctx.strokeStyle = '#294ba0'
+  prices.forEach((_, slot) => {
+    const value = index === 0 ? 203.5 + 1.2 * Math.sin(slot / 8) - slot * .07 : 338.3 + slot * .28 + .65 * Math.sin(slot / 7)
+    if (slot === 0) ctx.moveTo(step(slot), y(value))
+    else ctx.lineTo(step(slot), y(value))
+  })
+  ctx.stroke()
+  ctx.lineWidth = 1
+  const last = index === 0 ? 131.73 : 352.98
+  const lastY = y(last)
+  ctx.setLineDash([3,3])
+  line(0, lastY, xMax, lastY, '#084c3d')
+  ctx.setLineDash([])
+  ctx.fillStyle = '#084c3d'
+  ctx.fillRect(xMax, lastY - 9, 53, 18)
+  ctx.fillStyle = '#fff'
+  ctx.fillText(last.toFixed(2), xMax + 6, lastY + 4)
+}
+document.querySelectorAll('canvas').forEach((canvas, index) => new ResizeObserver(() => draw(canvas, index)).observe(canvas))
+</script>
+</html>

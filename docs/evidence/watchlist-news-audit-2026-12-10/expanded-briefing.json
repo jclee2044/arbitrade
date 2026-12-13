@@ -1,0 +1,371 @@
+{
+  "captured_at": "2026-12-10T12:43:27.424Z",
+  "route": "private HTTPS",
+  "width": 1440,
+  "briefing": {
+    "status": "partial",
+    "items": [
+      {
+        "id": "25ffa51e93cad06b0cf9b55c",
+        "headline": "SEALSQ signs long-term semiconductor agreements with Texas Instruments",
+        "tickers": [
+          "LAES"
+        ],
+        "published_at": "2026-12-09T21:52:19+00:00",
+        "event_at": "2026-12-09"
+      },
+      {
+        "id": "80199cb68dbab9273ad0f8ad",
+        "headline": "Broadcom reports 97% quarterly revenue growth and raises next-quarter outlook",
+        "tickers": [
+          "AVGO"
+        ],
+        "published_at": "2026-12-09T21:17:56+00:00",
+        "event_at": "2026-12-09T21:17:56+00:00"
+      },
+      {
+        "id": "1422f57d2a47885813e2a238",
+        "headline": "NVIDIA files delayed 10-Q and discloses ineffective controls",
+        "tickers": [
+          "NVDA"
+        ],
+        "published_at": "2026-12-09T21:41:29+00:00",
+        "event_at": "2026-12-09T21:41:29+00:00"
+      },
+      {
+        "id": "ab19fd1ab34d5da8be970541",
+        "headline": "Google makes Gemini Nano Banana 3 generally available and adds it to Flow",
+        "tickers": [
+          "GOOG"
+        ],
+        "published_at": "2026-12-08T17:00:00+00:00",
+        "event_at": "2026-12-08"
+      },
+      {
+        "id": "e9ddac644e51459b3f71470b",
+        "headline": "Johnson & Johnson issues 2027 sales and earnings guidance",
+        "tickers": [
+          "JNJ"
+        ],
+        "published_at": "2026-12-08",
+        "event_at": "2026-12-08"
+      },
+      {
+        "id": "86f373a196de6a20c162d3ad",
+        "headline": "Google expands its Gemini agent globally for business users",
+        "tickers": [
+          "GOOG"
+        ],
+        "published_at": "2026-12-09",
+        "event_at": "2026-12-09"
+      }
+    ],
+    "more_items": [],
+    "updated_at": "2026-12-10T12:43:02.312694+00:00",
+    "coverage": {
+      "watched": 43,
+      "filings_checked": 42,
+      "researched": 35,
+      "issuer_checked": 3,
+      "unchecked": []
+    }
+  },
+  "visibleHeadlines": [
+    "SEALSQ signs long-term semiconductor agreements with Texas Instruments",
+    "Broadcom reports 97% quarterly revenue growth and raises next-quarter outlook",
+    "NVIDIA files delayed 10-Q and discloses ineffective controls",
+    "Google makes Gemini Nano Banana 3 generally available and adds it to Flow",
+    "Johnson & Johnson issues 2027 sales and earnings guidance",
+    "Google expands its Gemini agent globally for business users"
+  ],
+  "drawerText": "Watchlist news\nAs of today at 7:43 a.m.\nSEALSQ signs long-term semiconductor agreements with Texas Instruments\nLAES · Yesterday\nBroadcom reports 97% quarterly revenue growth and raises next-quarter outlook\nAVGO · Yesterday at 4:17 p.m.\nNVIDIA files delayed 10-Q and discloses ineffective controls\nNVDA · Yesterday at 4:41 p.m.\nGoogle makes Gemini Nano Banana 3 generally available and adds it to Flow\nGOOG · 2 days ago\nJohnson & Johnson issues 2027 sales and earnings guidance\nJNJ · 2 days ago\nGoogle expands its Gemini agent globally for business users\nGOOG · Yesterday\n\nNews coverage is limited.\n\nChecked filings for 42 of 43 stocks · Researched 35",
+  "listRequestsOnOpen": 0,
+  "details": [
+    {
+      "id": "25ffa51e93cad06b0cf9b55c",
+      "headline": "SEALSQ signs long-term semiconductor agreements with Texas Instruments",
+      "summary": "SEALSQ disclosed that its wholly owned subsidiary SealSQ France entered four agreements with Texas Instruments covering post-quantum secure semiconductor products and technology. SEALSQ estimates potential revenue of up to approximately $50 million over seven years, but the agreements generally contain no minimum purchase commitment and may be terminated by TI for convenience after limited minimum commitment periods.",
+      "why": "The agreement creates a commercial relationship with a major semiconductor company and could validate SEALSQ’s post-quantum technology, but the disclosed revenue opportunity is contingent rather than contracted.",
+      "watch": "Watch for product-development milestones, purchase volumes, minimum commitments and any initial revenue recognition from TI.",
+      "tickers": [
+        "LAES"
+      ],
+      "sources": [
+        {
+          "title": "SEALSQ Signs Long-Term Purchase, License and Development Agreements with Texas Instruments",
+          "description": "SEALSQ signs long term purchase, license and development agreement with Texas Instruments to develop secure semiconductors and post-quantum technology, enhancing security for various industries and applications.",
+          "url": "https://www.sealsq.com/investors/news-releases/sealsq-signs-long-term-purchase-license-and-development-agreements-with-texas-instruments",
+          "published_at": "2026-12-09",
+          "confirmed_event_at": "2026-12-09",
+          "publisher": "SEALSQ Investor Relations",
+          "tickers": [
+            "LAES"
+          ],
+          "trust": "primary",
+          "issuer_deal": true,
+          "mandatory": true,
+          "support_url": "https://www.sec.gov/Archives/edgar/data/1951222/000121390026128070/ea0314731-6k_sealsq.htm",
+          "verified_facts": "SEALSQ disclosed that its wholly owned subsidiary SealSQ France entered four agreements with Texas Instruments covering post-quantum secure semiconductor products and technology. SEALSQ estimates potential revenue of up to approximately $50 million over seven years, but the agreements generally contain no minimum purchase commitment and may be terminated by TI for convenience after limited minimum commitment periods.",
+          "starred": true,
+          "tech_ai": false
+        },
+        {
+          "title": "SEALSQ Corp filed Form 6-K with the SEC",
+          "description": "EDGAR accepted Form 6-K for SEALSQ Corp at 2026-12-09T21:52:19+00:00. Filing report date 2026-12-09. SEALSQ disclosed that its wholly owned subsidiary SealSQ France entered four agreements with Texas Instruments covering post-quantum secure semiconductor products and technology. SEALSQ estimates potential revenue of up to approximately $50 million over seven years, but the agreements generally contain no minimum purchase commitment and may be terminated by TI for convenience after limited minimum commitment periods.",
+          "url": "https://www.sec.gov/Archives/edgar/data/1951222/000121390026128070/ea0314731-6k_sealsq.htm",
+          "published_at": "2026-12-09T21:52:19+00:00",
+          "confirmed_event_at": "2026-12-09T21:52:19+00:00",
+          "publisher": "SEC EDGAR",
+          "issuer_name": "SEALSQ Corp",
+          "tickers": [
+            "LAES"
+          ],
+          "trust": "primary",
+          "filing_form": "6-K",
+          "filing_items": [],
+          "mandatory": false,
+          "resolves_delay": false,
+          "verified_facts": "SEALSQ disclosed that its wholly owned subsidiary SealSQ France entered four agreements with Texas Instruments covering post-quantum secure semiconductor products and technology. SEALSQ estimates potential revenue of up to approximately $50 million over seven years, but the agreements generally contain no minimum purchase commitment and may be terminated by TI for convenience after limited minimum commitment periods.",
+          "starred": true,
+          "tech_ai": false
+        },
+        {
+          "title": "SEALSQ signs long-term purchase, license and development agreements with Texas Instruments",
+          "description": "SEALSQ announced that its wholly owned SealSQ France SAS entered long-term purchase, license and development agreements with Texas Instruments. The agreements license SEALSQ technology to TI and provide for collaboration on next-generation products, creating a commercial relationship around secure semiconductors and post-quantum technology.",
+          "url": "https://www.sealsq.com/investors/news-releases/sealsq-signs-long-term-purchase-license-and-development-agreements-with-texas-instruments?hs_amp=true",
+          "published_at": "2026-12-09",
+          "tickers": [
+            "LAES"
+          ],
+          "confirmed_event_at": "2026-12-09",
+          "trust": "primary",
+          "publisher": "sealsq.com",
+          "event_kind": "transaction",
+          "starred": true,
+          "tech_ai": false
+        }
+      ],
+      "event_at": "2026-12-09",
+      "published_at": "2026-12-09T21:52:19+00:00"
+    },
+    {
+      "id": "80199cb68dbab9273ad0f8ad",
+      "headline": "Broadcom reports 97% quarterly revenue growth and raises next-quarter outlook",
+      "summary": "Reported quarterly revenue was $35.4 billion, up 97% year over year. GAAP diluted earnings per share were $3.22. The company guided to about $38.7 billion in revenue for the next quarter.",
+      "why": "The results and outlook provide a substantial update on Broadcom’s AI semiconductor demand and overall growth trajectory, with AI semiconductor revenue representing a major portion of quarterly revenue.",
+      "watch": "Watch whether the next quarter’s revenue and AI semiconductor outlook are delivered, along with operating-margin performance and customer concentration.",
+      "tickers": [
+        "AVGO"
+      ],
+      "sources": [
+        {
+          "title": "Broadcom Inc. filed financial results with the SEC",
+          "description": "EDGAR accepted Form 8-K for Broadcom Inc. at 2026-12-09T21:17:56+00:00. Filing items cover financial results, another disclosed event. Filing report date 2026-12-09. Reported quarterly revenue was $35.4 billion, up 97% year over year. GAAP diluted earnings per share were $3.22. The company guided to about $38.7 billion in revenue for the next quarter.",
+          "url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016826000089/avgo-20261209.htm",
+          "published_at": "2026-12-09T21:17:56+00:00",
+          "confirmed_event_at": "2026-12-09T21:17:56+00:00",
+          "publisher": "SEC EDGAR",
+          "issuer_name": "Broadcom Inc.",
+          "tickers": [
+            "AVGO"
+          ],
+          "trust": "primary",
+          "filing_form": "8-K",
+          "filing_items": [
+            "2.02",
+            "8.01"
+          ],
+          "mandatory": true,
+          "resolves_delay": false,
+          "verified_facts": "Reported quarterly revenue was $35.4 billion, up 97% year over year. GAAP diluted earnings per share were $3.22. The company guided to about $38.7 billion in revenue for the next quarter.",
+          "support_url": "https://www.prnewswire.com/news-releases/broadcom-inc-announces-fourth-quarter-and-fiscal-year-2026-financial-results-and-quarterly-dividend-302962491.html",
+          "starred": false,
+          "tech_ai": true
+        },
+        {
+          "title": "Broadcom reports fiscal Q4 and FY2026 results and issues Q1 FY2027 outlook",
+          "description": "Broadcom reported fiscal fourth-quarter revenue of $35.4 billion, up 97% year over year, with non-GAAP diluted EPS of $3.91. The company guided to approximately $38.7 billion of fiscal Q1 2027 revenue and approximately 66% non-GAAP operating margin; it also reported Q4 AI semiconductor revenue of $22.3 billion and expected Q1 AI semiconductor revenue of $26.0 billion.",
+          "url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016826000089/avgo-11012026x8kxex99.htm",
+          "published_at": "2026-12-09",
+          "tickers": [
+            "AVGO"
+          ],
+          "confirmed_event_at": "2026-12-09",
+          "trust": "primary",
+          "publisher": "sec.gov",
+          "event_kind": "results",
+          "starred": false,
+          "tech_ai": true
+        },
+        {
+          "title": "Broadcom Inc. quarterly earnings release",
+          "description": "Reported quarterly revenue was $35.4 billion, up 97% year over year. GAAP diluted earnings per share were $3.22. The company guided to about $38.7 billion in revenue for the next quarter.",
+          "publisher": "Broadcom Inc. via PR Newswire",
+          "url": "https://www.prnewswire.com/news-releases/broadcom-inc-announces-fourth-quarter-and-fiscal-year-2026-financial-results-and-quarterly-dividend-302962491.html",
+          "tickers": [
+            "AVGO"
+          ],
+          "trust": "primary",
+          "published_at": "2026-12-09T21:15:00+00:00",
+          "confirmed_event_at": "2026-12-09T21:15:00+00:00",
+          "issuer_wire": true,
+          "starred": false,
+          "tech_ai": true
+        }
+      ],
+      "event_at": "2026-12-09T21:17:56+00:00",
+      "published_at": "2026-12-09T21:17:56+00:00"
+    },
+    {
+      "id": "1422f57d2a47885813e2a238",
+      "headline": "NVIDIA files delayed 10-Q and discloses ineffective controls",
+      "summary": "NVIDIA filed its Form 10-Q for the quarter ended 2026-10-25 on 2026-12-09 after its 2026-12-04 late-filing notice. The filing reports quarterly revenue of $115.844 billion versus $57.006 billion a year earlier and states that disclosure controls and procedures were not effective because of material weaknesses in internal control over financial reporting.",
+      "why": "The filing resolves the immediate reporting delay and confirms very strong reported growth, but the disclosed control weaknesses add governance and reporting risk that may require remediation.",
+      "watch": "Watch for management’s remediation plan, auditor commentary, any restatement or geographic-revenue changes, and whether future filings are timely.",
+      "tickers": [
+        "NVDA"
+      ],
+      "sources": [
+        {
+          "title": "NVIDIA CORP filed its 10-Q following a late-filing notice",
+          "description": "EDGAR accepted Form 10-Q for NVIDIA CORP at 2026-12-09T21:41:29+00:00. Reporting period ended 2026-10-25. The 10-Q is now filed. An earlier NT 10-Q in the same week reported a delay. NVIDIA filed its Form 10-Q for the quarter ended 2026-10-25 on 2026-12-09 after its 2026-12-04 late-filing notice. The filing reports quarterly revenue of $115.844 billion versus $57.006 billion a year earlier and states that disclosure controls and procedures were not effective because of material weaknesses in internal control over financial reporting.",
+          "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000101/nvda-20261025.htm",
+          "published_at": "2026-12-09T21:41:29+00:00",
+          "confirmed_event_at": "2026-12-09T21:41:29+00:00",
+          "publisher": "SEC EDGAR",
+          "issuer_name": "NVIDIA CORP",
+          "tickers": [
+            "NVDA"
+          ],
+          "trust": "primary",
+          "filing_form": "10-Q",
+          "filing_items": [],
+          "mandatory": true,
+          "resolves_delay": true,
+          "verified_facts": "NVIDIA filed its Form 10-Q for the quarter ended 2026-10-25 on 2026-12-09 after its 2026-12-04 late-filing notice. The filing reports quarterly revenue of $115.844 billion versus $57.006 billion a year earlier and states that disclosure controls and procedures were not effective because of material weaknesses in internal control over financial reporting.",
+          "starred": false,
+          "tech_ai": true
+        }
+      ],
+      "event_at": "2026-12-09T21:41:29+00:00",
+      "published_at": "2026-12-09T21:41:29+00:00"
+    },
+    {
+      "id": "ab19fd1ab34d5da8be970541",
+      "headline": "Google makes Gemini Nano Banana 3 generally available and adds it to Flow",
+      "summary": "Google made Gemini Nano Banana 3 generally available on the paid tier for image generation and editing through the Interactions API and generateContent. It also brought the model into Google Flow with a new image editor and dedicated image-editing tools.",
+      "why": "The release expands Google’s paid generative-image offering across API and creator surfaces, creating a clearer availability milestone for developers and visual-content users.",
+      "watch": "Watch paid-tier adoption, API usage, pricing and capacity, as well as whether Flow usage converts into broader Google Cloud or creator-product engagement.",
+      "tickers": [
+        "GOOG"
+      ],
+      "sources": [
+        {
+          "title": "Gemini Nano Banana 3 (gemini-nano-banana-3) generally available (GA)",
+          "description": "Gemini Nano Banana 3 (gemini-nano-banana-3) generally available (GA): Released Gemini Nano Banana 3 (gemini-nano-banana-3) on the paid tier (no Free tier) for image generation and editing with the Interactions API and generateContent. Key additions include:",
+          "url": "https://aistudio.google.com/docs/changelog#12-08-2026",
+          "published_at": "2026-12-08",
+          "publisher": "Gemini API",
+          "lab": "Google",
+          "official": true,
+          "release_note": true,
+          "tickers": [
+            "GOOG"
+          ],
+          "starred": false,
+          "tech_ai": true
+        },
+        {
+          "title": "Bringing Nano Banana 3 to Google Flow",
+          "description": "Today we're bringing Nano Banana 3 into Google Flow alongside a new image editor and dedicated image editing Flow Tools, helping creators and visual designers refine the…",
+          "url": "https://blog.google/innovation-and-ai/models-and-research/google-labs/google-flow-nano-banana-3/",
+          "published_at": "2026-12-08T17:00:00+00:00",
+          "publisher": "Google",
+          "lab": "Google",
+          "official": true,
+          "release_note": false,
+          "tickers": [
+            "GOOG"
+          ],
+          "starred": false,
+          "tech_ai": true
+        },
+        {
+          "title": "Nano Banana 3 brings precise creative control to your images",
+          "description": "Nano Banana 3 is our most precise image model with transparent backgrounds, consistent characters, and durable multi-turn edits.",
+          "url": "https://blog.google/innovation-and-ai/models-and-research/gemini-models/nano-banana-3/",
+          "published_at": "2026-12-08T17:00:00+00:00",
+          "publisher": "Google",
+          "lab": "Google",
+          "official": true,
+          "release_note": false,
+          "tickers": [
+            "GOOG"
+          ],
+          "starred": false,
+          "tech_ai": true
+        }
+      ],
+      "event_at": "2026-12-08",
+      "published_at": "2026-12-08T17:00:00+00:00"
+    },
+    {
+      "id": "e9ddac644e51459b3f71470b",
+      "headline": "Johnson & Johnson issues 2027 sales and earnings guidance",
+      "summary": "Johnson & Johnson forecast 2027 operational sales growth of 5%-6%, or 6%-7% excluding the 53rd week, and adjusted EPS of $10.90-$11.10. It also set a 2026-2032 operational-sales CAGR target of 7%-9% and projected 2029 free cash flow of $30 billion.",
+      "why": "The guidance gives investors a concrete outlook for near-term growth, earnings and longer-term cash generation across the business.",
+      "watch": "Watch 2027 sales growth, adjusted EPS delivery, the effect of the 53rd week and progress toward the longer-term sales and free-cash-flow targets.",
+      "tickers": [
+        "JNJ"
+      ],
+      "sources": [
+        {
+          "title": "Johnson & Johnson provides 2027 guidance and long-term growth outlook",
+          "description": "At its Enterprise Business Review, Johnson & Johnson forecast 2027 operational sales growth of 5%-6%, or 6%-7% excluding the 53rd week, and adjusted EPS of $10.90-$11.10. The company also outlined a 2026-2032 enterprise operational-sales CAGR target of 7%-9% and projected 2029 free cash flow of $30 billion.",
+          "url": "https://www.jnj.com/media-center/press-releases/enterprise-business-review-2026",
+          "published_at": "2026-12-08",
+          "tickers": [
+            "JNJ"
+          ],
+          "confirmed_event_at": "2026-12-08",
+          "trust": "primary",
+          "publisher": "jnj.com",
+          "event_kind": "guidance",
+          "starred": false,
+          "tech_ai": false
+        }
+      ],
+      "event_at": "2026-12-08",
+      "published_at": "2026-12-08"
+    },
+    {
+      "id": "86f373a196de6a20c162d3ad",
+      "headline": "Google expands its Gemini agent globally for business users",
+      "summary": "Google announced a global expansion of the Gemini agent across web and mobile for businesses. The offering connects to company data and external cloud platforms, drafts messages, queries databases and supports customizable coworker agents called minis.",
+      "why": "The broader commercial rollout increases the potential reach of Google’s enterprise AI capabilities and could support usage across Workspace, Cloud and connected business workflows.",
+      "watch": "Watch availability by market and plan, customer adoption, monetization and evidence of sustained enterprise usage rather than trial activity.",
+      "tickers": [
+        "GOOG"
+      ],
+      "sources": [
+        {
+          "title": "Google expands Gemini agent globally for business users",
+          "description": "Alphabet CEO Sundar Pichai announced global expansion of the Gemini agent across web and mobile for businesses. The offering connects to company data and external cloud platforms, drafts messages, queries databases, and supports customizable coworker agents called minis, establishing a broader commercial rollout of Google’s AI capabilities.",
+          "url": "https://blog.google/company-news/inside-google/message-ceo/gemini-agent-expansion",
+          "published_at": "2026-12-09",
+          "tickers": [
+            "GOOG"
+          ],
+          "confirmed_event_at": "2026-12-09",
+          "trust": "primary",
+          "publisher": "blog.google",
+          "event_kind": "product",
+          "starred": false,
+          "tech_ai": true
+        }
+      ],
+      "event_at": "2026-12-09",
+      "published_at": "2026-12-09"
+    }
+  ]
+}

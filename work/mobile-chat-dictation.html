@@ -1,0 +1,277 @@
+<div id="arbitrade-mobile-dictation" class="viz-dotted-background">
+  <section class="dictation-phone" aria-label="Arbitrade mobile chat">
+    <header class="dictation-masthead">arbitrade</header>
+    <div class="dictation-workspace">
+      <section class="dictation-chat" aria-label="Live AI Tools">
+        <header class="dictation-header">
+          <span class="dictation-gem" aria-hidden="true"></span>
+          <div><h2>Orchestrator</h2><small>NVDA · 1D</small></div>
+        </header>
+        <div class="dictation-transcript">
+          <p class="dictation-outgoing">Can you compare two tickers?</p>
+          <p>Yes. Which tickers and timeframe?</p>
+        </div>
+        <form class="dictation-composer">
+          <textarea rows="1" aria-label="Message for Desk Assistant" placeholder="Ask anything…" enterkeyhint="send"></textarea>
+          <button class="dictation-mic cursor-interaction" type="button" aria-label="Start dictation">
+            <span class="dictation-record" aria-hidden="true"><i data-lucide="mic"></i></span>
+            <span class="dictation-stop" aria-hidden="true" hidden><i data-lucide="square"></i></span>
+          </button>
+          <button class="dictation-action cursor-interaction" type="button" aria-label="Start voice chat">
+            <span class="dictation-wave" aria-hidden="true"><i data-lucide="audio-lines"></i></span>
+            <span class="dictation-plane" aria-hidden="true" hidden><i data-lucide="send"></i></span>
+            <span class="dictation-end-call" aria-hidden="true" hidden><i data-lucide="square"></i></span>
+          </button>
+        </form>
+        <p class="dictation-status" role="status"></p>
+      </section>
+    </div>
+    <div class="dictation-nav" aria-hidden="true">
+      <span><i data-lucide="chart-candlestick"></i>Chart</span>
+      <span><i data-lucide="list"></i>Watchlist</span>
+      <span class="dictation-selected"><i data-lucide="gem"></i>AI</span>
+      <span><i data-lucide="history"></i>Backtest</span>
+    </div>
+  </section>
+</div>
+
+<style>
+  #arbitrade-mobile-dictation {
+    --dictation-ink: light-dark(#173e52, #d8eaf3);
+    --dictation-muted: light-dark(#526b77, #adc6d2);
+    --dictation-cream: light-dark(#faf8f2, #283135);
+    --dictation-paper: light-dark(#fffefa, #203039);
+    --dictation-rule: light-dark(#adc9d6, #526e79);
+    --dictation-steel: light-dark(#e5f2f7, #2d4955);
+    --dictation-blue: light-dark(#cce8f4, #395e70);
+    --dictation-red: light-dark(#8b2e49, #ffc1d4);
+    --dictation-blush: light-dark(#f1dce4, #543244);
+    --dictation-night: light-dark(#83b5d1, #295373);
+    --dictation-mint: light-dark(#b4dbd6, #3e636e);
+    --dictation-violet: light-dark(#9eb4da, #3d5075);
+    padding: 14px 8px;
+    color: var(--dictation-ink);
+    font: 14px/1.4 system-ui, sans-serif;
+  }
+  #arbitrade-mobile-dictation *, #arbitrade-mobile-dictation *::before { box-sizing: border-box; }
+  #arbitrade-mobile-dictation .dictation-phone {
+    max-width: 390px;
+    min-width: 0;
+    margin-inline: auto;
+    overflow: hidden;
+    border: 1px solid var(--dictation-rule);
+    border-radius: 19px;
+    background: var(--dictation-cream);
+  }
+  #arbitrade-mobile-dictation .dictation-masthead {
+    padding: 9px 14px;
+    background: var(--dictation-cream);
+    font: 600 26px/1 Georgia, serif;
+    letter-spacing: -.06em;
+  }
+  #arbitrade-mobile-dictation .dictation-workspace {
+    padding: 12px 10px;
+    background: conic-gradient(from 63deg at 15% 16%, var(--dictation-night), var(--dictation-mint),
+      var(--dictation-violet), var(--dictation-night));
+  }
+  #arbitrade-mobile-dictation .dictation-chat {
+    display: grid;
+    gap: 9px;
+    padding: 10px 8px 5px;
+    border: 1px solid var(--dictation-rule);
+    border-radius: 12px;
+    background: var(--dictation-cream);
+  }
+  #arbitrade-mobile-dictation .dictation-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding-inline: 7px;
+  }
+  #arbitrade-mobile-dictation .dictation-header h2 { margin: 0; font: 650 15px/1.3 system-ui, sans-serif; }
+  #arbitrade-mobile-dictation .dictation-header small { color: var(--dictation-muted); font-size: 12px; }
+  #arbitrade-mobile-dictation .dictation-gem {
+    width: 15px;
+    height: 15px;
+    border: 1px solid var(--dictation-rule);
+    border-radius: 3px;
+    background: conic-gradient(var(--dictation-blue), var(--dictation-night), var(--dictation-violet), var(--dictation-blue));
+    transform: rotate(45deg);
+  }
+  #arbitrade-mobile-dictation .dictation-transcript {
+    display: grid;
+    gap: 6px;
+    padding: 8px;
+    border-radius: 8px;
+    background: var(--dictation-paper);
+  }
+  #arbitrade-mobile-dictation .dictation-transcript p {
+    margin: 0;
+    max-width: 90%;
+    justify-self: start;
+    padding: 6px 9px;
+    border-radius: 11px 11px 11px 4px;
+    background: var(--dictation-steel);
+    font-size: 13px;
+    overflow-wrap: anywhere;
+  }
+  #arbitrade-mobile-dictation .dictation-transcript p.dictation-outgoing {
+    justify-self: end;
+    border-radius: 11px 11px 4px 11px;
+    background: var(--dictation-blue);
+  }
+  #arbitrade-mobile-dictation .dictation-composer {
+    display: flex;
+    align-items: end;
+    min-width: 0;
+    margin: 0;
+    padding: 3px 5px 3px 10px;
+    border: 1px solid var(--dictation-rule);
+    border-radius: 25px;
+    background: var(--dictation-paper);
+  }
+  #arbitrade-mobile-dictation textarea {
+    flex: 1;
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    max-height: 94px;
+    margin: 0;
+    padding: 10px 2px 10px 0;
+    resize: none;
+    field-sizing: content;
+    border: 0;
+    background: transparent;
+    color: var(--dictation-ink);
+    font: 16px/24px system-ui, sans-serif;
+  }
+  #arbitrade-mobile-dictation textarea::placeholder { color: var(--dictation-muted); opacity: 1; }
+  #arbitrade-mobile-dictation button {
+    display: grid;
+    place-items: center;
+    flex: 0 0 44px;
+    width: 44px;
+    height: 44px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--dictation-ink);
+  }
+  #arbitrade-mobile-dictation button:disabled { opacity: .55; }
+  #arbitrade-mobile-dictation button span {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+  }
+  #arbitrade-mobile-dictation button span[hidden] { display: none; }
+  #arbitrade-mobile-dictation button svg { width: 19px; height: 19px; }
+  #arbitrade-mobile-dictation .dictation-record { border: 1px solid var(--dictation-rule); }
+  #arbitrade-mobile-dictation .dictation-wave { background: var(--dictation-steel); }
+  #arbitrade-mobile-dictation .dictation-plane { background: var(--dictation-blue); }
+  #arbitrade-mobile-dictation :is(.dictation-stop, .dictation-end-call) { background: var(--dictation-blush); color: var(--dictation-red); }
+  #arbitrade-mobile-dictation .dictation-status {
+    min-height: 16px;
+    margin: -3px 5px 0;
+    color: var(--dictation-muted);
+    font-size: 12px;
+  }
+  #arbitrade-mobile-dictation [data-state="recording"] .dictation-status { color: var(--dictation-red); }
+  #arbitrade-mobile-dictation .dictation-nav {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    padding: 4px 3px 6px;
+    text-align: center;
+    background: var(--dictation-cream);
+    font-size: 11px;
+  }
+  #arbitrade-mobile-dictation .dictation-nav span { display: grid; justify-items: center; gap: 3px; padding: 4px 0; }
+  #arbitrade-mobile-dictation .dictation-nav svg { width: 16px; height: 16px; }
+  #arbitrade-mobile-dictation .dictation-nav .dictation-selected { border-radius: 8px; background: var(--dictation-blue); }
+  @media (prefers-reduced-motion: no-preference) {
+    #arbitrade-mobile-dictation .dictation-plane:not([hidden]) { animation: dictation-soft-pop 160ms cubic-bezier(.22, 1.8, .45, 1); }
+  }
+  @keyframes dictation-soft-pop { from { opacity: 0; transform: scale(.78); } to { opacity: 1; transform: scale(1); } }
+</style>
+
+<script>
+  (() => {
+    const root = document.getElementById('arbitrade-mobile-dictation');
+    const chat = root.querySelector('.dictation-chat');
+    const transcript = chat.querySelector('.dictation-transcript');
+    const composer = chat.querySelector('form');
+    const field = composer.querySelector('textarea');
+    const mic = composer.querySelector('.dictation-mic');
+    const action = composer.querySelector('.dictation-action');
+    const status = chat.querySelector('.dictation-status');
+    const recordingIcon = mic.querySelector('.dictation-record');
+    const stopIcon = mic.querySelector('.dictation-stop');
+    const voiceIcon = action.querySelector('.dictation-wave');
+    const sendIcon = action.querySelector('.dictation-plane');
+    const endIcon = action.querySelector('.dictation-end-call');
+    let state = 'idle';
+
+    function update() {
+      const recording = state === 'recording';
+      const transcribing = state === 'transcribing';
+      const calling = state === 'calling';
+      const readyToSend = Boolean(field.value.trim()) && !calling;
+      chat.dataset.state = state;
+      recordingIcon.hidden = recording;
+      stopIcon.hidden = !recording;
+      voiceIcon.hidden = readyToSend || calling;
+      sendIcon.hidden = !readyToSend;
+      endIcon.hidden = !calling;
+      mic.disabled = transcribing || calling;
+      action.disabled = recording || transcribing;
+      mic.setAttribute('aria-label', recording ? 'Stop dictation' : 'Start dictation');
+      action.setAttribute('aria-label', calling ? 'End voice chat' : readyToSend ? 'Send' : 'Start voice chat');
+      status.textContent = recording ? 'Listening…' : transcribing ? 'Transcribing…' : calling ? 'Voice chat active' : '';
+    }
+
+    mic.addEventListener('click', () => {
+      if (state === 'recording') {
+        state = 'transcribing';
+        update();
+        setTimeout(() => {
+          const existing = field.value.trimEnd();
+          field.value = `${existing ? existing + ' ' : ''}Compare NVDA and AMD on the daily chart.`;
+          state = 'idle';
+          update();
+          status.textContent = 'Dictation added';
+        }, 420);
+      } else {
+        state = 'recording';
+        update();
+      }
+    });
+
+    action.addEventListener('click', () => {
+      if (state === 'calling') {
+        state = 'idle';
+      } else if (field.value.trim()) {
+        const message = document.createElement('p');
+        message.className = 'dictation-outgoing';
+        message.textContent = field.value.trim();
+        transcript.append(message);
+        field.value = '';
+      } else {
+        state = 'calling';
+      }
+      update();
+    });
+
+    composer.addEventListener('submit', event => event.preventDefault());
+    field.addEventListener('input', update);
+    field.addEventListener('keydown', event => {
+      if (event.key === 'Enter' && !event.shiftKey && !event.isComposing && action.getAttribute('aria-label') === 'Send') {
+        event.preventDefault();
+        action.click();
+      }
+    });
+    update();
+  })();
+</script>

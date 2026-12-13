@@ -1,0 +1,316 @@
+<section id="arbitrade-cloudlit-seafloor" aria-label="Cloudlit seafloor preview">
+  <div class="viz-row" role="group" aria-label="Preview controls">
+    <button class="btn" type="button" data-motion>Play motion</button>
+    <button class="btn" type="button" data-chat aria-pressed="true">Hide chat</button>
+  </div>
+  <div class="gem-stage viz-dotted-background">
+    <div class="gem-shell">
+      <div class="gem-masthead"><span>arbitrade</span><small>Live</small></div>
+      <div class="gem-window">
+        <canvas role="img" aria-label="Blue seafloor relief with triangular cuts lit by overlapping cloud-shaped gradients of lavender, blush, seafoam and mint."></canvas>
+        <div class="gem-chat" aria-label="Sample AI chat">
+          <div class="gem-chat-heading"><i data-lucide="gem" aria-hidden="true"></i><div><div>Orchestrator</div><small>LAES · 1D</small></div></div>
+          <div class="gem-composer">Ask anything…<i data-lucide="audio-lines" aria-hidden="true"></i></div>
+        </div>
+      </div>
+      <div class="gem-nav" aria-hidden="true">
+        <span><i data-lucide="list" aria-hidden="true"></i>Watchlist</span>
+        <span><i data-lucide="chart-candlestick" aria-hidden="true"></i>Chart</span>
+        <span class="gem-active"><i data-lucide="gem" aria-hidden="true"></i>AI</span>
+        <span><i data-lucide="history" aria-hidden="true"></i>Backtest</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  #arbitrade-cloudlit-seafloor { display: grid; gap: 10px; }
+  #arbitrade-cloudlit-seafloor .gem-stage { display: grid; justify-items: center; padding: 12px 0 7px; }
+  #arbitrade-cloudlit-seafloor .gem-shell {
+    --gem-emerald: #084c3d; --gem-paper: #fffefa; --gem-ink: #173e52;
+    width: min(100%, 346px); display: grid; overflow: hidden; border-radius: 20px;
+    color: var(--gem-ink); background: #faf8f2; border: 1px solid #8eaba9;
+  }
+  #arbitrade-cloudlit-seafloor .gem-masthead {
+    display: flex; align-items: center; justify-content: space-between; padding: 7px 13px;
+    background: var(--gem-emerald); color: var(--gem-paper); font: 28px/1.1 Georgia, serif;
+  }
+  #arbitrade-cloudlit-seafloor .gem-masthead small {
+    background: #f1ebdd; color: var(--gem-emerald); border-radius: 5px;
+    padding: 4px 10px; font: 500 13px/1.3 system-ui, sans-serif;
+  }
+  #arbitrade-cloudlit-seafloor .gem-window { position: relative; aspect-ratio: 5 / 6; background: #79aed1; }
+  #arbitrade-cloudlit-seafloor canvas { display: block; width: 100%; height: 100%; position: absolute; inset: 0; }
+  #arbitrade-cloudlit-seafloor .gem-chat {
+    position: absolute; inset: auto 12px 12px; display: grid; gap: 12px;
+    padding: 11px; background: var(--gem-paper); border: 1px solid #b6ccd5; border-radius: 12px;
+  }
+  #arbitrade-cloudlit-seafloor[data-chat-hidden] .gem-chat { display: none; }
+  #arbitrade-cloudlit-seafloor .gem-chat-heading { display: flex; align-items: center; gap: 9px; font: 19px/1.15 Georgia, serif; }
+  #arbitrade-cloudlit-seafloor .gem-chat-heading small { font: 500 11px/1.3 system-ui, sans-serif; color: #4d6470; }
+  #arbitrade-cloudlit-seafloor .gem-chat-heading > svg {
+    background: #e6f2f8; width: 30px; height: 30px; padding: 5px; border-radius: 8px; color: #286784;
+  }
+  #arbitrade-cloudlit-seafloor .gem-composer {
+    display: flex; justify-content: space-between; align-items: center; padding: 7px 10px;
+    border: 1px solid #a3c6d7; border-radius: 18px; font: 13px/1.25 system-ui, sans-serif;
+  }
+  #arbitrade-cloudlit-seafloor .gem-nav {
+    display: grid; grid-template-columns: repeat(4, 1fr); padding: 4px 6px;
+    font: 500 11px/1.25 system-ui, sans-serif; color: #38574e;
+  }
+  #arbitrade-cloudlit-seafloor .gem-nav span { display: grid; justify-items: center; gap: 3px; padding: 4px 0; }
+  #arbitrade-cloudlit-seafloor .gem-nav .gem-active { background: #d3eaf4; color: var(--gem-ink); border-radius: 7px; }
+</style>
+
+<script>
+(() => {
+  const root = document.getElementById('arbitrade-cloudlit-seafloor');
+  const canvas = root.querySelector('canvas');
+  const context = canvas.getContext('2d', { alpha: false });
+  const motionButton = root.querySelector('[data-motion]');
+  const chatButton = root.querySelector('[data-chat]');
+  const motionPreference = matchMedia('(prefers-reduced-motion: reduce)');
+  const saved = window.openai?.widgetState?.privateContent;
+  let showChat = saved?.showChat !== false;
+  let playing = !motionPreference.matches;
+  let seconds = 0;
+  let previous = null;
+  let frame = null;
+
+  const tau = 2 * Math.PI;
+  const clamp = value => Math.min(1, Math.max(0, value));
+  const wave = angle => .5 + .5 * Math.cos(angle);
+  const smooth = value => value * value * (3 - 2 * value);
+  const ramp = (start, end, value) => smooth(clamp((value - start) / (end - start)));
+  const color = hex => [0, 2, 4].map(i => parseInt(hex.slice(i, i + 2), 16));
+  const mix = (a, b, ratio) => a + (b - a) * ratio;
+
+  function palette(hex) {
+    const stops = hex.map(color);
+    const lookup = new Uint8ClampedArray(1024 * 3);
+    for (let step = 0; step < 1024; step++) {
+      const position = step * (stops.length - 1) / 1023;
+      const i = Math.min(stops.length - 2, Math.floor(position));
+      const ratio = position - i;
+      const prior = stops[Math.max(0, i - 1)];
+      const next = stops[Math.min(stops.length - 1, i + 2)];
+      for (let channel = 0; channel < 3; channel++) {
+        const a = stops[i][channel];
+        const b = stops[i + 1][channel];
+        const da = (b - prior[channel]) * .5;
+        const db = (next[channel] - a) * .5;
+        lookup[step * 3 + channel] = a + ratio * (da + ratio * (3 * (b - a) - 2 * da - db + ratio * (2 * (a - b) + da + db)));
+      }
+    }
+    return lookup;
+  }
+
+  const blues = palette(['173556', '2A527D', '417FA7', '669EC3', '79AED1', 'AADBF1', 'D7F5FF']);
+  // The original mobile gemstone grid samples the same heights as the ocean relief.
+  const columns = [0, .29, .64, 1];
+  const rows = [0, .133, .267, .411, .566, .711, .866, 1];
+  function ocean(x, y) {
+    const u = 2 * x - 1 + .30 * Math.sin(5.1 * y + .6);
+    const v = 2.4 * y - 1.2 + .17 * Math.sin(5.6 * x - .4);
+    return .51 + .22 * Math.sin(2.4 * u - 3.2 * v)
+      + .13 * Math.sin(3.1 * u + 3.7 * v + .6) + .08 * Math.cos(6 * u + 3 * v);
+  }
+  const heights = rows.map(y => columns.map(x => ocean(x, y)));
+  function cut(x, y) {
+    const c = x < columns[1] ? 0 : x < columns[2] ? 1 : 2;
+    let r = 0;
+    while (r < rows.length - 2 && y > rows[r + 1]) r++;
+    const u = (x - columns[c]) / (columns[c + 1] - columns[c]);
+    const v = (y - rows[r]) / (rows[r + 1] - rows[r]);
+    const [a, b] = [heights[r][c], heights[r][c + 1]];
+    const [d, e] = [heights[r + 1][c], heights[r + 1][c + 1]];
+    const cross = a + e - b - d;
+    let diagonal = u * v;
+    if ((r * 3 + c) % 5 !== 1) {
+      // Rounded intersections preserve the inclination of each underlying face.
+      const rounding = .17 * ramp(0, .18, Math.min(u, v, 1 - u, 1 - v));
+      diagonal = (r + c) % 2 === 0
+        ? .5 * (u + v - Math.hypot(u - v, rounding))
+        : .5 * (u + v - 1 + Math.hypot(u + v - 1, rounding));
+    }
+    return a + u * (b - a) + v * (d - a) + diagonal * cross;
+  }
+
+  // Sample four interior spans of the spline so the returning gradient is seamless.
+  const accents = palette(['58C9B0', 'BEA3E7', 'F5BCCF', 'ACE1C7', '58C9B0', 'BEA3E7', 'F5BCCF']);
+
+  function noise(x, y) {
+    const col = Math.floor(x), row = Math.floor(y);
+    const u = smooth(x - col), v = smooth(y - row);
+    function corner(i, j) {
+      const hash = Math.sin(i * 127.1 + j * 311.7) * 43758.5453;
+      return hash - Math.floor(hash);
+    }
+    return mix(mix(corner(col, row), corner(col + 1, row), u),
+      mix(corner(col, row + 1), corner(col + 1, row + 1), u), v);
+  }
+
+  // Curved banks share broad lobes, narrow wisps and one continuous color field.
+  function cloudBank(x, y, layer) {
+    const u = layer ? 1 - x : x;
+    const v = layer ? 1 - y : y;
+    const fold = noise(2.9 * u + layer, 3.7 * v + 8);
+    const detail = noise(6.4 * u + 2.1 * fold, 7.8 * v + layer);
+    const spine = .24 + .18 * Math.sin(4.7 * u - .45 + 1.1 * fold)
+      + .18 * (fold - .5) + .09 * (detail - .5);
+    const thickness = .045 + .083 * noise(4.8 * u + layer + 5, 2.2 * v);
+    const distance = (v - spine) / thickness;
+    return Math.exp(-distance * distance) * ramp(-.28, .21, u)
+      * (1 - ramp(.52, 1.03, u)) * (.67 + .33 * detail);
+  }
+  // Each original triangular cut has a direction that catches the rotating light.
+  const faceDirections = [];
+  const cells = rows.slice(0, -1).map((_, row) => columns.slice(0, -1).map((_, col) => {
+    const first = faceDirections.length;
+    const count = (row * 3 + col) % 5 === 1 ? 1 : 2;
+    for (let face = 0; face < count; face++) {
+      const angle = faceDirections.length * 2.399963229728653 + .2;
+      faceDirections.push([Math.cos(angle), Math.sin(angle)]);
+    }
+    return first;
+  }));
+
+  function directionAt(x, y) {
+    // A fixed tilt opens up the diagonals at phone width.
+    const px = clamp(x + .07 * (y - .5));
+    const py = clamp(y - .075 * (x - .5));
+    const col = px < columns[1] ? 0 : px < columns[2] ? 1 : 2;
+    let row = 0;
+    while (row < rows.length - 2 && py > rows[row + 1]) row++;
+    const u = (px - columns[col]) / (columns[col + 1] - columns[col]);
+    const v = (py - rows[row]) / (rows[row + 1] - rows[row]);
+    let face = cells[row][col];
+    if ((row * 3 + col) % 5 !== 1 && ((row + col) % 2 === 0 ? v > u : u + v > 1)) face++;
+    return faceDirections[face];
+  }
+
+  let image, base, bankA, bankB, hueOffset, normalX, normalY;
+  function resize() {
+    const bounds = canvas.getBoundingClientRect();
+    if (!bounds.width || !bounds.height) return;
+    const width = Math.round(Math.min(340, bounds.width));
+    const height = Math.round(width * bounds.height / bounds.width);
+    if (image?.width === width && image.height === height) return;
+    canvas.width = width;
+    canvas.height = height;
+    image = context.createImageData(width, height);
+    base = new Uint16Array(width * height);
+    bankA = new Float32Array(base.length);
+    bankB = new Float32Array(base.length);
+    hueOffset = new Float32Array(base.length);
+    normalX = new Float32Array(width * height);
+    normalY = new Float32Array(width * height);
+    // Feather the cuts into the relief before calculating either hue or brightness.
+    const terrain = new Float32Array(width * height);
+    for (let i = 0; i < terrain.length; i++) {
+      const x = (i % width + .5) / width, y = (Math.floor(i / width) + .5) / height;
+      let gemstone = 0;
+      for (const dx of [-1, 0, 1]) for (const dy of [-1, 0, 1]) {
+        const weight = (dx === 0 ? 2 : 1) * (dy === 0 ? 2 : 1) / 16;
+        const sx = x + .006 * dx, sy = y + .005 * dy;
+        const [nx, ny] = directionAt(sx, sy);
+        normalX[i] += weight * nx;
+        normalY[i] += weight * ny;
+        gemstone += weight * cut(clamp(sx + .07 * (sy - .5)), clamp(sy - .075 * (sx - .5)));
+      }
+      terrain[i] = mix(ocean(x, y), gemstone, .48);
+    }
+    for (let i = 0; i < terrain.length; i++) {
+      const col = i % width, row = Math.floor(i / width);
+      const x = (col + .5) / width, y = (row + .5) / height;
+      const dx = terrain[i - col + Math.min(width - 1, col + 2)] - terrain[i - Math.min(col, 2)];
+      const dy = terrain[col + width * Math.min(height - 1, row + 2)] - terrain[i - width * Math.min(row, 2)];
+      const light = terrain[i] + .031 * (dx * width - dy * height) / 4;
+      base[i] = Math.round(clamp(.11 + .87 * light) * 1023);
+      bankA[i] = cloudBank(x, y, 0);
+      bankB[i] = cloudBank(x, y, 1);
+      hueOffset[i] = 1.2 * x + .42 * y + .42 * noise(3 * x + 4, 3.5 * y)
+        + .20 * Math.sin(7 * y + 2 * x);
+    }
+    render();
+  }
+
+  function tintWeight(i, fade, reflection) {
+    return clamp(mix(bankB[i], bankA[i], fade) * (.99 + .10 * reflection));
+  }
+
+  function render() {
+    if (!image) return;
+    const fade = smooth(wave(tau * seconds / 3.6));
+    const angle = tau * seconds / 4.8 + .35;
+    const lightX = Math.cos(angle), lightY = Math.sin(angle);
+    const hueTime = seconds / 7.2;
+    for (let i = 0; i < base.length; i++) {
+      const reflection = normalX[i] * lightX + normalY[i] * lightY;
+      const blue = 3 * Math.max(0, Math.min(1023, Math.round(base[i] + 118 * reflection)));
+      const j = i * 4;
+      const weight = tintWeight(i, fade, reflection);
+      const hue = hueOffset[i] + hueTime;
+      const accent = 3 * Math.round((1 + 4 * (hue - Math.floor(hue))) * 1023 / 6);
+      for (let channel = 0; channel < 3; channel++) {
+        image.data[j + channel] = mix(blues[blue + channel], accents[accent + channel], weight);
+      }
+      image.data[j + 3] = 255;
+    }
+    context.putImageData(image, 0, 0);
+  }
+  function animate(now) {
+    frame = null;
+    if (!playing || document.hidden) return;
+    previous ??= now;
+    if (now - previous >= 28) {
+      seconds += (now - previous) / 1000;
+      previous = now;
+      render();
+    }
+    frame = requestAnimationFrame(animate);
+  }
+
+  function updateMotion() {
+    motionButton.textContent = playing ? 'Pause motion' : 'Play motion';
+    if (frame !== null) cancelAnimationFrame(frame);
+    frame = previous = null;
+    if (playing && !document.hidden) frame = requestAnimationFrame(animate);
+  }
+
+  function updateChat() {
+    root.toggleAttribute('data-chat-hidden', !showChat);
+    chatButton.setAttribute('aria-pressed', String(showChat));
+    chatButton.textContent = showChat ? 'Hide chat' : 'Show chat';
+  }
+
+  motionButton.addEventListener('click', () => {
+    playing = !playing;
+    updateMotion();
+  });
+  chatButton.addEventListener('click', () => {
+    showChat = !showChat;
+    updateChat();
+    window.openai?.setWidgetState?.({ privateContent: { showChat } })?.catch(() => {});
+  });
+  window.addEventListener('openai:set_globals', event => {
+    const next = event.detail?.globals?.widgetState?.privateContent?.showChat;
+    if (typeof next === 'boolean') {
+      showChat = next;
+      updateChat();
+    }
+  });
+  motionPreference.addEventListener('change', event => {
+    if (event.matches) {
+      playing = false;
+      updateMotion();
+    }
+  });
+  document.addEventListener('visibilitychange', updateMotion);
+  new ResizeObserver(resize).observe(canvas);
+  resize();
+  updateChat();
+  updateMotion();
+})();
+</script>

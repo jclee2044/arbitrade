@@ -1,0 +1,240 @@
+<div id="arbitrade-composer-preview" class="viz-dotted-background">
+  <section class="composer-preview-device composer-preview-desktop" aria-labelledby="arbitrade-composer-desktop">
+    <h2 id="arbitrade-composer-desktop">Desktop</h2>
+    <div class="composer-preview-panel">
+      <header class="composer-preview-header">
+        <span class="composer-preview-gem" aria-hidden="true"></span>
+        <span>Live AI Tools</span>
+      </header>
+      <div class="composer-preview-examples">
+        <div class="composer-preview-example">
+          <p>Empty</p>
+          <form aria-label="Desktop empty composer">
+            <input aria-label="Desktop empty message" placeholder="Ask anything…" enterkeyhint="send" autocomplete="off">
+            <button type="button" aria-label="Start voice" class="cursor-interaction">
+              <span data-icon="voice"><i data-lucide="audio-lines" aria-hidden="true"></i></span>
+              <span data-icon="send" hidden><i data-lucide="send" aria-hidden="true"></i></span>
+              <span data-icon="stop" hidden><i data-lucide="square" aria-hidden="true"></i></span>
+            </button>
+          </form>
+        </div>
+        <div class="composer-preview-example">
+          <p>Typing</p>
+          <form aria-label="Desktop typing composer">
+            <input aria-label="Desktop draft message" placeholder="Ask anything…" value="Where is the next support?" enterkeyhint="send" autocomplete="off">
+            <button type="button" aria-label="Send" data-action="send" class="cursor-interaction">
+              <span data-icon="voice" hidden><i data-lucide="audio-lines" aria-hidden="true"></i></span>
+              <span data-icon="send"><i data-lucide="send" aria-hidden="true"></i></span>
+              <span data-icon="stop" hidden><i data-lucide="square" aria-hidden="true"></i></span>
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </section>
+  <section class="composer-preview-device composer-preview-mobile" aria-labelledby="arbitrade-composer-mobile">
+    <h2 id="arbitrade-composer-mobile">Mobile</h2>
+    <div class="composer-preview-panel">
+      <header class="composer-preview-header">
+        <span class="composer-preview-grip" aria-hidden="true"></span>
+        <span>Market Analysis</span>
+      </header>
+      <div class="composer-preview-examples">
+        <div class="composer-preview-example">
+          <p>Empty</p>
+          <form aria-label="Mobile empty composer">
+            <input aria-label="Mobile empty message" placeholder="Ask anything…" enterkeyhint="send" autocomplete="off">
+            <button type="button" aria-label="Start voice" class="cursor-interaction">
+              <span data-icon="voice"><i data-lucide="audio-lines" aria-hidden="true"></i></span>
+              <span data-icon="send" hidden><i data-lucide="send" aria-hidden="true"></i></span>
+              <span data-icon="stop" hidden><i data-lucide="square" aria-hidden="true"></i></span>
+            </button>
+          </form>
+        </div>
+        <div class="composer-preview-example">
+          <p>Typing</p>
+          <form aria-label="Mobile typing composer">
+            <input aria-label="Mobile draft message" placeholder="Ask anything…" value="Which tickers stood out?" enterkeyhint="send" autocomplete="off">
+            <button type="button" aria-label="Send" data-action="send" class="cursor-interaction">
+              <span data-icon="voice" hidden><i data-lucide="audio-lines" aria-hidden="true"></i></span>
+              <span data-icon="send"><i data-lucide="send" aria-hidden="true"></i></span>
+              <span data-icon="stop" hidden><i data-lucide="square" aria-hidden="true"></i></span>
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<style>
+  #arbitrade-composer-preview {
+    --preview-label: light-dark(#35515f, #b7cfda);
+    display: grid;
+    grid-template-columns: minmax(0, 1.28fr) minmax(0, 1fr);
+    align-items: start;
+    gap: clamp(12px, 3vw, 24px);
+    padding: clamp(10px, 2.5vw, 20px);
+    font: 14px/1.35 system-ui, sans-serif;
+  }
+  #arbitrade-composer-preview *, #arbitrade-composer-preview *::before { box-sizing: border-box; }
+  #arbitrade-composer-preview h2 {
+    margin: 0 0 8px;
+    color: var(--preview-label);
+    font: 600 13px/1.35 system-ui, sans-serif;
+  }
+  #arbitrade-composer-preview .composer-preview-device { min-width: 0; }
+  #arbitrade-composer-preview .composer-preview-panel {
+    --composer-surface: #fffefa;
+    --panel-surface: #eaf4f8;
+    --panel-border: #adc9d7;
+    overflow: hidden;
+    border: 1px solid var(--panel-border);
+    border-radius: 12px;
+    color: #173e52;
+    background: var(--panel-surface);
+    box-shadow: 0 4px 12px #173e5214;
+  }
+  #arbitrade-composer-preview .composer-preview-mobile .composer-preview-panel {
+    --composer-surface: #faf8f2;
+    --panel-surface: #f2eee3;
+    --panel-border: #b9b0a0;
+    border-radius: 16px;
+  }
+  #arbitrade-composer-preview .composer-preview-header {
+    display: flex;
+    gap: 9px;
+    align-items: center;
+    min-height: 45px;
+    padding: 7px 13px;
+    border-bottom: 1px solid var(--panel-border);
+    background: var(--composer-surface);
+    font-weight: 650;
+  }
+  #arbitrade-composer-preview .composer-preview-mobile .composer-preview-header {
+    position: relative;
+    padding-top: 14px;
+    color: #20231f;
+  }
+  #arbitrade-composer-preview .composer-preview-gem {
+    width: 13px;
+    height: 13px;
+    margin-inline: 3px;
+    border: 1px solid #548cab;
+    border-radius: 3px;
+    background: conic-gradient(#d6effa, #6aacca, #4984af, #88c6e0, #d6effa);
+    transform: rotate(45deg);
+  }
+  #arbitrade-composer-preview .composer-preview-grip {
+    position: absolute;
+    inset: 5px auto auto 50%;
+    width: 28px;
+    height: 3px;
+    border-radius: 2px;
+    background: #968b79;
+    transform: translateX(-50%);
+  }
+  #arbitrade-composer-preview .composer-preview-examples { display: grid; gap: 12px; padding: 10px; }
+  #arbitrade-composer-preview .composer-preview-example { display: grid; gap: 4px; min-width: 0; }
+  #arbitrade-composer-preview .composer-preview-example p { margin: 0 0 0 4px; color: #465863; font-size: 12px; }
+  #arbitrade-composer-preview form {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    min-width: 0;
+    margin: 0;
+    padding: 3px 5px 3px 12px;
+    border: 1px solid #a3c6d7;
+    border-radius: 28px;
+    background: var(--composer-surface);
+  }
+  #arbitrade-composer-preview form:focus-within { border-color: #5f9ab6; box-shadow: 0 0 0 1px #5f9ab6; }
+  #arbitrade-composer-preview input {
+    flex: 1;
+    width: 100%;
+    min-width: 0;
+    height: 44px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: #20231f;
+    font: 16px/24px system-ui, sans-serif;
+  }
+  #arbitrade-composer-preview input:focus { outline: none; }
+  #arbitrade-composer-preview input::placeholder { color: #536773; opacity: 1; }
+  #arbitrade-composer-preview button {
+    display: grid;
+    flex: 0 0 44px;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: #173e52;
+  }
+  #arbitrade-composer-preview button span {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: #e5f2f7;
+  }
+  #arbitrade-composer-preview button span[hidden] { display: none; }
+  #arbitrade-composer-preview button[data-action="send"] span { background: #cce8f4; }
+  #arbitrade-composer-preview button[data-action="stop"] span { background: #f0dce3; color: #7a253b; }
+  #arbitrade-composer-preview button svg { width: 19px; height: 19px; }
+  @media (max-width: 640px) {
+    #arbitrade-composer-preview { grid-template-columns: minmax(0, 1fr); }
+    #arbitrade-composer-preview .composer-preview-mobile { width: min(100%, 350px); justify-self: center; }
+  }
+</style>
+
+<script>
+  (() => {
+    const preview = document.getElementById('arbitrade-composer-preview');
+    const actions = { voice: 'Start voice', send: 'Send', stop: 'End voice' };
+
+    for (const form of preview.querySelectorAll('form')) {
+      const input = form.querySelector('input');
+      const button = form.querySelector('button');
+      const label = form.previousElementSibling;
+      let voiceActive = false;
+
+      function showAction() {
+        const action = voiceActive ? 'stop' : input.value.trim() ? 'send' : 'voice';
+        button.dataset.action = action;
+        button.setAttribute('aria-label', actions[action]);
+        input.readOnly = voiceActive && form.closest('.composer-preview-mobile') !== null;
+        label.textContent = voiceActive ? 'Voice active' : action === 'send' ? 'Typing' : 'Empty';
+        for (const icon of button.children) icon.hidden = icon.dataset.icon !== action;
+      }
+
+      function sendDraft() {
+        input.value = '';
+        showAction();
+        input.focus();
+      }
+
+      input.addEventListener('input', showAction);
+      input.addEventListener('keydown', event => {
+        if (event.key !== 'Enter' || event.isComposing) return;
+        event.preventDefault();
+        if (button.dataset.action === 'send') sendDraft();
+      });
+      button.addEventListener('click', () => {
+        if (button.dataset.action === 'send') {
+          sendDraft();
+        } else {
+          voiceActive = !voiceActive;
+          showAction();
+        }
+      });
+      showAction();
+    }
+  })();
+</script>

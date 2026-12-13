@@ -1,0 +1,249 @@
+<style>
+  #arbitrade-summary-mockups .maz-stage {
+    display: grid;
+    place-items: start center;
+    min-block-size: 414px;
+    padding: 18px 8px;
+  }
+  #arbitrade-summary-mockups .maz-stage[hidden] { display: none; }
+  #arbitrade-summary-mockups .maz-rail {
+    --maz-cream: #fffdf8;
+    --maz-blue: #e0f1f9;
+    --maz-ice: #aadbf1;
+    --maz-ink: #173e52;
+    --maz-muted: #4a606b;
+    --maz-line: #d6e4e9;
+    --maz-green: #1a624c;
+    --maz-green-surface: #e7f2eb;
+    --maz-red: #813e4c;
+    --maz-red-surface: #f7e9e9;
+    color-scheme: light;
+    box-sizing: border-box;
+    inline-size: min(100%, 318px);
+    padding: 12px;
+    border-radius: 15px;
+    background:
+      conic-gradient(from 67deg at 12% 56%, #a9d0e700 0 13%, #b7dff1a0 13% 26%, #163e6a30 26% 38%, #a9d0e700 38%),
+      conic-gradient(from 21deg at 81% 81%, #8bb6e500 0 21%, #7c9ac890 21% 30%, #c6deee90 30% 42%, #5683a340 42% 61%, #8bb6e500 61%),
+      linear-gradient(143deg, #72a1ce, #b6dbec 54%, #82a9cf);
+    color: var(--maz-ink);
+    font: 13px/1.42 'Adwaita Sans', system-ui, sans-serif;
+  }
+  #arbitrade-summary-mockups .maz-panel {
+    background: var(--maz-cream);
+    border: 1px solid #96b9cb;
+    border-radius: 12px;
+    box-shadow: 0 2px 4px #214e631a;
+    overflow: clip;
+  }
+  #arbitrade-summary-mockups .maz-header {
+    display: grid;
+    gap: 1px;
+    padding: 8px 12px;
+    background: var(--maz-blue);
+    border-block-end: 1px solid var(--maz-line);
+  }
+  #arbitrade-summary-mockups .maz-header h3 {
+    margin: 0;
+    color: var(--maz-ink);
+    font: 400 21px/1.15 'C059', 'Palatino Linotype', Georgia, serif;
+    letter-spacing: -.025em;
+  }
+  #arbitrade-summary-mockups .maz-header time,
+  #arbitrade-summary-mockups .maz-muted { color: var(--maz-muted); font-size: 11.5px; }
+  #arbitrade-summary-mockups .maz-body { padding: 11px 12px 0; }
+  #arbitrade-summary-mockups .maz-body p { margin: 0; }
+  #arbitrade-summary-mockups .maz-section-label { font-size: 11.5px; font-weight: 650; }
+  #arbitrade-summary-mockups .maz-callout { display: grid; align-items: center; gap: 4px; }
+  #arbitrade-summary-mockups .maz-call { font-size: 23px; line-height: 1.12; font-weight: 650; letter-spacing: -.04em; }
+  #arbitrade-summary-mockups .maz-support { color: var(--maz-green); }
+  #arbitrade-summary-mockups .maz-breadth { margin-block-start: 11px; border-block-start: 1px solid var(--maz-line); padding-block-start: 9px; }
+  #arbitrade-summary-mockups .maz-track {
+    display: flex;
+    block-size: 5px;
+    margin-block: 6px;
+    gap: 2px;
+    border-radius: 5px;
+    overflow: hidden;
+  }
+  #arbitrade-summary-mockups .maz-track > span:nth-child(1) { flex: 14; background: #438874; }
+  #arbitrade-summary-mockups .maz-track > span:nth-child(2) { flex: 6; background: #b66f7c; }
+  #arbitrade-summary-mockups .maz-track > span:nth-child(3) { flex: 2; background: #a7b4b9; }
+  #arbitrade-summary-mockups .maz-counts { display: flex; flex-wrap: wrap; gap: 2px 12px; font-variant-numeric: tabular-nums; }
+  #arbitrade-summary-mockups .maz-up { color: var(--maz-green); }
+  #arbitrade-summary-mockups .maz-down { color: var(--maz-red); }
+  #arbitrade-summary-mockups .maz-chip {
+    inline-size: fit-content;
+    border-radius: 4px;
+    padding: 1px 7px;
+    background: var(--maz-ice);
+    font-size: 11.5px;
+    font-weight: 650;
+    white-space: nowrap;
+  }
+  #arbitrade-summary-mockups .maz-caption { display: flex; align-items: center; flex-wrap: wrap; gap: 3px 8px; margin-block: 7px 8px; }
+  #arbitrade-summary-mockups .maz-list { margin-block-start: 5px; }
+  #arbitrade-summary-mockups .maz-event,
+  #arbitrade-summary-mockups .maz-report { border-block-start: 1px solid var(--maz-line); }
+  #arbitrade-summary-mockups .maz-report { margin-block-start: 8px; }
+  #arbitrade-summary-mockups summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 7px;
+    min-block-size: 44px;
+    list-style: none;
+    cursor: var(--interactive-cursor, pointer);
+  }
+  #arbitrade-summary-mockups summary::-webkit-details-marker { display: none; }
+  #arbitrade-summary-mockups .maz-report summary { padding-inline: 12px; font-weight: 650; }
+  #arbitrade-summary-mockups summary > i, #arbitrade-summary-mockups summary > svg { flex: none; inline-size: 15px; block-size: 15px; }
+  #arbitrade-summary-mockups details[open] > summary > :last-child { rotate: 180deg; }
+  #arbitrade-summary-mockups .maz-row-copy { display: grid; gap: 0; flex: 1; min-inline-size: 0; }
+  #arbitrade-summary-mockups .maz-ticker { font-weight: 750; letter-spacing: .025em; }
+  #arbitrade-summary-mockups .maz-tone {
+    padding: 2px 6px;
+    border-radius: 4px;
+    color: var(--maz-green);
+    background: var(--maz-green-surface);
+    font-size: 11.5px;
+    white-space: nowrap;
+  }
+  #arbitrade-summary-mockups .maz-priority {
+    margin-block: 6px;
+    padding-inline: 8px;
+    border: 0;
+    border-inline-start: 3px solid #aa5f6f;
+    border-radius: 4px;
+    background: var(--maz-red-surface);
+  }
+  #arbitrade-summary-mockups .maz-priority summary { min-block-size: 61px; }
+  #arbitrade-summary-mockups .maz-priority-label { color: var(--maz-red); font-size: 11.5px; font-weight: 650; }
+  #arbitrade-summary-mockups .maz-detail { padding: 0 0 8px; color: var(--maz-muted); }
+  #arbitrade-summary-mockups .maz-report .maz-detail { margin: 0; padding: 0 12px 12px; }
+  #arbitrade-summary-mockups .maz-quiet { padding-block: 9px; border-block-start: 1px solid var(--maz-line); }
+  #arbitrade-summary-mockups .maz-demo-label { display: block; margin: 6px 2px 0; color: #143c55; font-size: 11px; }
+</style>
+
+<div id="arbitrade-summary-mockups" class="viz-carousel viz-dotted-background" aria-label="Market analysis card proposals">
+  <section class="maz-stage" data-variant="Market snapshot" aria-label="Market snapshot proposal">
+    <div class="maz-rail">
+      <article class="maz-panel" id="maz-snapshot" aria-label="Market snapshot">
+        <header class="maz-header">
+          <h3>Market analysis</h3>
+          <time>As of today at 4:10 p.m. ET</time>
+        </header>
+        <div class="maz-body">
+          <div class="maz-callout">
+            <p class="maz-call">Review longs</p>
+            <p>SPY’s weekly trend <strong class="maz-support">supports longs</strong></p>
+          </div>
+          <div class="maz-breadth">
+            <p class="maz-section-label">Watchlist breadth</p>
+            <div class="maz-track" aria-hidden="true"><span></span><span></span><span></span></div>
+            <p class="maz-counts"><span class="maz-up">14 up</span><span class="maz-down">6 down</span><span>2 flat</span></p>
+          </div>
+        </div>
+        <details class="maz-report">
+          <summary>Read full summary <i data-lucide="chevron-down" aria-hidden="true"></i></summary>
+          <p class="maz-detail">SPY closed above its rising 30-week average, and most of the watchlist advanced. CAT, JPM and XOM remain in range. MSFT closed back below its breakout pivot.</p>
+        </details>
+      </article>
+      <span class="maz-demo-label">Illustrative data</span>
+    </div>
+  </section>
+
+  <section class="maz-stage" data-variant="Top setups" aria-label="Top setups proposal" hidden>
+    <div class="maz-rail">
+      <article class="maz-panel" id="maz-setups" aria-label="Top setups">
+        <header class="maz-header">
+          <h3>Market analysis</h3>
+          <time>As of today at 4:10 p.m. ET</time>
+        </header>
+        <div class="maz-body">
+          <p class="maz-section-label">Top setups</p>
+          <div class="maz-list">
+            <details class="maz-event" name="maz-setup-detail">
+              <summary><span class="maz-row-copy"><span class="maz-ticker">CAT</span><span class="maz-muted">Breakout confirmed</span></span><span class="maz-tone">In range</span><i data-lucide="chevron-down" aria-hidden="true"></i></summary>
+              <p class="maz-detail">Volume confirmed the breakout. The report’s cutoff quote was inside the entry range.</p>
+            </details>
+            <details class="maz-event" name="maz-setup-detail">
+              <summary><span class="maz-row-copy"><span class="maz-ticker">JPM</span><span class="maz-muted">Retest held</span></span><span class="maz-tone">In range</span><i data-lucide="chevron-down" aria-hidden="true"></i></summary>
+              <p class="maz-detail">The latest completed close held above the pivot after a retest.</p>
+            </details>
+            <details class="maz-event" name="maz-setup-detail">
+              <summary><span class="maz-row-copy"><span class="maz-ticker">XOM</span><span class="maz-muted">Breakout confirmed</span></span><span class="maz-tone">In range</span><i data-lucide="chevron-down" aria-hidden="true"></i></summary>
+              <p class="maz-detail">An earlier breakout remains in range at this report’s cutoff.</p>
+            </details>
+          </div>
+          <p class="maz-quiet" hidden>No checked setups in range.</p>
+          <div class="maz-caption"><span class="maz-chip">Review longs</span><span class="maz-muted">SPY’s weekly trend supports longs</span></div>
+        </div>
+        <details class="maz-report">
+          <summary>Read full summary <i data-lucide="chevron-down" aria-hidden="true"></i></summary>
+          <p class="maz-detail">SPY closed above its rising 30-week average, and most of the watchlist advanced. CAT, JPM and XOM remain in range. MSFT closed back below its breakout pivot.</p>
+        </details>
+      </article>
+      <span class="maz-demo-label">Illustrative data</span>
+    </div>
+  </section>
+
+  <section class="maz-stage" data-variant="What changed" aria-label="What changed proposal" hidden>
+    <div class="maz-rail">
+      <article class="maz-panel" id="maz-changes" aria-label="What changed">
+        <header class="maz-header">
+          <h3>Market analysis</h3>
+          <time>As of today at 4:10 p.m. ET</time>
+        </header>
+        <div class="maz-body">
+          <p class="maz-section-label">Latest completed close</p>
+          <div class="maz-list">
+            <details class="maz-event maz-priority" name="maz-change-detail">
+              <summary><span class="maz-row-copy"><span class="maz-priority-label">Failed breakout</span><span><span class="maz-ticker">MSFT</span> <span class="maz-muted">closed below its pivot</span></span></span><i data-lucide="chevron-down" aria-hidden="true"></i></summary>
+              <p class="maz-detail">The completed daily close invalidated the tracked long setup.</p>
+            </details>
+            <details class="maz-event" name="maz-change-detail">
+              <summary><span class="maz-row-copy"><span class="maz-ticker">JPM</span><span class="maz-muted">Held breakout pivot</span></span><span class="maz-tone">Retest held</span><i data-lucide="chevron-down" aria-hidden="true"></i></summary>
+              <p class="maz-detail">The completed daily close held the pivot and the cutoff quote remained in range.</p>
+            </details>
+          </div>
+          <p class="maz-quiet" hidden>No new setup alerts.</p>
+          <div class="maz-caption"><span class="maz-chip">Review longs</span><span class="maz-muted">SPY’s weekly trend supports longs</span></div>
+        </div>
+        <details class="maz-report">
+          <summary>Read full summary <i data-lucide="chevron-down" aria-hidden="true"></i></summary>
+          <p class="maz-detail">SPY closed above its rising 30-week average, and most of the watchlist advanced. CAT, JPM and XOM remain in range. MSFT closed back below its breakout pivot.</p>
+        </details>
+      </article>
+      <span class="maz-demo-label">Illustrative data</span>
+    </div>
+  </section>
+</div>
+
+<script>
+  if (globalThis.Tweak) {
+    const snapshot = document.getElementById('maz-snapshot');
+    const snapshotState = { showBreadth: true };
+    const snapshotTweak = new Tweak({ container: snapshot, onChange: () => {
+      snapshot.querySelector('.maz-breadth').hidden = !snapshotState.showBreadth;
+    } });
+    snapshotTweak.addToggle(snapshotState, 'showBreadth', { label: 'Watchlist breadth' });
+
+    const setups = document.getElementById('maz-setups');
+    const setupState = { setupCount: 3 };
+    const setupRows = [...setups.querySelectorAll('.maz-event')];
+    const setupTweak = new Tweak({ container: setups, onChange: () => {
+      setupRows.forEach((row, index) => { row.hidden = index >= setupState.setupCount; });
+      setups.querySelector('.maz-quiet').hidden = setupState.setupCount > 0;
+    } });
+    setupTweak.addSlider(setupState, 'setupCount', { min: 0, max: 3, label: 'Qualifying setups' });
+
+    const changes = document.getElementById('maz-changes');
+    const changeState = { hasAlerts: true };
+    const changeTweak = new Tweak({ container: changes, onChange: () => {
+      changes.querySelector('.maz-list').hidden = !changeState.hasAlerts;
+      changes.querySelector('.maz-quiet').hidden = changeState.hasAlerts;
+    } });
+    changeTweak.addToggle(changeState, 'hasAlerts', { label: 'New setup alerts' });
+  }
+</script>

@@ -1,0 +1,346 @@
+<div id="arb-mobile-backtest">
+  <style>
+    #arb-mobile-backtest .bt-stage {padding:14px 6px 6px;display:grid;justify-items:center}
+    #arb-mobile-backtest .bt-stage[hidden],#arb-mobile-backtest .phone [hidden]{display:none!important}
+    #arb-mobile-backtest .phone {color-scheme:light;--paper:#faf8f2;--ink:#202b26;--muted:#52665c;--green:#084c3d;--line:#d5d8cb;--sage:#e6eedf;--red:#813b4e;--gap:16px;position:relative;isolation:isolate;display:grid;grid-template-rows:50px minmax(0,1fr) 63px;width:min(100%,390px);height:743px;box-sizing:border-box;overflow:hidden;text-align:left;background:var(--paper);color:var(--ink);border:1px solid #bdc9b9;border-radius:17px;box-shadow:0 5px 20px #15342812;font:14px/1.35 'Adwaita Sans',system-ui,sans-serif;font-variant-numeric:tabular-nums}
+    #arb-mobile-backtest .phone * {box-sizing:border-box}
+    #arb-mobile-backtest .phone :is(p,h2,h3,h4,figure,dl,dd,ol){margin:0}
+    #arb-mobile-backtest .phone :is(button,input,select,summary){font:inherit;color:inherit}
+    #arb-mobile-backtest .phone button {background:none;border:0;padding:0;text-align:inherit}
+    #arb-mobile-backtest .phone :is(button,select,summary){cursor:pointer}
+    #arb-mobile-backtest .phone .mast {display:flex;align-items:center;justify-content:space-between;padding:0 16px;background:var(--green);color:var(--paper)}
+    #arb-mobile-backtest .mast img {width:118px;display:block}
+    #arb-mobile-backtest .mast .mode {display:inline-flex;align-items:center;gap:7px;padding:5px 10px;border-radius:5px;background:#f1ebdd;color:var(--green);font-size:13px}
+    #arb-mobile-backtest .phone .body {padding:17px var(--gap) 12px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+    #arb-mobile-backtest .phone .eyeline,#arb-mobile-backtest .phone .between {display:flex;align-items:center;justify-content:space-between;gap:8px}
+    #arb-mobile-backtest .phone .eyeline {color:var(--muted);font-size:11px;letter-spacing:.035em;min-height:17px}
+    #arb-mobile-backtest .phone .kicker {color:var(--green);font-weight:750;letter-spacing:.13em;text-transform:uppercase}
+    #arb-mobile-backtest .phone h2,#arb-mobile-backtest .phone h3,#arb-mobile-backtest .phone .display {font-family:'C059','Palatino Linotype',Georgia,serif;color:var(--green);font-weight:400}
+    #arb-mobile-backtest .phone h2 {font-size:33px;line-height:1.1;letter-spacing:-.045em;margin:6px 0 12px}
+    #arb-mobile-backtest .phone h3 {font-size:21px;line-height:1.2;letter-spacing:-.03em}
+    #arb-mobile-backtest .phone .scope {width:100%;display:flex;align-items:center;gap:9px;min-height:40px;padding:7px 10px;border:1px solid #bdcabb;border-radius:6px;color:var(--green);background:#f0f1e6;font-size:13px;font-weight:650}
+    #arb-mobile-backtest .phone .scope svg {width:16px;height:16px;flex:none}
+    #arb-mobile-backtest .phone .scope .trailing{margin-left:auto;color:var(--muted);font-size:12px;font-weight:500}
+    #arb-mobile-backtest .phone .selectors {display:grid;grid-template-columns:1fr 1fr;gap:7px}
+    #arb-mobile-backtest .phone .selectors .scope{gap:5px}
+    #arb-mobile-backtest .phone .selectors select {width:100%;padding:5px 4px 5px 8px;border:1px solid #bdcabb;border-radius:6px;background:#f0f1e6;color:var(--green);font-size:13px;font-weight:650;min-height:40px}
+    #arb-mobile-backtest .phone .score {margin:15px 0 18px;padding:13px 14px 10px;border-radius:8px;background:#e4eddf;color:var(--green)}
+    #arb-mobile-backtest .phone .score .category,#arb-mobile-backtest .phone .category {font-size:11px;text-transform:uppercase;letter-spacing:.1em;font-weight:720}
+    #arb-mobile-backtest .phone .score h3 {font-size:23px;margin:0 0 4px}
+    #arb-mobile-backtest .phone .score-main {margin:8px 0 7px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+    #arb-mobile-backtest .phone .big {font:48px/.95 'C059',Georgia,serif;letter-spacing:-.055em}
+    #arb-mobile-backtest .phone .big small {font:21px Georgia,serif;letter-spacing:-.04em}
+    #arb-mobile-backtest .phone .score-main strong {font-size:16px;margin-left:5px;font-weight:560;white-space:nowrap}
+    #arb-mobile-backtest .phone .stamp {height:30px;display:flex;gap:3px;align-items:stretch}
+    #arb-mobile-backtest .phone .stamp i {width:6px;background:#b5c8b1;border-radius:2px}
+    #arb-mobile-backtest .phone .stamp i.on {background:var(--green)}
+    #arb-mobile-backtest .phone .score-note {border-top:1px solid #c4d4be;padding-top:7px;font-size:12px;color:#3d594b}
+    #arb-mobile-backtest .phone .soft {color:var(--muted);font-size:12px}
+    #arb-mobile-backtest .phone .listhead,#arb-mobile-backtest .phone .signalrow {display:grid;grid-template-columns:minmax(83px,1fr) 46px 63px 58px 12px;gap:5px;align-items:center;text-align:right;width:100%}
+    #arb-mobile-backtest .phone .listhead {color:var(--muted);font-size:11px;padding:7px 2px 4px;border-bottom:1px solid var(--line)}
+    #arb-mobile-backtest .phone .listhead span:first-child,#arb-mobile-backtest .phone .signalrow .identity{text-align:left}
+    #arb-mobile-backtest .phone .signalrow {min-height:46px;border-bottom:1px solid var(--line);padding:5px 2px;font-size:13px;font-weight:650}
+    #arb-mobile-backtest .phone .signalrow:hover,#arb-mobile-backtest .phone .symbol-row:hover{background:#edf1e6}
+    #arb-mobile-backtest .phone .identity {display:flex;flex-direction:column;gap:1px}
+    #arb-mobile-backtest .phone .identity small {font-size:11px;font-weight:400;color:var(--muted)}
+    #arb-mobile-backtest .phone .spark {width:46px;height:25px}
+    #arb-mobile-backtest .phone .pos {color:var(--green)}
+    #arb-mobile-backtest .phone .neg {color:var(--red)}
+    #arb-mobile-backtest .phone .arrow {font-size:18px;color:var(--muted);font-weight:400}
+    #arb-mobile-backtest .phone details {margin-top:8px;color:var(--muted);font-size:12px}
+    #arb-mobile-backtest .phone summary {min-height:35px;align-content:center;font-weight:550;color:var(--green)}
+    #arb-mobile-backtest .phone details p {padding:0 0 7px}
+    #arb-mobile-backtest .phone footer {display:grid;grid-template-columns:repeat(4,1fr);align-items:center;border-top:1px solid var(--line);background:var(--paper);padding:3px 5px 5px}
+    #arb-mobile-backtest .phone footer span {display:grid;justify-items:center;align-content:center;gap:3px;font-size:11px;line-height:14px;color:var(--muted);height:47px;margin-inline:5px;border-radius:9px}
+    #arb-mobile-backtest .phone footer :is(svg,img) {width:20px;height:20px}
+    #arb-mobile-backtest .phone footer .active {background:#c1dabc;color:var(--green);font-weight:720}
+    #arb-mobile-backtest .phone .subhead {display:flex;align-items:baseline;justify-content:space-between;gap:6px;margin-bottom:4px}
+    #arb-mobile-backtest .phone .switch {display:flex;margin:15px 0 12px;padding:3px;background:#e9eade;border:1px solid #d2d8cb;border-radius:7px}
+    #arb-mobile-backtest .phone .switch button {flex:1;min-height:33px;text-align:center;border-radius:4px;color:var(--muted);font-size:13px;font-weight:600}
+    #arb-mobile-backtest .phone .switch button[aria-pressed=true]{color:var(--paper);background:var(--green)}
+    #arb-mobile-backtest .phone .rule {width:100%;min-height:79px;padding:10px;border-bottom:1px solid var(--line);border-left:3px solid transparent}
+    #arb-mobile-backtest .phone .rule[aria-pressed=true] {background:#e6eedf;border-left-color:var(--green)}
+    #arb-mobile-backtest .phone .rule strong {font-size:14px;color:var(--ink)}
+    #arb-mobile-backtest .phone .rule .between>b {font-size:15px;color:var(--green)}
+    #arb-mobile-backtest .phone .track {height:7px;background:#d7ded3;border-radius:2px;margin:8px 0 5px}
+    #arb-mobile-backtest .phone .track i {display:block;height:100%;border-radius:2px;background:#43785f}
+    #arb-mobile-backtest .phone .rule[aria-pressed=true] .track i{background:var(--green)}
+    #arb-mobile-backtest .phone .baseline {display:flex;justify-content:space-between;align-items:center;padding:9px 0 0;font-size:12px;color:var(--muted)}
+    #arb-mobile-backtest .phone .rule-detail {margin:15px 0 0;border-top:1px solid var(--line);padding:12px 0 0}
+    #arb-mobile-backtest .phone .rule-detail p {margin:5px 0 0;font-size:13px}
+    #arb-mobile-backtest .phone .tagrow {display:flex;gap:5px;flex-wrap:wrap;margin:9px 0 0}
+    #arb-mobile-backtest .phone .tag{border:1px solid #c5d3c3;border-radius:3px;padding:3px 5px;font-size:11px;color:var(--green);background:#eef2e8}
+    #arb-mobile-backtest .phone .replay-head {margin:13px 0 5px}
+    #arb-mobile-backtest .phone .replay-head b {color:var(--green);font-size:15px}
+    #arb-mobile-backtest .phone .candle-chart {width:100%;height:auto;display:block}
+    #arb-mobile-backtest .phone .chart-wrap {margin:5px 0 12px;padding:6px 0;background:#f1f0e7;border:1px solid #d5d9ca;border-radius:6px}
+    #arb-mobile-backtest .phone .facts {display:grid;grid-template-columns:1fr 1fr;gap:10px 14px;margin:9px 0 12px}
+    #arb-mobile-backtest .phone .facts div {padding-top:7px;border-top:1px solid var(--line)}
+    #arb-mobile-backtest .phone .facts dt {font-size:11px;color:var(--muted)}
+    #arb-mobile-backtest .phone .facts dd {font-size:16px;font-weight:640;margin-top:3px}
+    #arb-mobile-backtest .phone .widebtn {display:flex;width:100%;align-items:center;justify-content:center;gap:8px;min-height:44px;background:var(--green);color:var(--paper);font-weight:620;border-radius:6px;font-size:14px}
+    #arb-mobile-backtest .phone .pager {display:flex;align-items:center;justify-content:space-between;margin:4px 0;gap:6px;font-size:12px;color:var(--muted)}
+    #arb-mobile-backtest .phone .pager button {min-height:40px;color:var(--green);font-weight:620}
+    #arb-mobile-backtest .phone button:disabled {opacity:.42;cursor:default}
+    #arb-mobile-backtest .phone .empty {padding:24px 6px 26px;color:var(--muted)}
+    #arb-mobile-backtest .phone .empty h3 {margin-bottom:7px}
+    #arb-mobile-backtest .phone .sheet {position:absolute;z-index:2;inset:50px 0 63px;background:var(--paper);padding:15px var(--gap);overflow:auto}
+    #arb-mobile-backtest .phone .sheet-bar{display:flex;align-items:center;gap:9px;margin:0 0 11px}
+    #arb-mobile-backtest .phone .back {color:var(--green);min-height:40px;min-width:44px;font-size:14px;font-weight:600}
+    #arb-mobile-backtest .phone input {width:100%;min-height:42px;padding:8px 10px;border:1px solid #aabbaa;border-radius:5px;background:white;color:var(--ink)}
+    #arb-mobile-backtest .phone .sheet h4 {padding:15px 0 6px;font-size:12px;letter-spacing:.03em;color:var(--muted);border-bottom:1px solid var(--line)}
+    #arb-mobile-backtest .phone .symbol-row {display:flex;width:100%;align-items:center;justify-content:space-between;gap:10px;min-height:44px;border-bottom:1px solid var(--line);font-size:13px}
+    #arb-mobile-backtest .phone .symbol-row small{font-size:11px;color:var(--muted);text-align:right}
+    #arb-mobile-backtest .phone .sheet .sheet-replay h2 {margin-bottom:6px}
+    @media(max-width:365px){#arb-mobile-backtest .bt-stage{padding-inline:0}#arb-mobile-backtest .phone{--gap:12px;height:747px;border-radius:10px}#arb-mobile-backtest .phone .listhead,#arb-mobile-backtest .phone .signalrow{grid-template-columns:minmax(67px,1fr) 38px 56px 55px 8px;gap:3px}#arb-mobile-backtest .phone .spark{width:38px}#arb-mobile-backtest .phone h2{font-size:30px}#arb-mobile-backtest .phone .score-main strong{font-size:14px}#arb-mobile-backtest .phone .big{font-size:43px}}
+    @media(pointer:coarse){#arb-mobile-backtest .phone :is(.scope,.pager button,.switch button,summary){min-height:44px}}
+  </style>
+  <div class="viz-carousel viz-dotted-background" aria-label="Mobile Backtest designs">
+    <section class="bt-stage" data-variant="Setup outcomes" aria-label="Setup outcomes"><div class="phone" data-view="outcomes" aria-label="Backtest setup outcomes"></div></section>
+    <section class="bt-stage" data-variant="Filter comparison" aria-label="Filter comparison" hidden><div class="phone" data-view="rules" aria-label="Backtest filter comparison"></div></section>
+    <section class="bt-stage" data-variant="Signal replay" aria-label="Signal replay" hidden><div class="phone" data-view="replay" aria-label="Backtest signal replay"></div></section>
+  </div>
+  <template id="bt-chrome">
+    <header class="mast"><img alt="arbitrade" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgLTgxIDM5MiA4NSIgcm9sZT0iaW1nIj4KICA8dGl0bGU+YXJiaXRyYWRlPC90aXRsZT4KICA8cmVjdCB4PSIwIiB5PSItODEiIHdpZHRoPSIzOTIiIGhlaWdodD0iODUiIGZpbGw9IiMwODRjM2QiLz4KICA8ZGVmcz4KICAgIDxnIGlkPSJjdXQwIj4KICAgICAgPHBvbHlnb24gcG9pbnRzPSItMTMsLTIgLTksLTggOCwtOCAxMywtMiAwLDExIiBmaWxsPSIjYWFkYmYxIiAvPgogICAgICA8cG9seWdvbiBwb2ludHM9Ii05LC04IC03LC0yIC0xMywtMiIgZmlsbD0iI2Y5ZmZmZiIgLz4KICAgICAgPHBvbHlnb24gcG9pbnRzPSItOSwtOCAtNCwtOCAtNywtMiIgZmlsbD0iI2FhZGJmMSIgLz4KICAgICAgPHBvbHlnb24gcG9pbnRzPSItNCwtOCAtMiwtMiAtNywtMiIgZmlsbD0iI2Q3ZjVmZiIgLz4KICAgICAgPHBvbHlnb24gcG9pbnRzPSItNCwtOCAzLC04IC0yLC0yIiBmaWxsPSIjOGZjNGRkIiAvPgogICAgICA8cG9seWdvbiBwb2ludHM9IjMsLTggNCwtMiAtMiwtMiIgZmlsbD0iI2Y5ZmZmZiIgLz4KICAgICAgPHBvbHlnb24gcG9pbnRzPSIzLC04IDgsLTggNCwtMiIgZmlsbD0iIzQxN2ZhNyIgLz4KICAgICAgPHBvbHlnb24gcG9pbnRzPSI4LC04IDksLTIgNCwtMiIgZmlsbD0iI2FhZGJmMSIgLz4KICAgICAgPHBvbHlnb24gcG9pbnRzPSI4LC04IDEzLC0yIDksLTIiIGZpbGw9IiM2NWEyY2IiIC8+CiAgICAgIDxwb2x5Z29uIHBvaW50cz0iLTEzLC0yIC03LC0yIDAsMTEiIGZpbGw9IiM4ZmM0ZGQiIC8+CiAgICAgIDxwb2x5Z29uIHBvaW50cz0iLTcsLTIgLTIsLTIgMCwxMSIgZmlsbD0iIzY1YTJjYiIgLz4KICAgICAgPHBvbHlnb24gcG9pbnRzPSItMiwtMiA0LC0yIDAsMTEiIGZpbGw9IiNmOWZmZmYiIC8+CiAgICAgIDxwb2x5Z29uIHBvaW50cz0iNCwtMiA5LC0yIDAsMTEiIGZpbGw9IiNhYWRiZjEiIC8+CiAgICAgIDxwb2x5Z29uIHBvaW50cz0iOSwtMiAxMywtMiAwLDExIiBmaWxsPSIjNDE3ZmE3IiAvPgogICAgICA8cGF0aCB0cmFuc2Zvcm09InRyYW5zbGF0ZSg4IC04KSByb3RhdGUoMCkgc2NhbGUoNSkiIGQ9Ik0wIC0xIFEuMDkgLS4xMiAuODMgMCBRLjA5IC4wOSAwIDEgUS0uMDkgLjA5IC0uODMgMCBRLS4wOSAtLjEyIDAgLTFaIiBmaWxsPSIjQjREOEVBIiAvPgogICAgICA8cGF0aCB0cmFuc2Zvcm09InRyYW5zbGF0ZSg4IC04KSByb3RhdGUoMCkgc2NhbGUoMy44KSIgZD0iTTAgLTEgUS4wOSAtLjEyIC44MyAwIFEuMDkgLjA5IDAgMSBRLS4wOSAuMDkgLS44MyAwIFEtLjA5IC0uMTIgMCAtMVoiIGZpbGw9IndoaXRlIiAvPgogICAgPC9nPgogIDwvZGVmcz4KICA8ZyBmaWxsPSIjZjFlYmRkIiBjb2xvcj0iI2YxZWJkZCI+CiAgICA8ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgwLjAgMCkiPgogICAgICA8cGF0aCBmaWxsLXJ1bGU9ImV2ZW5vZGQiIGQ9Ik00NS4xOSAtMzEuOTdDNDUuMTkgLTM4LjM0IDQ0LjA5IC00MS41OCA0MS4xOSAtNDMuOThDMzcuODkgLTQ2LjY5IDMzLjAwIC00OC4wMCAyNi41OSAtNDguMDBDMTUuMzAgLTQ4LjAwIDcuMDkgLTQyLjY5IDcuMDkgLTM1LjMxQzcuMDkgLTMxLjU4IDkuMzkgLTI5LjE0IDEyLjg5IC0yOS4xNEMxNi4wOSAtMjkuMTQgMTguMzAgLTMxLjI3IDE4LjMwIC0zNC4zMEMxOC4zMCAtMzUuNjEgMTcuODAgLTM3LjAzIDE2LjgwIC0zOC40NEMxNi4xOSAtMzkuMTQgMTYuMDkgLTM5LjM0IDE2LjA5IC0zOS44NkMxNi4wOSAtNDEuODggMjAuMDkgLTQzLjY5IDI0Ljg5IC00My42OUMyOC4wOSAtNDMuNjkgMzEuNTkgLTQyLjY5IDMzLjE5IC00MS4xN0MzNS4wOSAtMzkuNTUgMzUuODAgLTM3LjEyIDM1LjgwIC0zMi41OEwzNS44MCAtMjguNjRDMjUuMzkgLTI2LjgzIDIyLjA5IC0yNi4wMiAxNy4xOSAtMjQuMDlDOC41MCAtMjAuODYgNC4zOSAtMTYuMjIgNC4zOSAtOS43NUM0LjM5IC0yLjUwIDEwLjAwIDIuMDAgMTguODkgMi4wMEMyNS44MCAyLjAwIDMyLjAwIC0wLjgwIDM2LjMwIC01LjkyQzM3Ljg5IC0xLjAwIDQwLjM5IDEuMDAgNDUuMDkgMS4wMEM0OS41OSAxLjAwIDU0LjMwIC0xLjg5IDU0LjMwIC00LjgwQzU0LjMwIC01LjUwIDUzLjg5IC02LjAwIDUzLjMwIC02LjAwQzUyLjg5IC02LjAwIDUyLjUwIC01Ljg5IDUxLjgwIC01LjU5QzUwLjM5IC01LjAwIDQ5LjgwIC00Ljg5IDQ5LjAwIC00Ljg5QzQ2LjE5IC00Ljg5IDQ1LjE5IC02LjY5IDQ1LjE5IC0xMS44MFpNMzUuODAgLTE5LjY5QzM1LjgwIC0xMy42OSAzNS41MCAtMTIuMzAgMzMuODAgLTkuNjlDMzEuMzAgLTUuODAgMjYuODAgLTMuMzAgMjIuMzkgLTMuMzBDMTcuODAgLTMuMzAgMTQuNTAgLTYuNTkgMTQuNTAgLTExLjA5QzE0LjUwIC0xNS4zMCAxNi41OSAtMTguMzAgMjEuMDAgLTIwLjM5QzI0LjA5IC0yMS44MCAyOC4wMCAtMjIuODAgMzUuODAgLTI0LjA5Wk01Ni4wMCAwLjAwIiAvPgogICAgPC9nPgogICAgPGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNTIuMCAwKSI+CiAgICAgIDxwYXRoIGZpbGwtcnVsZT0iZXZlbm9kZCIgZD0iTTE5LjgwIC00Ni40OEwyLjA5IC00NS4zOUwyLjA5IC00MS4xMUw2LjE5IC00MS4xMUMxMC4wMCAtNDEuMDAgMTAuNTAgLTQwLjQxIDEwLjUwIC0zNi4xMUwxMC41MCAtNy41OEMxMC4zOSAtNi4wOCAxMC4zMCAtNS40OCA5Ljg5IC00Ljk4QzkuMTkgLTQuMDkgNy4xOSAtMy42OSAyLjg5IC0zLjU5TDIuNTAgLTMuNTlMMi41MCAwLjAwTDI5LjE5IDAuMDBMMjkuMTkgLTMuNTlMMjcuMzkgLTMuNTlDMjAuNjkgLTMuNzggMTkuODAgLTQuMjggMTkuODAgLTcuODhMMTkuODAgLTEzLjI3QzE5Ljg5IC0zMC4wMyAyNS44OSAtNDIuODAgMzMuNjkgLTQzLjIwQzMyLjMwIC00MS42MSAzMS44OSAtNDAuNjEgMzEuODkgLTM4LjcwQzMxLjg5IC0zNS41MiAzNC4xOSAtMzMuMjIgMzcuMzkgLTMzLjIyQzQxLjA5IC0zMy4yMiA0My41MCAtMzUuOTIgNDMuNTAgLTM5LjkxQzQzLjUwIC00NC44MCA0MC4wOSAtNDguMDAgMzQuODAgLTQ4LjAwQzI4LjUwIC00OC4wMCAyMy4wOSAtNDMuMDAgMTkuODAgLTM0LjEyWk00NC4wMCAwLjAwIiAvPgogICAgPC9nPgogICAgPGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoOTMuMCAwKSI+CiAgICAgIDxwYXRoIGZpbGwtcnVsZT0iZXZlbm9kZCIgZD0iTTE4LjAwIC03NC4wMEwwLjgwIC03Mi44OUwwLjgwIC02OC41M0w0LjMwIC02OC41M0M4LjA5IC02OC40NCA4LjU5IC02Ny44MyA4LjU5IC02My40NUw4LjU5IC04UTguNTkgLTMuOCA0LjggLTMuNkwyLjQgLTMuNVExLjcgLTMuNDUgMS43IC0yLjdMMS43IC0uOFExLjcgMCAyLjYgMEwxNS42IDBRMTYuNCAwIDE2LjUgLS45TDE2LjcgLTMuMVExNi44IC00IDE4LjEwIC0yLjUwQzE5LjU5IC0wLjUwIDI0LjMwIDIuMDAgMzAuNTAgMi4wMEM0Mi44OSAyLjAwIDUyLjAwIC04LjY2IDUyLjAwIC0yMy4zMEM1Mi4wMCAtMzcuODQgNDMuNTkgLTQ4LjAwIDMxLjU5IC00OC4wMEMyNS41MCAtNDguMDAgMjEuODAgLTQ1Ljg5IDE4LjAwIC00MC4xN1pNMjkuODAgLTQyLjg5QzM3LjMwIC00Mi44OSA0MS41MCAtMzUuNTIgNDEuNTAgLTIyLjMwQzQxLjUwIC05LjQ3IDM3LjM5IC0yLjMwIDMwLjA5IC0yLjMwQzIyLjE5IC0yLjMwIDE3LjUwIC05LjY3IDE3LjUwIC0yMi4wOUMxNy41MCAtMzUuNjIgMjEuODAgLTQyLjg5IDI5LjgwIC00Mi44OVpNNTYuMDAgMC4wMCIgLz4KICAgIDwvZz4KICAgIDxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDE0NS4wIDApIj4KICAgICAgPHBhdGggZD0iTTIwLjU5IC00Ni42N0wxLjgwIC00NS41NkwxLjgwIC00MS4yN0w2Ljg5IC00MS4yN0MxMC42OSAtNDEuMTYgMTEuMTkgLTQwLjU2IDExLjE5IC0zNi4yNUwxMS4xOSAtNy42MUMxMS4wOSAtNi4wOSAxMS4wMCAtNS41MCAxMC41OSAtNS4wMEM5Ljg5IC00LjA5IDguMDAgLTMuNjkgMy42OSAtMy41OUwzLjAwIC0zLjU5TDMuMDAgMC4wMEwyOC44OSAwLjAwTDI4Ljg5IC0zLjU5TDI4LjE5IC0zLjU5QzIxLjUwIC0zLjgwIDIwLjU5IC00LjMwIDIwLjU5IC03LjkxWiIgLz4KICAgICAgPHVzZSBocmVmPSIjY3V0MCIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTYgLTY2KSIgLz4KICAgIDwvZz4KICAgIDxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDE3My4wIDApIj4KICAgICAgPHBhdGggZmlsbC1ydWxlPSJldmVub2RkIiBkPSJNNyAtNDYgTDcgLTU4IEwxNiAtNjQgTDE2IC00NyBMMjUgLTQ3IEwyNSAtNDIgTDE2IC00MiBMMTYgLTEyIFExNiAtNCAyMSAtNCBRMjQgLTQgMjYgLTcgTDI4IC01IFEyNCAxIDE3IDEgUTcgMSA3IC0xMCBMNyAtNDIgTDEgLTQyIEwxIC00NiBaIiAvPgogICAgPC9nPgogICAgPGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTk5LjAgMCkiPgogICAgICA8cGF0aCBmaWxsLXJ1bGU9ImV2ZW5vZGQiIGQ9Ik0xOS44MCAtNDYuNDhMMi4wOSAtNDUuMzlMMi4wOSAtNDEuMTFMNi4xOSAtNDEuMTFDMTAuMDAgLTQxLjAwIDEwLjUwIC00MC40MSAxMC41MCAtMzYuMTFMMTAuNTAgLTcuNThDMTAuMzkgLTYuMDggMTAuMzAgLTUuNDggOS44OSAtNC45OEM5LjE5IC00LjA5IDcuMTkgLTMuNjkgMi44OSAtMy41OUwyLjUwIC0zLjU5TDIuNTAgMC4wMEwyOS4xOSAwLjAwTDI5LjE5IC0zLjU5TDI3LjM5IC0zLjU5QzIwLjY5IC0zLjc4IDE5LjgwIC00LjI4IDE5LjgwIC03Ljg4TDE5LjgwIC0xMy4yN0MxOS44OSAtMzAuMDMgMjUuODkgLTQyLjgwIDMzLjY5IC00My4yMEMzMi4zMCAtNDEuNjEgMzEuODkgLTQwLjYxIDMxLjg5IC0zOC43MEMzMS44OSAtMzUuNTIgMzQuMTkgLTMzLjIyIDM3LjM5IC0zMy4yMkM0MS4wOSAtMzMuMjIgNDMuNTAgLTM1LjkyIDQzLjUwIC0zOS45MUM0My41MCAtNDQuODAgNDAuMDkgLTQ4LjAwIDM0LjgwIC00OC4wMEMyOC41MCAtNDguMDAgMjMuMDkgLTQzLjAwIDE5LjgwIC0zNC4xMlpNNDQuMDAgMC4wMCIgLz4KICAgIDwvZz4KICAgIDxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDIzOC4wIDApIj4KICAgICAgPHBhdGggZmlsbC1ydWxlPSJldmVub2RkIiBkPSJNNDUuMTkgLTMxLjk3QzQ1LjE5IC0zOC4zNCA0NC4wOSAtNDEuNTggNDEuMTkgLTQzLjk4QzM3Ljg5IC00Ni42OSAzMy4wMCAtNDguMDAgMjYuNTkgLTQ4LjAwQzE1LjMwIC00OC4wMCA3LjA5IC00Mi42OSA3LjA5IC0zNS4zMUM3LjA5IC0zMS41OCA5LjM5IC0yOS4xNCAxMi44OSAtMjkuMTRDMTYuMDkgLTI5LjE0IDE4LjMwIC0zMS4yNyAxOC4zMCAtMzQuMzBDMTguMzAgLTM1LjYxIDE3LjgwIC0zNy4wMyAxNi44MCAtMzguNDRDMTYuMTkgLTM5LjE0IDE2LjA5IC0zOS4zNCAxNi4wOSAtMzkuODZDMTYuMDkgLTQxLjg4IDIwLjA5IC00My42OSAyNC44OSAtNDMuNjlDMjguMDkgLTQzLjY5IDMxLjU5IC00Mi42OSAzMy4xOSAtNDEuMTdDMzUuMDkgLTM5LjU1IDM1LjgwIC0zNy4xMiAzNS44MCAtMzIuNThMMzUuODAgLTI4LjY0QzI1LjM5IC0yNi44MyAyMi4wOSAtMjYuMDIgMTcuMTkgLTI0LjA5QzguNTAgLTIwLjg2IDQuMzkgLTE2LjIyIDQuMzkgLTkuNzVDNC4zOSAtMi41MCAxMC4wMCAyLjAwIDE4Ljg5IDIuMDBDMjUuODAgMi4wMCAzMi4wMCAtMC44MCAzNi4zMCAtNS45MkMzNy44OSAtMS4wMCA0MC4zOSAxLjAwIDQ1LjA5IDEuMDBDNDkuNTkgMS4wMCA1NC4zMCAtMS44OSA1NC4zMCAtNC44MEM1NC4zMCAtNS41MCA1My44OSAtNi4wMCA1My4zMCAtNi4wMEM1Mi44OSAtNi4wMCA1Mi41MCAtNS44OSA1MS44MCAtNS41OUM1MC4zOSAtNS4wMCA0OS44MCAtNC44OSA0OS4wMCAtNC44OUM0Ni4xOSAtNC44OSA0NS4xOSAtNi42OSA0NS4xOSAtMTEuODBaTTM1LjgwIC0xOS42OUMzNS44MCAtMTMuNjkgMzUuNTAgLTEyLjMwIDMzLjgwIC05LjY5QzMxLjMwIC01LjgwIDI2LjgwIC0zLjMwIDIyLjM5IC0zLjMwQzE3LjgwIC0zLjMwIDE0LjUwIC02LjU5IDE0LjUwIC0xMS4wOUMxNC41MCAtMTUuMzAgMTYuNTkgLTE4LjMwIDIxLjAwIC0yMC4zOUMyNC4wOSAtMjEuODAgMjguMDAgLTIyLjgwIDM1LjgwIC0yNC4wOVpNNTYuMDAgMC4wMCIgLz4KICAgIDwvZz4KICAgIDxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDI4OS4wIDApIj4KICAgICAgPHBhdGggZmlsbC1ydWxlPSJldmVub2RkIiBkPSJNMzguMDAgMC43MEw1NS4zOSAwLjAwTDU1LjM5IC00LjI4TDUzLjU5IC00LjI4QzQ3Ljg5IC00LjU4IDQ3LjM5IC01LjE5IDQ3LjM5IC0xMS41Nkw0Ny4zOSAtNzQuMDBMMjcuODAgLTcyLjg5TDI3LjgwIC02OC41M0wzMy42OSAtNjguNTNDMzcuNTAgLTY4LjQ0IDM4LjAwIC02Ny44MyAzOC4wMCAtNjMuNDVMMzguMDAgLTQwLjU5QzM0LjMwIC00NS42OSAzMC4wMCAtNDguMDAgMjQuMTkgLTQ4LjAwQzEyLjg5IC00OC4wMCA0LjMwIC0zNy4xMSA0LjMwIC0yMi43M0M0LjMwIC04LjE0IDEyLjU5IDIuMDAgMjQuMTkgMi4wMEMzMC41MCAyLjAwIDM0LjgwIC0wLjY5IDM4LjAwIC02LjcyWk0yNi4xOSAtNDIuNTlDMzAuMzAgLTQyLjU5IDM0LjE5IC0zOS41NiAzNi4wMCAtMzQuOTFDMzcuMzAgLTMxLjg4IDM3Ljg5IC0yNy43MyAzNy44OSAtMjIuODBDMzcuODkgLTEwLjk3IDMzLjMwIC0zLjM5IDI2LjA5IC0zLjM5QzE5LjAwIC0zLjM5IDE0LjgwIC0xMC4wNiAxNC44MCAtMjEuMjhDMTQuODAgLTI3LjM0IDE1LjM5IC0zMS44OCAxNi42OSAtMzUuMjJDMTguMzkgLTM5Ljc3IDIyLjA5IC00Mi41OSAyNi4xOSAtNDIuNTlaTTU3LjAwIDAuMDAiIC8+CiAgICA8L2c+CiAgICA8ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgzNDIuMCAwKSI+CiAgICAgIDxwYXRoIGZpbGwtcnVsZT0iZXZlbm9kZCIgZD0iTTQ2LjUwIC0yMi4wMEM0Ni41OSAtMzcuMjUgMzguMDkgLTQ4LjAwIDI1Ljg5IC00OC4wMEMxMy4wOSAtNDguMDAgMy41MCAtMzYuNzMgMy41MCAtMjEuNDhDMy41MCAtNy4zOSAxMi41OSAyLjAwIDI2LjA5IDIuMDBDMzUuNjkgMi4wMCA0Mi4zOSAtMi42OSA0Ni41MCAtMTIuMTlMNDMuMDAgLTE0LjA5QzM4Ljg5IC02LjM5IDM0LjY5IC0zLjM5IDI4LjAwIC0zLjM5QzIyLjg5IC0zLjM5IDE5LjE5IC01LjUwIDE2LjU5IC05Ljk4QzE0LjgwIC0xMi45OCAxNC4wMCAtMTYuNDggMTQuMDkgLTIyLjAwWk0xNC4xOSAtMjYuMzBDMTQuMTkgLTI5LjQ3IDE0LjU5IC0zMS43MiAxNS41OSAtMzQuNThDMTcuNjkgLTQwLjcyIDIwLjg5IC00My42OSAyNS44MCAtNDMuNjlDMzEuODAgLTQzLjY5IDM1LjgwIC0zOC4yNyAzNS44MCAtMjkuOThDMzUuODAgLTI3LjExIDM0Ljg5IC0yNi4zMCAzMS42OSAtMjYuMzBaTTUwLjAwIDAuMDAiIC8+CiAgICA8L2c+CiAgPC9nPgo8L3N2Zz4="><span class="mode">Live <span aria-hidden="true">⌄</span></span></header>
+    <div class="body"></div>
+    <footer aria-label="Mobile workspace preview"><span><i data-lucide="list" aria-hidden="true"></i>Watchlist</span><span><i data-lucide="candlestick-chart" aria-hidden="true"></i>Chart</span><span><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xNCAtMTQgMjggMjYiIHJvbGU9ImltZyI+CiAgPHRpdGxlPmFyYml0cmFkZSBkaWFtb25kPC90aXRsZT4KICA8ZGVmcz4KICAgIDxnIGlkPSJjdXQwIj4KICAgICAgPHBvbHlnb24gcG9pbnRzPSItMTMsLTIgLTksLTggOCwtOCAxMywtMiAwLDExIiBmaWxsPSIjYWFkYmYxIiAvPgogICAgICA8cG9seWdvbiBwb2ludHM9Ii05LC04IC03LC0yIC0xMywtMiIgZmlsbD0iI2Y5ZmZmZiIgLz4KICAgICAgPHBvbHlnb24gcG9pbnRzPSItOSwtOCAtNCwtOCAtNywtMiIgZmlsbD0iI2FhZGJmMSIgLz4KICAgICAgPHBvbHlnb24gcG9pbnRzPSItNCwtOCAtMiwtMiAtNywtMiIgZmlsbD0iI2Q3ZjVmZiIgLz4KICAgICAgPHBvbHlnb24gcG9pbnRzPSItNCwtOCAzLC04IC0yLC0yIiBmaWxsPSIjOGZjNGRkIiAvPgogICAgICA8cG9seWdvbiBwb2ludHM9IjMsLTggNCwtMiAtMiwtMiIgZmlsbD0iI2Y5ZmZmZiIgLz4KICAgICAgPHBvbHlnb24gcG9pbnRzPSIzLC04IDgsLTggNCwtMiIgZmlsbD0iIzQxN2ZhNyIgLz4KICAgICAgPHBvbHlnb24gcG9pbnRzPSI4LC04IDksLTIgNCwtMiIgZmlsbD0iI2FhZGJmMSIgLz4KICAgICAgPHBvbHlnb24gcG9pbnRzPSI4LC04IDEzLC0yIDksLTIiIGZpbGw9IiM2NWEyY2IiIC8+CiAgICAgIDxwb2x5Z29uIHBvaW50cz0iLTEzLC0yIC03LC0yIDAsMTEiIGZpbGw9IiM4ZmM0ZGQiIC8+CiAgICAgIDxwb2x5Z29uIHBvaW50cz0iLTcsLTIgLTIsLTIgMCwxMSIgZmlsbD0iIzY1YTJjYiIgLz4KICAgICAgPHBvbHlnb24gcG9pbnRzPSItMiwtMiA0LC0yIDAsMTEiIGZpbGw9IiNmOWZmZmYiIC8+CiAgICAgIDxwb2x5Z29uIHBvaW50cz0iNCwtMiA5LC0yIDAsMTEiIGZpbGw9IiNhYWRiZjEiIC8+CiAgICAgIDxwb2x5Z29uIHBvaW50cz0iOSwtMiAxMywtMiAwLDExIiBmaWxsPSIjNDE3ZmE3IiAvPgogICAgICA8cGF0aCB0cmFuc2Zvcm09InRyYW5zbGF0ZSg4IC04KSByb3RhdGUoMCkgc2NhbGUoNSkiIGQ9Ik0wIC0xIFEuMDkgLS4xMiAuODMgMCBRLjA5IC4wOSAwIDEgUS0uMDkgLjA5IC0uODMgMCBRLS4wOSAtLjEyIDAgLTFaIiBmaWxsPSIjQjREOEVBIiAvPgogICAgICA8cGF0aCB0cmFuc2Zvcm09InRyYW5zbGF0ZSg4IC04KSByb3RhdGUoMCkgc2NhbGUoMy44KSIgZD0iTTAgLTEgUS4wOSAtLjEyIC44MyAwIFEuMDkgLjA5IDAgMSBRLS4wOSAuMDkgLS44MyAwIFEtLjA5IC0uMTIgMCAtMVoiIGZpbGw9IndoaXRlIiAvPgogICAgPC9nPgogIDwvZGVmcz4KICA8dXNlIGhyZWY9IiNjdXQwIiAvPgo8L3N2Zz4=" alt="">AI</span><span class="active" aria-current="page"><i data-lucide="history" aria-hidden="true"></i>Backtest</span></footer>
+    <div class="sheet" hidden></div>
+  </template>
+  <script type="application/json" id="bt-holdout-data">{"groups":{"Tech/AI":[["AAPL","Apple Inc."],["AMD","Advanced Micro Devices"],["AMZN","Amazon"],["ANT","Anthropic"],["AVGO","Broadcom"],["CBRS","Cerebras Systems"],["CRWV","CoreWeave"],["FIG","Figma"],["GOOG","Alphabet (Class C)"],["IBM","IBM"],["META","Meta Platforms"],["MSFT","Microsoft"],["MU","Micron Technology"],["NFLX","Netflix"],["NVDA","NVIDIA"],["SMCI","Super Micro Computer"],["SPCX","SpaceX"],["TSLA","Tesla"],["UBER","Uber Technologies"]],"Industrials":[["BA","The Boeing Company"],["CAT","Caterpillar Inc."],["DE","Deere & Company"],["EOSE","Eos Energy Enterprises"],["GE","GE Aerospace"],["LMT","Lockheed Martin Corporation"],["UPS","United Parcel Service, Inc."],["WM","Waste Management, Inc."]],"Financials":[["AXP","American Express Company"],["BAC","Bank of America Corporation"],["GS","The Goldman Sachs Group, Inc."],["JPM","JPMorgan Chase & Co."],["MA","Mastercard Incorporated"],["V","Visa Inc."],["WFC","Wells Fargo & Company"]],"Healthcare":[["CVS","CVS Health Corporation"],["JNJ","Johnson & Johnson"],["MRK","Merck & Co., Inc."],["MRNA","Moderna"],["PFE","Pfizer Inc."],["UNH","UnitedHealth Group Incorporated"]],"Other chart symbols":[["TTWO","Take-Two Interactive Software, Inc."],["NTDOY","Nintendo ADR"]],"Markets & benchmarks":[["^GSPC","S&P 500"],["^DJI","Dow Jones Industrial Average"],["^NDX","Nasdaq-100"],["^RUT","Russell 2000"],["XLK","State Street Technology Select Sector SPDR ETF"],["XLI","State Street Industrial Select Sector SPDR ETF"],["XLF","State Street Financial Select Sector SPDR ETF"],["XLV","State Street Health Care Select Sector SPDR ETF"],["SGOV","iShares 0\u20133 Month Treasury Bond ETF"],["SPY","State Street SPDR S&P 500 ETF Trust"]]},"counts":{"AAPL":[[26,24,21],[6,5,5],[0,0,0],[0,0,0]],"AMD":[[26,17,15],[6,2,2],[1,1,1],[0,0,0]],"IBM":[[26,18,14],[3,1,1],[1,0,1],[1,0,1]],"BA":[[26,12,10],[1,0,0],[0,0,0],[0,0,0]],"CAT":[[26,23,22],[6,4,4],[0,0,0],[0,0,0]],"DE":[[26,10,6],[0,0,0],[0,0,0],[0,0,0]],"AXP":[[26,20,18],[6,3,3],[0,0,0],[0,0,0]],"BAC":[[26,20,16],[4,3,3],[0,0,0],[0,0,0]],"JPM":[[26,19,16],[8,3,2],[0,0,0],[0,0,0]],"JNJ":[[26,24,17],[10,8,5],[0,0,0],[0,0,0]],"PFE":[[26,18,13],[0,0,0],[0,0,0],[0,0,0]],"MRK":[[26,20,15],[3,3,2],[0,0,0],[0,0,0]]},"signals":[{"ticker":"IBM","sector":"XLK","cutoff":"2025-10-24","first":"2025-08-01","end":"2025-11-21","entry":307.8,"candles":[[260.3,265.8,245.61,250.05],[251.05,255.0,241.65,242.27],[242.24,243.15,233.36,239.72],[239.57,243.68,238.65,242.09],[242.57,245.96,239.43,243.49],[240.9,249.28,238.25,248.53],[248.63,260.66,247.02,253.44],[254.02,267.87,254.0,266.4],[266.62,288.85,266.0,284.31],[286.0,293.32,279.66,288.37],[288.61,301.04,277.5,277.82],[279.79,285.45,272.55,281.28],[281.25,310.75,263.56,307.46],[307.8,319.35,301.63,307.41],[308.0,315.44,296.0,306.38],[306.82,324.9,297.59,305.69],[305.59,306.0,288.07,297.44]],"pivot":301.04,"rs":11.36,"volume":2.02,"gain":-3.366,"spy":-3.471}]}</script>
+  <script>
+    (() => {
+      const root = document.getElementById('arb-mobile-backtest')
+      const {counts, signals, groups} = JSON.parse(root.querySelector('#bt-holdout-data').textContent)
+      const daily = {"first":"2024-06-10","start":"2025-03-27","end":"2026-11-16","runs":[{"label":"20/50 baseline","maxDD":4.937,"gain":7.667,"equity":1076.67,"fills":11,"skipped":0},{"label":"Close above SMA 200","maxDD":3.911,"gain":3.677,"equity":1036.77,"fills":7,"skipped":2},{"label":"Close above EMA 200","maxDD":3.911,"gain":3.677,"equity":1036.77,"fills":7,"skipped":2}]}
+      const tickers = new Set(Object.values(groups).flat().map(item => item[0]))
+      const stockCount = Object.keys(counts).length
+      const titles = {outcomes:'Setup outcomes',rules:'Filter comparison',replay:'Signal replay'}
+      const ruleNames = ['All eligible weeks','Trend + breakout','Context + volume','Full weekly screen']
+      const ruleInfo = [
+        [],['30-week trend','12-week breakout'],
+        ['Market + sector','Strength vs SPY','Weekly volume'],
+        ['Within 5% of pivot','Clear overhead supply']
+      ]
+      const ruleDetails = ['', 'Requires a close above the flat or rising 30-week average and above the prior 12-week high.', 'Adds a favorable market and sector, improving strength against SPY, and breakout volume.', 'Also checks how far price has moved above the pivot and whether older highs sit just overhead.']
+      const states = {}
+      const phones = [...root.querySelectorAll('.phone')]
+      const date = value => new Date(value+'T12:00:00Z').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'})
+      const pct = value => (value<0?'−':'+') + Math.abs(value).toFixed(1)+'%'
+      const money = value => '$'+value.toFixed(2)
+      const rate = (n,d) => d ? (n*100/d).toFixed(0)+'%' : '—'
+      const ink = n => n < 0 ? 'neg' : 'pos'
+      const groupLabel = scope => scope === 'all' ? 'All tickers' : scope
+      const sample = (scope,isDaily=false) => scope === 'all' ? (isDaily?'1 tested':'12 tested') : (isDaily?scope==='AAPL':counts[scope]) ? 'In sample' : 'Outside sample'
+      const rowsFor = scope => signals.filter(s=>scope==='all'||s.ticker===scope)
+      function totals(scope) {
+        if (scope !== 'all') return counts[scope] || null
+        return [0,1,2,3].map(v=>[0,1,2].map(k=>Object.values(counts).reduce((sum,row)=>sum+row[v][k],0)))
+      }
+      const chevron = '<span class="arrow" aria-hidden="true">›</span>'
+      const empty = (title,desc) => '<div class="empty"><h3>'+title+'</h3><p>'+desc+'</p></div>'
+      function title(state,label=titles[state.view]) {
+        const period='30 months · Jun 2024–Dec 2026'
+        return '<div class="eyeline"><span class="kicker">Backtest</span><span>'+period+'</span></div><h2>'+label+'</h2>'
+      }
+      function picker(state) {
+        const isDaily=state.recipe==='daily', both=state.view==='outcomes'
+        const button='<button type="button" class="scope" data-action="pick" aria-label="Choose ticker, '+groupLabel(state.scope)+'"><i data-lucide="list-filter" aria-hidden="true"></i>'+groupLabel(state.scope)+'<span class="trailing">'+(both?'':sample(state.scope))+'</span><span aria-hidden="true">⌄</span></button>'
+        if(!both)return button
+        return '<div class="selectors">'+button+'<select aria-label="Backtest strategy"><option value="weekly">Weekly breakout</option><option value="daily" '+(isDaily?'selected':'')+'>Daily 20/50</option></select></div>'
+      }
+      function methods() {
+        return '<details><summary>Method &amp; coverage</summary><p>Window: Jun 8, 2024–Dec 8, 2026. Weekly bars for 12 stocks end Dec 26, 2025. The first 52 complete weeks establish the indicators. Each outcome runs from the next week’s open to the fourth weekly close. SPY uses the same dates. Returns exclude costs and dividends.</p></details>'
+      }
+      function spark(s) {
+        const closes = [s.entry,...s.candles.slice(-4).map(b=>b[3])]
+        const low = Math.min(...closes), range = Math.max(...closes)-low || 1
+        const path = closes.map((c,i)=>(i?'L':'M')+(2+i*10)+','+(21-17*(c-low)/range).toFixed(1)).join(' ')
+        return '<svg class="spark '+ink(s.gain)+'" aria-hidden="true" viewBox="0 0 45 25"><path d="'+path+'" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"/></svg>'
+      }
+      function outcomes(state) {
+        const rows = rowsFor(state.scope), group = totals(state.scope)
+        let body = title(state)+picker(state)
+        if(state.recipe==='daily'){
+          if(!['all','AAPL'].includes(state.scope)) return body+empty('Daily history unavailable','The frozen daily run currently covers AAPL. Select All tickers or AAPL to view it.')
+          const run=daily.runs[state.dailyRule]
+          body+='<div class="score"><div class="category">AAPL · Simulated account</div><div class="score-main"><span class="big">'+pct(run.gain)+'</span></div><div class="score-note">$1,000 start → '+money(run.equity)+' ending equity</div></div>'
+          body+='<div class="subhead"><h3>Entry filters</h3><span class="soft">Account return</span></div>'
+          body+=daily.runs.map((r,i)=>'<button type="button" class="rule" data-action="dailyRule" data-value="'+i+'" aria-pressed="'+(i===state.dailyRule)+'"><span class="between"><strong>'+r.label+'</strong><b>'+pct(r.gain)+'</b></span><span class="soft">'+r.fills+' fills · '+r.skipped+' entries skipped</span></button>').join('')
+          body+='<dl class="facts">'+fact('Maximum drawdown',run.maxDD.toFixed(1)+'%')+fact('Position size','1 share')+'</dl><details><summary>Method &amp; coverage</summary><p>Window: Jun 8, 2024–Dec 8, 2026. AAPL daily bars run from '+date(daily.first)+' to '+date(daily.end)+'. The 200th session, '+date(daily.start)+', is the first eligible close. Orders fill at the next session open. Equity includes open shares at the last close. Returns exclude costs and dividends.</p></details>'
+          return body
+        }
+        if (!group) return body+empty('Outside the frozen sample','Historical weekly results are unavailable for '+state.scope+'.')+methods()
+        const [n,up,beat] = group[3]
+        if (!n) return body+empty('No qualifying signals',state.scope+' had '+group[0][0]+' eligible stock-weeks. None passed the full weekly screen.')+methods()
+        const marks = '<span class="stamp" aria-hidden="true">'+Array.from({length:n},(_,i)=>'<i class="'+(i<beat?'on':'')+'"></i>').join('')+'</span>'
+        body+='<div class="score"><div class="between"><span class="category">Full weekly screen</span><span class="soft">'+sample(state.scope)+'</span></div><div class="score-main"><div><span class="big">'+beat+' <small>of '+n+'</small></span> <strong>beat SPY</strong></div>'+marks+'</div><div class="score-note">'+up+' of '+n+' finished higher after four weeks.</div></div>'
+        body+='<div class="subhead"><h3>Signal returns</h3><span class="soft">Next open → week 4</span></div><div class="listhead" aria-hidden="true"><span>Signal week</span><span></span><span>Stock</span><span>SPY</span></div>'
+        body+=rows.map(s=>'<button type="button" class="signalrow" data-action="signal" data-index="'+signals.indexOf(s)+'" aria-label="Inspect '+s.ticker+' on '+date(s.cutoff)+', stock '+pct(s.gain)+', SPY '+pct(s.spy)+'"><span class="identity"><b>'+s.ticker+'</b><small>'+date(s.cutoff)+'</small></span>'+spark(s)+'<span class="'+ink(s.gain)+'">'+pct(s.gain)+'</span><span class="'+ink(s.spy)+'">'+pct(s.spy)+'</span>'+chevron+'</button>').join('')
+        return body+'<p class="soft" style="margin-top:10px">Weekly data through Dec 26, 2025.</p>'+methods()
+      }
+      function rules(state) {
+        const group=totals(state.scope)
+        let body=title(state)+picker(state)
+        if (!group) return body+empty('Outside the frozen sample','Historical weekly results are unavailable for '+state.scope+'.')+methods()
+        body+='<div class="switch" aria-label="Outcome measure">'+['Gained','Beat SPY'].map((l,i)=>'<button type="button" data-action="metric" data-value="'+(i+1)+'" aria-pressed="'+(state.metric===i+1)+'">'+l+'</button>').join('')+'</div>'
+        body+='<div class="subhead"><h3>Four-week outcomes</h3><span class="soft">Passing signals</span></div>'
+        for (const v of [1,2,3]) {
+          const [n]=group[v], result=group[v][state.metric], percent=rate(result,n)
+          body+='<button type="button" class="rule" data-action="rule" data-value="'+v+'" aria-pressed="'+(v===state.rule)+'"><span class="between"><strong>'+ruleNames[v]+'</strong><b>'+percent+'</b></span><div class="track"><i style="width:'+(n?100*result/n:0)+'%"></i></div><span class="soft">'+result+' of '+n+' '+(state.metric===1?'finished higher':'beat SPY')+'</span></button>'
+        }
+        const b=group[0],v=state.rule
+        body+='<div class="baseline"><span>All '+b[0].toLocaleString('en-US')+' eligible stock-weeks</span><b>'+rate(b[state.metric],b[0])+'</b></div>'
+        body+='<div class="rule-detail"><h3>'+ruleNames[v]+'</h3><p>'+ruleDetails[v]+'</p><div class="tagrow">'+ruleInfo[v].map(t=>'<span class="tag">'+t+'</span>').join('')+'</div></div>'
+        return body+methods()
+      }
+      function chart(s, revealed) {
+        const bars = revealed?s.candles:s.candles.slice(0,13)
+        const hi=Math.max(...bars.map(b=>b[1]),s.pivot),lo=Math.min(...bars.map(b=>b[2]),s.pivot)
+        const min=lo-(hi-lo)*.11, max=hi+(hi-lo)*.09
+        const y=v=>19+135*(max-v)/(max-min)
+        const x=i=>43+i*17
+        let figure='<svg class="candle-chart" viewBox="0 0 338 185" role="img" aria-label="Weekly '+s.ticker+' candlesticks in dollars, including the breakout pivot. '+(revealed?'Four subsequent weeks revealed.':'Later candles hidden.')+'">'
+        figure+='<text x="7" y="13" font-size="11" fill="#53645c">USD</text>'
+        for(let i=0;i<3;i++){
+          const val=lo+i*(hi-lo)/2, yy=y(val)
+          figure+='<line x1="35" x2="329" y1="'+yy+'" y2="'+yy+'" stroke="#d5d9cd"/><text x="30" y="'+(yy+4)+'" text-anchor="end" font-size="11" fill="#52655a">'+val.toFixed(0)+'</text>'
+        }
+        const cut=x(12)+8
+        figure+='<rect x="'+cut+'" y="19" width="'+(329-cut)+'" height="135" fill="'+(revealed?'#d9e8d9':'#e3e5dc')+'" opacity=".72"/>'
+        const pivot=y(s.pivot)
+        figure+='<line x1="35" x2="329" y1="'+pivot+'" y2="'+pivot+'" stroke="#96763c" stroke-dasharray="4 3"/>'
+        for(const [i,[o,h,l,c]] of bars.entries()) {
+          const color=c>=o?'#236953':'#8f4d59'
+          figure+='<line x1="'+x(i)+'" x2="'+x(i)+'" y1="'+y(h)+'" y2="'+y(l)+'" stroke="'+color+'" stroke-width="1.6"/><rect x="'+(x(i)-4.3)+'" width="8.6" y="'+Math.min(y(o),y(c))+'" height="'+Math.max(1.3,Math.abs(y(c)-y(o)))+'" fill="'+color+'"/>'
+        }
+        figure+='<line x1="'+cut+'" x2="'+cut+'" y1="17" y2="154" stroke="#65776a" stroke-dasharray="2 3"/>'
+        figure+='<rect x="36" y="'+(pivot-13)+'" width="30" height="14" fill="#f1f0e7"/><text x="38" y="'+(pivot-3)+'" font-size="11" fill="#745a30">Pivot</text>'
+        if (!revealed) figure+='<text x="292" y="147" fill="#596a60" text-anchor="middle" font-size="12">Hidden</text>'
+        const first=new Date(s.first+'T12:00:00Z').toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC'})
+        figure+='<text x="37" y="173" fill="#53645c" font-size="11">'+first+'</text><text x="'+(cut-3)+'" y="173" text-anchor="end" fill="#324c3e" font-size="11">Signal close</text><text x="330" y="173" text-anchor="end" fill="#53645c" font-size="11">+4 wk</text></svg>'
+        return '<figure class="chart-wrap">'+figure+'</figure>'
+      }
+      const fact=(label,value)=>'<div><dt>'+label+'</dt><dd>'+value+'</dd></div>'
+      function replay(state,drill=false) {
+        const s=signals[state.index],show=state.revealed, close=s.candles[12][3]
+        let body=title(state,drill?'Signal replay':titles.replay)
+        body+='<div class="replay-head between"><b>'+s.ticker+' <span class="soft"> / '+s.sector+'</span></b><span class="soft">'+date(s.cutoff)+'</span></div>'
+        body+=chart(s,show)
+        if (!show) {
+          body+='<div class="subhead"><h3>At the signal close</h3><span class="soft">Weekly screen passed</span></div>'
+          body+='<dl class="facts">'+fact('Signal close',money(close))+fact('12-week pivot',money(s.pivot))+fact('Volume / 4-week avg.',s.volume.toFixed(2)+'×')+fact('13-week strength vs SPY',pct(s.rs))+'</dl>'
+        } else {
+          const stockReturn=pct(s.gain),spyReturn=pct(s.spy)
+          body+='<div class="subhead"><h3>Four weeks later</h3><span class="soft">'+date(s.end)+'</span></div>'
+          const trough=Math.min(s.entry,...s.candles.slice(-4).map(b=>b[2]))
+          const under=s.candles.slice(-4).findIndex(b=>b[3]<s.pivot)
+          body+='<dl class="facts">'+fact('Stock return','<span class="'+ink(s.gain)+'">'+stockReturn+'</span>')+fact('SPY return','<span class="'+ink(s.spy)+'">'+spyReturn+'</span>')+fact('Worst move from entry',pct(100*(trough/s.entry-1)))+fact('Weekly close below pivot',under<0?'None':'Week '+(under+1))+fact('Next week’s open',money(s.entry))+fact('Week 4 close',money(s.candles[16][3]))+'</dl>'
+        }
+        body+='<button type="button" class="widebtn" data-action="reveal"><i data-lucide="'+(show?'rotate-ccw':'step-forward')+'" aria-hidden="true"></i>'+(show?'Return to signal close':'Reveal next 4 weeks')+'</button>'
+        if(!drill && signals.length>1) body+='<div class="pager"><button type="button" data-action="prev" '+(state.index===0?'disabled':'')+'>‹ Previous</button><span>Signal '+(state.index+1)+' of '+signals.length+'</span><button type="button" data-action="next" '+(state.index===signals.length-1?'disabled':'')+'>Next ›</button></div>'
+        return body+methods()
+      }
+      function refreshIcons() { globalThis.lucide?.createIcons({attrs:{width:16,height:16}}) }
+      function update(phone,state) {
+        const box=phone.querySelector('.body')
+        const content=state.view==='outcomes'?outcomes(state):state.view==='rules'?rules(state):replay(state)
+        box.innerHTML=content
+        refreshIcons()
+      }
+      function sheetHead(label) {return '<div class="sheet-bar"><button type="button" class="back" data-action="close">‹ Back</button><h3>'+label+'</h3></div>'}
+      function drawSymbols(phone,query) {
+        const list=phone.querySelector('.symbol-list'), q=query.trim().toUpperCase()
+        const isDaily=states[phone.dataset.view].recipe==='daily'
+        let html=''
+        if(!q) html+='<button type="button" class="symbol-row" data-action="choose" data-value="all"><b>All tickers</b><small>'+(isDaily?1:stockCount)+' in frozen sample</small></button>'
+        for(const [group,tickers] of Object.entries(groups)) {
+          const matches=tickers.filter(([ticker,name])=>!q||ticker.includes(q)||name.toUpperCase().includes(q))
+          if(!matches.length) continue
+          html+='<h4>'+group+'</h4>'+matches.map(([ticker,name])=>'<button type="button" class="symbol-row" data-action="choose" data-value="'+ticker+'"><span class="identity"><b>'+ticker+'</b><small style="text-align:left">'+name+'</small></span><small>'+sample(ticker,isDaily)+'</small></button>').join('')
+        }
+        if(!html && /^[A-Z][A-Z0-9.-]{0,15}$/.test(q)) html='<button type="button" class="symbol-row" data-action="choose" data-value="'+q+'"><b>'+q+'</b><small>Outside sample</small></button>'
+        list.innerHTML=html||'<p class="empty">No matching ticker.</p>'
+      }
+      function openSheet(phone,state,type) {
+        const sheet=phone.querySelector('.sheet'),box=phone.querySelector('.body')
+        state.sheet=type; sheet.hidden=false; box.inert=true; sheet.scrollTop=0
+        if(type==='pick') {
+          sheet.innerHTML=sheetHead('Choose ticker')+'<input type="search" aria-label="Search ticker or company" placeholder="Ticker or company"><div class="symbol-list"></div>'
+          drawSymbols(phone,''); sheet.querySelector('input').addEventListener('input',e=>drawSymbols(phone,e.target.value))
+        } else {
+          sheet.innerHTML='<button type="button" class="back" data-action="close">‹ Signal returns</button><div class="sheet-replay">'+replay(state,true)+'</div>'
+        }
+        refreshIcons()
+        sheet.querySelector('button')?.focus({preventScroll:true})
+      }
+      function closeSheet(phone,state) {
+        const closing=state.sheet
+        state.sheet=''; phone.querySelector('.body').inert=false
+        phone.querySelector('.sheet').hidden=true
+        phone.querySelector(closing==='pick'?'.scope':'[data-index="'+state.index+'"]')?.focus({preventScroll:true})
+      }
+      function restore(snapshot) {
+        const saved=snapshot?.privateContent?.backtests
+        if(!saved||typeof saved!=='object')return
+        for(const phone of phones) {
+          const st=states[phone.dataset.view], value=saved[st.view]
+          if(!value)continue
+          if(typeof value.scope==='string' && (value.scope==='all'||tickers.has(value.scope)||/^[A-Z][A-Z0-9.-]{0,15}$/.test(value.scope)))st.scope=value.scope
+          if([1,2].includes(value.metric))st.metric=value.metric
+          if([1,2,3].includes(value.rule))st.rule=value.rule
+          if(['weekly','daily'].includes(value.recipe))st.recipe=value.recipe
+          if([0,1,2].includes(value.dailyRule))st.dailyRule=value.dailyRule
+          if(Number.isInteger(value.index)&&signals[value.index])st.index=value.index
+          st.revealed=value.revealed===true
+          update(phone,st)
+          if(st.sheet==='replay')openSheet(phone,st,'replay')
+        }
+      }
+      function save() {
+        const backtests=Object.fromEntries(Object.entries(states).map(([view,s])=>[view,{scope:s.scope,metric:s.metric,rule:s.rule,index:s.index,revealed:s.revealed,recipe:s.recipe,dailyRule:s.dailyRule}]))
+        window.openai?.setWidgetState?.({privateContent:{backtests}})?.catch(()=>{})
+      }
+      for(const phone of phones) {
+        phone.append(root.querySelector('#bt-chrome').content.cloneNode(true))
+        const view=phone.dataset.view
+        const st=states[view]={view,scope:'all',metric:2,rule:3,index:0,revealed:false,sheet:'',recipe:'weekly',dailyRule:0}
+        update(phone,st)
+        phone.addEventListener('change',e=>{
+          if(!e.target.matches('select'))return
+          st.recipe=e.target.value;update(phone,st);phone.querySelector('select').focus({preventScroll:true});save()
+        })
+        phone.addEventListener('keydown',e=>{if(e.key==='Escape'&&st.sheet)closeSheet(phone,st)})
+        phone.addEventListener('click',e=>{
+          const button=e.target.closest('[data-action]')
+          if(!button)return
+          const {action,value,index}=button.dataset
+          if(action==='pick'){openSheet(phone,st,'pick');return}
+          if(action==='close'){closeSheet(phone,st);return}
+          if(action==='signal'){st.index=Number(index);st.revealed=false;openSheet(phone,st,'replay');save();return}
+          if(action==='reveal')st.revealed=!st.revealed
+          if(action==='metric')st.metric=Number(value)
+          if(action==='rule')st.rule=Number(value)
+          if(action==='dailyRule')st.dailyRule=Number(value)
+          if(action==='choose')st.scope=value
+          if(action==='prev'||action==='next'){st.index+=action==='next'?1:-1;st.revealed=false}
+          if(st.sheet==='replay'){
+            phone.querySelector('.sheet-replay').innerHTML=replay(st,true);refreshIcons()
+            phone.querySelector('.sheet [data-action="reveal"]').focus({preventScroll:true})
+          } else {
+            update(phone,st)
+            if(action==='choose')closeSheet(phone,st)
+            else phone.querySelector('[data-action="'+action+'"]'+(value?'[data-value="'+value+'"]':''))?.focus({preventScroll:true})
+          }
+          save()
+        })
+        if(globalThis.Tweak){
+          const spacing={inset:16}
+          const tweak=new Tweak({container:phone,onChange:()=>phone.style.setProperty('--gap',spacing.inset+'px')})
+          tweak.addSlider(spacing,'inset',{label:'Content inset',min:12,max:20,unit:'px'})
+        }
+      }
+      restore(window.openai?.widgetState)
+      window.addEventListener('openai:set_globals',e=>restore(e.detail?.globals?.widgetState))
+    })()
+  </script>
+</div>

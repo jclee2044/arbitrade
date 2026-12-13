@@ -1,0 +1,723 @@
+{
+  "captured_at": "2026-12-10T12:34:27.511Z",
+  "routes": [
+    {
+      "route": "private HTTPS",
+      "width": 1440,
+      "captured_at": "2026-12-10T12:34:35.597Z",
+      "stars": [
+        "TTWO",
+        "NTDOY",
+        "LAES"
+      ],
+      "briefing": {
+        "status": "partial",
+        "items": [
+          {
+            "id": "283f715a40091dca1e368f76",
+            "headline": "SEALSQ signs multiyear semiconductor and technology agreements with Texas Instruments",
+            "tickers": [
+              "LAES"
+            ],
+            "published_at": "2026-12-09T21:52:19+00:00",
+            "event_at": "2026-12-09"
+          },
+          {
+            "id": "b736b1cd62530ddabed6f680",
+            "headline": "Nintendo Switch and Switch 2 launch through Indonesian retailers",
+            "tickers": [
+              "NTDOY"
+            ],
+            "published_at": "2026-12-10",
+            "event_at": "2026-12-10"
+          },
+          {
+            "id": "090902d87ad47159d0ab92d1",
+            "headline": "Broadcom reports 97% revenue growth and guides to approximately $38.7 billion",
+            "tickers": [
+              "AVGO"
+            ],
+            "published_at": "2026-12-09T21:17:56+00:00",
+            "event_at": "2026-12-09T21:17:56+00:00"
+          },
+          {
+            "id": "c6dbb83fd55dec2d7649e653",
+            "headline": "Google makes Nano Banana 3 generally available on paid Gemini API tiers",
+            "tickers": [
+              "GOOG"
+            ],
+            "published_at": "2026-12-08T17:00:00+00:00",
+            "event_at": "2026-12-08"
+          },
+          {
+            "id": "653229e1009c6e8e1166b0a7",
+            "headline": "NVIDIA CORP filed its 10-Q following a late-filing notice",
+            "tickers": [
+              "NVDA"
+            ],
+            "published_at": "2026-12-09T21:41:29+00:00",
+            "event_at": "2026-12-09T21:41:29+00:00"
+          },
+          {
+            "id": "a9433917342a89caefc980e2",
+            "headline": "Johnson & Johnson issues 2027 guidance and longer-term growth targets",
+            "tickers": [
+              "JNJ"
+            ],
+            "published_at": "2026-12-08",
+            "event_at": "2026-12-08"
+          }
+        ],
+        "updated_at": "2026-12-10T12:29:24.083662+00:00",
+        "coverage": {
+          "watched": 43,
+          "filings_checked": 42,
+          "researched": 43,
+          "issuer_checked": 3,
+          "unchecked": []
+        }
+      },
+      "details": [
+        {
+          "id": "283f715a40091dca1e368f76",
+          "headline": "SEALSQ signs multiyear semiconductor and technology agreements with Texas Instruments",
+          "summary": "SEALSQ disclosed that its wholly owned subsidiary SealSQ France entered agreements with Texas Instruments that could generate up to approximately $50 million in revenue over seven years, subject to purchase volumes and development milestones. The agreements generally impose no minimum purchase volume, allow TI termination for convenience after limited commitment periods, include a ten-year purchase agreement, and grant TI specified rights concerning the licensed technology.",
+          "why": "The agreement provides a named industrial customer and a potential multiyear revenue opportunity, but the disclosed ceiling is conditional and the contracts generally impose no minimum purchase volumes.",
+          "watch": "Monitor development milestones, actual purchase volumes, TI\u2019s commitment periods and whether the agreements convert into recurring commercial revenue.",
+          "tickers": [
+            "LAES"
+          ],
+          "sources": [
+            {
+              "title": "SEALSQ Signs Long-Term Purchase, License and Development Agreements with Texas Instruments",
+              "description": "SEALSQ signs long term purchase, license and development agreement with Texas Instruments to develop secure semiconductors and post-quantum technology, enhancing security for various industries and applications.",
+              "url": "https://www.sealsq.com/investors/news-releases/sealsq-signs-long-term-purchase-license-and-development-agreements-with-texas-instruments",
+              "published_at": "2026-12-09",
+              "confirmed_event_at": "2026-12-09",
+              "publisher": "SEALSQ Investor Relations",
+              "tickers": [
+                "LAES"
+              ],
+              "trust": "primary",
+              "issuer_deal": true,
+              "mandatory": true,
+              "support_url": "https://www.sec.gov/Archives/edgar/data/1951222/000121390026128070/ea0314731-6k_sealsq.htm",
+              "verified_facts": "SEALSQ disclosed that its wholly owned subsidiary SealSQ France entered agreements with Texas Instruments that could generate up to approximately $50 million in revenue over seven years, subject to purchase volumes and development milestones. The agreements generally impose no minimum purchase volume, allow TI termination for convenience after limited commitment periods, include a ten-year purchase agreement, and grant TI specified rights concerning the licensed technology.",
+              "starred": true,
+              "tech_ai": false
+            },
+            {
+              "title": "SEALSQ Corp filed Form 6-K with the SEC",
+              "description": "EDGAR accepted Form 6-K for SEALSQ Corp at 2026-12-09T21:52:19+00:00. Filing report date 2026-12-09. SEALSQ disclosed that its wholly owned subsidiary SealSQ France entered agreements with Texas Instruments that could generate up to approximately $50 million in revenue over seven years, subject to purchase volumes and development milestones. The agreements generally impose no minimum purchase volume, allow TI termination for convenience after limited commitment periods, include a ten-year purchase agreement, and grant TI specified rights concerning the licensed technology.",
+              "url": "https://www.sec.gov/Archives/edgar/data/1951222/000121390026128070/ea0314731-6k_sealsq.htm",
+              "published_at": "2026-12-09T21:52:19+00:00",
+              "confirmed_event_at": "2026-12-09T21:52:19+00:00",
+              "publisher": "SEC EDGAR",
+              "issuer_name": "SEALSQ Corp",
+              "tickers": [
+                "LAES"
+              ],
+              "trust": "primary",
+              "filing_form": "6-K",
+              "filing_items": [],
+              "mandatory": false,
+              "resolves_delay": false,
+              "verified_facts": "SEALSQ disclosed that its wholly owned subsidiary SealSQ France entered agreements with Texas Instruments that could generate up to approximately $50 million in revenue over seven years, subject to purchase volumes and development milestones. The agreements generally impose no minimum purchase volume, allow TI termination for convenience after limited commitment periods, include a ten-year purchase agreement, and grant TI specified rights concerning the licensed technology.",
+              "starred": true,
+              "tech_ai": false
+            }
+          ],
+          "event_at": "2026-12-09",
+          "published_at": "2026-12-09T21:52:19+00:00"
+        },
+        {
+          "id": "b736b1cd62530ddabed6f680",
+          "headline": "Nintendo Switch and Switch 2 launch through Indonesian retailers",
+          "summary": "On December 10, 2026, Nintendo made Nintendo Switch and Nintendo Switch 2 officially available through major Indonesian retailers with an authorized distribution partner, local marketing, warranty and after-sales support.",
+          "why": "The rollout expands Nintendo\u2019s official distribution and support footprint in Indonesia, potentially improving access and reducing reliance on informal channels in that market.",
+          "watch": "Watch retail availability, sell-through, local pricing and the pace of Switch 2 adoption after launch.",
+          "tickers": [
+            "NTDOY"
+          ],
+          "sources": [
+            {
+              "title": "Nintendo Switch and Nintendo Switch 2 officially launched through Indonesian retailers",
+              "description": "Nintendo announced that Nintendo Switch and Nintendo Switch 2 became officially available through major retailers across Indonesia, supported by an authorized local distribution partner, local marketing activities and warranty and after-sales services.",
+              "url": "https://www.nintendo.com/id/release/2026/261210.html",
+              "published_at": "2026-12-10",
+              "tickers": [
+                "NTDOY"
+              ],
+              "confirmed_event_at": "2026-12-10",
+              "trust": "primary",
+              "publisher": "nintendo.com",
+              "event_kind": "product",
+              "starred": true,
+              "tech_ai": false
+            }
+          ],
+          "event_at": "2026-12-10",
+          "published_at": "2026-12-10"
+        },
+        {
+          "id": "090902d87ad47159d0ab92d1",
+          "headline": "Broadcom reports 97% revenue growth and guides to approximately $38.7 billion",
+          "summary": "Reported quarterly revenue was $35.4 billion, up 97% year over year. GAAP diluted earnings per share were $3.22. The company guided to about $38.7 billion in revenue for the next quarter.",
+          "why": "The results and outlook indicate continued large-scale AI semiconductor demand and provide a new near-term revenue target against which execution can be measured.",
+          "watch": "Track delivery against the next-quarter revenue and AI semiconductor outlook, operating margin and customer concentration.",
+          "tickers": [
+            "AVGO"
+          ],
+          "sources": [
+            {
+              "title": "Broadcom Inc. filed financial results with the SEC",
+              "description": "EDGAR accepted Form 8-K for Broadcom Inc. at 2026-12-09T21:17:56+00:00. Filing items cover financial results, another disclosed event. Filing report date 2026-12-09. Reported quarterly revenue was $35.4 billion, up 97% year over year. GAAP diluted earnings per share were $3.22. The company guided to about $38.7 billion in revenue for the next quarter.",
+              "url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016826000089/avgo-20261209.htm",
+              "published_at": "2026-12-09T21:17:56+00:00",
+              "confirmed_event_at": "2026-12-09T21:17:56+00:00",
+              "publisher": "SEC EDGAR",
+              "issuer_name": "Broadcom Inc.",
+              "tickers": [
+                "AVGO"
+              ],
+              "trust": "primary",
+              "filing_form": "8-K",
+              "filing_items": [
+                "2.02",
+                "8.01"
+              ],
+              "mandatory": true,
+              "resolves_delay": false,
+              "verified_facts": "Reported quarterly revenue was $35.4 billion, up 97% year over year. GAAP diluted earnings per share were $3.22. The company guided to about $38.7 billion in revenue for the next quarter.",
+              "support_url": "https://www.prnewswire.com/news-releases/broadcom-inc-announces-fourth-quarter-and-fiscal-year-2026-financial-results-and-quarterly-dividend-302962491.html",
+              "starred": false,
+              "tech_ai": true
+            },
+            {
+              "title": "Broadcom Inc. quarterly earnings release",
+              "description": "Reported quarterly revenue was $35.4 billion, up 97% year over year. GAAP diluted earnings per share were $3.22. The company guided to about $38.7 billion in revenue for the next quarter.",
+              "publisher": "Broadcom Inc. via PR Newswire",
+              "url": "https://www.prnewswire.com/news-releases/broadcom-inc-announces-fourth-quarter-and-fiscal-year-2026-financial-results-and-quarterly-dividend-302962491.html",
+              "tickers": [
+                "AVGO"
+              ],
+              "trust": "primary",
+              "published_at": "2026-12-09T21:15:00+00:00",
+              "confirmed_event_at": "2026-12-09T21:15:00+00:00",
+              "issuer_wire": true,
+              "starred": false,
+              "tech_ai": true
+            },
+            {
+              "title": "Broadcom reports fiscal Q4 and full-year 2026 results",
+              "description": "Broadcom reported fourth-quarter revenue of $35.4 billion, up 97% year over year, and non-GAAP diluted EPS of $3.91.",
+              "url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016826000089/avgo-11012026x8kxex99.htm",
+              "published_at": "2026-12-09",
+              "tickers": [
+                "AVGO"
+              ],
+              "confirmed_event_at": "2026-12-09",
+              "trust": "primary",
+              "publisher": "sec.gov",
+              "event_kind": "results",
+              "starred": false,
+              "tech_ai": true
+            }
+          ],
+          "event_at": "2026-12-09T21:17:56+00:00",
+          "published_at": "2026-12-09T21:17:56+00:00"
+        },
+        {
+          "id": "c6dbb83fd55dec2d7649e653",
+          "headline": "Google makes Nano Banana 3 generally available on paid Gemini API tiers",
+          "summary": "On December 8, 2026, Google\u2019s Gemini API release notes said Nano Banana 3 became generally available for image generation and editing through the Interactions API and generateContent. The model was also brought to Google Flow; the paid-tier release has no Free tier availability.",
+          "why": "General availability creates a clearer commercial access point for Google\u2019s image-generation and editing capabilities and may broaden developer and creator use across API and product surfaces.",
+          "watch": "Watch developer adoption, usage-based pricing and whether availability expands beyond paid tiers or to additional Google surfaces.",
+          "tickers": [
+            "GOOG"
+          ],
+          "sources": [
+            {
+              "title": "Gemini Nano Banana 3 (gemini-nano-banana-3) generally available (GA)",
+              "description": "Gemini Nano Banana 3 (gemini-nano-banana-3) generally available (GA): Released Gemini Nano Banana 3 (gemini-nano-banana-3) on the paid tier (no Free tier) for image generation and editing with the Interactions API and generateContent. Key additions include:",
+              "url": "https://aistudio.google.com/docs/changelog#12-08-2026",
+              "published_at": "2026-12-08",
+              "publisher": "Gemini API",
+              "lab": "Google",
+              "official": true,
+              "release_note": true,
+              "tickers": [
+                "GOOG"
+              ],
+              "starred": false,
+              "tech_ai": true
+            },
+            {
+              "title": "Bringing Nano Banana 3 to Google Flow",
+              "description": "Today we're bringing Nano Banana 3 into Google Flow alongside a new image editor and dedicated image editing Flow Tools, helping creators and visual designers refine the\u2026",
+              "url": "https://blog.google/innovation-and-ai/models-and-research/google-labs/google-flow-nano-banana-3/",
+              "published_at": "2026-12-08T17:00:00+00:00",
+              "publisher": "Google",
+              "lab": "Google",
+              "official": true,
+              "release_note": false,
+              "tickers": [
+                "GOOG"
+              ],
+              "starred": false,
+              "tech_ai": true
+            },
+            {
+              "title": "Nano Banana 3 brings precise creative control to your images",
+              "description": "Nano Banana 3 is our most precise image model with transparent backgrounds, consistent characters, and durable multi-turn edits.",
+              "url": "https://blog.google/innovation-and-ai/models-and-research/gemini-models/nano-banana-3/",
+              "published_at": "2026-12-08T17:00:00+00:00",
+              "publisher": "Google",
+              "lab": "Google",
+              "official": true,
+              "release_note": false,
+              "tickers": [
+                "GOOG"
+              ],
+              "starred": false,
+              "tech_ai": true
+            }
+          ],
+          "event_at": "2026-12-08",
+          "published_at": "2026-12-08T17:00:00+00:00"
+        },
+        {
+          "id": "653229e1009c6e8e1166b0a7",
+          "headline": "NVIDIA CORP filed its 10-Q following a late-filing notice",
+          "summary": "The filed Form 10-Q is dated December 9, 2026. It reports third-quarter revenue of $115.844 billion versus $57.006 billion a year earlier, and states that NVIDIA purchased or committed to $11 billion of new marketable and non-marketable investments from the end of the quarter through December 7, 2026.",
+          "why": "The full quarterly filing is available for reviewing the financial statements and disclosures.",
+          "watch": "See the company disclosure for the reported details.",
+          "tickers": [
+            "NVDA"
+          ],
+          "sources": [
+            {
+              "title": "NVIDIA CORP filed its 10-Q following a late-filing notice",
+              "description": "EDGAR accepted Form 10-Q for NVIDIA CORP at 2026-12-09T21:41:29+00:00. Reporting period ended 2026-10-25. The 10-Q is now filed. An earlier NT 10-Q in the same week reported a delay. The filed Form 10-Q is dated December 9, 2026. It reports third-quarter revenue of $115.844 billion versus $57.006 billion a year earlier, and states that NVIDIA purchased or committed to $11 billion of new marketable and non-marketable investments from the end of the quarter through December 7, 2026.",
+              "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000101/nvda-20261025.htm",
+              "published_at": "2026-12-09T21:41:29+00:00",
+              "confirmed_event_at": "2026-12-09T21:41:29+00:00",
+              "publisher": "SEC EDGAR",
+              "issuer_name": "NVIDIA CORP",
+              "tickers": [
+                "NVDA"
+              ],
+              "trust": "primary",
+              "filing_form": "10-Q",
+              "filing_items": [],
+              "mandatory": true,
+              "resolves_delay": true,
+              "verified_facts": "The filed Form 10-Q is dated December 9, 2026. It reports third-quarter revenue of $115.844 billion versus $57.006 billion a year earlier, and states that NVIDIA purchased or committed to $11 billion of new marketable and non-marketable investments from the end of the quarter through December 7, 2026.",
+              "starred": false,
+              "tech_ai": true
+            }
+          ],
+          "event_at": "2026-12-09T21:41:29+00:00",
+          "published_at": "2026-12-09T21:41:29+00:00"
+        },
+        {
+          "id": "a9433917342a89caefc980e2",
+          "headline": "Johnson & Johnson issues 2027 guidance and longer-term growth targets",
+          "summary": "On December 8, 2026, Johnson & Johnson forecast 2027 operational sales growth of 5%-6%, or 6%-7% excluding the 53rd week, and adjusted EPS of $10.90-$11.10. It also set a 7%-9% enterprise operational-sales CAGR target for 2026-2032 and projected $30 billion of free cash flow in 2029.",
+          "why": "The guidance establishes near- and long-term financial targets for assessing the company\u2019s growth trajectory and cash-generation plans.",
+          "watch": "Monitor 2027 sales and adjusted EPS delivery, performance excluding the 53rd week and progress toward the longer-term sales and free-cash-flow targets.",
+          "tickers": [
+            "JNJ"
+          ],
+          "sources": [
+            {
+              "title": "Johnson & Johnson issued 2027 guidance and long-term growth targets",
+              "description": "Johnson & Johnson said it expects 2027 operational sales growth of 5%-6%, or 6%-7% excluding the 53rd week, and adjusted EPS of $10.90-$11.10. The company also projected 7%-9% enterprise operational-sales CAGR for 2026-2032, double-digit operational sales growth in 2029, and free cash flow of $30 billion in 2029.",
+              "url": "https://www.sec.gov/Archives/edgar/data/200406/000020040626000207/a2026ebrpressrelease1282.htm",
+              "published_at": "2026-12-08",
+              "tickers": [
+                "JNJ"
+              ],
+              "confirmed_event_at": "2026-12-08",
+              "trust": "primary",
+              "publisher": "sec.gov",
+              "event_kind": "guidance",
+              "starred": false,
+              "tech_ai": false
+            }
+          ],
+          "event_at": "2026-12-08",
+          "published_at": "2026-12-08"
+        }
+      ],
+      "openedFirstStoryText": "Watchlist news\nLAES \u00b7 Yesterday\nSEALSQ signs multiyear semiconductor and technology agreements with Texas Instruments\n\nSEALSQ disclosed that its wholly owned subsidiary SealSQ France entered agreements with Texas Instruments that could generate up to approximately $50 million in revenue over seven years, subject to purchase volumes and development milestones. The agreements generally impose no minimum purchase volume, allow TI termination for convenience after limited commitment periods, include a ten-year purchase agreement, and grant TI specified rights concerning the licensed technology.\n\nWhy it matters\n\nThe agreement provides a named industrial customer and a potential multiyear revenue opportunity, but the disclosed ceiling is conditional and the contracts generally impose no minimum purchase volumes.\n\nWhat to watch\n\nMonitor development milestones, actual purchase volumes, TI\u2019s commitment periods and whether the agreements convert into recurring commercial revenue.\n\nSources\nSEALSQ Signs Long-Term Purchase, License and Development Agreements with Texas Instruments\nSEALSQ Investor Relations \u00b7 Yesterday\nSEALSQ Corp filed Form 6-K with the SEC\nSEC EDGAR \u00b7 Yesterday at 4:52 p.m.",
+      "visibleHeadlinesVerifiedAgainstApi": [
+        "SEALSQ signs multiyear semiconductor and technology agreements with Texas Instruments",
+        "Nintendo Switch and Switch 2 launch through Indonesian retailers",
+        "Broadcom reports 97% revenue growth and guides to approximately $38.7 billion",
+        "Google makes Nano Banana 3 generally available on paid Gemini API tiers",
+        "NVIDIA CORP filed its 10-Q following a late-filing notice",
+        "Johnson & Johnson issues 2027 guidance and longer-term growth targets"
+      ]
+    },
+    {
+      "route": "loopback",
+      "width": 390,
+      "captured_at": "2026-12-10T12:34:38.685Z",
+      "stars": [
+        "TTWO",
+        "NTDOY",
+        "LAES"
+      ],
+      "briefing": {
+        "status": "partial",
+        "items": [
+          {
+            "id": "283f715a40091dca1e368f76",
+            "headline": "SEALSQ signs multiyear semiconductor and technology agreements with Texas Instruments",
+            "tickers": [
+              "LAES"
+            ],
+            "published_at": "2026-12-09T21:52:19+00:00",
+            "event_at": "2026-12-09"
+          },
+          {
+            "id": "b736b1cd62530ddabed6f680",
+            "headline": "Nintendo Switch and Switch 2 launch through Indonesian retailers",
+            "tickers": [
+              "NTDOY"
+            ],
+            "published_at": "2026-12-10",
+            "event_at": "2026-12-10"
+          },
+          {
+            "id": "090902d87ad47159d0ab92d1",
+            "headline": "Broadcom reports 97% revenue growth and guides to approximately $38.7 billion",
+            "tickers": [
+              "AVGO"
+            ],
+            "published_at": "2026-12-09T21:17:56+00:00",
+            "event_at": "2026-12-09T21:17:56+00:00"
+          },
+          {
+            "id": "c6dbb83fd55dec2d7649e653",
+            "headline": "Google makes Nano Banana 3 generally available on paid Gemini API tiers",
+            "tickers": [
+              "GOOG"
+            ],
+            "published_at": "2026-12-08T17:00:00+00:00",
+            "event_at": "2026-12-08"
+          },
+          {
+            "id": "653229e1009c6e8e1166b0a7",
+            "headline": "NVIDIA CORP filed its 10-Q following a late-filing notice",
+            "tickers": [
+              "NVDA"
+            ],
+            "published_at": "2026-12-09T21:41:29+00:00",
+            "event_at": "2026-12-09T21:41:29+00:00"
+          },
+          {
+            "id": "a9433917342a89caefc980e2",
+            "headline": "Johnson & Johnson issues 2027 guidance and longer-term growth targets",
+            "tickers": [
+              "JNJ"
+            ],
+            "published_at": "2026-12-08",
+            "event_at": "2026-12-08"
+          }
+        ],
+        "updated_at": "2026-12-10T12:29:24.083662+00:00",
+        "coverage": {
+          "watched": 43,
+          "filings_checked": 42,
+          "researched": 43,
+          "issuer_checked": 3,
+          "unchecked": []
+        }
+      },
+      "details": [
+        {
+          "id": "283f715a40091dca1e368f76",
+          "headline": "SEALSQ signs multiyear semiconductor and technology agreements with Texas Instruments",
+          "summary": "SEALSQ disclosed that its wholly owned subsidiary SealSQ France entered agreements with Texas Instruments that could generate up to approximately $50 million in revenue over seven years, subject to purchase volumes and development milestones. The agreements generally impose no minimum purchase volume, allow TI termination for convenience after limited commitment periods, include a ten-year purchase agreement, and grant TI specified rights concerning the licensed technology.",
+          "why": "The agreement provides a named industrial customer and a potential multiyear revenue opportunity, but the disclosed ceiling is conditional and the contracts generally impose no minimum purchase volumes.",
+          "watch": "Monitor development milestones, actual purchase volumes, TI\u2019s commitment periods and whether the agreements convert into recurring commercial revenue.",
+          "tickers": [
+            "LAES"
+          ],
+          "sources": [
+            {
+              "title": "SEALSQ Signs Long-Term Purchase, License and Development Agreements with Texas Instruments",
+              "description": "SEALSQ signs long term purchase, license and development agreement with Texas Instruments to develop secure semiconductors and post-quantum technology, enhancing security for various industries and applications.",
+              "url": "https://www.sealsq.com/investors/news-releases/sealsq-signs-long-term-purchase-license-and-development-agreements-with-texas-instruments",
+              "published_at": "2026-12-09",
+              "confirmed_event_at": "2026-12-09",
+              "publisher": "SEALSQ Investor Relations",
+              "tickers": [
+                "LAES"
+              ],
+              "trust": "primary",
+              "issuer_deal": true,
+              "mandatory": true,
+              "support_url": "https://www.sec.gov/Archives/edgar/data/1951222/000121390026128070/ea0314731-6k_sealsq.htm",
+              "verified_facts": "SEALSQ disclosed that its wholly owned subsidiary SealSQ France entered agreements with Texas Instruments that could generate up to approximately $50 million in revenue over seven years, subject to purchase volumes and development milestones. The agreements generally impose no minimum purchase volume, allow TI termination for convenience after limited commitment periods, include a ten-year purchase agreement, and grant TI specified rights concerning the licensed technology.",
+              "starred": true,
+              "tech_ai": false
+            },
+            {
+              "title": "SEALSQ Corp filed Form 6-K with the SEC",
+              "description": "EDGAR accepted Form 6-K for SEALSQ Corp at 2026-12-09T21:52:19+00:00. Filing report date 2026-12-09. SEALSQ disclosed that its wholly owned subsidiary SealSQ France entered agreements with Texas Instruments that could generate up to approximately $50 million in revenue over seven years, subject to purchase volumes and development milestones. The agreements generally impose no minimum purchase volume, allow TI termination for convenience after limited commitment periods, include a ten-year purchase agreement, and grant TI specified rights concerning the licensed technology.",
+              "url": "https://www.sec.gov/Archives/edgar/data/1951222/000121390026128070/ea0314731-6k_sealsq.htm",
+              "published_at": "2026-12-09T21:52:19+00:00",
+              "confirmed_event_at": "2026-12-09T21:52:19+00:00",
+              "publisher": "SEC EDGAR",
+              "issuer_name": "SEALSQ Corp",
+              "tickers": [
+                "LAES"
+              ],
+              "trust": "primary",
+              "filing_form": "6-K",
+              "filing_items": [],
+              "mandatory": false,
+              "resolves_delay": false,
+              "verified_facts": "SEALSQ disclosed that its wholly owned subsidiary SealSQ France entered agreements with Texas Instruments that could generate up to approximately $50 million in revenue over seven years, subject to purchase volumes and development milestones. The agreements generally impose no minimum purchase volume, allow TI termination for convenience after limited commitment periods, include a ten-year purchase agreement, and grant TI specified rights concerning the licensed technology.",
+              "starred": true,
+              "tech_ai": false
+            }
+          ],
+          "event_at": "2026-12-09",
+          "published_at": "2026-12-09T21:52:19+00:00"
+        },
+        {
+          "id": "b736b1cd62530ddabed6f680",
+          "headline": "Nintendo Switch and Switch 2 launch through Indonesian retailers",
+          "summary": "On December 10, 2026, Nintendo made Nintendo Switch and Nintendo Switch 2 officially available through major Indonesian retailers with an authorized distribution partner, local marketing, warranty and after-sales support.",
+          "why": "The rollout expands Nintendo\u2019s official distribution and support footprint in Indonesia, potentially improving access and reducing reliance on informal channels in that market.",
+          "watch": "Watch retail availability, sell-through, local pricing and the pace of Switch 2 adoption after launch.",
+          "tickers": [
+            "NTDOY"
+          ],
+          "sources": [
+            {
+              "title": "Nintendo Switch and Nintendo Switch 2 officially launched through Indonesian retailers",
+              "description": "Nintendo announced that Nintendo Switch and Nintendo Switch 2 became officially available through major retailers across Indonesia, supported by an authorized local distribution partner, local marketing activities and warranty and after-sales services.",
+              "url": "https://www.nintendo.com/id/release/2026/261210.html",
+              "published_at": "2026-12-10",
+              "tickers": [
+                "NTDOY"
+              ],
+              "confirmed_event_at": "2026-12-10",
+              "trust": "primary",
+              "publisher": "nintendo.com",
+              "event_kind": "product",
+              "starred": true,
+              "tech_ai": false
+            }
+          ],
+          "event_at": "2026-12-10",
+          "published_at": "2026-12-10"
+        },
+        {
+          "id": "090902d87ad47159d0ab92d1",
+          "headline": "Broadcom reports 97% revenue growth and guides to approximately $38.7 billion",
+          "summary": "Reported quarterly revenue was $35.4 billion, up 97% year over year. GAAP diluted earnings per share were $3.22. The company guided to about $38.7 billion in revenue for the next quarter.",
+          "why": "The results and outlook indicate continued large-scale AI semiconductor demand and provide a new near-term revenue target against which execution can be measured.",
+          "watch": "Track delivery against the next-quarter revenue and AI semiconductor outlook, operating margin and customer concentration.",
+          "tickers": [
+            "AVGO"
+          ],
+          "sources": [
+            {
+              "title": "Broadcom Inc. filed financial results with the SEC",
+              "description": "EDGAR accepted Form 8-K for Broadcom Inc. at 2026-12-09T21:17:56+00:00. Filing items cover financial results, another disclosed event. Filing report date 2026-12-09. Reported quarterly revenue was $35.4 billion, up 97% year over year. GAAP diluted earnings per share were $3.22. The company guided to about $38.7 billion in revenue for the next quarter.",
+              "url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016826000089/avgo-20261209.htm",
+              "published_at": "2026-12-09T21:17:56+00:00",
+              "confirmed_event_at": "2026-12-09T21:17:56+00:00",
+              "publisher": "SEC EDGAR",
+              "issuer_name": "Broadcom Inc.",
+              "tickers": [
+                "AVGO"
+              ],
+              "trust": "primary",
+              "filing_form": "8-K",
+              "filing_items": [
+                "2.02",
+                "8.01"
+              ],
+              "mandatory": true,
+              "resolves_delay": false,
+              "verified_facts": "Reported quarterly revenue was $35.4 billion, up 97% year over year. GAAP diluted earnings per share were $3.22. The company guided to about $38.7 billion in revenue for the next quarter.",
+              "support_url": "https://www.prnewswire.com/news-releases/broadcom-inc-announces-fourth-quarter-and-fiscal-year-2026-financial-results-and-quarterly-dividend-302962491.html",
+              "starred": false,
+              "tech_ai": true
+            },
+            {
+              "title": "Broadcom Inc. quarterly earnings release",
+              "description": "Reported quarterly revenue was $35.4 billion, up 97% year over year. GAAP diluted earnings per share were $3.22. The company guided to about $38.7 billion in revenue for the next quarter.",
+              "publisher": "Broadcom Inc. via PR Newswire",
+              "url": "https://www.prnewswire.com/news-releases/broadcom-inc-announces-fourth-quarter-and-fiscal-year-2026-financial-results-and-quarterly-dividend-302962491.html",
+              "tickers": [
+                "AVGO"
+              ],
+              "trust": "primary",
+              "published_at": "2026-12-09T21:15:00+00:00",
+              "confirmed_event_at": "2026-12-09T21:15:00+00:00",
+              "issuer_wire": true,
+              "starred": false,
+              "tech_ai": true
+            },
+            {
+              "title": "Broadcom reports fiscal Q4 and full-year 2026 results",
+              "description": "Broadcom reported fourth-quarter revenue of $35.4 billion, up 97% year over year, and non-GAAP diluted EPS of $3.91.",
+              "url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016826000089/avgo-11012026x8kxex99.htm",
+              "published_at": "2026-12-09",
+              "tickers": [
+                "AVGO"
+              ],
+              "confirmed_event_at": "2026-12-09",
+              "trust": "primary",
+              "publisher": "sec.gov",
+              "event_kind": "results",
+              "starred": false,
+              "tech_ai": true
+            }
+          ],
+          "event_at": "2026-12-09T21:17:56+00:00",
+          "published_at": "2026-12-09T21:17:56+00:00"
+        },
+        {
+          "id": "c6dbb83fd55dec2d7649e653",
+          "headline": "Google makes Nano Banana 3 generally available on paid Gemini API tiers",
+          "summary": "On December 8, 2026, Google\u2019s Gemini API release notes said Nano Banana 3 became generally available for image generation and editing through the Interactions API and generateContent. The model was also brought to Google Flow; the paid-tier release has no Free tier availability.",
+          "why": "General availability creates a clearer commercial access point for Google\u2019s image-generation and editing capabilities and may broaden developer and creator use across API and product surfaces.",
+          "watch": "Watch developer adoption, usage-based pricing and whether availability expands beyond paid tiers or to additional Google surfaces.",
+          "tickers": [
+            "GOOG"
+          ],
+          "sources": [
+            {
+              "title": "Gemini Nano Banana 3 (gemini-nano-banana-3) generally available (GA)",
+              "description": "Gemini Nano Banana 3 (gemini-nano-banana-3) generally available (GA): Released Gemini Nano Banana 3 (gemini-nano-banana-3) on the paid tier (no Free tier) for image generation and editing with the Interactions API and generateContent. Key additions include:",
+              "url": "https://aistudio.google.com/docs/changelog#12-08-2026",
+              "published_at": "2026-12-08",
+              "publisher": "Gemini API",
+              "lab": "Google",
+              "official": true,
+              "release_note": true,
+              "tickers": [
+                "GOOG"
+              ],
+              "starred": false,
+              "tech_ai": true
+            },
+            {
+              "title": "Bringing Nano Banana 3 to Google Flow",
+              "description": "Today we're bringing Nano Banana 3 into Google Flow alongside a new image editor and dedicated image editing Flow Tools, helping creators and visual designers refine the\u2026",
+              "url": "https://blog.google/innovation-and-ai/models-and-research/google-labs/google-flow-nano-banana-3/",
+              "published_at": "2026-12-08T17:00:00+00:00",
+              "publisher": "Google",
+              "lab": "Google",
+              "official": true,
+              "release_note": false,
+              "tickers": [
+                "GOOG"
+              ],
+              "starred": false,
+              "tech_ai": true
+            },
+            {
+              "title": "Nano Banana 3 brings precise creative control to your images",
+              "description": "Nano Banana 3 is our most precise image model with transparent backgrounds, consistent characters, and durable multi-turn edits.",
+              "url": "https://blog.google/innovation-and-ai/models-and-research/gemini-models/nano-banana-3/",
+              "published_at": "2026-12-08T17:00:00+00:00",
+              "publisher": "Google",
+              "lab": "Google",
+              "official": true,
+              "release_note": false,
+              "tickers": [
+                "GOOG"
+              ],
+              "starred": false,
+              "tech_ai": true
+            }
+          ],
+          "event_at": "2026-12-08",
+          "published_at": "2026-12-08T17:00:00+00:00"
+        },
+        {
+          "id": "653229e1009c6e8e1166b0a7",
+          "headline": "NVIDIA CORP filed its 10-Q following a late-filing notice",
+          "summary": "The filed Form 10-Q is dated December 9, 2026. It reports third-quarter revenue of $115.844 billion versus $57.006 billion a year earlier, and states that NVIDIA purchased or committed to $11 billion of new marketable and non-marketable investments from the end of the quarter through December 7, 2026.",
+          "why": "The full quarterly filing is available for reviewing the financial statements and disclosures.",
+          "watch": "See the company disclosure for the reported details.",
+          "tickers": [
+            "NVDA"
+          ],
+          "sources": [
+            {
+              "title": "NVIDIA CORP filed its 10-Q following a late-filing notice",
+              "description": "EDGAR accepted Form 10-Q for NVIDIA CORP at 2026-12-09T21:41:29+00:00. Reporting period ended 2026-10-25. The 10-Q is now filed. An earlier NT 10-Q in the same week reported a delay. The filed Form 10-Q is dated December 9, 2026. It reports third-quarter revenue of $115.844 billion versus $57.006 billion a year earlier, and states that NVIDIA purchased or committed to $11 billion of new marketable and non-marketable investments from the end of the quarter through December 7, 2026.",
+              "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000101/nvda-20261025.htm",
+              "published_at": "2026-12-09T21:41:29+00:00",
+              "confirmed_event_at": "2026-12-09T21:41:29+00:00",
+              "publisher": "SEC EDGAR",
+              "issuer_name": "NVIDIA CORP",
+              "tickers": [
+                "NVDA"
+              ],
+              "trust": "primary",
+              "filing_form": "10-Q",
+              "filing_items": [],
+              "mandatory": true,
+              "resolves_delay": true,
+              "verified_facts": "The filed Form 10-Q is dated December 9, 2026. It reports third-quarter revenue of $115.844 billion versus $57.006 billion a year earlier, and states that NVIDIA purchased or committed to $11 billion of new marketable and non-marketable investments from the end of the quarter through December 7, 2026.",
+              "starred": false,
+              "tech_ai": true
+            }
+          ],
+          "event_at": "2026-12-09T21:41:29+00:00",
+          "published_at": "2026-12-09T21:41:29+00:00"
+        },
+        {
+          "id": "a9433917342a89caefc980e2",
+          "headline": "Johnson & Johnson issues 2027 guidance and longer-term growth targets",
+          "summary": "On December 8, 2026, Johnson & Johnson forecast 2027 operational sales growth of 5%-6%, or 6%-7% excluding the 53rd week, and adjusted EPS of $10.90-$11.10. It also set a 7%-9% enterprise operational-sales CAGR target for 2026-2032 and projected $30 billion of free cash flow in 2029.",
+          "why": "The guidance establishes near- and long-term financial targets for assessing the company\u2019s growth trajectory and cash-generation plans.",
+          "watch": "Monitor 2027 sales and adjusted EPS delivery, performance excluding the 53rd week and progress toward the longer-term sales and free-cash-flow targets.",
+          "tickers": [
+            "JNJ"
+          ],
+          "sources": [
+            {
+              "title": "Johnson & Johnson issued 2027 guidance and long-term growth targets",
+              "description": "Johnson & Johnson said it expects 2027 operational sales growth of 5%-6%, or 6%-7% excluding the 53rd week, and adjusted EPS of $10.90-$11.10. The company also projected 7%-9% enterprise operational-sales CAGR for 2026-2032, double-digit operational sales growth in 2029, and free cash flow of $30 billion in 2029.",
+              "url": "https://www.sec.gov/Archives/edgar/data/200406/000020040626000207/a2026ebrpressrelease1282.htm",
+              "published_at": "2026-12-08",
+              "tickers": [
+                "JNJ"
+              ],
+              "confirmed_event_at": "2026-12-08",
+              "trust": "primary",
+              "publisher": "sec.gov",
+              "event_kind": "guidance",
+              "starred": false,
+              "tech_ai": false
+            }
+          ],
+          "event_at": "2026-12-08",
+          "published_at": "2026-12-08"
+        }
+      ],
+      "openedFirstStoryText": "Watchlist news\nLAES \u00b7 Yesterday\nSEALSQ signs multiyear semiconductor and technology agreements with Texas Instruments\n\nSEALSQ disclosed that its wholly owned subsidiary SealSQ France entered agreements with Texas Instruments that could generate up to approximately $50 million in revenue over seven years, subject to purchase volumes and development milestones. The agreements generally impose no minimum purchase volume, allow TI termination for convenience after limited commitment periods, include a ten-year purchase agreement, and grant TI specified rights concerning the licensed technology.\n\nWhy it matters\n\nThe agreement provides a named industrial customer and a potential multiyear revenue opportunity, but the disclosed ceiling is conditional and the contracts generally impose no minimum purchase volumes.\n\nWhat to watch\n\nMonitor development milestones, actual purchase volumes, TI\u2019s commitment periods and whether the agreements convert into recurring commercial revenue.\n\nSources\nSEALSQ Signs Long-Term Purchase, License and Development Agreements with Texas Instruments\nSEALSQ Investor Relations \u00b7 Yesterday\nSEALSQ Corp filed Form 6-K with the SEC\nSEC EDGAR \u00b7 Yesterday at 4:52 p.m.",
+      "visibleHeadlinesVerifiedAgainstApi": [
+        "SEALSQ signs multiyear semiconductor and technology agreements with Texas Instruments",
+        "Nintendo Switch and Switch 2 launch through Indonesian retailers",
+        "Broadcom reports 97% revenue growth and guides to approximately $38.7 billion",
+        "Google makes Nano Banana 3 generally available on paid Gemini API tiers",
+        "NVIDIA CORP filed its 10-Q following a late-filing notice",
+        "Johnson & Johnson issues 2027 guidance and longer-term growth targets"
+      ]
+    }
+  ]
+}

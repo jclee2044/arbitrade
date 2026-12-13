@@ -1,0 +1,245 @@
+<section id="arbitrade-motion-studies" aria-label="Arbitrade AI background directions">
+  <div class="viz-row motion-options" role="group" aria-label="Background directions">
+    <button class="btn" type="button" data-study="ocean" aria-pressed="true">Ocean currents</button>
+    <button class="btn" type="button" data-study="relief" aria-pressed="false">Seafloor relief</button>
+    <button class="btn" type="button" data-study="prism" aria-pressed="false">Prismatic light</button>
+  </div>
+  <canvas class="motion-swatch" role="img" aria-label="Ocean currents, an animated blue gradient with swirling eddies."></canvas>
+  <div class="motion-footer">
+    <div class="motion-caption" aria-live="polite">
+      <span data-caption>Long blue currents curl and dissolve into each other.</span>
+      <a data-reference href="https://svs.gsfc.nasa.gov/3827/" target="_blank" rel="noopener noreferrer">NASA’s Perpetual Ocean</a>
+    </div>
+    <button class="btn" data-motion type="button">Pause motion</button>
+  </div>
+</section>
+
+<style>
+  #arbitrade-motion-studies { display: grid; gap: calc(var(--font-size-base, 14px) * .65); }
+  #arbitrade-motion-studies .motion-swatch { display: block; width: 100%; block-size: auto; aspect-ratio: 16 / 9; }
+  #arbitrade-motion-studies .motion-footer { display: flex; align-items: start; justify-content: space-between; flex-wrap: wrap; gap: calc(var(--font-size-base, 14px) * .65); }
+  #arbitrade-motion-studies .motion-caption { display: grid; gap: calc(var(--font-size-base, 14px) * .25); }
+  @media (max-width: 530px) {
+    #arbitrade-motion-studies .motion-swatch { aspect-ratio: 4 / 5; }
+  }
+</style>
+
+<script>
+(() => {
+  const root = document.getElementById('arbitrade-motion-studies');
+  const canvas = root.querySelector('canvas');
+  const context = canvas.getContext('2d', { alpha: false });
+  const motionButton = root.querySelector('[data-motion]');
+  const caption = root.querySelector('[data-caption]');
+  const reference = root.querySelector('[data-reference]');
+  const buttons = [...root.querySelectorAll('[data-study]')];
+  const motionPreference = matchMedia('(prefers-reduced-motion: reduce)');
+  const darkPreference = matchMedia('(prefers-color-scheme: dark)');
+  const saved = window.openai?.widgetState?.privateContent;
+  let playing = typeof saved?.playing === 'boolean' ? saved.playing && !motionPreference.matches : !motionPreference.matches;
+  let study = 'ocean';
+  let time = 2.8;
+  let previous = null;
+  let frame = null;
+  let image;
+
+  const tau = 2 * Math.PI;
+  const clamp = value => Math.min(1, Math.max(0, value));
+  const smooth = value => value * value * (3 - 2 * value);
+
+  function makePalette(hex) {
+    const colors = hex.map(color => [0, 2, 4].map(i => parseInt(color.slice(i, i + 2), 16)));
+    const lookup = new Uint8Array(1024 * 3);
+    for (let step = 0; step < 1024; step++) {
+      const position = step * (colors.length - 1) / 1023;
+      const i = Math.min(colors.length - 2, Math.floor(position));
+      const blend = position - i;
+      // Interpolate each stop with the adjacent slopes for a continuous gradient.
+      const prior = colors[Math.max(0, i - 1)];
+      const next = colors[Math.min(colors.length - 1, i + 2)];
+      for (let channel = 0; channel < 3; channel++) {
+        const a = colors[i][channel];
+        const b = colors[i + 1][channel];
+        const sa = (b - prior[channel]) * .5;
+        const sb = (next[channel] - a) * .5;
+        const value = a + blend * (sa + blend * (3 * (b - a) - 2 * sa - sb + blend * (2 * (a - b) + sa + sb)));
+        lookup[3 * step + channel] = Math.round(Math.min(255, Math.max(0, value)));
+      }
+    }
+    return lookup;
+  }
+
+  function ocean(x, y, phase) {
+    const ax = x - .39 * Math.cos(phase);
+    const ay = y + .40 + .12 * Math.sin(phase);
+    const twist = 2.85 / (1 + 2.7 * (ax * ax + ay * ay));
+    const u = ax * Math.cos(twist) - ay * Math.sin(twist);
+    const v = ax * Math.sin(twist) + ay * Math.cos(twist);
+    const bx = u + .37;
+    const by = v - .63 + .13 * Math.cos(phase);
+    const curl = -1.9 / (1 + 3.8 * (bx * bx + by * by));
+    const p = bx * Math.cos(curl) - by * Math.sin(curl);
+    const q = bx * Math.sin(curl) + by * Math.cos(curl);
+    const current = 4.3 * q + 1.2 * p + 1.14 * Math.sin(2.5 * p - .7 * q + phase) - phase;
+    const broad = .49 + .26 * Math.sin(current) + .16 * Math.cos(2.65 * p - 1.7 * q + phase);
+    return broad + .078 * Math.sin(2.25 * current + 2 * p) + .025 * Math.sin(4.5 * current - .6 * p);
+  }
+
+  function strata(x, y, phase) {
+    const u = x + .34 * Math.sin(2.05 * y + phase) + .15 * Math.cos(4.1 * y - phase);
+    const v = y + .18 * Math.sin(3.2 * x - phase);
+    return .49 + .23 * Math.sin(2.45 * u - 3.8 * v + phase)
+      + .15 * Math.sin(3.5 * u + 4.4 * v - phase) + .11 * Math.cos(7.3 * u + 3.2 * v + phase);
+  }
+
+  function relief(x, y, phase) {
+    const depth = strata(x, y, phase);
+    const slope = (strata(x + .028, y - .027, phase) - depth) * 1.8;
+    const contour = .028 * Math.cos(tau * (4.25 * depth + .22 * Math.sin(x - y + phase)));
+    return depth + slope + contour;
+  }
+
+  function prism(x, y, phase) {
+    const angle = .26 + .24 * Math.sin(phase);
+    const u = x * Math.cos(angle) - y * Math.sin(angle);
+    const v = x * Math.sin(angle) + y * Math.cos(angle);
+    const a = 3.2 * u + 1.7 * v + phase;
+    const b = 2.3 * u - 2.6 * v - phase;
+    const upperFace = Math.sqrt(.040 + Math.cos(a) ** 2);
+    const lowerFace = Math.sqrt(.065 + Math.cos(b) ** 2);
+    const sweep = 2.7 * u + .9 * v + .47 * Math.cos(2.1 * v + phase) - phase;
+    const light = smooth(.5 + .5 * Math.cos(sweep));
+    const dispersion = .5 + .5 * Math.cos(1.45 * v - .36 * u + phase);
+    const reflection = .055 * Math.cos(2.4 * v + 1.5 * u - phase) * (1 - light);
+    return .24 + (.43 + .18 * dispersion) * light + .12 * upperFace - .11 * lowerFace + reflection;
+  }
+
+  const studies = {
+    ocean: {
+      sample: ocean,
+      palette: makePalette(['071E3D', '103C6D', '1D6193', '2888B1', '52BBC7', '8AD8D1', 'CCE9E2']),
+      label: 'Ocean currents, an animated blue gradient with swirling eddies.',
+      caption: 'Long blue currents curl and dissolve into each other.',
+      source: 'NASA’s Perpetual Ocean',
+      href: 'https://svs.gsfc.nasa.gov/3827/',
+    },
+    relief: {
+      sample: relief,
+      palette: makePalette(['172654', '293C7E', '275C98', '358FB2', '62B5C3', '9BC8C0', 'F4D8A0']),
+      label: 'Seafloor relief, blue ridges and basins with softly lit crests.',
+      caption: 'Ridges and basins rise through the blue, with warm light along the crests.',
+      source: 'GEBCO’s ocean-floor relief',
+      href: 'https://www.gebco.net/data-products/printable-maps',
+    },
+    prism: {
+      sample: prism,
+      palette: makePalette(['152246', '26386E', '3963A2', '508FC4', '7FAFCF', 'B2ABD9', 'EFBDD1']),
+      label: 'Prismatic light, an evolving field of blue reflections with lavender and rose glints.',
+      caption: 'Light sweeps across softly shaped planes, revealing lavender and rose in the highlights.',
+      source: 'GIA’s virtual facets and diamond fire',
+      href: 'https://www.gia.edu/gia-news-research/virtual-facet-patterns-and-diamond-design',
+    },
+  };
+
+  function render() {
+    if (!image) return;
+    const { width, height, data } = image;
+    const { sample, palette } = studies[study];
+    const phase = tau * (time % 30) / 30;
+    const scale = Math.min(width, height);
+    const tone = darkPreference.matches ? .9 : 1;
+    for (let row = 0; row < height; row++) {
+      const y = (2 * row - height + 1) / scale;
+      for (let column = 0; column < width; column++) {
+        const x = (2 * column - width + 1) / scale;
+        const i = (row * width + column) * 4;
+        const offset = 3 * Math.round(clamp(sample(x, y, phase)) * 1023);
+        const dither = ((column * 11 + row * 17) % 13) / 13 - .5;
+        data[i] = tone * palette[offset] + dither;
+        data[i + 1] = tone * palette[offset + 1] + dither;
+        data[i + 2] = tone * palette[offset + 2] + dither;
+        data[i + 3] = 255;
+      }
+    }
+    context.putImageData(image, 0, 0);
+  }
+
+  function resize() {
+    const bounds = canvas.getBoundingClientRect();
+    if (!bounds.width || !bounds.height) return;
+    const width = Math.round(Math.min(bounds.width, 288));
+    const height = Math.round(width * bounds.height / bounds.width);
+    if (image && width === image.width && height === image.height) return;
+    canvas.width = width;
+    canvas.height = height;
+    image = context.createImageData(width, height);
+    render();
+  }
+
+  function animate(now) {
+    frame = null;
+    if (!playing || document.hidden) return;
+    previous ??= now;
+    if (now - previous >= 32) {
+      time += Math.min(.065, (now - previous) / 1000);
+      previous = now;
+      render();
+    }
+    frame = requestAnimationFrame(animate);
+  }
+
+  function updateMotion() {
+    motionButton.textContent = playing ? 'Pause motion' : 'Play motion';
+    if (frame !== null) cancelAnimationFrame(frame);
+    frame = previous = null;
+    if (playing && !document.hidden) frame = requestAnimationFrame(animate);
+  }
+
+  function select(name) {
+    if (!Object.hasOwn(studies, name)) return;
+    study = name;
+    for (const button of buttons) button.setAttribute('aria-pressed', String(button.dataset.study === name));
+    const direction = studies[study];
+    canvas.setAttribute('aria-label', direction.label);
+    caption.textContent = direction.caption;
+    reference.textContent = direction.source;
+    reference.href = direction.href;
+    render();
+  }
+
+  function remember() {
+    window.openai?.setWidgetState?.({ modelContent: { study }, privateContent: { playing } })?.catch(() => {});
+  }
+
+  for (const button of buttons) button.addEventListener('click', () => {
+    select(button.dataset.study);
+    remember();
+  });
+  motionButton.addEventListener('click', () => {
+    playing = !playing;
+    updateMotion();
+    remember();
+  });
+  motionPreference.addEventListener('change', event => {
+    if (event.matches) playing = false;
+    updateMotion();
+  });
+  darkPreference.addEventListener('change', render);
+  document.addEventListener('visibilitychange', updateMotion);
+  window.addEventListener('openai:set_globals', event => {
+    const snapshot = event.detail?.globals?.widgetState;
+    if (!snapshot) return;
+    select(snapshot.modelContent?.study);
+    if (typeof snapshot.privateContent?.playing === 'boolean') {
+      const next = snapshot.privateContent.playing && (!motionPreference.matches || playing);
+      if (next !== playing) {
+        playing = next;
+        updateMotion();
+      }
+    }
+  });
+  new ResizeObserver(resize).observe(canvas);
+  select(window.openai?.widgetState?.modelContent?.study ?? study);
+  updateMotion();
+})();
+</script>

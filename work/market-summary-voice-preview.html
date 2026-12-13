@@ -1,0 +1,260 @@
+<div class="viz-dotted-background" id="arbitrade-report-voice-preview">
+  <section class="report-chat" aria-labelledby="report-chat-title">
+    <header class="chat-header">
+      <div>
+        <h2 id="report-chat-title">Desk Assistant</h2>
+        <p class="report-scope">Market Summary · After close · Dec 7</p>
+      </div>
+      <span class="preview-label">Preview</span>
+    </header>
+
+    <section class="chat-history" aria-label="Report conversation" role="log">
+      <p class="message outgoing" aria-description="You">Why is this setup still on the watchlist?</p>
+      <p class="message incoming" aria-description="Desk Assistant">The report shows price holding above the breakout level after a retest. It’s waiting for stronger volume to confirm the move.</p>
+    </section>
+
+    <div class="voice-state" hidden>
+      <p class="voice-status" role="status"><span class="status-dot" aria-hidden="true"></span> Voice preview · Mic on</p>
+      <p class="call-ended" role="status" hidden>Voice ended</p>
+      <details class="voice-transcript">
+        <summary class="cursor-interaction">Transcript</summary>
+        <div class="caption-list">
+          <p class="message outgoing" aria-description="You">What would invalidate the setup?</p>
+          <p class="message incoming" aria-description="Desk Assistant">A close below the retest low would invalidate the setup in this report.</p>
+        </div>
+      </details>
+    </div>
+
+    <div class="composer" role="group" aria-label="Report chat controls">
+      <input aria-label="Question about this report" autocomplete="off" maxlength="2000" placeholder="Ask anything…">
+      <button class="composer-button send cursor-interaction" type="button" aria-label="Send" data-tooltip="Send" disabled>
+        <span><i data-lucide="send" aria-hidden="true"></i></span>
+      </button>
+      <button class="composer-button voice cursor-interaction" type="button" aria-label="Start voice" data-tooltip="Start voice" aria-pressed="false">
+        <span class="wave" aria-hidden="true"><b></b><b></b><b></b><b></b></span>
+        <span class="stop" aria-hidden="true" hidden><b></b></span>
+      </button>
+    </div>
+  </section>
+</div>
+
+<style>
+  #arbitrade-report-voice-preview {
+    --report-cream: #faf8f2;
+    --report-blue: #e0f1f9;
+    --report-ink: light-dark(#26332e, #f2e9d7);
+    --report-muted: light-dark(#51626b, #c3c9cd);
+    --report-outline: light-dark(#a8c6d4, #566b72);
+    --report-outgoing: light-dark(#c5e7f6, #25465a);
+    --report-incoming: light-dark(#e8edf0, #313e46);
+    --report-send: light-dark(#cce8f4, #314e61);
+    --report-wave: light-dark(#e5f2f7, #304954);
+    --report-voice-active: light-dark(#f0dce3, #543341);
+    --report-voice-ink: light-dark(#772e47, #ffc6da);
+    --report-green: light-dark(#155946, #9be2c6);
+    padding: clamp(8px, 4vw, 36px);
+    font: 14px/1.5 system-ui, sans-serif;
+    color: var(--report-ink);
+  }
+  #arbitrade-report-voice-preview * { box-sizing: border-box; }
+  #arbitrade-report-voice-preview .report-chat {
+    max-width: 590px;
+    margin-inline: auto;
+    padding: clamp(12px, 3vw, 22px);
+    border: 1px solid var(--report-outline);
+    border-radius: 12px 12px 0 0;
+    background: var(--report-blue);
+    color-scheme: light;
+    color: var(--report-ink);
+    display: grid;
+    gap: 14px;
+  }
+  #arbitrade-report-voice-preview .chat-header {
+    display: flex;
+    align-items: start;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  #arbitrade-report-voice-preview h2 {
+    font: 500 23px/1.15 Georgia, serif;
+    letter-spacing: -.03em;
+  }
+  #arbitrade-report-voice-preview p,
+  #arbitrade-report-voice-preview h2 { margin: 0; }
+  #arbitrade-report-voice-preview .report-scope,
+  #arbitrade-report-voice-preview .preview-label,
+  #arbitrade-report-voice-preview .call-ended {
+    font-size: 12px;
+    color: var(--report-muted);
+  }
+  #arbitrade-report-voice-preview .report-scope { margin-top: 3px; }
+  #arbitrade-report-voice-preview .chat-history,
+  #arbitrade-report-voice-preview .caption-list { display: grid; gap: 7px; }
+  #arbitrade-report-voice-preview :is(.chat-history, .voice-state) {
+    padding: 8px;
+    border-radius: 8px;
+    background: var(--report-cream);
+  }
+  #arbitrade-report-voice-preview .message {
+    max-width: min(88%, 430px);
+    width: fit-content;
+    padding: 8px 11px;
+    border-radius: 12px;
+    overflow-wrap: anywhere;
+  }
+  #arbitrade-report-voice-preview .incoming { background: var(--report-incoming); }
+  #arbitrade-report-voice-preview .outgoing { justify-self: end; background: var(--report-outgoing); }
+  #arbitrade-report-voice-preview .voice-status {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    color: var(--report-green);
+    font-weight: 500;
+  }
+  #arbitrade-report-voice-preview .status-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+  #arbitrade-report-voice-preview .voice-transcript { margin-top: 4px; }
+  #arbitrade-report-voice-preview .voice-transcript summary { width: fit-content; padding: 4px 0; }
+  #arbitrade-report-voice-preview .caption-list { margin-top: 5px; }
+  #arbitrade-report-voice-preview .composer {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    min-width: 0;
+    padding: 2px 4px 2px 12px;
+    border: 1px solid var(--report-outline);
+    border-radius: 28px;
+    background: var(--report-cream);
+  }
+  #arbitrade-report-voice-preview input {
+    flex: 1 1 auto;
+    width: 100%;
+    min-width: 0;
+    height: 44px;
+    padding: 4px 2px;
+    border: 0;
+    background: transparent;
+    color: var(--report-ink);
+    font: inherit;
+    font-size: 16px;
+  }
+  #arbitrade-report-voice-preview input::placeholder { color: var(--report-muted); }
+  #arbitrade-report-voice-preview .composer-button {
+    display: grid;
+    flex: 0 0 44px;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    color: var(--report-ink);
+    background: transparent;
+    border: 0;
+    border-radius: 50%;
+  }
+  #arbitrade-report-voice-preview .composer-button:disabled { color: var(--report-muted); }
+  #arbitrade-report-voice-preview .composer-button > span {
+    display: grid;
+    place-items: center;
+    width: 35px;
+    height: 35px;
+    border-radius: 50%;
+    background: var(--report-send);
+  }
+  #arbitrade-report-voice-preview .send svg { width: 16px; height: 16px; }
+  #arbitrade-report-voice-preview .voice .wave {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 2.5px;
+    background: var(--report-wave);
+  }
+  #arbitrade-report-voice-preview .wave b {
+    width: 1.5px;
+    height: 5px;
+    border-radius: 2px;
+    background: currentColor;
+  }
+  #arbitrade-report-voice-preview .wave b:nth-child(2) { height: 14px; }
+  #arbitrade-report-voice-preview .wave b:nth-child(3) { height: 10px; }
+  #arbitrade-report-voice-preview .voice .stop {
+    background: var(--report-voice-active);
+    color: var(--report-voice-ink);
+  }
+  #arbitrade-report-voice-preview .stop b {
+    width: 10px;
+    height: 10px;
+    border: 1.5px solid currentColor;
+    border-radius: 2px;
+  }
+  #arbitrade-report-voice-preview [hidden] { display: none; }
+  #arbitrade-report-voice-preview .voice span[hidden] { display: none; }
+  @media (pointer: coarse) {
+    #arbitrade-report-voice-preview .voice-transcript summary { min-height: 44px; padding-block: 10px; }
+  }
+</style>
+
+<script>
+  (() => {
+    const preview = document.getElementById('arbitrade-report-voice-preview')
+    const composer = preview.querySelector('.composer')
+    const input = composer.querySelector('input')
+    const send = composer.querySelector('.send')
+    const voice = composer.querySelector('.voice')
+    const history = preview.querySelector('.chat-history')
+    const voiceState = preview.querySelector('.voice-state')
+    const ended = preview.querySelector('.call-ended')
+    const transcript = voiceState.querySelector('details')
+    const voiceStatus = voiceState.querySelector('.voice-status')
+    const waveIcon = voice.querySelector('.wave')
+    const stopIcon = voice.querySelector('.stop')
+    let inCall = false
+
+    voice.addEventListener('click', () => {
+      inCall = !inCall
+      const label = inCall ? 'End voice' : 'Start voice'
+      voice.setAttribute('aria-label', label)
+      voice.setAttribute('aria-pressed', String(inCall))
+      voice.setAttribute('data-tooltip', label)
+      waveIcon.hidden = inCall
+      stopIcon.hidden = !inCall
+      voiceState.hidden = false
+      voiceStatus.hidden = !inCall
+      ended.hidden = inCall
+      if (inCall) transcript.open = true
+    })
+
+    function sendMessage() {
+      const question = input.value.trim()
+      if (!question) return
+      const replies = [
+        [/volume|confirm/i, 'The report says stronger volume would confirm the move.'],
+        [/invalidat|fail|stop/i, 'The report uses a close below the retest low as the invalidation signal.'],
+      ]
+      const answer = replies.find(([pattern]) => pattern.test(question))?.[1]
+        ?? 'This sample report covers the breakout, retest, and volume. Try asking what would confirm or invalidate the setup.'
+      for (const [who, text, direction] of [['You', question, 'outgoing'], ['Desk Assistant', answer, 'incoming']]) {
+        const message = document.createElement('p')
+        message.classList.add('message', direction)
+        message.setAttribute('aria-description', who)
+        message.textContent = text
+        history.append(message)
+      }
+      input.value = ''
+      send.disabled = true
+      input.focus()
+    }
+
+    send.addEventListener('click', sendMessage)
+    input.addEventListener('input', () => { send.disabled = !input.value.trim() })
+    input.addEventListener('keydown', event => {
+      if (event.key === 'Enter' && !event.isComposing) {
+        event.preventDefault()
+        sendMessage()
+      }
+    })
+  })()
+</script>

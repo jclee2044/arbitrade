@@ -1,0 +1,21 @@
+{
+  "cutoff": "2026-12-08T04:57:57.724231-05:00",
+  "revision": 3,
+  "mode": "Offline replay of the saved Yahoo bars with controlled highlight selections",
+  "rule_version": "weekly-breakout-v4",
+  "screened_tickers": 21,
+  "weekly_entry_flags_changed_from_pass_to_fail": 17,
+  "permitted_directional_entries": 0,
+  "sector_relative_13week_pct": {
+    "SPCX/XLC": -7.47,
+    "TTWO/XLC": 12.25,
+    "NTDOY/XLC": -0.72
+  },
+  "ticker_paragraphs": {
+    "SPCX": "The daily close was $128.20, below the 50-day SMA ($144.37). The 200-day SMA is unavailable. The 30-week SMA is unavailable with 25 completed weeks. The current chart decision is Wait. Its 13-week relative performance against XLC was -7.47%. Weekly volume was 0.76× the prior four-week average.",
+    "TSLA": "The daily close was $368.12, below the 50-day SMA ($382.20) and below the 200-day SMA ($380.94). The current chart decision is Wait. TSLA closed the week at $410.65, above its 30-week SMA of $376.38 (SMA change -0.44% over four weeks). Between the 2026-11-27 and 2026-12-04 weekly closes, the 50-day SMA rose and the 200-day SMA rose. Weekly volume was 0.97× the prior four-week average.",
+    "TTWO": "The daily close was $232.03, above the 50-day SMA ($211.68) and above the 200-day SMA ($219.97). The current chart decision is Wait. Its 13-week relative performance against XLC was +12.25%. The weekly close was below the prior 12-week high of $237.41. Weekly volume was 0.73× the prior four-week average.",
+    "NVDA": "The daily close was $130.87, below the 50-day SMA ($192.83) and below the 200-day SMA ($201.48). The current chart decision is Wait. At the cutoff, price was 27.88% below the $181.46 pivot of the 2026-11-13 breakdown. NVDA closed the week at $138.81, below its 30-week SMA of $203.87 (SMA change -3.87% over four weeks).",
+    "AMD": "The daily close was $428.69, below the 50-day SMA ($526.86) and below the 200-day SMA ($441.51). The current chart decision is Wait. The 2026-11-06 breakdown attempt at $440.50 failed to confirm on the weekly close. Weekly volume was 0.64× the prior four-week average. Its 13-week relative performance against SPY was -0.07%."
+  }
+}

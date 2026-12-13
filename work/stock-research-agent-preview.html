@@ -1,0 +1,464 @@
+<div id="arbitrade-stock-research-preview" class="viz-carousel viz-dotted-background" aria-label="Arbitrade chat mockups">
+  <section data-variant="Agent chat" aria-label="Agent chat mockup"></section>
+  <section data-variant="Market Summary" aria-label="Market Summary chat mockup" hidden></section>
+</div>
+
+<template id="arbitrade-stock-research-panel">
+  <div class="arbitrade-window">
+    <header class="workspace-header">
+      <span class="wordmark"><i data-lucide="diamond" aria-hidden="true"></i> arbitrade</span>
+      <span class="workspace-tab">AI</span>
+      <span class="sample-date">Preview · Oct 2025</span>
+    </header>
+
+    <div class="ai-workspace">
+      <div class="overview-card" hidden>
+        <p class="overview-title">Market analysis</p>
+        <p>After close · Market summary</p>
+      </div>
+
+      <section class="desk-panel" aria-label="AI conversation">
+        <header class="chat-header">
+          <div class="chat-title">
+            <button type="button" class="icon-button gem-toggle cursor-interaction" aria-label="Collapse chat" aria-expanded="true" data-tooltip="Collapse chat">
+              <span class="chat-gem" aria-hidden="true"></span>
+            </button>
+            <div class="chat-heading">
+              <h2 class="agent-name" hidden>Market Summary</h2>
+              <label class="agent-picker">
+                <select class="cursor-interaction" aria-label="Choose agent">
+                  <option value="desk">Chart Evaluator</option>
+                  <option value="research">Stock Research</option>
+                </select>
+                <i data-lucide="chevron-down" aria-hidden="true"></i>
+              </label>
+              <p class="chart-context">AAPL · D · Live chart</p>
+            </div>
+          </div>
+          <div class="header-actions">
+            <button type="button" class="icon-button new-chat cursor-interaction" aria-label="New chat for this agent" data-tooltip="New chat for this agent">
+              <i data-lucide="square-pen" aria-hidden="true"></i>
+            </button>
+          </div>
+        </header>
+
+        <div class="transcript" role="log" aria-label="Chat messages" aria-live="polite"></div>
+
+        <div class="chat-footer">
+          <div class="examples" role="group" aria-label="Example questions"></div>
+          <p class="voice-status" role="status" hidden>Voice preview</p>
+          <div class="composer" role="group" aria-label="Message composer">
+            <input type="text" aria-label="Message" placeholder="Ask anything…" maxlength="240" autocomplete="off">
+            <div class="composer-controls">
+              <button type="button" class="send cursor-interaction" aria-label="Send" data-tooltip="Send" disabled>
+                <span class="composer-icon-disc"><i data-lucide="send" aria-hidden="true"></i></span>
+              </button>
+              <button type="button" class="voice cursor-interaction" aria-label="Voice preview" aria-pressed="false" data-tooltip="Voice preview">
+                <span class="composer-icon-disc"><i data-lucide="audio-lines" aria-hidden="true"></i></span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+      <div class="overview-card" hidden>
+        <p class="overview-title">Chart assessment</p>
+        <p>AAPL · Daily chart</p>
+      </div>
+    </div>
+  </div>
+</template>
+
+<style>
+  #arbitrade-stock-research-preview {
+    --desk-masthead: light-dark(#155645, #103d36);
+    --desk-masthead-ink: #f8f2e7;
+    --desk-ai-field: light-dark(#d4e7ee, #20343d);
+    --desk-facet: light-dark(#bcdde9, #284653);
+    --desk-facet-pale: light-dark(#e6e3f0, #283c4e);
+    --desk-panel: light-dark(#faf8f2, #202d32);
+    --desk-ink: light-dark(#25332f, #f1eddf);
+    --desk-muted: light-dark(#516367, #b6c8cd);
+    --desk-edge: light-dark(#acc8d2, #45616c);
+    --desk-blue: light-dark(#285d75, #a9def4);
+    --desk-question: light-dark(#d4eaf4, #2b4d5b);
+    --desk-answer: light-dark(#eef0eb, #2c3c41);
+    --desk-field: light-dark(#fffefa, #17262c);
+    --desk-hover: light-dark(#e0eef4, #304b57);
+    --desk-focus: light-dark(#26719a, #93d5f4);
+    --desk-send-disc: light-dark(#c9e5f2, #2b4d5b);
+    --desk-voice-disc: light-dark(#e3f2f7, #334e5b);
+    --composer-target: 38px;
+    --composer-disc: 34px;
+    color: var(--desk-ink);
+    font: 14px/1.45 system-ui, sans-serif;
+  }
+  #arbitrade-stock-research-preview *, #arbitrade-stock-research-preview *::before { box-sizing: border-box; }
+  #arbitrade-stock-research-preview [data-variant] { padding: clamp(8px, 2.5vw, 20px) 0 12px; }
+  #arbitrade-stock-research-preview .arbitrade-window {
+    max-width: 600px;
+    margin: 0 auto;
+    border: 1px solid var(--desk-edge);
+    border-radius: 12px;
+    overflow: hidden;
+    background: var(--desk-ai-field);
+  }
+  #arbitrade-stock-research-preview .workspace-header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 10px 14px;
+    background: var(--desk-masthead);
+    color: var(--desk-masthead-ink);
+  }
+  #arbitrade-stock-research-preview .wordmark { display: inline-flex; align-items: center; gap: 5px; font: 600 20px/1 Georgia, serif; }
+  #arbitrade-stock-research-preview .wordmark svg { width: 15px; height: 15px; color: #b8ddec; }
+  #arbitrade-stock-research-preview .workspace-tab { border-bottom: 2px solid #b8ddec; line-height: 1.5; }
+  #arbitrade-stock-research-preview .sample-date { margin-left: auto; font-size: 12px; text-align: right; }
+  #arbitrade-stock-research-preview .ai-workspace {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-block-size: 418px;
+    padding: clamp(9px, 3vw, 18px);
+    background: linear-gradient(145deg, var(--desk-facet-pale) 0 25%, transparent 25%),
+      linear-gradient(35deg, var(--desk-facet) 0 32%, transparent 32%),
+      linear-gradient(155deg, transparent 0 61%, var(--desk-facet) 61% 83%, var(--desk-facet-pale) 83%);
+  }
+  #arbitrade-stock-research-preview [hidden] { display: none !important; }
+  #arbitrade-stock-research-preview [data-variant="Market Summary"] .ai-workspace { background: light-dark(#f2e1be, #463c2f); }
+  #arbitrade-stock-research-preview .overview-card, #arbitrade-stock-research-preview .desk-panel {
+    border-radius: 9px;
+    border: 1px solid var(--desk-edge);
+    background: var(--desk-panel);
+  }
+  #arbitrade-stock-research-preview .overview-card { padding: 13px 15px; text-align: left; }
+  #arbitrade-stock-research-preview .overview-card p, #arbitrade-stock-research-preview .overview-card span { margin: 0; }
+  #arbitrade-stock-research-preview .overview-title { display: block; color: var(--desk-ink); font: 600 17px/1.3 Georgia, serif; }
+  #arbitrade-stock-research-preview .overview-card p + p { color: var(--desk-muted); font-size: 12px; }
+  #arbitrade-stock-research-preview .desk-panel { display: flex; flex-direction: column; min-width: 0; }
+  #arbitrade-stock-research-preview .desk-panel[data-expanded] { flex: 1; }
+  #arbitrade-stock-research-preview .chat-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 5px 10px;
+    padding: 7px 10px 7px 6px;
+    border-bottom: 1px solid var(--desk-edge);
+  }
+  #arbitrade-stock-research-preview .chat-title, #arbitrade-stock-research-preview .header-actions { display: flex; align-items: center; gap: 5px; }
+  #arbitrade-stock-research-preview .chat-heading { min-width: 0; }
+  #arbitrade-stock-research-preview .agent-name { margin: 0; color: var(--desk-ink); font: 600 19px/1.2 Georgia, serif; }
+  #arbitrade-stock-research-preview .chart-context { margin: 2px 0 0; color: var(--desk-muted); font-size: 12px; }
+  #arbitrade-stock-research-preview button, #arbitrade-stock-research-preview input, #arbitrade-stock-research-preview select { font: inherit; color: var(--desk-ink); }
+  #arbitrade-stock-research-preview button:focus-visible, #arbitrade-stock-research-preview select:focus-visible, #arbitrade-stock-research-preview input:focus-visible, #arbitrade-stock-research-preview a:focus-visible, #arbitrade-stock-research-preview summary:focus-visible { outline: 2px solid var(--desk-focus); outline-offset: 2px; }
+  #arbitrade-stock-research-preview .icon-button, #arbitrade-stock-research-preview .composer-controls button {
+    display: inline-grid;
+    place-items: center;
+    flex: 0 0 auto;
+    width: 36px;
+    height: 36px;
+    border: 0;
+    border-radius: 50%;
+    padding: 0;
+    color: var(--desk-blue);
+    background: transparent;
+  }
+  #arbitrade-stock-research-preview .icon-button:hover { background: var(--desk-question); }
+  #arbitrade-stock-research-preview .icon-button svg { width: 17px; height: 17px; }
+  #arbitrade-stock-research-preview .chat-gem {
+    width: 25px;
+    height: 25px;
+    clip-path: polygon(50% 0, 93% 35%, 85% 64%, 50% 100%, 15% 64%, 7% 35%);
+    background: conic-gradient(from 0deg, #a2d7f5 0 49deg, #75b8e7 49deg 106deg, #3c83bb 106deg 180deg, #5e9fd2 180deg 241deg, #8dc9ee 241deg 306deg, #c1e7fa 306deg);
+  }
+  #arbitrade-stock-research-preview .agent-picker { position: relative; display: inline-flex; align-items: center; max-width: 100%; }
+  #arbitrade-stock-research-preview .agent-picker select {
+    appearance: none;
+    max-width: 100%;
+    min-height: 30px;
+    border: 0;
+    border-radius: 5px;
+    padding: 0 23px 0 0;
+    font: 600 19px/1.2 Georgia, serif;
+    color: var(--desk-ink);
+    background: transparent;
+  }
+  #arbitrade-stock-research-preview .agent-picker select:hover { color: var(--desk-blue); }
+  #arbitrade-stock-research-preview .agent-picker option { color: var(--desk-ink); background: var(--desk-field); }
+  #arbitrade-stock-research-preview .agent-picker svg { position: absolute; right: 2px; width: 15px; height: 15px; color: var(--desk-blue); pointer-events: none; }
+  #arbitrade-stock-research-preview .transcript { display: grid; align-content: start; gap: 10px; padding: 14px; flex: 1; overflow-wrap: anywhere; }
+  #arbitrade-stock-research-preview .chat-turn { display: grid; gap: 6px; }
+  #arbitrade-stock-research-preview .bubble { border-radius: 11px; padding: 8px 10px; width: fit-content; max-width: 90%; margin: 0; }
+  #arbitrade-stock-research-preview .outgoing { justify-self: end; background: var(--desk-question); border-bottom-right-radius: 4px; }
+  #arbitrade-stock-research-preview .incoming { background: var(--desk-answer); border-bottom-left-radius: 4px; }
+  #arbitrade-stock-research-preview .answer-heading { margin: 0 0 3px; font-size: 12px; font-weight: 650; color: var(--desk-blue); }
+  #arbitrade-stock-research-preview .answer-text { margin: 0; }
+  #arbitrade-stock-research-preview .sources { margin-top: 7px; }
+  #arbitrade-stock-research-preview .sources summary { width: fit-content; color: var(--desk-blue); }
+  #arbitrade-stock-research-preview .source-list { margin: 4px 0 0; padding-left: 17px; }
+  #arbitrade-stock-research-preview .source-list li + li { margin-top: 4px; }
+  #arbitrade-stock-research-preview .source-list a { color: var(--desk-blue); text-underline-offset: 2px; }
+  #arbitrade-stock-research-preview .source-list small { display: block; font-size: 12px; color: var(--desk-muted); }
+  #arbitrade-stock-research-preview .empty { margin: 0; color: var(--desk-muted); }
+  #arbitrade-stock-research-preview .chat-footer { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 8px 12px 12px; }
+  #arbitrade-stock-research-preview .examples { display: flex; flex-wrap: wrap; gap: 5px; flex-basis: 100%; }
+  #arbitrade-stock-research-preview .examples button { border-radius: 7px; border: 1px solid var(--desk-edge); background: var(--desk-panel); padding: 5px 8px; text-align: left; }
+  #arbitrade-stock-research-preview .examples button:hover { background: var(--desk-hover); }
+  #arbitrade-stock-research-preview .voice-status { flex-basis: 100%; margin: 0; color: var(--desk-blue); font-size: 12px; }
+  #arbitrade-stock-research-preview .composer { flex: 1 1 215px; display: flex; align-items: center; gap: 5px; min-width: 0; border: 1px solid var(--desk-edge); border-radius: 30px; background: var(--desk-field); padding: 3px 4px 3px 11px; }
+  #arbitrade-stock-research-preview .composer input { flex: 1; min-width: 0; padding: 3px; border: 0; color: var(--desk-ink); background: transparent; }
+  #arbitrade-stock-research-preview .composer input::placeholder { color: var(--desk-muted); }
+  #arbitrade-stock-research-preview .composer-controls { display: inline-flex; flex: 0 0 auto; gap: 0; }
+  #arbitrade-stock-research-preview .composer-controls button { width: var(--composer-target); height: var(--composer-target); }
+  #arbitrade-stock-research-preview .composer-icon-disc { display: grid; place-items: center; width: var(--composer-disc); height: var(--composer-disc); border-radius: 50%; }
+  #arbitrade-stock-research-preview .send .composer-icon-disc { background: var(--desk-send-disc); }
+  #arbitrade-stock-research-preview .voice .composer-icon-disc { background: var(--desk-voice-disc); }
+  #arbitrade-stock-research-preview .composer-controls button:hover:not(:disabled) .composer-icon-disc { background: var(--desk-hover); }
+  #arbitrade-stock-research-preview .composer-controls svg { width: 17px; height: 17px; }
+  #arbitrade-stock-research-preview .send:disabled { color: var(--desk-muted); }
+  #arbitrade-stock-research-preview .send svg path:first-child { fill: currentColor; stroke-width: 1; }
+  #arbitrade-stock-research-preview .send svg path + path { stroke: var(--desk-send-disc); }
+  #arbitrade-stock-research-preview .voice[aria-pressed="true"] .composer-icon-disc { outline: 1px solid var(--desk-focus); }
+  @media (max-width: 440px) {
+    #arbitrade-stock-research-preview .ai-workspace { min-block-size: 490px; }
+    #arbitrade-stock-research-preview .bubble { max-width: 96%; }
+    #arbitrade-stock-research-preview .composer { flex-basis: 100%; }
+  }
+  @media (max-width: 360px) {
+    #arbitrade-stock-research-preview .chat-header { column-gap: 4px; }
+    #arbitrade-stock-research-preview .agent-picker select { font-size: 17px; }
+  }
+  @media (pointer: coarse) {
+    #arbitrade-stock-research-preview { --composer-target: 44px; --composer-disc: 40px; }
+    #arbitrade-stock-research-preview .icon-button { width: 44px; height: 44px; }
+    #arbitrade-stock-research-preview .agent-picker select, #arbitrade-stock-research-preview .examples button { min-height: 44px; }
+    #arbitrade-stock-research-preview .composer input { font-size: 16px; }
+  }
+</style>
+
+<script>
+  (() => {
+    const root = document.getElementById('arbitrade-stock-research-preview');
+    const panel = document.getElementById('arbitrade-stock-research-panel');
+    const chartTicker = 'AAPL';
+    const agents = { desk: 'Chart Evaluator', research: 'Stock Research', report: 'Market Summary' };
+    const sampleSources = {
+      appleEarnings: ['Apple quarterly results', 'Apple Newsroom · Oct 30, 2025', 'https://www.apple.com/newsroom/2025/10/apple-reports-fourth-quarter-results/'],
+      appleNews: ['Apple unveils the M5 MacBook Pro', 'Apple Newsroom · Oct 15, 2025', 'https://www.apple.com/newsroom/2025/10/apple-unveils-new-14-inch-macbook-pro-powered-by-the-m5-chip/'],
+      microsoftEarnings: ['Microsoft quarterly results', 'Microsoft Investor Relations · Oct 29, 2025', 'https://www.microsoft.com/en-us/Investor/earnings/FY-2026-Q1/press-release-webcast'],
+    };
+    const examples = {
+      desk: ['What does WAIT mean?', 'When is a breakout confirmed?'],
+      research: ['Any news on this stock?', 'What did they report this quarter?', 'What did MSFT report?'],
+      report: ['Why is this setup on the watchlist?'],
+    };
+    const deskExample = { heading: 'AAPL · Strategy rules', answer: 'WAIT keeps the paper account flat. A setup can stay on the watchlist while it waits for confirmation.', sources: [] };
+    const reportExample = { heading: 'Market Summary · After close', answer: 'The setup is still on the watchlist because price held the breakout level on its retest. The report is looking for stronger volume before calling it confirmed.', sources: [] };
+    const reports = {
+      AAPL: { heading: 'AAPL · FY2025 Q4 · Oct 30, 2025', answer: 'Apple reported $102.5B in revenue and $1.85 in diluted EPS for the quarter ended Sep 27.', sources: [sampleSources.appleEarnings] },
+      MSFT: { heading: 'MSFT · FY2026 Q1 · Oct 29, 2025', answer: 'Microsoft reported $77.7B in revenue and $3.72 in GAAP diluted EPS for the quarter ended Sep 30.', sources: [sampleSources.microsoftEarnings] },
+    };
+
+    function sampleReply(agent, question) {
+      const words = question.toLowerCase();
+      if (agent === 'report') return reportExample;
+      if (agent === 'desk') {
+        if (/breakout|confirm/.test(words)) return { ...deskExample, answer: 'Check for a completed close above the breakout level. Volume and relative strength help assess the setup.' };
+        if (/\bwait\b/.test(words)) return deskExample;
+        return { ...deskExample, answer: 'Try a sample strategy question below.' };
+      }
+      const namedTicker = question.match(/(?:\$([A-Za-z]{1,5})\b|\b([A-Z]{2,5})\b)/);
+      const requested = namedTicker?.slice(1).find(Boolean)?.toUpperCase();
+      if (requested && !Object.hasOwn(reports, requested) && !['EPS', 'GAAP', 'USD', 'SEC', 'FY'].includes(requested)) {
+        return { heading: `${requested} · Sample unavailable`, answer: 'This preview includes examples for AAPL and MSFT.', sources: [] };
+      }
+      const ticker = /\b(msft|microsoft)\b/.test(words) ? 'MSFT' : chartTicker;
+      if (/\b(beat|miss|consensus|estimates?)\b/.test(words)) {
+        return { heading: `${ticker} · Consensus unavailable`, answer: 'Consensus estimates are unavailable. I can show the reported results and their source.', sources: reports[ticker].sources };
+      }
+      if (ticker === 'MSFT' || /earnings|quarter|report|results|\beps\b|revenue/.test(words)) return reports[ticker];
+      if (/news|headlines|updates?|what.s new/.test(words)) {
+        return { heading: 'AAPL · Company news · Oct 2025', answer: 'Apple announced the M5 MacBook Pro on Oct 15 and reported its September-quarter results on Oct 30.', sources: [sampleSources.appleEarnings, sampleSources.appleNews] };
+      }
+      return { heading: 'Stock Research', answer: 'Try one of the sample questions below for AAPL or MSFT.', sources: [] };
+    }
+
+    function element(tag, className, value) {
+      const node = document.createElement(tag);
+      if (className) node.className = className;
+      if (value) node.textContent = value;
+      return node;
+    }
+
+    function sourceLinks(sources, expanded) {
+      const details = element('details', 'sources');
+      details.open = expanded;
+      details.append(element('summary', 'cursor-interaction', `Sources (${sources.length})`));
+      const list = element('ul', 'source-list');
+      for (const [title, attribution, url] of sources) {
+        const entry = element('li');
+        const link = element('a', 'cursor-interaction', title);
+        link.href = url;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        entry.append(link, element('small', '', attribution));
+        list.append(entry);
+      }
+      details.append(list);
+      return details;
+    }
+
+    const views = [...root.querySelectorAll('[data-variant]')].map((variant, index) => {
+      variant.append(panel.content.cloneNode(true));
+      const section = variant.querySelector('.desk-panel');
+      const overview = variant.querySelectorAll('.overview-card');
+      const gem = variant.querySelector('.gem-toggle');
+      const newChat = variant.querySelector('.new-chat');
+      const name = variant.querySelector('.agent-name');
+      const context = variant.querySelector('.chart-context');
+      const transcript = variant.querySelector('.transcript');
+      const suggestions = variant.querySelector('.examples');
+      const input = variant.querySelector('.composer input');
+      const send = variant.querySelector('.send');
+      const voice = variant.querySelector('.voice');
+      const voiceStatus = variant.querySelector('.voice-status');
+      const picker = variant.querySelector('.agent-picker');
+      const select = picker.querySelector('select');
+      const isReport = index === 1;
+      transcript.id = `stock-research-preview-log-${index}`;
+      gem.setAttribute('aria-controls', transcript.id);
+      if (isReport) {
+        context.textContent = 'After close · Oct 30';
+        name.hidden = false;
+        picker.hidden = true;
+        gem.hidden = true;
+        newChat.hidden = true;
+      }
+
+      const state = { agent: isReport ? 'report' : 'desk', open: true, sourcesExpanded: true, voiceAgent: null };
+      const chats = {
+        desk: [{ question: examples.desk[0], ...deskExample }],
+        research: [],
+        report: [{ question: examples.report[0], ...reportExample }],
+      };
+      const drafts = { desk: '', research: '', report: '' };
+
+      function render() {
+        const agent = state.agent;
+        for (const card of overview) card.hidden = state.open;
+        section.toggleAttribute('data-expanded', state.open);
+        transcript.hidden = !state.open;
+        suggestions.hidden = !state.open || isReport;
+        gem.setAttribute('aria-expanded', String(state.open));
+        gem.setAttribute('aria-label', state.open ? 'Collapse chat' : 'Expand chat');
+        gem.dataset.tooltip = state.open ? 'Collapse chat' : 'Expand chat';
+        if (!isReport) select.value = agent;
+        input.value = drafts[agent];
+        input.placeholder = isReport ? 'Ask the report…' : agent === 'research' ? 'Ask about AAPL…' : 'Ask anything…';
+        send.disabled = !input.value.trim();
+        voiceStatus.hidden = state.voiceAgent === null;
+        voiceStatus.textContent = state.voiceAgent ? `Voice preview · ${agents[state.voiceAgent]}` : '';
+        voice.setAttribute('aria-label', state.voiceAgent ? 'End voice preview' : 'Voice preview');
+        voice.setAttribute('aria-pressed', String(state.voiceAgent !== null));
+        voice.dataset.tooltip = state.voiceAgent ? 'End voice preview' : 'Voice preview';
+        transcript.replaceChildren();
+        if (!chats[agent].length) transcript.append(element('p', 'empty', agent === 'research' ? 'Company news, quarterly results and filings' : 'Chart and strategy questions'));
+        for (const { question, heading, answer, sources } of chats[agent]) {
+          const turn = element('article', 'chat-turn');
+          const outgoing = element('p', 'bubble outgoing', question);
+          outgoing.setAttribute('aria-description', 'You');
+          const incoming = element('div', 'bubble incoming');
+          incoming.setAttribute('aria-description', agents[agent]);
+          incoming.append(element('p', 'answer-heading', heading), element('p', 'answer-text', answer));
+          if (sources.length) incoming.append(sourceLinks(sources, state.sourcesExpanded));
+          turn.append(outgoing, incoming);
+          transcript.append(turn);
+        }
+        suggestions.replaceChildren();
+        for (const question of examples[agent]) {
+          const button = element('button', 'cursor-interaction', question);
+          button.type = 'button';
+          button.addEventListener('click', () => submit(question));
+          suggestions.append(button);
+        }
+      }
+
+      function submit(question) {
+        const text = question.trim();
+        if (!text) return;
+        const agent = state.agent;
+        chats[agent].push({ question: text, ...sampleReply(agent, text) });
+        drafts[agent] = '';
+        state.open = true;
+        render();
+        input.focus({ preventScroll: true });
+      }
+
+      select.addEventListener('change', () => {
+        state.agent = select.value;
+        state.open = true;
+        render();
+        save();
+      });
+      input.addEventListener('input', () => {
+        drafts[state.agent] = input.value;
+        send.disabled = !input.value.trim();
+      });
+      input.addEventListener('keydown', event => {
+        if (event.key === 'Enter' && !event.isComposing) {
+          event.preventDefault();
+          submit(input.value);
+        }
+      });
+      send.addEventListener('click', () => submit(input.value));
+      voice.addEventListener('click', () => {
+        state.voiceAgent = state.voiceAgent ? null : state.agent;
+        if (state.voiceAgent) state.open = true;
+        render();
+      });
+      newChat.addEventListener('click', () => {
+        chats[state.agent] = [];
+        drafts[state.agent] = '';
+        state.open = false;
+        render();
+        gem.focus();
+        save();
+      });
+      gem.addEventListener('click', () => {
+        state.open = !state.open;
+        render();
+        if (state.open) input.focus();
+        save();
+      });
+      render();
+      return { state, render, section };
+    });
+
+    function restore(snapshot) {
+      const states = snapshot?.privateContent?.panels;
+      if (!Array.isArray(states)) return;
+      const { state, render } = views[0];
+      const saved = states[0];
+      if (!saved || !['desk', 'research'].includes(saved.agent) || typeof saved.open !== 'boolean') return;
+      state.agent = saved.agent;
+      state.open = saved.open;
+      render();
+    }
+
+    function save() {
+      window.openai?.setWidgetState?.({
+        modelContent: { agent: agents[views[0].state.agent] },
+        privateContent: { panels: [{ agent: views[0].state.agent, open: views[0].state.open }] },
+      }).catch(() => {});
+    }
+
+    restore(window.openai?.widgetState);
+    window.addEventListener('openai:set_globals', event => restore(event.detail?.globals?.widgetState));
+    if (globalThis.Tweak) {
+      const { state, section, render } = views[0];
+      const tweak = new Tweak({ container: section, onChange: render });
+      tweak.addToggle(state, 'sourcesExpanded', { label: 'Expand sources by default' });
+    }
+  })();
+</script>

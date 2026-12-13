@@ -1,0 +1,434 @@
+<section id="arbitrade-broad-clouds" aria-label="Broad cloud gradients on moving facets">
+  <div class="viz-row" role="group" aria-label="Preview controls">
+    <button class="btn" type="button" data-motion>Play motion</button>
+    <button class="btn" type="button" data-chat aria-pressed="true">Hide chat</button>
+  </div>
+  <div class="gem-stage viz-dotted-background">
+    <div class="gem-shell">
+      <div class="gem-masthead"><span>arbitrade</span><small>Live</small></div>
+      <div class="gem-window">
+        <canvas role="img" aria-label="Blue seafloor relief with slowly shifting diamond cuts and overlapping clouds of lavender, coral, apricot, gold, mint and teal fading into blue."></canvas>
+        <div class="gem-chat" aria-label="Sample AI chat">
+          <div class="gem-chat-heading"><i data-lucide="gem" aria-hidden="true"></i><div><div>Orchestrator</div><small>LAES · 1D</small></div></div>
+          <div class="gem-composer">Ask anything…<i data-lucide="audio-lines" aria-hidden="true"></i></div>
+        </div>
+      </div>
+      <div class="gem-nav" aria-hidden="true">
+        <span><i data-lucide="list" aria-hidden="true"></i>Watchlist</span>
+        <span><i data-lucide="chart-candlestick" aria-hidden="true"></i>Chart</span>
+        <span class="gem-active"><i data-lucide="gem" aria-hidden="true"></i>AI</span>
+        <span><i data-lucide="history" aria-hidden="true"></i>Backtest</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  #arbitrade-broad-clouds { display: grid; gap: 10px; }
+  #arbitrade-broad-clouds .gem-stage { display: grid; justify-items: center; padding: 12px 0 7px; }
+  #arbitrade-broad-clouds .gem-shell {
+    --gem-emerald: #084c3d; --gem-paper: #fffefa; --gem-ink: #173e52;
+    width: min(100%, 346px); display: grid; overflow: hidden; border-radius: 20px;
+    color: var(--gem-ink); background: #faf8f2; border: 1px solid #8eaba9;
+  }
+  #arbitrade-broad-clouds .gem-masthead {
+    display: flex; align-items: center; justify-content: space-between; padding: 7px 13px;
+    background: var(--gem-emerald); color: var(--gem-paper); font: 28px/1.1 Georgia, serif;
+  }
+  #arbitrade-broad-clouds .gem-masthead small {
+    background: #f1ebdd; color: var(--gem-emerald); border-radius: 5px;
+    padding: 4px 10px; font: 500 13px/1.3 system-ui, sans-serif;
+  }
+  #arbitrade-broad-clouds .gem-window { position: relative; aspect-ratio: 5 / 6; background: #79aed1; }
+  #arbitrade-broad-clouds canvas { display: block; width: 100%; height: 100%; position: absolute; inset: 0; }
+  #arbitrade-broad-clouds .gem-chat {
+    position: absolute; inset: auto 12px 12px; display: grid; gap: 12px;
+    padding: 11px; background: var(--gem-paper); border: 1px solid #b6ccd5; border-radius: 12px;
+  }
+  #arbitrade-broad-clouds[data-chat-hidden] .gem-chat { display: none; }
+  #arbitrade-broad-clouds .gem-chat-heading { display: flex; align-items: center; gap: 9px; font: 19px/1.15 Georgia, serif; }
+  #arbitrade-broad-clouds .gem-chat-heading small { font: 500 11px/1.3 system-ui, sans-serif; color: #4d6470; }
+  #arbitrade-broad-clouds .gem-chat-heading > svg {
+    background: #e6f2f8; width: 30px; height: 30px; padding: 5px; border-radius: 8px; color: #286784;
+  }
+  #arbitrade-broad-clouds .gem-composer {
+    display: flex; justify-content: space-between; align-items: center; padding: 7px 10px;
+    border: 1px solid #a3c6d7; border-radius: 18px; font: 13px/1.25 system-ui, sans-serif;
+  }
+  #arbitrade-broad-clouds .gem-nav {
+    display: grid; grid-template-columns: repeat(4, 1fr); padding: 4px 6px;
+    font: 500 11px/1.25 system-ui, sans-serif; color: #38574e;
+  }
+  #arbitrade-broad-clouds .gem-nav span { display: grid; justify-items: center; gap: 3px; padding: 4px 0; }
+  #arbitrade-broad-clouds .gem-nav .gem-active { background: #d3eaf4; color: var(--gem-ink); border-radius: 7px; }
+</style>
+
+<script>
+(() => {
+  const root = document.getElementById('arbitrade-broad-clouds');
+  const canvas = root.querySelector('canvas');
+  const context = canvas.getContext('2d', { alpha: false });
+  const motionButton = root.querySelector('[data-motion]');
+  const chatButton = root.querySelector('[data-chat]');
+  const motionPreference = matchMedia('(prefers-reduced-motion: reduce)');
+  const saved = window.openai?.widgetState?.privateContent;
+  let showChat = saved?.showChat !== false;
+  let playing = !motionPreference.matches;
+  let seconds = 0;
+  let previous = null;
+  let frame = null;
+
+  const tau = 2 * Math.PI;
+  const clamp = value => Math.min(1, Math.max(0, value));
+  const smooth = value => value * value * (3 - 2 * value);
+  const ramp = (start, end, value) => smooth(clamp((value - start) / (end - start)));
+  const color = hex => [0, 2, 4].map(i => parseInt(hex.slice(i, i + 2), 16));
+  const mix = (a, b, ratio) => a + (b - a) * ratio;
+
+  function palette(hex) {
+    const stops = hex.map(color);
+    const lookup = new Uint8ClampedArray(1024 * 3);
+    for (let step = 0; step < 1024; step++) {
+      const position = step * (stops.length - 1) / 1023;
+      const i = Math.min(stops.length - 2, Math.floor(position));
+      const ratio = position - i;
+      const prior = stops[Math.max(0, i - 1)];
+      const next = stops[Math.min(stops.length - 1, i + 2)];
+      for (let channel = 0; channel < 3; channel++) {
+        const a = stops[i][channel];
+        const b = stops[i + 1][channel];
+        const da = (b - prior[channel]) * .5;
+        const db = (next[channel] - a) * .5;
+        lookup[step * 3 + channel] = a + ratio * (da + ratio * (3 * (b - a) - 2 * da - db + ratio * (2 * (a - b) + da + db)));
+      }
+    }
+    return lookup;
+  }
+
+  const blues = palette(['173556', '2A527D', '417FA7', '669EC3', '79AED1', 'AADBF1', 'D7F5FF']);
+  // The original mobile gemstone grid samples the same heights as the ocean relief.
+  const columns = [0, .29, .64, 1];
+  const rows = [0, .133, .267, .411, .566, .711, .866, 1];
+  function ocean(x, y) {
+    const u = 2 * x - 1 + .30 * Math.sin(5.1 * y + .6);
+    const v = 2.4 * y - 1.2 + .17 * Math.sin(5.6 * x - .4);
+    return .51 + .22 * Math.sin(2.4 * u - 3.2 * v)
+      + .13 * Math.sin(3.1 * u + 3.7 * v + .6) + .08 * Math.cos(6 * u + 3 * v);
+  }
+  const hues = ['96ADE7', 'BEA3E7', 'DFA6D3', 'F5BCCF', 'EB9F96', 'F3BE93',
+    'EAD08D', 'BDD5AA', 'ACE1C7', '58C9B0', '58B9C7', '86C9E3'];
+  const accents = palette([hues.at(-1), ...hues, hues[0], hues[1]]);
+  function accentAt(hue) {
+    return 3 * Math.round((1 + hues.length * (hue - Math.floor(hue))) * 1023 / (hues.length + 2));
+  }
+
+  function noise(x, y) {
+    const col = Math.floor(x), row = Math.floor(y);
+    const u = smooth(x - col), v = smooth(y - row);
+    function corner(i, j) {
+      const hash = Math.sin(i * 127.1 + j * 311.7) * 43758.5453;
+      return hash - Math.floor(hash);
+    }
+    return mix(mix(corner(col, row), corner(col + 1, row), u),
+      mix(corner(col, row + 1), corner(col + 1, row + 1), u), v);
+  }
+
+  function makeMesh(bands) {
+    const columns = [0, .29, .64, 1]
+    for (let band = 1; band < bands; band++) {
+      const [first, second] = band % 2 ? [.34, .67] : [.27, .62]
+      columns.push(band + first, band + second, band + 1)
+    }
+    const rows = [0, .133, .267, .411, .566, .711, .866, 1]
+    const vertices = []
+    for (let row = 0; row < rows.length; row++) {
+      for (let column = 0; column < columns.length; column++) {
+        const seed = column <= 3 ? row * 4 + column : 32 + row * 29 + column
+        const phase = seed * 2.399963229728653
+        vertices.push({
+          homeX: columns[column] / bands,
+          homeY: rows[row],
+          phase,
+          rate: tau / (6.8 + (row * 2 + column * 5) % 7 * .68),
+          swingX: column === 0 || column === 3 || column === columns.length - 1 ? 0 : .072 / bands,
+          swingY: row === 0 || row === rows.length - 1 ? 0 : .036,
+          x: 0,
+          y: 0,
+        })
+      }
+    }
+    const faces = []
+    const add = indices => {
+      const angle = faces.length * 2.399963229728653 + .2
+      faces.push({
+        indices,
+        normalX: Math.cos(angle),
+        normalY: Math.sin(angle),
+        direction: angle,
+      })
+    }
+    for (let band = 0; band < bands; band++) {
+      for (let row = 0; row < rows.length - 1; row++) {
+        for (let local = 0; local < 3; local++) {
+          const column = 3 * band + local
+          const a = row * columns.length + column
+          const b = a + 1
+          const d = a + columns.length
+          const c = d + 1
+          if ((row * 3 + column) % 5 === 1) add([a, b, c, d])
+          else if ((row + column) % 2 === 0) {
+            add([a, b, c])
+            add([a, c, d])
+          } else {
+            add([a, b, d])
+            add([b, c, d])
+          }
+        }
+      }
+    }
+    return { vertices, faces }
+  }
+
+  function moveVertices(vertices, seconds, width, height) {
+    // Adjacent faces share these coordinates, including at the visible panel edge.
+    for (const vertex of vertices) {
+      const phase = seconds * vertex.rate + vertex.phase
+      vertex.x = width * (vertex.homeX + vertex.swingX * (.78 * Math.sin(phase) + .22 * Math.cos(phase * .66 + .9)))
+      vertex.y = height * (vertex.homeY + vertex.swingY * (.81 * Math.cos(phase + .48) + .19 * Math.sin(phase * .71 - .35)))
+    }
+  }
+
+  const mesh = makeMesh(1);
+  function makeBuffer() {
+    const buffer = document.createElement('canvas');
+    return buffer.getContext('2d', { willReadFrequently: true });
+  }
+  const tintMap = makeBuffer();
+  const facets = makeBuffer();
+  const clouds = [];
+  const recent = [];
+  const interval = 1.05;
+  const pocketCount = 7;
+  let nextBirth = -(pocketCount - .5) * interval;
+  const sizes = [];
+  let sizeBatch = 0;
+  function nextSize() {
+    if (!sizes.length) {
+      sizes.push(2 * Math.random(), 2 + Math.random(), 3 + 2 * Math.random(),
+        sizeBatch++ % 4 === 0 ? 5 : 3 + 2 * Math.random());
+    }
+    return sizes.splice(Math.floor(Math.random() * sizes.length), 1)[0];
+  }
+
+  function choosePosition() {
+    // Spread new pockets away from the other clouds and their recent locations.
+    let best, bestScore = -1;
+    const maxY = recent.slice(-3).some(p => p.y > .67) ? .67 : .94;
+    for (let trial = 0; trial < 45; trial++) {
+      const x = .09 + .82 * Math.random(), y = mix(.07, maxY, Math.random());
+      const distance = p => Math.hypot(x - p.x, 1.2 * (y - p.y));
+      const activeGap = Math.min(2, ...clouds.map(distance));
+      const recentGap = Math.min(.5, ...recent.map(distance));
+      const score = activeGap + .25 * recentGap;
+      if (score > bestScore) { best = { x, y }; bestScore = score; }
+    }
+    recent.push(best);
+    if (recent.length > 18) recent.shift();
+    return best;
+  }
+
+  function makeCloud(birth) {
+    const position = choosePosition();
+    const texture = document.createElement('canvas');
+    texture.width = 96;
+    texture.height = 72;
+    const brush = texture.getContext('2d');
+    const pixels = brush.createImageData(96, 72);
+    const seed = Math.random() * 60, bend = Math.random() * tau;
+    const hue = Math.random(), curl = .12 + .30 * Math.random();
+    const lobes = 2.2 + 3.8 * Math.random();
+    for (let j = 0; j < 72; j++) for (let i = 0; i < 96; i++) {
+      const u = (i + .5) / 48 - 1, v = (j + .5) / 36 - 1;
+      const detail = noise(3 * u + seed, 2 * v + seed);
+      const spine = curl * Math.sin(lobes * u + bend) + .35 * (detail - .5);
+      const depth = (v - spine) / (.35 + .43 * detail);
+      const core = Math.exp(-3.2 * (u * u + depth * depth));
+      const veil = Math.exp(-1.65 * (u * u + 1.35 * (v - spine * .35) ** 2));
+      const density = (.63 * core + .37 * veil)
+        * (1 - ramp(.45, 1, Math.abs(u))) * (1 - ramp(.42, 1, Math.abs(v)));
+      const tone = accentAt(hue + .37 * u - .16 * v + .28 * (detail - .5));
+      const k = 4 * (j * 96 + i);
+      for (let c = 0; c < 3; c++) pixels.data[k + c] = accents[tone + c];
+      pixels.data[k + 3] = 255 * density;
+    }
+    brush.putImageData(pixels, 0, 0);
+    return { ...position, birth, texture, angle: Math.random() * Math.PI,
+      size: nextSize(), span: .44 + .08 * Math.random(), breadth: .27 + .035 * Math.random(), bend };
+  }
+
+  function updateClouds(time) {
+    while (nextBirth <= time) {
+      if (clouds.length === pocketCount) clouds.shift();
+      clouds.push(makeCloud(nextBirth));
+      nextBirth += interval;
+    }
+  }
+
+  function paintMasks(time, width, height) {
+    updateClouds(time);
+    tintMap.clearRect(0, 0, width, height);
+    tintMap.globalCompositeOperation = 'source-over';
+    for (const cloud of clouds) {
+      const age = clamp((time - cloud.birth) / (pocketCount * interval));
+      const fade = ramp(0, .34, age) * (1 - ramp(.66, 1, age));
+      const scale = cloud.size * smooth(Math.min(1, fade * 2));
+      if (scale < .001) continue;
+      tintMap.save();
+      tintMap.globalAlpha = fade * .77;
+      tintMap.translate(width * (cloud.x + .03 * (age - .5) * Math.cos(cloud.angle)),
+        height * (cloud.y + .025 * (age - .5) * Math.sin(cloud.angle)));
+      tintMap.rotate(cloud.angle + .09 * Math.sin(tau * age + cloud.bend));
+      const w = cloud.span * scale * width, h = cloud.breadth * scale * height;
+      tintMap.drawImage(cloud.texture, -w / 2, -h / 2, w, h);
+      tintMap.restore();
+    }
+    moveVertices(mesh.vertices, time, width, height);
+    const angle = tau * time / 4.8 + .35;
+    facets.fillStyle = '#808080';
+    facets.fillRect(0, 0, width, height);
+    for (const face of mesh.faces) {
+      const beam = Math.cos(angle - face.direction);
+      const gray = Math.round(128 + 120 * beam);
+      facets.fillStyle = `rgb(${gray} ${gray} ${gray})`;
+      facets.beginPath();
+      face.indices.forEach((index, corner) => {
+        const p = mesh.vertices[index];
+        if (corner === 0) facets.moveTo(p.x, p.y);
+        else facets.lineTo(p.x, p.y);
+      });
+      facets.closePath();
+      facets.fill();
+    }
+  }
+
+  let image, base, hueOffset;
+  function resize() {
+    const bounds = canvas.getBoundingClientRect();
+    if (!bounds.width || !bounds.height) return;
+    const width = Math.round(Math.min(272, bounds.width));
+    const height = Math.round(width * bounds.height / bounds.width);
+    if (image?.width === width && image.height === height) return;
+    for (const target of [canvas, tintMap.canvas, facets.canvas]) {
+      target.width = width;
+      target.height = height;
+    }
+    image = context.createImageData(width, height);
+    base = new Uint16Array(width * height);
+    hueOffset = new Float32Array(base.length);
+    for (let i = 0; i < base.length; i++) {
+      const x = (i % width + .5) / width, y = (Math.floor(i / width) + .5) / height;
+      const relief = ocean(x,y);
+      const slope = (ocean(x + .012, y - .012) - relief) / .012;
+      base[i] = 1023 * clamp(.11 + .87 * (relief + .03 * slope));
+      hueOffset[i] = 1.6 * x + .68 * y + .55 * noise(3 * x + 4, 3.5 * y) + .24 * Math.sin(7 * y + 2 * x);
+    }
+    render();
+  }
+
+  // Balance only tint strength. The large translucent skirts can fill the whole field.
+  function tintCurve(tint, shade) {
+    const bins = new Uint32Array(256);
+    let samples = 0;
+    for (let j = 0; j < tint.length; j += 4 * 19) {
+      const value = Math.min(255, Math.round(tint[j + 3] * (.98 + .10 * (shade[j] - 128) / 120)));
+      bins[value]++;
+      samples++;
+    }
+    let rank = 0, pivot = 0;
+    while (pivot < 255 && (rank += bins[pivot]) < .855 * samples) pivot++;
+    const reference = Math.max(8, pivot) / 255;
+    let crest = pivot;
+    while (crest < 255 && rank < .985 * samples) rank += bins[++crest];
+    const highlight = Math.max(reference + .15, crest / 255);
+    return Float32Array.from({length: 256}, (_, value) => {
+      const a = value / 255;
+      return clamp(.25 * (a / reference) ** 1.3 + .44 * ramp(reference, highlight, a));
+    });
+  }
+
+  function render() {
+    if (!image) return;
+    const {width, height} = image;
+    paintMasks(seconds, width, height);
+    const shade = facets.getImageData(0, 0, width, height).data;
+    const tint = tintMap.getImageData(0, 0, width, height).data;
+    const curve = tintCurve(tint, shade);
+    for (let i = 0; i < base.length; i++) {
+      const j = i * 4;
+      const reflection = (shade[j] - 128) / 120;
+      const blue = 3 * Math.max(0, Math.min(1023, Math.round(base[i] + 118 * reflection)));
+      const weight = curve[Math.min(255, Math.round(tint[j + 3] * (.98 + .10 * reflection)))];
+      const hue = hueOffset[i] + seconds / 7.2;
+      const accent = accentAt(hue);
+      for (let c = 0; c < 3; c++) {
+        const localHue = mix(tint[j + c], accents[accent + c], .20);
+        image.data[j + c] = mix(blues[blue + c], localHue, weight);
+      }
+      image.data[j+3] = 255;
+    }
+    context.putImageData(image, 0, 0);
+  }
+  function animate(now) {
+    frame = null;
+    if (!playing || document.hidden) return;
+    previous ??= now;
+    if (now - previous >= 28) {
+      seconds += (now - previous) / 1000;
+      previous = now;
+      render();
+    }
+    frame = requestAnimationFrame(animate);
+  }
+
+  function updateMotion() {
+    motionButton.textContent = playing ? 'Pause motion' : 'Play motion';
+    if (frame !== null) cancelAnimationFrame(frame);
+    frame = previous = null;
+    if (playing && !document.hidden) frame = requestAnimationFrame(animate);
+  }
+
+  function updateChat() {
+    root.toggleAttribute('data-chat-hidden', !showChat);
+    chatButton.setAttribute('aria-pressed', String(showChat));
+    chatButton.textContent = showChat ? 'Hide chat' : 'Show chat';
+  }
+
+  motionButton.addEventListener('click', () => {
+    playing = !playing;
+    updateMotion();
+  });
+  chatButton.addEventListener('click', () => {
+    showChat = !showChat;
+    updateChat();
+    window.openai?.setWidgetState?.({ privateContent: { showChat } })?.catch(() => {});
+  });
+  window.addEventListener('openai:set_globals', event => {
+    const next = event.detail?.globals?.widgetState?.privateContent?.showChat;
+    if (typeof next === 'boolean') {
+      showChat = next;
+      updateChat();
+    }
+  });
+  motionPreference.addEventListener('change', event => {
+    if (event.matches) {
+      playing = false;
+      updateMotion();
+    }
+  });
+  document.addEventListener('visibilitychange', updateMotion);
+  new ResizeObserver(resize).observe(canvas);
+  resize();
+  updateChat();
+  updateMotion();
+})();
+</script>
