@@ -1,7 +1,7 @@
 # Candle-close decision proposals
 
 
-> This document describes the separate paper proposal/automation workflow under **Review paper proposal**. The assignment’s main **Decision API** control uses [image-only chart reading](classroom-decisions.md) with long/short/wait. Keys now load from process settings, project-root `.env`, then legacy `backend/.env`.
+> This document describes the paper decision API and **Trade → Automation**. The assignment’s main **Decision API** control uses [image-only chart reading](classroom-decisions.md) with long/short/wait. Keys now load from process settings, project-root `.env`, then legacy `backend/.env`.
 Explicit Start/Stop paper automation can now apply approved decisions through a
 separate guarded path; manual questions remain read-only. See
 [paper-automation.md](paper-automation.md) for current execution/dedup rules.
@@ -84,13 +84,8 @@ is explicitly ineligible for paper orders even when its proposal validates.
 
 ```bash
 PYTHONPATH=backend/.packages /usr/bin/python -m unittest backend.test_decisions -v
-PYTHONPATH=backend/.packages /usr/bin/python -m scripts.decision_smoke --output /tmp/arbitrade-decision-results
 ```
 
-The SmokeTest starts isolated services, opens Chromium, freezes and renders a
-fixed snapshot before analysis, checks valid hold and controlled timeout/malformed
-answers, compares stored results and every paper table, then cleans up. It strips
-the key from the child environment and uses a fixture lifespan that does not load
-`.env`. It makes no live provider request. Local socket support is required.
-See [verification.md](verification.md) for observed results and the separate live
-provider check status.
+The earlier browser runs exercised a frozen snapshot, a valid hold, and controlled
+timeout and malformed responses. They compared saved results and paper tables in
+disposable SQLite. [Verification history](verification.md)

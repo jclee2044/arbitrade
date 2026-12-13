@@ -1,0 +1,3 @@
+# Prompt 651 · Watchlist News ticker pill
+
+> Instead of having an arrow at the top for this one, I'd rather have a pill at the bottom of the news frame on the AI tab that says the tickers that are on the expanded list. So, for example, if AAPL has news and NVDA has news, then the bottom should say in the pill AAPL and NVDA. If there are more, then it should say AAPL, NVDA, and three more. And then on the right part of the pill should be the arrow. But I should be able to click anywhere in that pill to see the full list of headlines. If there aren't any more headlines, then show in the panel on the AI tab, then I should not be able to expand into another screen that just shows the same ones.

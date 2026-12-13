@@ -1,0 +1,1 @@
+For the mode where I drag once, aside from snapping to the candle, it should still say the open, high, close, and low, like in the previous version before this thread. For the other mode that shows the time and price levels, you can remove the seconds and round the price to the nearest cent.

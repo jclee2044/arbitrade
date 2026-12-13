@@ -1,6 +1,6 @@
-# Assignment Decision API
+# Chart assessment Decision API
 
-The main **Decision API** button captures the actual visible chart, including
+The `/assess-chart` skill in Chart Evaluator captures the actual visible chart, including
 volume and displayed overlays. It does not reconstruct a frozen chart from database
 rows. The capture uses the last visible candle as its cutoff, as in the classroom
 example. Scroll or zoom before capturing to choose the evidence. A forming candle
@@ -8,35 +8,42 @@ is permitted.
 
 ## Input and choice contract
 
-`POST /api/decisions` accepts `{"capture": {...}}` with exactly these fields:
+`POST /api/decisions` accepts `{"capture": {...}}` with these fields:
 
 - `image`: PNG data URL from the live chart canvas.
 - `ticker`, `interval`, `captured_at`, `candle_timestamp`, `visible_candles`.
 - `last_quote_at`, `last_source_at` (nullable), `is_stale`, `volume_status`.
+- Optional `data_mode` (`live` or `replay`). Older captures can omit it.
 
 The server rejects extra capture fields, invalid timestamps/counts and invalid or
 blank PNGs before calling the provider. Bounds, CRC and decoded image validation
 reuse the existing PNG validator. Snapshot-bound PNGs from the paper workflow are
 rejected by this classroom handler. Source times are provider-derived, not independently
-verified. Freshness is conservative: disconnected, replay, missing-source-time and
-old data are marked stale. Unknown volume is unavailable, never invented as zero.
+verified. During regular hours the capture uses source quote freshness. Between
+regular sessions, the exchange calendar and the rightmost visible candle
+determine whether a Live chart reaches the expected period. Weekly stamps
+identify the week. Candle and volume coverage are separate. The chat disclosure shows
+**Regular session closed** or **Older chart**. Replay remains historical and
+unknown volume stays unavailable.
 
-The outgoing request contains one `input_text` caveat, one `input_json` object
-with only identifying context, one `input_image`, and one choice question.
-No OHLCV arrays, calculated indicator values, crossover labels, balances, positions,
-strategy rules or prior answers are sent separately from the image. Static choice
-instructions match the supplied assignment. Choices are exactly `long`, `short`,
-`wait`, without position-aware hold/exit meanings. The backend uses OpenAI Decisions
+The outgoing request includes the chart PNG, capture metadata, a short note on
+forming candles, volume and source timestamps, and one choice question. The
+question asks for a read-only decision on the actual trade setup as of capture
+time. It calls for `wait` when the supplied evidence is insufficient, unclear, or
+stale. The three choices are `long`, `short` and `wait`. The model reads the
+displayed price, volume, overlays and indicators from the PNG. Numeric OHLCV
+arrays, indicator values, account data, prior answers and strategy rules are
+outside this request. The question includes the shared book and swing guidance.
+The model applies each check only when the capture supports it. For example, it
+can read a visible pivot, while a sector comparison requires supplied sector
+evidence. [Market Analysis](weinstein-market-analysis.md) adds measured weekly
+context through its own chart request. The backend uses OpenAI Decisions
 `POST /v1/decisions` with `gpt-6-luna` through the existing HTTP adapter.
 [Official Decisions guide](https://developers.openai.com/api/docs/guides/decisions).
 
 ## Display, storage and errors
 
-The summary prioritizes the validated choice/status and ticker, interval, freshness
-and volume status. **Decision details** contains the record ID, provider/model and
-saved context/question/answer, including timestamps. The PNG remains saved without
-an on-page preview or image link. It retains optional confidence/probabilities when
-supplied without requiring them. The model supplies no written rationale. Failures
+The chat reply explains the setup using the available chart evidence. **Tools and results** shows the validated choice, status, ticker, interval, freshness, volume status, record ID, provider, model and saved context. The Decision API provides the choice and optional confidence or probabilities. Chart Evaluator writes its own evidence-based explanation. SQLite retains the PNG. Failures
 show missing credentials, timeout, refusal, malformed response or provider error;
 none substitutes a wait choice. Invalid capture input returns HTTP 422. Provider
 errors are stored with a null choice and sanitized codes, never arbitrary provider
@@ -48,15 +55,14 @@ from paper decisions. `GET /api/decisions/{id}` retrieves a saved result and
 market records, looks up an account, or creates paper orders/automation attempts.
 Long/short are interpretations only. It does not add a chart marker.
 
-**Review paper proposal** retains the prior snapshot/image analyst/reviewer controls.
-**Trade → Automation** continues using its existing buy/sell/hold/wait/close
+**Trade → Automation** uses the separate buy/sell/hold/wait/close
 workflow and frozen numeric evidence. Classroom records cannot be applied through
 that workflow. Existing paper records are preserved. Voice continues to use paper
 decision records; it does not automatically discuss a classroom result.
 
 ## Educational flowchart
 
-Four concise stages appear under **How the Decision API works**:
+The chart decision follows four stages.
 
 ```mermaid
 flowchart TD
@@ -87,13 +93,7 @@ See [verification](verification.md) for observed results and limitations.
 
 ## Ticker comparison and market overview
 
-In Live, expand **Compare tickers and market** in the AI panel. The screenshot
-picker accepts PNG, JPEG and WebP. Vue normalizes the upload to a bounded PNG.
-Use visible ticker labels in a watchlist, a screener or multiple chart headers.
-Confirm the suggested symbols in **Tickers to compare**. Add off-roster symbols
-manually and narrow the list to two through eight. Screenshots are processed in
-memory on Omarchy by Tesseract 5 with English language data. Market prices and
-signals come from Yahoo daily bars. Only ticker candidates come from the image.
+For visual comparison, use [Split view on the desktop Live chart](../README.md#compare-charts-on-desktop). The classroom research API accepts two to eight tickers. Its screenshot endpoint extracts registered ticker labels from a PNG in memory on Omarchy using Tesseract 5 and English language data. Market prices and signals come from Yahoo daily bars.
 
 | Endpoint | Input | Output |
 | --- | --- | --- |
@@ -109,8 +109,7 @@ variants require the close to be strictly above their respective averages.
 Entries rank by the number of variants passing, then by descending percentage
 spread between SMA 20 and SMA 50, then ticker alphabetically. A missing latest
 bar or missing warm-up leaves the symbol unranked. These ranks describe rule
-agreement at the stated close and carry no return estimate. The UI shows the
-top result among the tickers with usable history.
+agreement at the stated close and carry no return estimate. The endpoint returns the top result among tickers with usable history.
 
 The four benchmarks are equally counted. Three or more moves in one direction
 yield **broadly higher** or **broadly lower**, respectively. Four zero moves
@@ -123,5 +122,4 @@ download is pending. `as_of` is the expected session's scheduled close in UTC.
 This research path runs without a model call. Provider history is cached beside
 the observation database in its own directory. Screenshot bytes and comparison
 results are transient, and the research endpoints have no paper order actions.
-The classroom SmokeTest above exercises both views using constructed daily
-history and the installed local OCR binary.
+The classroom SmokeTest above exercises the endpoints with constructed daily history and the installed local OCR binary.

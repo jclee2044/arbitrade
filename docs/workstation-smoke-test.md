@@ -36,11 +36,8 @@ loopback. No provider credentials are passed or required.
    its chart legend and SQLite setting. Expand **Confirmed crossovers** below
    **Moving Averages**. At 15:04 UTC, check the upward crossover at SMA 2 = 16
    and SMA 3 = 13 in **Selected candle values**.
-2. Open **Review decision proposal** beside the chart, ask about the chart, then analyze the native PNG. Open the resulting decision in **Voice chat** and return to the same captured chart. At the stub provider boundary,
-   decode pixels and assert snapshot ID/symbol/candle/cutoff agree. Return
-   wait/up/sufficient, check each visible answer and unchanged selected replay
-   account fills. Repeat with provider_error and verify visible status/no fill.
-   Saved PNG bytes must equal the provider-boundary bytes in the independent audit.
+2. Open **AI** in Replay and check that Desk Assistant is available and the replay candle stays pinned. The separate Classroom SmokeTest submits
+   the chart image and checks the displayed answers, failure statuses and saved PNG.
 3. Return to live mode and use Paper trading in the header to start Automation. Choose **Back to chart** during execution and stop the run from the header. New constructed
    data routes to a fresh test account with $1,000, zero shares and zero fees.
    Configure size4 before buying, size1 before selling through the fixture-only
@@ -52,7 +49,7 @@ loopback. No provider credentials are passed or required.
    A reviewer-vetoed close and duplicate observation/claim/apply add no fill.
    Stop in the browser, deliver another completed candle/mark, and assert no new
    attempt/order/fill. The runner independently reads SQLite and verifies exactly
-   three orders, fills/fees, all chart payload bytes, indicator window and final P&L.
+   three orders, fills/fees, all chart payload bytes, indicator preset and final P&L.
 
 Read `report.json`, `browser.json`, `services.log` and screenshots in the output
 folder. Startup/browser/assertion failures return nonzero and retain evidence.

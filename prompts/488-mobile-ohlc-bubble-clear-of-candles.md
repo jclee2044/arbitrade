@@ -1,0 +1,1 @@
+Currently it's appearing above my finger instead of above the candles. I want to be able to see the candles themselves while I'm seeing those stats. I want to see what it looks like separate from my fingers vertically, seeing whether my finger is above or below the candles.

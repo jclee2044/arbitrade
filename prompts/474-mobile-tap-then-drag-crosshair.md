@@ -1,0 +1,1 @@
+A single drag should still have the previous behavior, where the candle at that X position is selected. It should only be if I tap and then tap again and drag that the crosshairs follow my finger position. Also, you can make the bubble appear higher, so it's easier to see over my finger.

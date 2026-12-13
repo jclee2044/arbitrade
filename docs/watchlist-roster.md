@@ -2,11 +2,11 @@
 
 [Company chart for every watchlist ticker](watchlist-company-chart.md).
 
-The Sector table has four groups. Technology/AI comes first with 19 stocks. Two benchmark ETFs follow the sector table.
+The Sector table has four groups. Tech/AI comes first with 19 stocks. Two benchmark ETFs follow the sector table.
 
 Market, Sector and Benchmark ETFs each have their own column headers. Each sector dropdown displays the corresponding fund’s price, percentage moves since open and previous close, session share volume and relative volume on one row. Click anywhere on the sector row outside its name to show or hide the stocks. Selecting its name shows the fund’s weekly chart and relative strength against the S&P 500.
 
-The eye tab opens the Watchlist menu. Its three tables have forest-green headers, sage outlines and alternating near-white and pale grey-sage rows. Sector summary rows use bold type. The Sector table labels its first column Name. The five menus share a compact desktop panel. Each row stays on one line. Compact type, short change headers and right-aligned numbers keep all six columns visible. A table reduces its type size if its current values need more space. Market quotes use Level (index points). Sector and Benchmark ETFs use Price (dollars per share). Vol displays cumulative shares traded this session, abbreviated in thousands or millions. During regular hours, the visible watchlist refreshes from the latest Yahoo quotes once per second. RVOL uses the last comparable completed interval, with its own time on hover when a newer price has arrived. Parent rows use the sector ETF’s own volume. Both volume columns show a dash for cash indices. Each expanded sector has a thin light-grey vertical line with a short branch to each ticker, ending at its last ticker. Expanding any sector displays all its tickers alphabetically in one scrollable sidebar. A narrow navy bar marks the chart selection independently of expansion. RVOL compares cumulative volume with the average through the same time over the previous ten sessions. Index rows show a dash.
+The eye tab opens the Watchlist menu. Its three tables have forest-green headers, sage outlines and alternating near-white and pale grey-sage rows. Sector summary rows use bold type. The Sector table labels its first column Name. The five menus share a compact desktop panel. Each row stays on one line. Compact type, short change headers and right-aligned numbers keep all six columns visible. A table reduces its type size if its current values need more space. Market quotes use Level (index points). Sector and Benchmark ETFs use Price (dollars per share). Vol displays cumulative shares traded this session, abbreviated in thousands or millions. During regular hours, the visible watchlist refreshes from the latest Yahoo quotes once per second. RVOL uses the last comparable completed interval, with its own time on hover when a newer price has arrived. Parent rows use the sector ETF’s own volume. Both volume columns show a dash for cash indices. Each expanded sector has a thin light-grey vertical line with a short branch to each ticker, ending at its last ticker. Expanding any sector displays all its tickers alphabetically in one scrollable sidebar. A narrow navy bar marks the chart selection independently of expansion. RVOL compares cumulative volume with the same cutoff in the ten most recent prior sessions that have complete volume. It skips shortened or incomplete windows and shows a dash if ten complete windows are unavailable in the one-month history.
 
 Apply one fixed scale to both percentage-change columns using the displayed two-decimal percentage. An absolute move below 0.10% is neutral. From 0.10%, 0.50%, 1.00% and 2.00% use progressively stronger shades of green for gains or red for losses. Prices, RVOL and unavailable values use a neutral background.
 
@@ -19,7 +19,7 @@ Apply one fixed scale to both percentage-change columns using the displayed two-
 | NDX | Nasdaq-100 |
 | RUT | Russell 2000 |
 
-## Technology/AI
+## Tech/AI
 
 XLK provides the Technology sector comparison. The expanded list is a cross-sector theme. The grid displays ticker codes only.
 

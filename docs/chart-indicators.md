@@ -30,6 +30,8 @@ Turn on **Smart Money Concepts** in **Indicators** to show swing points, BOS and
 
 ### Relative Strength
 
+The agent chart uses the same Mansfield formula, benchmark and price → relative strength → volume order as the Live chart. [Example with TTWO](evidence/chart-inspection/ttwo-price-strength-volume.png)
+
 The **Relative Strength** toggle sits under Smart Money Concepts and works independently of the price overlays. The panel shares the price and volume time axis. It shows the curve and percentage scale without a heading or status captions. The dashed zero line bisects the pane, and automatic scaling uses equal positive and negative bounds. Drag its right axis to rescale, or drag vertically inside the pane on a phone. Double-click the right axis to reset automatic scaling. Grab a horizontal divider with a mouse or finger to resize the two neighboring panes.
 
 Arbitrade divides the selected instrument's closed candle price by the official **S&P 100 Equal Weight Price Return Index** for that same interval. The plotted percentage is `100 × (ratio ÷ 52-week mean − 1)`. The mean uses the prior 51 completed weekly closing ratios plus the current candle's ratio. At zero the current ratio equals that mean. On an intraday chart this keeps a weekly baseline while letting the current ratio change at the selected interval's close. [S&P index specification](https://www.spglobal.com/spdji/en/indices/equity/sp-100-equal-weight-index/) · [Weinstein's Chart 4-13 and zero-line discussion](https://tfal.in/wp-content/uploads/2023/09/5_6303041528252072246.pdf#page=120)

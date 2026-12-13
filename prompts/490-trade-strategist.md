@@ -1,0 +1,3 @@
+# Trade Strategist
+
+> I need you to create a RAG agent called Trade Strategist that uses the four books as a knowledge base and answers questions about different trading strategies and approaches and things to consider. So I should be able to ask about Weinstein's approach, for instance. It should also be knowledgeable about a variety of other trading strategies, and should always reference what it's referring to. Priority should be given to those four books before anything else, and I will provide the books themselves later. But I need you to build the framework now. So it should be a third drop-down on the AI Tools tab under Stock Research.

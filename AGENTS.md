@@ -13,6 +13,10 @@
 - Keep credentials out of source code, prompts, logs, and Git. Use placeholders
   in documentation and never print secret values during inspection.
 
+## Frontend
+
+- Never apply `:focus-visible` styling in Arbitrade.
+
 ## Deployment
 
 - Deploy every application change to the existing private Arbitrade dashboard

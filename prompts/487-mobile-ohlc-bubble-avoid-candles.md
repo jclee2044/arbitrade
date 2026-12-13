@@ -1,0 +1,1 @@
+For the mode that shows the OHLC, when my finger is above the visible candles, the bubble should show below the visible candles. When my finger is below the visible candles, the bubble should show above the visible candles.

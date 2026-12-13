@@ -1,6 +1,6 @@
 # Arbitrade watchlist company chart
 
-This chart follows the [dashboard watchlist](../frontend/src/watchlist-roster.json) as of November 28, 2026. The headings follow the dashboard groups. The Sector column uses standard market sector names for companies and shows what the index or ETF covers on fund and index rows. Technology/AI is an investing theme that spans several sectors. [MSCI sector definitions](https://www.msci.com/indexes/index-resources/gics)
+This chart follows the [dashboard watchlist](../frontend/src/watchlist-roster.json) as of November 28, 2026. The headings follow the dashboard groups. The Sector column uses standard market sector names for companies and shows what the index or ETF covers on fund and index rows. Tech/AI is an investing theme that spans several sectors. [MSCI sector definitions](https://www.msci.com/indexes/index-resources/gics)
 
 ## Market indices
 
@@ -11,7 +11,7 @@ This chart follows the [dashboard watchlist](../frontend/src/watchlist-roster.js
 | NDX | Nasdaq-100 | Nasdaq-listed nonfinancial stocks | Tracks 100 of the largest nonfinancial companies listed on Nasdaq. [Nasdaq](https://indexes.nasdaq.com/Index/Overview/NDX) |
 | RUT | Russell 2000 | Broad U.S. small-cap stocks | Measures the performance of approximately 2,000 smaller U.S. companies. [FTSE Russell](https://www.lseg.com/en/ftse-russell/indices/russell-2000-index) |
 
-## Technology/AI
+## Tech/AI
 
 | Ticker | Company, fund or index name | Sector | What it does or tracks |
 | --- | --- | --- | --- |

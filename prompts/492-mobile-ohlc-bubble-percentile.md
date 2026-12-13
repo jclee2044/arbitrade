@@ -1,0 +1,1 @@
+The OHLC bubble should be above 90% of the candles from the given range. So instead of appearing at the top of the screen here, it should be from about the $14 to $15 price range. When my finger is at the $12.25 price range.

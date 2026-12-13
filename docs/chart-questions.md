@@ -1,7 +1,7 @@
 # Ask about a frozen chart
 
 
-> This document describes the separate paper proposal/automation workflow under **Review paper proposal**. The assignment’s main **Decision API** control uses [image-only chart reading](classroom-decisions.md) with long/short/wait. Keys now load from process settings, project-root `.env`, then legacy `backend/.env`.
+> This document describes the paper decision API and **Trade → Automation**. Chart Evaluator’s `/assess-chart` skill uses [image-only chart reading](classroom-decisions.md) with long/short/wait. Keys now load from process settings, project-root `.env`, then legacy `backend/.env`.
 Explicit Start/Stop paper automation can now apply approved decisions through a
 separate guarded path; manual questions remain read-only. See
 [paper-automation.md](paper-automation.md) for current execution/dedup rules.
@@ -77,15 +77,11 @@ new dependency are needed. Snapshot-only decisions continue to work.
 
 ```bash
 PYTHONPATH=backend/.packages /usr/bin/python -m unittest backend.test_chart_decisions -v
-PYTHONPATH=backend/.packages /usr/bin/python -m scripts.chart_smoke --output /tmp/arbitrade-chart-results
 ```
 
-SmokeTest uses isolated services/SQLite, recorded constructed crossover observations
-and a controlled provider. Chromium captures a known up crossover, volume bars and
-Range 2, checks the preview/questions, then named results and failures. Direct SQL
-confirms that the provider received the exact decodable saved PNG, displayed answers
-match storage, and every paper table is unchanged. Services/browser/databases are
-cleaned up. It does not read backend/.env or make a live provider request.
+The earlier browser runs used a controlled provider and a constructed up crossover
+with volume bars and Range 2. SQL verified that the submitted PNG and named
+answers matched storage and that the paper tables stayed as seeded.
 
 On November 11, 2026, one separate live image request used actual recorded Yahoo
 AAPL/1m candles at 15:37 UTC (10:37 Eastern), cutoff15:38 UTC. OpenAI gpt-6-luna

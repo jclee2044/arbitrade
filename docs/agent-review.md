@@ -1,7 +1,7 @@
 # Analyst and reviewer decisions
 
 
-> This document describes the separate paper proposal/automation workflow under **Review paper proposal**. The assignment’s main **Decision API** control uses [image-only chart reading](classroom-decisions.md) with long/short/wait. Keys now load from process settings, project-root `.env`, then legacy `backend/.env`.
+> This document describes the paper decision API and **Trade → Automation**. The assignment’s main **Decision API** control uses [image-only chart reading](classroom-decisions.md) with long/short/wait. Keys now load from process settings, project-root `.env`, then legacy `backend/.env`.
 Explicit Start/Stop paper automation can now apply approved decisions through a
 separate guarded path; manual questions remain read-only. See
 [paper-automation.md](paper-automation.md) for current execution/dedup rules.
@@ -85,17 +85,14 @@ worker cannot later promote its result; no retry is scheduled.
 
 ```bash
 PYTHONPATH=backend/.packages /usr/bin/python -m unittest backend.test_decision_review -v
-PYTHONPATH=backend/.packages /usr/bin/python -m scripts.review_smoke --output /tmp/arbitrade-review-results
 ```
 
-The browser SmokeTest starts isolated services, freezes a known up crossover,
-checks accepted hold, reviewer rejection, jointly accepted unaffordable buy,
-reviewer timeout and malformed reply, compares visible results with SQLite and
-all paper tables, then cleans up. Its call log proves one call per role per
-reviewed decision and matching snapshot hashes. It uses controlled replies,
-constructed records and no real credentials. Unit tests also cover strategy veto,
-identical image/named answers, provider mutation isolation, pending eligibility
-and an actual worker timeout.
+The earlier browser runs used a constructed up crossover and controlled replies:
+accepted hold, reviewer rejection, jointly accepted unaffordable buy, reviewer
+timeout and malformed response. The call log showed one call per role per review
+and matching snapshot hashes. The unit tests cover strategy veto, matching image
+and named answers, provider mutation isolation, pending eligibility and worker
+timeout.
 
 Separately, one live two-call chart example on November11,2026 used recorded Yahoo
 AAPL/1m15:52 UTC (10:52 Eastern), cutoff15:53 UTC. Analyst answered
