@@ -1,0 +1,26 @@
+:root {
+  --page-slide-duration: 360ms;
+  --page-slide-ease: cubic-bezier(.22,.68,.2,1);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html[data-page-slide] {
+    view-transition-name: none;
+    --page-slide-timing: var(--page-slide-duration) var(--page-slide-ease) both;
+  }
+  html[data-page-slide="left"] { --page-slide-distance: -100%; }
+  html[data-page-slide="right"] { --page-slide-distance: 100%; }
+  :is(#desk, #rail-content, #market-analysis-view)[data-page-slide] { view-transition-name: workspace-page; }
+  html[data-page-slide]::view-transition { pointer-events: none; }
+  ::view-transition-group(workspace-page) {
+    overflow: clip; animation-duration: var(--page-slide-duration); animation-timing-function: var(--page-slide-ease);
+  }
+  ::view-transition-old(workspace-page) {
+    mix-blend-mode: normal; animation: page-slide-out var(--page-slide-timing);
+  }
+  ::view-transition-new(workspace-page) {
+    mix-blend-mode: normal; animation: page-slide-in var(--page-slide-timing);
+  }
+  @keyframes page-slide-out { to { transform: translateX(var(--page-slide-distance)); } }
+  @keyframes page-slide-in { from { transform: translateX(calc(-1 * var(--page-slide-distance))); } }
+}

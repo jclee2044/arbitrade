@@ -1,4 +1,4 @@
-"""Assignment chart reading. No candle/account lookup, reviewer or execution path."""
+"""Read-only trade assessments of captured charts."""
 import asyncio
 from contextlib import closing
 from datetime import UTC, datetime
@@ -11,9 +11,12 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validato
 from typing import Literal
 
 from backend.chart_decisions import decode_png
+from backend.chart_freshness import CLOSED_CHART_GUIDANCE, closed_chart_status
 from backend.daily_strategy import RULES, VERSION, capture_facts
 from backend.decision_provider import MODEL, OpenAIDecisions, ProviderFailure
 from backend.market_analysis_guidance import CHART_INSTRUCTIONS, directional_wait_reason
+from backend.timeframes import Frame
+from backend.trading_guidance import TRADING_GUIDANCE
 
 CHOICES = ('long', 'short', 'wait')
 QUESTION = 'chart_action'
@@ -22,7 +25,7 @@ QUESTION = 'chart_action'
 class ChartCapture(BaseModel):
     model_config = ConfigDict(extra='forbid', strict=True)
     ticker: str = Field(min_length=1, max_length=16, pattern=r'^(?:[A-Z][A-Z0-9.\-^=]*|\^(?:GSPC|DJI|NDX|RUT))$')
-    interval: Literal['1m', '5m', '15m', '30m', '1h', '1d', '1w', '1mo']
+    interval: Frame
     captured_at: AwareDatetime
     candle_timestamp: AwareDatetime
     image: str = Field(max_length=8_000_000)
@@ -30,6 +33,7 @@ class ChartCapture(BaseModel):
     last_quote_at: AwareDatetime | None = None
     last_source_at: AwareDatetime | None = None
     is_stale: bool
+    data_mode: Literal['live', 'replay'] | None = None
     volume_status: Literal['visible', 'loading', 'unavailable']
 
     @field_validator('captured_at', 'candle_timestamp', 'last_quote_at', 'last_source_at', mode='before')
@@ -47,26 +51,44 @@ class ChartCapture(BaseModel):
         return self
 
 
-def payload(capture, *, market_evidence=None):
-    context = capture.model_dump(mode='json', exclude={'image'}, exclude_none=True)
-    description = ('These candles represent completed regular-session weeks. Read the chart as of the stated '
-                   'weekly close. Use the accompanying evidence for the exact daily studies, relative strength and volume.'
+def chart_context(capture, *, data_mode=None, exclude_none=False):
+    context = capture.model_dump(mode='json', exclude={'image', 'data_mode'}, exclude_none=exclude_none)
+    if data_mode == 'live':
+        status = closed_chart_status(capture.captured_at, capture.candle_timestamp, capture.interval)
+        if status:
+            context.update(market_status=status, is_stale=status == 'closed_older_chart')
+    return context
+
+
+def payload(capture, *, data_mode=None, market_evidence=None, chart_views=None):
+    context = chart_context(capture, data_mode=data_mode if market_evidence is None else None, exclude_none=True)
+    if chart_views:
+        # The saved thumbnail's volume status belongs to the user-facing image.
+        # Each model chart carries its own measured volume coverage.
+        context.pop('volume_status')
+    description = ('Assess the weekly setup at the report cutoff. The weekly chart uses completed regular-session weeks. '
+                   'Use the timeframe, close and volume measurements provided with each chart, along with the daily '
+                   'studies and comparative strength in the report evidence.'
                    if market_evidence is not None else
-                   'The chart contains observed partial quote candles; provider volume can lag or be unavailable. '
-                   'The last_source_at time is inferred from the provider time field and is not independently verified.')
+                   'The chart may include a forming candle. Provider volume can lag or be unavailable. '
+                   'If present, last_source_at is inferred from the provider time field and is not independently verified.')
     body = dict(model=MODEL, input=[dict(role='user', content=[
         dict(type='input_text', text='Evaluate this captured chart using the supplied context. ' + description),
         dict(type='input_json', data=context),
-        dict(type='input_image', image_url=capture.image),
+        *(chart_views or [dict(type='input_image', image_url=capture.image)]),
     ])], questions=[dict(type='choice', name=QUESTION,
-        instructions='For a hypothetical chart-reading exercise, which action is best supported by the visible evidence? '
-        'Choose wait when evidence is insufficient, unclear, or stale. The image is a limited snapshot, not complete market context.',
-        choices=[dict(value='long', description='A hypothetical long position is best supported by the visible chart.'),
-                 dict(value='short', description='A hypothetical short position is best supported by the visible chart.'),
-                 dict(value='wait', description='Wait because the chart does not support either directional choice clearly.')])])
+        instructions='Assess the actual trade setup for this ticker and timeframe as of the chart capture. '
+        'Choose long or short only when the supplied chart and context clearly support that entry. '
+        'Choose wait when evidence is insufficient, unclear, or stale. Use only the supplied evidence; '
+        'the assessment is read-only. ' + TRADING_GUIDANCE,
+        choices=[dict(value='long', description='The captured setup supports a long entry.'),
+                 dict(value='short', description='The captured setup supports a short entry.'),
+                 dict(value='wait', description='Wait for fresh, clear evidence that supports an entry.')])])
     if market_evidence is not None:
         body['input'][0]['content'].insert(2, dict(type='input_json', data=market_evidence))
         body['questions'][0]['instructions'] = CHART_INSTRUCTIONS
+    elif 'market_status' in context:
+        body['questions'][0]['instructions'] += ' ' + CLOSED_CHART_GUIDANCE
     return body
 
 
@@ -82,7 +104,9 @@ def strategy_payload(capture, facts):
                         'bound chart and frozen strategy facts. The chart may use a different interval. '
                         'State your own assessment of the rule action. Future fills are unknown.')
     parts.insert(2, dict(type='input_json', data=facts))
-    body['questions'] = [dict(type='choice', name=STRATEGY_QUESTION, instructions=RULES,
+    body['questions'] = [dict(type='choice', name=STRATEGY_QUESTION,
+        instructions=RULES + ' ' + TRADING_GUIDANCE + ' Judge the configured rule action from the frozen facts. '
+        'The book checks describe setup quality. Apply the selected simulation’s entry and exit rules as written.',
         choices=[dict(value=value, description=description) for value, description in STRATEGY_CHOICES.items()])]
     return body
 
@@ -135,6 +159,7 @@ class ClassroomDecisions:
         self.path = path
         self.provider = provider or OpenAIDecisions()
         with closing(sqlite3.connect(path)) as c, c:
+            c.execute('BEGIN IMMEDIATE')
             c.execute('''CREATE TABLE IF NOT EXISTS classroom_decisions (
                 id TEXT PRIMARY KEY, result_json TEXT NOT NULL, png BLOB NOT NULL)''')
             c.execute('''CREATE TABLE IF NOT EXISTS desk_assessments (
@@ -145,11 +170,16 @@ class ClassroomDecisions:
             c.execute('''CREATE TABLE IF NOT EXISTS desk_chat_turns (
                 scope TEXT NOT NULL, chart_time TEXT NOT NULL, question TEXT NOT NULL, answer TEXT NOT NULL)''')
             c.execute('CREATE INDEX IF NOT EXISTS desk_chat_scope ON desk_chat_turns(scope, chart_time)')
+            if 'expires_at' not in {row[1] for row in c.execute('PRAGMA table_info(desk_chat_turns)')}:
+                c.execute('ALTER TABLE desk_chat_turns ADD COLUMN expires_at INTEGER')
+            c.execute('CREATE INDEX IF NOT EXISTS desk_chat_expiry ON desk_chat_turns(expires_at) WHERE expires_at IS NOT NULL')
+            c.execute('DELETE FROM desk_chat_turns WHERE expires_at <= unixepoch()')
 
     def recent_chat_messages(self, scope, chart_time):
         with closing(sqlite3.connect(self.path)) as c:
             turns = c.execute('''SELECT chart_time, question, answer FROM desk_chat_turns
-                WHERE scope = ? AND chart_time <= ? ORDER BY rowid DESC LIMIT 12''',
+                WHERE scope = ? AND chart_time <= ? AND (expires_at IS NULL OR expires_at > unixepoch())
+                ORDER BY rowid DESC LIMIT 12''',
                 (scope, chart_time)).fetchall()
         messages = []
         for stamp, question, answer in reversed(turns):
@@ -157,10 +187,12 @@ class ClassroomDecisions:
             messages.append(dict(role='assistant', content=answer))
         return messages
 
-    def save_chat_turn(self, scope, chart_time, question, answer):
+    def save_chat_turn(self, scope, chart_time, question, answer, *, live_chat=False):
         with closing(sqlite3.connect(self.path)) as c, c:
-            c.execute('INSERT INTO desk_chat_turns(scope, chart_time, question, answer) VALUES (?,?,?,?)',
-                      (scope, chart_time, question, answer))
+            c.execute('DELETE FROM desk_chat_turns WHERE expires_at <= unixepoch()')
+            c.execute('''INSERT INTO desk_chat_turns(scope, chart_time, question, answer, expires_at)
+                VALUES (?,?,?,?,CASE WHEN ? THEN unixepoch('now','+7 days') END)''',
+                      (scope, chart_time, question, answer, live_chat))
 
     def previous_assessment(self, conversation_id, ticker, data_mode, *, facts=None, chart_time=None):
         with closing(sqlite3.connect(self.path)) as c:
@@ -188,7 +220,7 @@ class ClassroomDecisions:
             raise ValueError('Decision does not exist')
         return row[0]
 
-    async def decide(self, capture, *, conversation_id=None, data_mode=None, strategy=None, market_evidence=None):
+    async def decide(self, capture, *, conversation_id=None, data_mode=None, strategy=None, market_evidence=None, chart_views=None):
         # Validate pixels before any outbound request; never accept embedded snapshot data.
         raw, binding, metadata = await asyncio.to_thread(decode_png, capture.image)
         if binding is not None and not (strategy and data_mode == 'backtest'):
@@ -196,7 +228,9 @@ class ClassroomDecisions:
         facts = await asyncio.to_thread(capture_facts, capture, strategy, data_mode) if strategy else None
         if strategy and data_mode == 'backtest':
             validate_historical_image(facts, binding)
-        body = strategy_payload(capture, facts) if strategy else payload(capture, market_evidence=market_evidence)
+        body = strategy_payload(capture, facts) if strategy else await asyncio.to_thread(
+            payload, capture, data_mode=data_mode or capture.data_mode,
+            market_evidence=market_evidence, chart_views=chart_views)
         identifier = str(uuid.uuid4())
         result = dict(id=identifier, kind='classroom_chart', created_at=datetime.now(UTC).isoformat(),
             provider=self.provider.name, model=self.provider.model, model_call_kind=self.provider.mode,

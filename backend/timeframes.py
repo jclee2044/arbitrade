@@ -5,13 +5,14 @@ from bisect import bisect_left
 from datetime import UTC, date, datetime, time, timedelta
 from functools import lru_cache
 from itertools import groupby
-from calendar import monthrange
+from typing import Literal
 import math
 from zoneinfo import ZoneInfo
 
 from backend.candles import utc_datetime, utc_label
 
-TIMEFRAMES = {'1m': 1, '5m': 5, '15m': 15, '30m': 30, '1h': 60, '1d': None, '1w': None, '1mo': None}
+Frame = Literal['1m', '5m', '15m', '30m', '1h', '1d', '1w']
+TIMEFRAMES = {'1m': 1, '5m': 5, '15m': 15, '30m': 30, '1h': 60, '1d': None, '1w': None}
 EASTERN = ZoneInfo('America/New_York')
 
 
@@ -71,12 +72,12 @@ def exchange_sessions(name, start_date, end_date):
 
 
 def period_sessions(sessions, timeframe):
-    if timeframe not in ('1w', '1mo'):
+    if timeframe != '1w':
         return sessions
 
     def period(session):
         day = date.fromisoformat(session.label)
-        return day.isocalendar()[:2] if timeframe == '1w' else (day.year, day.month)
+        return day.isocalendar()[:2]
 
     result = []
     for _, members in groupby(sessions, key=period):
@@ -92,9 +93,6 @@ def sessions_for_chart(calendar, timeframe, first, last):
     if timeframe == '1w':
         start -= timedelta(days=start.weekday())
         end += timedelta(days=6 - end.weekday())
-    elif timeframe == '1mo':
-        start = start.replace(day=1)
-        end = end.replace(day=monthrange(end.year, end.month)[1])
     return period_sessions(exchange_sessions(calendar, start.isoformat(), end.isoformat()), timeframe)
 
 

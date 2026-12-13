@@ -1,10 +1,37 @@
 import DrawingLayer from './DrawingLayer.js'
 import MarketStructureLayer from './MarketStructureLayer.js'
 import RelativeStrengthLayer from './RelativeStrengthLayer.js'
-import { h } from 'vue'
-import { useSlidingSelector } from './useSlidingSelector.js'
+import { h, ref } from 'vue'
+import { inlineDate } from './display-time.js'
 import { formatEastern, formatEasternTimestamp, price } from './chart-data.js'
-import { studySwatch, timeframes } from './chart-studies.js'
+import { studySwatch } from './chart-studies.js'
+
+const ReceiptTimeInput = {
+  props: { value: String },
+  emits: ['edit'],
+  setup(props, { emit }) {
+    const editing = ref(false)
+    return () => {
+      const label = /(?:Z|[+-]\d{2}:\d{2})$/.test(props.value) ? formatEasternTimestamp(props.value) : '—'
+      return h('input', {
+        value: editing.value || label === '—' ? props.value : label,
+        placeholder: 'YYYY-MM-DDTHH:mm:ss±HH:mm', 'aria-describedby': 'replay-offset',
+        onFocus: event => {
+          // Select the full receipt so typing or pasting can replace it in one operation.
+          event.currentTarget.value = props.value ?? ''
+          event.currentTarget.select()
+          editing.value = true
+        },
+        onBlur: () => { editing.value = false },
+        onInput: event => emit('edit', event.target.value),
+      })
+    }
+  },
+}
+
+function receiptTime(stamp) {
+  return h('time', { datetime: stamp }, formatEasternTimestamp(stamp))
+}
 
 function replayControls(m) {
   return h('section', { class: 'replay-controls', 'aria-label': 'Recorded observations' }, [
@@ -15,9 +42,8 @@ function replayControls(m) {
           ...m.saved.map(item => h('option', { value: item.symbol }, item.symbol)),
         ])]),
       ...[['start', 'From'], ['end', 'Through']].map(([key, label]) => h('label', { for: 'replay-' + key }, [
-        label + ' · receipt time (ET)', h('input', { id: 'replay-' + key, value: m[key],
-          placeholder: 'YYYY-MM-DDTHH:mm:ss±HH:mm', 'aria-describedby': 'replay-offset',
-          onInput: e => { m[key] = e.target.value } }),
+        label + ' · receipt time (ET)', h(ReceiptTimeInput, { id: 'replay-' + key, value: m[key],
+          onEdit: value => { m[key] = value } }),
       ])),
     ]),
     h('p', { id: 'replay-offset', class: 'fine-print' }, 'Use -04:00 for daylight time or -05:00 for standard time.'),
@@ -27,8 +53,10 @@ function replayControls(m) {
       h('button', { class: 'primary', disabled: !m.replay || m.replay.done, onClick: m.togglePlayback }, m.playing ? 'Pause replay' : 'Play replay'),
     ]),
     m.replay ? h('p', { id: 'replay-status' }, m.replay.message || `${m.replay.position} / ${m.replay.total} receipts${m.replay.done ? ' · Finished' : ''}`) : null,
-    m.replay?.current ? h('p', { id: 'replay-time', class: 'fine-print' },
-      `Replaying observation: ${m.replay.current.source_time_utc ? formatEasternTimestamp(m.replay.current.source_time_utc) : 'Unknown source time'} · Received: ${formatEasternTimestamp(m.replay.current.received_at_utc)}`) : null,
+    m.replay?.current ? h('p', { id: 'replay-time', class: 'fine-print' }, [
+      'Replaying observation: ', m.replay.current.source_time_utc ? receiptTime(m.replay.current.source_time_utc) : 'Unknown source time',
+      ' · Received: ', receiptTime(m.replay.current.received_at_utc),
+    ]) : null,
   ])
 }
 
@@ -76,39 +104,35 @@ const ExecutionDescriptions = {
 }
 
 export default {
-  props: { market: Object, chartHost: Function, drawingOpen: Boolean, mobile: Boolean },
+  props: { market: Object, chartHost: Function, drawingOpen: Boolean, mobile: Boolean, comparison: Boolean },
   setup(props) {
-    function selectFrame(frame) {
-      if (props.market.timeframe === frame) return
-      props.market.timeframe = frame
-      props.market.connect()
-    }
-    const { preview: previewFrame, drag } = useSlidingSelector(selectFrame)
     return () => {
       const m = props.market
       const last = m.latest
-      return h('section', { class: 'market-column', 'aria-labelledby': 'chart-title' }, [
-        h('h2', { id: 'chart-title', class: 'sr-only' }, `${m.mode === 'replay' ? 'Replay · ' : ''}${m.symbol} · ${m.timeframe} candles`),
-        h('div', { id: 'timeframe', ...(props.mobile ? { ...drag, style: {
-            '--frames': Object.keys(timeframes).length, '--frame-index': Object.keys(timeframes).indexOf(previewFrame.value ?? m.timeframe),
-          } } : {}), role: 'group', 'aria-label': 'Candle timeframe' }, [
-          h('span', 'Timeframe'), ...Object.entries(timeframes).map(([value, label]) => h('button', {
-            value, 'data-frame': value, 'data-preview': props.mobile && previewFrame.value === value || undefined, 'aria-pressed': m.timeframe === value,
-            onClick: () => selectFrame(value),
-          }, label)),
-        ]),
+      const title = props.comparison ? 'comparison-chart-title' : 'chart-title'
+      const dates = m.viewedDates
+      const rangeId = title + '-range'
+      const description = [dates && rangeId, m.executionGroups?.length && 'paper-executions'].filter(Boolean).join(' ')
+      return h('section', { class: 'market-column', 'aria-labelledby': title }, [
+        h('h2', { id: title, class: 'sr-only' }, `${m.mode === 'replay' ? 'Replay · ' : ''}${m.symbol} · ${m.timeframe} candles`),
+        dates ? h('p', { id: rangeId, class: 'sr-only chart-visible-range' }, ['Visible from ',
+          h('time', { datetime: new Date(dates.from * 1000).toISOString() }, inlineDate(formatEastern(dates.from))), ' through ',
+          h('time', { datetime: new Date(dates.to * 1000).toISOString() }, inlineDate(formatEastern(dates.to))),
+        ]) : null,
         m.mode === 'replay' ? replayControls(m) : null,
         h('div', { class: 'overlay-legend', role: 'group', 'aria-label': 'Plotted indicators' }, m.chartStudies.map(item =>
           h('span', studySwatch(item), item.name))),
         h('div', { class: 'plot-wrap' }, [
           h('div', { ref: props.chartHost, class: 'chart', role: 'img',
-            'aria-describedby': m.executionGroups?.length ? 'paper-executions' : undefined,
-            'aria-label': `${m.symbol} candlesticks with ${m.relativeStrengthEnabled ? 'relative strength and ' : ''}aligned volume below. Hover for values or click a candle to select it.` }),
+            'aria-describedby': description || undefined,
+            'aria-label': `${m.symbol} candlesticks with ${m.relativeStrengthEnabled ? 'relative strength and ' : ''}aligned volume below. ${props.mobile
+              ? 'Drag to pan. Hold for half a second to see a candle’s open, high, low and close. For exact crosshair time and price, double-tap and keep your finger down on the second tap.'
+              : 'Hover for values or click a candle to select it.'}` }),
           h(RelativeStrengthLayer, { market: m }),
           h(MarketStructureLayer, { market: m }),
           h(DrawingLayer, { market: m, active: props.drawingOpen, mobile: props.mobile }),
           m.chartPreviewAt ? h('p', { class: 'chart-preview', role: 'status' },
-            'Cached chart as of ' + formatEasternTimestamp(m.chartPreviewAt) + ' · Awaiting verification') : null,
+            'Cached chart as of ' + inlineDate(formatEasternTimestamp(m.chartPreviewAt)) + ' · Awaiting verification') : null,
           m.failure ? h('p', { class: 'chart-empty chart-error', role: 'alert' }, m.failure)
             : !last ? h('p', { class: 'chart-empty' }, m.mode === 'replay' ? 'No candles at this replay step.' :
               m.chartVerified ? 'No stored or live observations available.' : m.transport.startsWith('Disconnected') ? m.transport :

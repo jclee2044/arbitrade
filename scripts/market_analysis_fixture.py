@@ -18,6 +18,8 @@ from backend.decision_research import schedule
 from backend.market_analysis import MarketAnalysis, build_report
 from backend.market_analysis_models import MarketAnalysisModels
 from backend.provider_history import MARKET_ZONE
+from backend.trading_guidance import TRADING_GUIDANCE
+from backend.voice import configuration as voice_configuration
 
 NOW = datetime(2026,12,2,13,7,tzinfo=MARKET_ZONE)
 
@@ -49,6 +51,13 @@ def intraday(symbols, interval):
             for ticker in symbols}
 
 
+def chart_minutes(tickers):
+    from datetime import timedelta
+    start = NOW.replace(hour=9, minute=30)
+    return {ticker:[dict(timestamp=(start+timedelta(minutes=i)).isoformat(), open=100+i/100, high=101+i/100,
+                         low=99+i/100, close=100.5+i/100, volume=10) for i in range(240)] for ticker in tickers}
+
+
 DOWN = {'AMZN', 'NVDA'}
 LEADERS = {'MSFT', 'AAPL'}
 NOON_PRICES = {'AMZN': 111, 'NVDA': 111, 'MSFT': 126}
@@ -62,15 +71,22 @@ class DecisionProvider:
         self.calls = []
 
     def post(self, body):
-        intro, context, packet, image = body['input'][0]['content']
+        intro, context, packet, *views = body['input'][0]['content']
+        assert [json.loads(part['text'])['timeframe'] for part in views[::2]] == ['1w', '1d']
+        assert [part['type'] for part in views] == ['input_text', 'input_image'] * 2
+        assert all(json.loads(part['text'])['volume_coverage'] > 0 for part in views[::2])
         facts = context['data']
         ticker = facts['ticker']
         assert 'completed regular-session weeks' in intro['text']
+        assert 'volume_status' not in facts
         assert facts['interval'] == '1w' and facts['visible_candles'] == 26
         assert facts['candle_timestamp'] == '2026-11-27T18:00:00Z'
         assert body['questions'][0]['name'] == 'chart_action'
         instructions = body['questions'][0]['instructions']
-        assert all(term in instructions for term in ('Weinstein', 'O’Neil', 'Grimes', 'McDowell', 'Stage 4', 'Double-Barreled Action'))
+        assert TRADING_GUIDANCE in instructions
+        assert all(term in instructions for term in ('Weinstein', 'O’Neil', 'Grimes', 'McDowell', 'Stage 4', 'Double-Barreled Action',
+            'regular cup and handle', 'inverted cup and handle', 'regular head and shoulders', 'inverse head and shoulders',
+            'completed close above its pivot or neckline', 'completed close below its support or neckline'))
         evidence = packet['data']
         assert evidence['stock_daily']['as_of'] == '2026-12-01T21:00:00+00:00'
         daily_rows, _ = History().cached_rows(ticker, NOW)
@@ -83,15 +99,48 @@ class DecisionProvider:
                 assert abs(point[f'sma{window}'] - fmean(through_week[-window:])) < 1e-10
         assert evidence['stock_daily']['bar_volume'] == 1000
         if ticker == 'MSFT':
+            setup = evidence['weekly_setups']['long']
+            assert setup['status'] == 'retested' and setup['observed_on'] == '2026-11-27' and setup['status_on'] == '2026-12-01'
+            assert setup['pivot'] == 124.74 and abs(setup['invalidation'] - 118.26) < 1e-8
             assert evidence['stock_weekly']['bar_volume'] == 12000
             assert evidence['stock_weekly']['prior_4_week_mean_volume'] == 5000
             assert evidence['stock_weekly']['volume_vs_prior_4_weeks'] == 2.4
             assert evidence['relative_strength']['vs_benchmark_pct'] > 0
             assert evidence['relative_strength']['vs_sector_pct'] > 0
         self.calls.append(ticker)
-        self.images[ticker] = image['image_url']
+        self.images[ticker] = [part['image_url'] for part in views[1::2]]
         choice = 'long' if ticker in LEADERS else 'short' if ticker in DOWN else 'wait'
         return dict(model=MODEL, answers=[dict(name='chart_action', type='choice', choice=choice)])
+
+
+class ReportVoiceProvider:
+    mode = 'mocked'
+
+    def create(self, sdp, record, *, report):
+        assert record is None
+        assert report['findings']['slot'].startswith('2026-12-02')
+        assert any(row['ticker'] == 'MSFT' for row in report['findings']['ranked_tickers'])
+        assert '2.4 times' in report['typed_history'][-1]['content']
+        session = voice_configuration(None, report=report)
+        assert 'for market facts at the saved cutoff' in session['instructions']
+        assert [tool['name'] for tool in session['delegation']['responses']['tools']] == [
+            'inspect_chart', 'ask_company_research', 'ask_trade_strategist']
+        return dict(session=dict(id='live_mock_market_report'),
+                    transport=dict(type='webrtc', sdp='v=0\r\nmock-answer'))
+
+
+async def specialist(request, decisions):
+    assert request.data_mode == 'live' and request.conversation_id is None and request.capture is None
+    if request.agent == 'stock_research':
+        assert request.ticker == 'MSFT' and 'earnings' in request.question
+        return dict(status='ok', answer='The MSFT quarter ended September 30.', tool_results=[
+            dict(name='get_reported_earnings', result=dict(status='ok', ticker='MSFT',
+                quarter=dict(period_end='2026-09-30'),
+                sources=[dict(title='MSFT fixture 10-Q', filed_on='2026-10-29',
+                              url='https://www.sec.gov/Archives/msft-fixture.htm')]))])
+    assert request.agent == 'trade_strategist' and 'Weinstein' in request.question
+    return dict(status='ok', answer='Weinstein looks for breakout confirmation. [1]', citations=[
+        dict(title='Secrets for Profiting in Bull and Bear Markets', author='Stan Weinstein', locator='Fixture p. 42')])
 
 
 def summary_transport(provider, summaries, ticker_summaries, release, release_manual, release_ticker):
@@ -101,37 +150,71 @@ def summary_transport(provider, summaries, ticker_summaries, release, release_ma
             output=[dict(id='msg_fixture', type='message', role='assistant', status='completed',
                          content=[dict(type='output_text', text=text, annotations=[])])]))
 
+    def call(body, name, **arguments):
+        result = reply(body, '').json()
+        result['output'] = [dict(type='function_call', name=name, call_id=name,
+            id='fc_' + name, arguments=json.dumps(arguments))]
+        return httpx2.Response(200, json=result)
+
     async def respond(request):
         body = json.loads(request.content)
         assert request.url.path == '/v1/responses' and body['store'] is False
+        assert TRADING_GUIDANCE in body['instructions']
         if 'text' not in body or 'format' not in body['text']:
+            assert 'Lead with the direct answer' in body['instructions']
+            assert 'Markdown bullets' in body['instructions']
             document, *history, query = body['input']
             facts = json.loads(document['content'].split('\n', 1)[1])
             assert facts['assessment']['summary'] and facts['slot'].startswith('2026-12-02')
             stocks = {row['ticker']: row for row in facts['ranked_tickers']}
             msft = stocks['MSFT']
             assert msft['chart_decision']['choice'] == 'long' and 'summary' not in msft
-            if query['content'] == 'Which volume reading supported MSFT?':
+            assert msft['weekly_setups']['long']['retest_relative_volume'] == .4
+            assert body['tools'][0]['name'] == 'inspect_chart'
+            if query.get('type') == 'function_call_output':
+                if query['call_id'] == 'ask_company_research':
+                    evidence = json.loads(query['output'][0]['text'])
+                    assert evidence['ticker'] == 'MSFT' and evidence['looked_up_at']
+                    assert evidence['evidence'][0]['quarter']['period_end'] == '2026-09-30'
+                    return call(body, 'ask_trade_strategist', question='How does Weinstein confirm a breakout?')
+                if query['call_id'] == 'ask_trade_strategist':
+                    evidence = json.loads(query['output'][0]['text'])
+                    assert evidence['sources'][0]['detail'] == 'Stan Weinstein · Fixture p. 42'
+                    return reply(body, 'The saved MSFT chart decision was long. The latest lookup found a September 30 quarter. '
+                                 'Weinstein looks for breakout confirmation.')
+                evidence, image = query['output']
+                assert image['type'] == 'input_image' and image['image_url'].startswith('data:image/png;base64,')
+                reading = json.loads(evidence['text'])
+                assert reading['volume_multiple'] == 2.4 and reading['status'] == 'ok'
+                answer = 'MSFT weekly volume was 2.4 times its prior four-week mean.'
+            elif query['content'] == 'Which volume reading supported MSFT?':
                 assert not history
-                answer = f"MSFT weekly volume was {msft['weekly_evidence']['volume_vs_prior_4_weeks']} times its prior four-week mean."
+                return call(body, 'inspect_chart', ticker='MSFT', timeframe='1w', focus='Check volume.')
+            elif query['content'] == 'Check MSFT earnings and apply Weinstein’s breakout rules.':
+                assert [tool['name'] for tool in body['tools']] == [
+                    'inspect_chart', 'ask_company_research', 'ask_trade_strategist']
+                return call(body, 'ask_company_research', ticker='MSFT', question='What were the latest MSFT earnings?')
             else:
                 assert query['content'] == 'What did the agent decide for it?'
-                assert len(history) == 2 and '2.4 times' in history[-1]['content']
-                answer = 'The saved MSFT chart decision was long.'
+                assert len(history) == 3 and '2.4 times' in history[1]['content']
+                captions = json.loads(history[2]['content'].split('\n', 1)[1])
+                assert captions[0] == dict(speaker='You', text='Which stock were we discussing?')
+                assert captions[1] == dict(speaker='Assistant', text='We were discussing MSFT in this report.')
+                answer = 'The saved MSFT chart decision was **long**.'
             return reply(body, answer)
         if body['text']['format']['name'] == 'TickerSummary':
-            evidence, image = body['input'][0]['content']
+            evidence, *views = body['input'][0]['content']
+            assert len(views) == 4
             stock = json.loads(evidence['text'])
             symbol = stock['ticker']
             assert stock['market_summary'] and stock['market_recommendation']
-            assert image['image_url'] == provider.images[symbol]
+            assert [part['image_url'] for part in views[1::2]] == provider.images[symbol]
             ticker_summaries.append(dict(ticker=symbol, cutoff=stock['cutoff']))
             if symbol in LEADERS:
                 await release_ticker.wait()
-                reading = 'Weekly candles broke above the prior range, and the daily close was above both SMAs.'
-            else:
-                reading = 'The daily close was above both SMAs, but the latest candle stayed within the prior range.'
-            return reply(body, json.dumps(dict(ticker=symbol, summary=reading)))
+            assert 'resistance' in stock['available_highlights']
+            return reply(body, json.dumps(dict(ticker=symbol, highlights=['resistance', 'weekly_volume'],
+                                              possible_pattern=None)))
         assert body['text']['format']['type'] == 'json_schema'
         assert all(term in body['instructions'] for term in ('Stage 1', 'Stage 4', 'Elliott Wave', 'inverted cup', 'head and shoulders'))
         properties = body['text']['format']['schema']['properties']
@@ -142,24 +225,23 @@ def summary_transport(provider, summaries, ticker_summaries, release, release_ma
         facts = json.loads(overview['text'])
         seen, included = [], []
         for part in parts:
-            if part['type'] == 'input_text':
-                ticker = json.loads(part['text'])
-                seen.append(ticker['ticker'])
-                if ticker['ticker'] == 'MSFT':
-                    assert ticker['stock_daily']['sma200'] > 0
-                    assert ticker['stock_weekly']['volume_vs_prior_4_weeks'] == 2.4
-                    assert ticker['chart_decision'] == 'long'
-                elif ticker['ticker'] == 'AAPL':
-                    assert ticker['chart_decision'] == 'wait' and ticker['chart_wait_reason'] == 'entry_range_unconfirmed'
-                elif ticker['ticker'] in DOWN:
-                    assert ticker['chart_decision'] == 'wait' and ticker['chart_wait_reason'] == 'weekly_breakdown_unconfirmed'
-            else:
-                symbol = ticker['ticker']
-                assert ticker['chart_included'] and ticker['chart_decision'] in ('long', 'short', 'wait')
-                assert part['image_url'] == provider.images[symbol]
+            assert part['type'] == 'input_text'
+            ticker = json.loads(part['text'])
+            symbol = ticker['ticker']
+            seen.append(symbol)
+            assert 'weekly_chart_bars' not in ticker
+            if ticker['chart_status'] == 'valid':
                 included.append(symbol)
+            if symbol == 'MSFT':
+                assert ticker['stock_daily']['sma200'] > 0
+                assert ticker['stock_weekly']['volume_vs_prior_4_weeks'] == 2.4
+                assert ticker['chart_decision'] == 'long'
+            elif symbol == 'AAPL':
+                assert ticker['chart_decision'] == 'wait' and ticker['chart_wait_reason'] == 'entry_range_unconfirmed'
+            elif symbol in DOWN:
+                assert ticker['chart_decision'] == 'wait' and ticker['chart_wait_reason'] == 'weekly_breakdown_unconfirmed'
         assert set(included) == set(seen) - {'PFE'}
-        summaries.append(dict(cutoff=facts['slot'], breadth=facts['breadth'], images=included, tickers=seen))
+        summaries.append(dict(cutoff=facts['slot'], breadth=facts['breadth'], assessed=included, tickers=seen))
         if datetime.fromisoformat(facts['slot']) >= NOW:
             await release_manual.wait()
         if 'MSFT' in included:
@@ -187,6 +269,7 @@ async def controlled(application):
     with ObservationStore(os.environ['ARBITRADE_DATABASE']):
         pass
     provider = application.state.classroom_provider = DecisionProvider()
+    application.state.voice_provider = ReportVoiceProvider()
     summaries = application.state.summary_calls = []
     ticker_summaries = application.state.ticker_summary_calls = []
     release = application.state.release_summary = asyncio.Event()
@@ -203,12 +286,13 @@ async def controlled(application):
         async def build(tickers, slot):
             if slot >= NOW and application.state.fail_manual:
                 raise RuntimeError('Controlled manual build failure')
-            return await build_report(history, tickers, slot, clock=clock, fetch_bars=intraday)
+            return await build_report(history, tickers, slot, clock=clock, fetch_bars=intraday, fetch_minutes=chart_minutes)
 
         service = application.state.market_analysis = MarketAnalysis(application.state.indicator_store.path, build,
             models=MarketAnalysisModels(application.state.classroom_decisions), clock=clock)
-        with patch('openai.AsyncOpenAI', new=summary_transport(provider, summaries, ticker_summaries,
-                                                              release, release_manual, release_ticker)):
+        with (patch('openai.AsyncOpenAI', new=summary_transport(provider, summaries, ticker_summaries,
+                                                               release, release_manual, release_ticker)),
+              patch('backend.desk_agent.run_desk_agent', new=specialist)):
             task = asyncio.create_task(service.run())
             try:
                 yield
@@ -243,8 +327,11 @@ def audit():
     with closing(sqlite3.connect(app.state.indicator_store.path)) as db:
         saved = [json.loads(row[0]) for row in db.execute('SELECT result_json FROM classroom_decisions')]
         reports = [json.loads(row[0]) for row in db.execute('SELECT body FROM market_reports ORDER BY rowid')]
+        chats = [dict(scope=json.loads(scope), question=question, answer=answer) for scope, question, answer in
+                 db.execute('SELECT scope, question, answer FROM desk_chat_turns ORDER BY rowid')]
     return dict(decisions=app.state.classroom_provider.calls, summaries=app.state.summary_calls,
                 ticker_summaries=app.state.ticker_summary_calls,
+                chats=chats,
                 reports=[dict(slot=row['slot'], trigger=row.get('trigger'),
                               summary=(row.get('analysis') or {}).get('summary')) for row in reports],
                 saved=[dict(ticker=row['context']['ticker'], id=row['id'], eligible=row['paper_order_eligible'],

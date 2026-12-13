@@ -56,52 +56,8 @@ export const MobileNavigation = {
   },
 }
 
-const mobileScreens = {
-  watchlist: '.pane-watchlist',
-  chart: '.market-desk',
-  ai: '.pane-ai',
-  report: '.market-analysis-page',
-  backtest: '#backtest-workspace',
-}
-const screenOrder = Object.keys(mobileScreens)
-
-export function useMobileScreenMotion(desk, activeScreen, navigate) {
-  const root = document.documentElement
-  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
-  let slide = null
-  function clearSlide() {
-    slide = null
-    delete root.dataset.mobileEdgeSlide
-  }
-  function cancelSlide() {
-    slide?.transition.skipTransition()
-    clearSlide()
-  }
-  onBeforeUnmount(cancelSlide)
-  watch(activeScreen, (screen, previous, onCleanup) => {
-    if (slide?.destination === screen) return
-    if (slide) cancelSlide()
-    if (!screen || !previous || reducedMotion.matches) return
-    const pane = desk.value?.querySelector(mobileScreens[screen])
-    if (!pane) return
-    const from = screenOrder.indexOf(screen) > screenOrder.indexOf(previous) ? 18 : -18
-    const motion = pane.animate([{ translate: `${from}px`, opacity: .55 }, { translate: '0px', opacity: 1 }],
-      { duration: 240, easing: 'cubic-bezier(.22,.68,.2,1)' })
-    onCleanup(() => motion.cancel())
-  }, { flush: 'post' })
-
-  return (destination, direction) => {
-    if (!document.startViewTransition || reducedMotion.matches) return navigate(destination)
-    if (slide) cancelSlide()
-    const previous = activeScreen.value
-    root.dataset.mobileEdgeSlide = direction > 0 ? 'right' : 'left'
-    const transition = document.startViewTransition(() => {
-      if (slide?.transition === transition && activeScreen.value === previous) return navigate(destination)
-    })
-    slide = { destination, transition }
-    const finish = () => { if (slide?.transition === transition) clearSlide() }
-    transition.finished.then(finish, finish)
-  }
+export function mobileSlideDirection(from, to) {
+  return Math.sign(tabValues.indexOf(from) - tabValues.indexOf(to))
 }
 
 const swipeEdge = 24
@@ -109,12 +65,16 @@ const edgeDestinations = {
   watchlist: { right: 'chart' },
   chart: { left: 'watchlist', right: 'ai' },
   ai: { left: 'chart', right: 'backtest' },
+  analysis: { left: 'ai' },
   backtest: { left: 'ai' },
 }
 
 export function useMobileEdgeSwipe(activePage, navigate) {
   let origin = null
   function reset() { origin = null }
+  function selectingText() {
+    return (origin.page === 'ai' || origin.page === 'analysis') && window.getSelection()?.type === 'Range'
+  }
   function travel(touch) {
     const inward = (touch.clientX - origin.x) * origin.direction
     return { inward, vertical: Math.abs(touch.clientY - origin.y) }
@@ -129,20 +89,21 @@ export function useMobileEdgeSwipe(activePage, navigate) {
       const destination = edgeDestinations[page]?.[side]
       if (!destination) return
       if (page === 'chart' && event.target.closest('#timeframe, .drawing-layer, input, textarea, select')) return
+      if (page === 'analysis' && event.target.closest('.chat-composer, .analysis-height-grip')) return
       origin = { x, y, page, destination, direction: side === 'left' ? 1 : -1 }
       // Reserve single touches on the canvas edge before the plot starts a pan or a candle hold.
       if (page === 'chart' && event.target.closest('.chart')) event.stopPropagation()
     },
     onTouchmoveCapture(event) {
       if (!origin) return
-      if (!event.cancelable || event.touches.length !== 1 || origin.page !== activePage()) return reset()
+      if (!event.cancelable || event.touches.length !== 1 || origin.page !== activePage() || selectingText()) return reset()
       const { inward, vertical } = travel(event.touches[0])
       if (Math.max(Math.abs(inward), vertical) < 8) return
       if (inward <= vertical * 1.5) return reset()
       event.preventDefault()
     },
     onTouchendCapture(event) {
-      if (!origin || event.touches.length || origin.page !== activePage()) return reset()
+      if (!origin || event.touches.length || origin.page !== activePage() || selectingText()) return reset()
       const { inward, vertical } = travel(event.changedTouches[0])
       const { destination, direction } = origin
       reset()
@@ -155,129 +116,204 @@ export function useMobileEdgeSwipe(activePage, navigate) {
 }
 
 const storageKey = 'arbitrade.mobile.favorites.v1'
-function readFavorites() {
+const starredPath = '/api/starred-charts'
+function legacyStarred() {
   try {
-    const entries = JSON.parse(localStorage.getItem(storageKey))
-    return Object.fromEntries(Object.entries(entries).filter(([, value]) => typeof value === 'boolean'))
-  } catch { return {} }
+    const saved = localStorage.getItem(storageKey)
+    const entries = Object.entries(JSON.parse(saved) ?? {}).filter(([, value]) => typeof value === 'boolean')
+    return { saved, entries }
+  } catch { return { saved: null, entries: [] } }
 }
 
-// Keep the existing storage key so mobile stars carry over.
 export function useStarredCharts(market, mobile) {
-  const favorites = ref(readFavorites())
+  const favorites = ref(Object.fromEntries(legacyStarred().entries))
   const message = ref('')
-  const favorite = computed(() => Object.hasOwn(favorites.value, market.symbol))
+  const saving = ref(false)
+  const ready = ref(false)
+  let refreshing = false
+  let revision = 0
   const chartAlerts = useChartAlerts(market, mobile)
-  function save(next) {
-    favorites.value = next
-    message.value = ''
-    try { localStorage.setItem(storageKey, JSON.stringify(next)) }
-    catch { message.value = 'Starred charts are available for this session only.' }
+
+  async function request(path = '', method = 'GET', body) {
+    const response = await fetch(starredPath + path, {
+      method, cache: 'no-store', signal: AbortSignal.timeout(5000),
+      headers: body && { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+    })
+    if (!response.ok) throw new Error('Starred charts request failed')
+    const symbols = await response.json()
+    return Object.fromEntries(symbols.map(symbol => [symbol, false]))
   }
-  function toggle(label) {
-    const symbol = market.symbol
-    if (!favorite.value) {
-      save({ ...favorites.value, [symbol]: false })
-      return
+
+  async function sync() {
+    if (refreshing || saving.value) return
+    refreshing = true
+    const startedAt = revision
+    try {
+      const { saved, entries } = legacyStarred()
+      const synced = entries.length ? await request('/import', 'POST', entries.map(([symbol]) => symbol)) : await request()
+      // A successful import can consume this copy. Keep a newer legacy write for the next refresh.
+      try { if (saved !== null && localStorage.getItem(storageKey) === saved) localStorage.removeItem(storageKey) } catch {}
+      if (startedAt !== revision) return
+      favorites.value = synced
+      ready.value = true
+      message.value = ''
+    } catch {
+      if (!ready.value) message.value = 'Could not sync Starred. Retrying…'
+    } finally {
+      refreshing = false
     }
-    if (!window.confirm('Remove ' + label + ' from Starred?')) return
-    const next = { ...favorites.value }
-    delete next[symbol]
-    save(next)
   }
-  function sync(event) {
-    if (event.key === storageKey || event.key === null) favorites.value = readFavorites()
+
+  async function setStarred(symbol, starred) {
+    saving.value = true
+    revision++
+    try {
+      favorites.value = await request('/' + encodeURIComponent(symbol), 'PUT', { starred })
+      message.value = ''
+    } catch {
+      message.value = 'Could not update Starred. Try again.'
+    } finally {
+      saving.value = false
+    }
   }
-  window.addEventListener('storage', sync)
-  onBeforeUnmount(() => window.removeEventListener('storage', sync))
+
+  function remove(symbol, label) {
+    if (saving.value || !ready.value || !Object.hasOwn(favorites.value, symbol)) return false
+    if (!window.confirm('Remove ' + label + ' from Starred?')) return false
+    void setStarred(symbol, false)
+    return true
+  }
+
+  function toggle(label, symbol) {
+    if (saving.value || !ready.value) return
+    if (Object.hasOwn(favorites.value, symbol)) remove(symbol, label)
+    else void setStarred(symbol, true)
+  }
+
+  void sync()
+  const timer = window.setInterval(() => { if (!document.hidden) void sync() }, 5000)
+  document.addEventListener('visibilitychange', sync)
+  window.addEventListener('focus', sync)
+  onBeforeUnmount(() => {
+    window.clearInterval(timer)
+    document.removeEventListener('visibilitychange', sync)
+    window.removeEventListener('focus', sync)
+  })
   watch([() => market.symbol, () => market.timeframe, () => market.mode, mobile], () => { message.value = '' })
-  function controls(label) {
+  function controls(label, symbol = market.symbol) {
+    const favorite = Object.hasOwn(favorites.value, symbol)
     return h('div', { class: 'chart-star-actions' }, [
-      h('button', { type: 'button', 'aria-label': 'Star ' + label, 'aria-pressed': favorite.value,
-        title: (favorite.value ? 'Remove from' : 'Add to') + ' Starred',
-        onClick: () => toggle(label) }, icon('favorite', favorite.value)),
+      h('button', { type: 'button', 'aria-label': 'Star ' + label, 'aria-pressed': favorite,
+        disabled: !ready.value || saving.value,
+        title: (favorite ? 'Remove from' : 'Add to') + ' Starred',
+        onClick: () => toggle(label, symbol) }, icon('favorite', favorite)),
       mobile.value && market.mode === 'live' ? chartAlerts(icon('bell')) : null,
     ])
   }
-  return { favorites, controls, message }
+  return { favorites, controls, message, ready }
 }
 
 export function usePhoneTouch(workspace, refreshWorkspace) {
   const refreshing = ref(false)
   const pull = ref(0)
-  const strip = ref(null)
-  let origin, closing, fade, stopWaiting, timeout
+  const style = document.getElementById('app').style
+  let distance = 0
+  let origin, frame, stopWaiting, timeout
+  function paint(position, opacity = 1) {
+    distance = position
+    const offset = Math.round(position * .74)
+    style.setProperty('--refresh-offset', offset + 'px')
+    style.setProperty('--refresh-opacity', opacity)
+  }
   function reset() {
-    if (refreshing.value) return
     origin = null
-    pull.value = 0
+    if (!refreshing.value && pull.value && !frame) settle()
   }
   function start(event) {
-    if (refreshing.value) return
-    reset()
-    if (!workspace.value?.mobile || workspace.value?.sheetOpen || workspace.value.desk?.scrollTop > 0 || event.touches.length !== 1 ||
-        !event.target.closest('.masthead')) return
+    if (event.touches.length !== 1) return reset()
+    if (refreshing.value || !workspace.value?.mobile || workspace.value?.sheetOpen ||
+        !event.target.closest('.masthead, .pull-reveal')) return
     const { clientX: x, clientY: y } = event.touches[0]
-    origin = { x, y }
+    origin = { x, y, moved: false, distance: 0 }
   }
   function move(event) {
-    if (!workspace.value?.mobile || refreshing.value) return
-    if (event.touches.length > 1) {
-      reset()
-      event.preventDefault()
-      return
-    }
     if (!origin) return
+    if (!workspace.value?.mobile || workspace.value?.sheetOpen || event.touches.length !== 1 ||
+        !event.cancelable) return reset()
     const { clientX, clientY } = event.touches[0]
     const dy = clientY - origin.y
-    if (Math.abs(clientX - origin.x) > 18 && Math.abs(clientX - origin.x) > dy) return reset()
-    if (dy <= 8) pull.value = 0
-    else {
-      event.preventDefault()
-      pull.value = Math.min(90, dy)
+    if (!origin.moved) {
+      const dx = Math.abs(clientX - origin.x)
+      if (dx > 18 && dx > dy) return reset()
+      if (dy <= 8) return
+      if (frame) {
+        cancelAnimationFrame(frame)
+        frame = null
+      }
+      origin.moved = true
+      origin.distance = distance
     }
+    event.preventDefault()
+    pull.value = Math.max(0, Math.min(90, origin.distance + dy))
+    paint(pull.value)
   }
   async function finish() {
-    if (refreshing.value || !origin) return
-    if (!workspace.value?.mobile || pull.value < 72) return reset()
+    if (!origin) return
+    if (!origin.moved || !workspace.value?.mobile || workspace.value?.sheetOpen || pull.value < 72) return reset()
     origin = null
     refreshing.value = true
-    if (await refreshWorkspace()) return
+    let reloading
+    try {
+      reloading = await refreshWorkspace()
+    } catch {
+      settle()
+      return
+    }
     await nextTick()
-    // Keep the original wheel at the release height until the new chart is ready.
+    // Give the replacement chart or page time to load, then release the tray.
     timeout = setTimeout(settle, 4000)
+    if (reloading) return
     stopWaiting = watch(() => workspace.value?.refreshReady, ready => { if (ready) settle() })
     if (workspace.value?.refreshReady) settle()
   }
   function settle() {
     stopWaiting?.()
     clearTimeout(timeout)
-    if (!strip.value) { refreshing.value = false; pull.value = 0; return }
-    const duration = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 380
-    const timing = { duration, easing: 'cubic-bezier(.32,0,.18,1)', fill: 'forwards' }
-    closing = strip.value.animate([{ height: strip.value.getBoundingClientRect().height + 'px' }, { height: '0px' }], timing)
-    fade = strip.value.querySelector('.pull-wheel-fade').animate([
-      { opacity: 1, transform: 'scale(1)' }, { opacity: 0, transform: 'scale(.55)', offset: .8 },
-      { opacity: 0, transform: 'scale(.55)' },
-    ], timing)
-    pull.value = 0
-    closing.onfinish = () => {
+    if (frame) cancelAnimationFrame(frame)
+    const from = distance
+    function complete() {
+      frame = null
+      paint(0)
+      pull.value = 0
       refreshing.value = false
-      closing.cancel()
-      fade.cancel()
     }
+    if (!from || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return complete()
+    // Paint the tray, workspace and wheel from one position on each frame.
+    const started = performance.now()
+    function step(now) {
+      const progress = Math.max(0, (now - started) / 380)
+      if (progress >= 1) return complete()
+      paint(from * (1 - progress) ** 3, Math.max(0, 1 - progress / .8))
+      frame = requestAnimationFrame(step)
+    }
+    frame = requestAnimationFrame(step)
   }
-  function preventSelection(event) { if (workspace.value?.mobile) event.preventDefault() }
-  const listeners = { touchstart: start, touchmove: move, touchend: finish, touchcancel: reset, selectstart: preventSelection }
+  function cancelHiddenPull() {
+    if (document.hidden) reset()
+  }
+  const listeners = { touchstart: start, touchmove: move, touchend: finish, touchcancel: reset }
   for (const [type, fn] of Object.entries(listeners)) document.addEventListener(type, fn, { capture: true, passive: false })
+  document.addEventListener('visibilitychange', cancelHiddenPull)
   onBeforeUnmount(() => {
     stopWaiting?.()
     clearTimeout(timeout)
-    fade?.cancel()
-    closing?.cancel()
+    if (frame) cancelAnimationFrame(frame)
+    style.removeProperty('--refresh-offset')
+    style.removeProperty('--refresh-opacity')
     for (const [type, fn] of Object.entries(listeners)) document.removeEventListener(type, fn, true)
+    document.removeEventListener('visibilitychange', cancelHiddenPull)
   })
-  return { pull, refreshing, strip }
+  return { pull, refreshing }
 }
 
 export function useSheetDismiss(onClose) {

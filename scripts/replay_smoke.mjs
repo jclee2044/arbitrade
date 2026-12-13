@@ -30,7 +30,10 @@ try {
   await page.locator('#mode').selectOption('replay')
   await page.locator('#replay-symbol option').first().waitFor({ state: 'attached' })
   if (selection.constructed) {
+    assert.equal(await page.locator('#replay-start').inputValue(), 'Nov 10 at 9:59 a.m.')
+    await page.locator('#replay-start').focus()
     assert.equal(await page.locator('#replay-start').inputValue(), '2026-11-10T09:59:59.000000-05:00')
+    await page.locator('#replay-end').focus()
     assert.equal(await page.locator('#replay-end').inputValue(), '2026-11-10T10:01:02.000000-05:00')
     checks.push('Replay starts and ends at the same saved receipts with Eastern offsets and microsecond precision')
   } else {
@@ -48,7 +51,11 @@ try {
       if (selection.constructed && step === 3) assert.equal((await values()).Open, '$100.00')
       if (selection.constructed && step === 4) {
         assert.equal((await values()).Open, '$98.00')
-        assert.match(await page.locator('#replay-time').textContent(), /10:00:10.*ET.*10:01:01.*ET/)
+        const times = page.locator('#replay-time time')
+        assert.deepEqual(await times.allTextContents(), ['Nov 10 at 10:00 a.m.', 'Nov 10 at 10:01 a.m.'])
+        assert.deepEqual(await times.evaluateAll(nodes => nodes.map(el => Date.parse(el.dateTime))), [
+          Date.parse('2026-11-10T15:00:10Z'), Date.parse('2026-11-10T15:01:01Z'),
+        ])
       }
     }
     const visible = await values()

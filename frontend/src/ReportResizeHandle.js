@@ -15,7 +15,7 @@ export function saveReportSize(key, size) {
 export const ReportResizeHandle = {
   props: {
     axis: String, label: String, controls: String, target: Function,
-    bounds: Function, resize: Function, commit: Function,
+    bounds: Function, resize: Function, commit: Function, activate: Function,
   },
   setup(props) {
     const handle = ref(null), dragging = ref(false)
@@ -36,11 +36,13 @@ export const ReportResizeHandle = {
     function position(event) { return horizontal ? event.clientX : -event.clientY }
     function start(event) {
       if (!event.isPrimary || event.button !== 0) return
-      gesture = { id: event.pointerId, start: position(event), size: target.getBoundingClientRect()[props.axis] }
+      gesture = { id: event.pointerId, start: position(event), x: event.clientX,
+        size: target.getBoundingClientRect()[props.axis], movedSideways: false }
       handle.value.setPointerCapture(event.pointerId)
     }
     function move(event) {
       if (gesture?.id !== event.pointerId) return
+      if (Math.abs(event.clientX - gesture.x) >= 8) gesture.movedSideways = true
       const delta = position(event) - gesture.start
       if (!dragging.value && Math.abs(delta) < 2) return
       dragging.value = true
@@ -48,9 +50,12 @@ export const ReportResizeHandle = {
     }
     function finish(event) {
       if (gesture?.id !== event.pointerId) return
+      const tapped = event.type === 'pointerup' && !dragging.value && !gesture.movedSideways &&
+        Math.abs(event.clientX - gesture.x) < 8 && Math.abs(position(event) - gesture.start) < 2
       if (dragging.value) props.commit()
       gesture = null
       dragging.value = false
+      if (tapped) props.activate?.()
     }
     function keydown(event) {
       const [min, max] = props.bounds()

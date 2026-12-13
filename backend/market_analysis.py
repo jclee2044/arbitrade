@@ -11,18 +11,23 @@ import re
 import sqlite3
 from statistics import fmean
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, HTTPException, Query, Request
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from backend.chart_commands import (BENCHMARK as RS_BENCHMARK, completed_source, download_report_minutes,
+                                    merge_archives, pack_source)
+from backend.chart_history import weekly_bars, weekly_preview
 from backend.decision_research import completed_bars, schedule
 from backend.indicators import sma_values
-from backend.market_analysis_chat import ReportQuestion, ReportReference, answer_question
-from backend.market_analysis_guidance import POLICY, assessment_evidence, in_breakout_range
-from backend.market_analysis_models import display_market_summary
+from backend.market_analysis_chat import ReportQuestion, ReportReference, ReportSpecialistRequest, answer_question, load_chat_report
+from backend.report_specialists import ask_specialist
+from backend.market_analysis_guidance import POLICY, assessment_evidence
+from backend.market_analysis_models import overview_for_display
+from backend.market_structure import weekly_setups
 from backend.provider_history import MARKET_ZONE
 from backend.watchlist_quotes import yahoo_bars
 from backend.watchlist_symbols import valid_chart_symbol
-from backend.weinstein import GROUPS, MARKET, VERSION, LABELS, analyze, favorable, relative_change, trend
+from backend.weinstein import GROUPS, MARKET, VERSION, LABELS, analyze, favorable, in_breakout_range, relative_change, trend
 
 router = APIRouter(prefix='/api/market-analysis')
 DEFAULT_TIMES = ('10:00', '13:00', '16:00')
@@ -78,19 +83,6 @@ def slots(now, times=DEFAULT_TIMES):
     return max(x for x in valid if x[0] <= now)[1], min(x for x in valid if x[0] > now)[1]
 
 
-def weekly_bars(days, receipt, weeks):
-    rows = []
-    for week in weeks:
-        if receipt is None or receipt < week[-1][2] or any(d not in days for d, _, _ in week):
-            rows.clear()
-            continue
-        bars = [days[d] for d, _, _ in week]
-        volume = sum(b['volume'] for b in bars) if all(b.get('volume') and b['volume'] > 0 for b in bars) else None
-        rows.append(dict(date=week[-1][0], open=bars[0]['open'], high=max(b['high'] for b in bars),
-                         low=min(b['low'] for b in bars), close=bars[-1]['close'], volume=volume))
-    return rows
-
-
 def price_reading(days, receipt, session, previous, cutoff, intraday):
     day, _, close_time = session
     prior = days.get(previous[0], {}).get('close')
@@ -118,37 +110,21 @@ def daily_evidence(days, receipt, sessions):
         return float(sma_values(bars[-window:], {'window': window})[-1]) if len(bars) >= window else None
 
     volume = latest.get('volume')
+    prior_volumes = [bar.get('volume') for bar in bars[-21:-1]]
+    mean = fmean(prior_volumes) if len(prior_volumes) == 20 and all(v and v > 0 for v in prior_volumes) else None
     return dict(as_of=sessions[-1][2].isoformat(), close=latest.get('close'), sma50=sma(50), sma200=sma(200),
+                prior_20_session_mean_volume=mean,
+                volume_vs_prior_20_sessions=volume / mean if mean and volume and volume > 0 else None,
                 bar_volume=volume if volume is not None and volume > 0 else None)
 
 
-def weekly_preview(days, receipt, sessions, weeks):
-    if not weeks:
+def structure_sessions(days, receipt, sessions):
+    recent = sessions[-80:]
+    last_received = next((index for index in range(len(recent) - 1, -1, -1)
+                          if receipt and recent[index][0] in days and receipt >= recent[index][2]), None)
+    if last_received is None:
         return []
-    chart_dates = {bar['date'] for bar in weeks}
-    first = next(index for index, session in enumerate(sessions) if session[0] == weeks[0]['date'])
-    # Start with enough daily history to calculate the 200-session average at
-    # the first visible weekly close. A missing close restarts both windows.
-    usable = (days.get(label) if receipt and receipt >= closed else None
-              for label, _, closed in sessions[max(0, first - 199):])
-    averages = {}
-    for complete, group in groupby(usable, key=bool):
-        if not complete:
-            continue
-        bars = list(group)
-        sma50 = sma_values(bars, {'window': 50})
-        sma200 = sma_values(bars, {'window': 200})
-        for bar, short, long in zip(bars, sma50, sma200):
-            if bar['date'] in chart_dates:
-                averages[bar['date']] = (float(short) if short is not None else None,
-                                         float(long) if long is not None else None)
-
-    preview = []
-    for bar in weeks:
-        short, long = averages.get(bar['date'], (None, None))
-        preview.append(dict(time=bar['date'], open=bar['open'], high=bar['high'], low=bar['low'], close=bar['close'],
-                            sma50=short, sma200=long))
-    return preview
+    return completed_bars(days.values(), receipt, recent[:last_received + 1])
 
 
 def weekly_evidence(bars):
@@ -158,14 +134,16 @@ def weekly_evidence(bars):
     volumes = [bar['volume'] for bar in prior[-4:]]
     mean = fmean(volumes) if len(volumes) == 4 and all(volumes) else None
     last = bars[-1]
-    return dict(week=last['date'], close=last['close'], trend=trend(bars),
+    return dict(week=last['date'], close=last['close'], trend=trend(bars), completed_weeks=len(bars),
+                sma30=fmean(bar['close'] for bar in bars[-30:]) if len(bars) >= 30 else None,
                 prior_12_week_high=max(bar['high'] for bar in prior) if len(prior) == 12 else None,
                 prior_12_week_low=min(bar['low'] for bar in prior) if len(prior) == 12 else None,
                 bar_volume=last['volume'], prior_4_week_mean_volume=mean,
                 volume_vs_prior_4_weeks=last['volume'] / mean if last['volume'] and mean else None)
 
 
-async def build_report(research, selection, slot, *, clock=lambda: datetime.now(UTC), fetch_bars=yahoo_bars):
+async def build_report(research, selection, slot, *, clock=lambda: datetime.now(UTC), fetch_bars=yahoo_bars,
+                       fetch_minutes=download_report_minutes):
     generated = clock()
     calendar = schedule(slot.date()+timedelta(days=7))
     weeks = [list(g) for _,g in groupby(calendar, lambda s: date.fromisoformat(s[0]).isocalendar()[:2])]
@@ -192,13 +170,34 @@ async def build_report(research, selection, slot, *, clock=lambda: datetime.now(
             bars, receipt = await asyncio.to_thread(research.cached_rows, ticker, generated)
         return {b['date']: b for b in bars}, receipt
 
-    intraday, histories = await asyncio.gather(prices(), asyncio.gather(*(daily(t) for t in symbols)))
-    weekly, quotes, daily_studies, previews = {}, {}, {}, {}
-    for ticker, (days, receipt) in zip(symbols, histories):
+    chart_symbols = sorted(set(symbols) | {RS_BENCHMARK})
+    async def minutes():
+        try:
+            return await asyncio.to_thread(fetch_minutes, chart_symbols)
+        except Exception as error:
+            logging.getLogger(__name__).warning('Report minute archive unavailable (%s)', type(error).__name__)
+            return {}
+
+    intraday, histories, minute_rows = await asyncio.gather(prices(), asyncio.gather(*(daily(t) for t in chart_symbols)), minutes())
+
+    def freeze_charts():
+        archive = {}
+        for ticker, (days, receipt) in zip(chart_symbols, histories):
+            daily_rows = completed_source(days.values(), '1d', receipt, int(slot.timestamp()), calendar)
+            minute_bars = completed_source(minute_rows.get(ticker, []), '1m', generated, int(slot.timestamp()), calendar)
+            archive[ticker] = pack_source({'1d': daily_rows, '1m': minute_bars})
+        return archive
+
+    chart_archive = await asyncio.to_thread(freeze_charts)
+    weekly, quotes, daily_studies, previews, completed_sessions = {}, {}, {}, {}, {}
+    for ticker, (days, receipt) in zip(chart_symbols, histories):
+        if ticker == RS_BENCHMARK:
+            continue
         weekly[ticker] = weekly_bars(days, receipt, weeks)
         quotes[ticker] = price_reading(days, receipt, session, previous, slot, intraday.get(ticker, []))
         if ticker in sectors:
             daily_studies[ticker] = daily_evidence(days, receipt, complete_sessions)
+            completed_sessions[ticker] = structure_sessions(days, receipt, complete_sessions)
             previews[ticker] = weekly_preview(days, receipt, complete_sessions, weekly[ticker][-26:])
     weekly_studies = {ticker: weekly_evidence(bars) for ticker, bars in weekly.items()}
     market = weekly[MARKET]
@@ -218,7 +217,10 @@ async def build_report(research, selection, slot, *, clock=lambda: datetime.now(
         preview = previews[ticker]
         week_close = weekly_close[preview[-1]['time']] if preview else None
         entries.append(dict(ticker=ticker, sector=sector, quote=quote, note=note, preview=preview,
+                            daily_chart=[{k: bar[k] for k in ('date', 'open', 'high', 'low', 'close', 'volume')}
+                                         for bar in completed_sessions[ticker][-60:]],
                             entry_in_range=entry_in_range,
+                            weekly_setups=weekly_setups(stock, completed_sessions[ticker], quote, complete_sessions[-1][0]),
                             preview_closed_at=week_close, daily_evidence=daily_studies[ticker],
                             weekly_evidence=weekly_studies[ticker], sector_evidence=weekly_studies.get(sector),
                             relative_to_market_pct=relative_change(stock, market),
@@ -228,7 +230,7 @@ async def build_report(research, selection, slot, *, clock=lambda: datetime.now(
                                 -r['relative_pct'] if r.get('relative_pct') is not None else math.inf, r['ticker']))
     return dict(slot=slot.isoformat(), generated_at=clock().isoformat(), week=weeks[-1][-1][0],
                 session=session[0], market=favorable(trend(market)), benchmark=MARKET, quote=quotes[MARKET],
-                entries=entries, rule_version=VERSION, source='Yahoo regular-session bars',
+                entries=entries, chart_archive=chart_archive, rule_version=VERSION, source='Yahoo regular-session bars',
                 benchmark_evidence=weekly_studies[MARKET],
                 benchmark_recent_closes=[[bar['date'], bar['close']] for bar in market[-26:]])
 
@@ -252,16 +254,34 @@ def coverage(report):
         for key in ('relative_to_market_pct', 'relative_to_sector_pct'):
             if row.get(key) is not None:
                 fields.add((row['ticker'], key))
+        for side, setup in row.get('weekly_setups', {}).items():
+            if setup['status'] != 'followup_unavailable':
+                fields.add((row['ticker'], 'weekly_setup', side))
+            if setup.get('followup_complete'):
+                fields.add((row['ticker'], 'complete_followup', side))
         for key, passed in row.get('checks', {}).items():
             if passed is not None:
                 fields.add((row['ticker'], key))
     return fields
 
 
+def strong_long_candidates(report):
+    if (report.get('trigger') == 'manual' or report.get('market') is not True
+            or report.get('rule_version') != VERSION or report['slot'][:10] != report.get('session')
+            or (report.get('analysis') or {}).get('status') not in {'ready', 'partial', 'unavailable'}):
+        return []
+    return [row for row in report['entries']
+            if row.get('status') == 'candidate' and row.get('entry_in_range') is True
+            and (row.get('relative_to_sector_pct') or 0) > 0
+            and (decision := row.get('chart_decision', {})).get('policy') == POLICY
+            and decision.get('status') == 'valid' and decision.get('choice') == 'long']
+
+
 class MarketAnalysis:
-    def __init__(self, path, builder, *, models=None, clock=lambda: datetime.now(UTC), enabled=True):
+    def __init__(self, path, builder, *, models=None, clock=lambda: datetime.now(UTC), enabled=True, alerts=None):
         self.path, self.builder, self.clock, self.models = path, builder, clock, models
         self.enabled = enabled
+        self.alerts = alerts
         self.wakeup = asyncio.Event()
         self.manual_request = None
         self.manual_status = None
@@ -278,22 +298,33 @@ class MarketAnalysis:
                 revision INTEGER, slot TEXT, generated_at TEXT, ticker TEXT, summary TEXT,
                 PRIMARY KEY(revision, slot, generated_at, ticker))''')
 
-    def state(self):
+    def state(self, saved_revision=None, saved_slot=None):
         with closing(sqlite3.connect(self.path)) as db, db:
             db.execute('BEGIN')
             revision, tickers, times = self.configuration(db)
-            row = db.execute('''SELECT body FROM market_reports WHERE revision=?
-                ORDER BY julianday(slot) DESC, slot DESC LIMIT 1''',
-                             (revision,)).fetchone()
-            report = self.report_with_summaries(db, revision, row)
-        analysis = report and report.get('analysis')
-        if analysis and analysis.get('summary'):
-            analysis['summary'] = display_market_summary(analysis['summary'])
+            row = db.execute('SELECT body FROM market_reports WHERE revision=? AND slot=?',
+                             (saved_revision, saved_slot)).fetchone() if saved_slot else None
+            if row:
+                report = self.report_with_summaries(db, saved_revision, row)
+            else:
+                row = db.execute('''SELECT body FROM market_reports WHERE revision=?
+                    ORDER BY julianday(slot) DESC, slot DESC LIMIT 1''', (revision,)).fetchone()
+                report = self.report_with_summaries(db, revision, row)
+                saved_revision = revision
+        if report:
+            report.pop('chart_archive', None)
+        for row in (report or {}).get('entries', []):
+            row.pop('daily_chart', None)
+        if report and (summary := overview_for_display(report)) is not None:
+            report.setdefault('analysis', {})['summary'] = summary
         due, upcoming = slots(self.clock(), times)
         manual_status = self.manual_status if self.manual_request and (
             self.manual_status == 'running' or self.manual_request[0] == revision) else None
-        return dict(revision=revision, tickers=tickers, times=times, report=report,
-                    due=due.isoformat(), next=upcoming.isoformat(), labels=LABELS, manual_status=manual_status)
+        labels = LABELS
+        if report and report.get('rule_version') == 'weekly-breakout-v3':
+            labels = dict(LABELS, entry_distance='Weekly close no more than 5% above the breakout level')
+        return dict(revision=saved_revision, tickers=tickers, times=times, report=report,
+                    due=due.isoformat(), next=upcoming.isoformat(), labels=labels, manual_status=manual_status)
 
     @staticmethod
     def configuration(db):
@@ -358,11 +389,12 @@ class MarketAnalysis:
 
         if self.models and previous and previous.get('analysis', {}).get('status') == 'pending':
             await self.models.enrich(previous, checkpoint)
-            return
+            return revision, previous
 
         if previous:
             missing = (previous['market'] is None or not previous['quote'] or any(
-                not row['quote'] or row['status'] == 'unavailable' or 'preview' not in row
+                not row['quote'] or row['status'] == 'unavailable' or 'preview' not in row or any(
+                    setup.get('followup_complete') is False for setup in row.get('weekly_setups', {}).values())
                 for row in previous['entries']))
             elapsed = (self.clock() - datetime.fromisoformat(previous['generated_at'])).total_seconds()
             if not missing or prior[1] >= 3 or elapsed < 65:
@@ -370,12 +402,15 @@ class MarketAnalysis:
                     self.prepare_analysis(previous)
                     checkpoint(previous)
                     await self.models.enrich(previous, checkpoint)
-                return
+                return revision, previous
 
         report = await self.builder(tickers, slot)
         if previous and not coverage(previous).issubset(coverage(report)):
             # Preserve evidence already published for this slot through a transient outage.
             report = previous
+        elif previous and previous.get('chart_archive'):
+            report['chart_archive'] = await asyncio.to_thread(merge_archives, previous['chart_archive'],
+                                                              report.get('chart_archive', {}))
         if self.models and 'analysis' not in report:
             self.prepare_analysis(report)
             prior_analysis = previous.get('analysis', {}) if previous else {}
@@ -388,11 +423,13 @@ class MarketAnalysis:
                     old = before.get(row['ticker'], {})
                     if (old.get('chart_decision', {}).get('status') == 'valid'
                             and old['chart_decision'].get('policy') == POLICY
+                            and old.get('daily_chart') == row.get('daily_chart')
                             and assessment_evidence(previous, old) == assessment_evidence(report, row)):
                         row['chart_decision'] = old['chart_decision']
         self.store_report(report, revision, stamp)
         if self.models and report.get('analysis', {}).get('status') == 'pending':
             await self.models.enrich(report, checkpoint)
+        return revision, report
 
     def store_report(self, report, revision, stamp):
         with closing(sqlite3.connect(self.path)) as db, db:
@@ -473,10 +510,13 @@ class MarketAnalysis:
             try:
                 if self.manual_status == 'running':
                     await self.run_manual()
-                await self.run_once()
+                revision, report = await self.run_once()
                 with closing(sqlite3.connect(self.path)) as db:
-                    _, _, times = self.configuration(db)
+                    current_revision, _, times = self.configuration(db)
                 now = self.clock().astimezone(UTC)
+                if self.alerts and revision == current_revision:
+                    candidates = strong_long_candidates(report)
+                    await asyncio.to_thread(self.alerts.queue_market_alerts, revision, report, candidates, now)
                 _, upcoming = slots(now, times)
                 delay = max(.05, min(delay, (upcoming - now).total_seconds()))
             except Exception as error:
@@ -488,8 +528,9 @@ class MarketAnalysis:
 
 
 @router.get('')
-async def current(request: Request):
-    return request.app.state.market_analysis.state()
+async def current(request: Request, revision: int | None = Query(None, ge=1),
+                  slot: str | None = Query(None, max_length=40)):
+    return request.app.state.market_analysis.state(revision, slot)
 
 
 @router.post('/run', status_code=202)
@@ -505,12 +546,15 @@ async def ticker_summary(body: TickerSummaryRequest, request: Request):
 @router.post('/chat')
 async def report_chat(body: ReportQuestion, request: Request):
     service = request.app.state.market_analysis
-    report = await asyncio.to_thread(service.saved_report, body.revision, body.slot)
-    if not report or report['generated_at'] != body.generated_at:
-        raise HTTPException(409, 'This report has changed. Reopen it and ask again.')
-    if (report.get('analysis') or {}).get('status') == 'pending':
-        raise HTTPException(409, 'The agent is still preparing this report.')
+    report = await asyncio.to_thread(load_chat_report, service, body)
     return await answer_question(body, report, request.app.state.classroom_decisions)
+
+
+@router.post('/chat/specialist')
+async def report_voice_specialist(body: ReportSpecialistRequest, request: Request):
+    service = request.app.state.market_analysis
+    await asyncio.to_thread(load_chat_report, service, body.report)
+    return await ask_specialist(body.name, body.arguments, request.app.state.classroom_decisions)
 
 
 @router.put('/tickers')

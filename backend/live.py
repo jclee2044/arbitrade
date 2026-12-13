@@ -135,7 +135,7 @@ class LiveFeed:
         state = self.feed_state() if quote_state is None else quote_state
         result = observed(timeframe)
         if self.history is not None:
-            daily = observed('1d') if timeframe in ('1w', '1mo') else result
+            daily = observed('1d') if timeframe == '1w' else result
             source_time = state['source_time_utc']
             result = with_averages(self.history.merge(result, daily, timeframe, as_of or datetime.now(UTC),
                 datetime.fromisoformat(source_time) if source_time else None, extended=True))

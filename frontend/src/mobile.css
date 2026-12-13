@@ -19,7 +19,7 @@
   .header-actions > button:not(.session-action) { display: none; }
   #desk {
     min-height: 0; margin-bottom: var(--mobile-nav-height);
-    overflow: hidden auto; overscroll-behavior: contain;
+    overflow: hidden auto; overscroll-behavior: contain none;
     background-color: var(--cream);
   }
   .workspace { display: block; }
@@ -28,8 +28,8 @@
     min-height: var(--mobile-workspace-height);
   }
   .workspace:not([data-mobile-page="chart"]) .market-desk {
-    /* AI capture and drawings use the same measured chart in every tab. */
-    position: absolute; top: var(--header); left: 0; width: 100%;
+    /* Keep the chart measurable for AI capture without extending the workspace's scroll area. */
+    position: fixed; inset: calc(var(--app-safe-top) + var(--header)) var(--app-safe-right) auto var(--app-safe-left);
     visibility: hidden; pointer-events: none;
   }
   .instrument { display: grid; grid-template-columns: auto minmax(0,1fr) auto; align-items: center; gap: 8px; margin-bottom: 8px; }
@@ -39,7 +39,7 @@
   .chart-star-actions button { width: 44px; height: 44px; }
   .market-column { border-top: 1px solid var(--rule); }
   .market-column .plot-wrap { min-height: 240px; }
-  #timeframe { order: 2; margin: 4px 0; }
+  .chart-toolbar { margin-bottom: 5px; border-color: var(--rule); }
   #timeframe button { min-height: 40px; }
   #timeframe button[aria-pressed=true] { color: white; background: var(--emerald); }
   .mobile-chart-actions, .mobile-tools { display: grid; gap: 8px; }
@@ -73,8 +73,8 @@
   .workspace:is([data-mobile-page="ai"],[data-mobile-page="watchlist"]) .study-rail {
     min-height: var(--mobile-workspace-height); background: var(--cream); color: var(--ink);
   }
-  /* Let vertical touch scrolling reach the workspace through the watchlist rail. */
-  .workspace[data-mobile-page="watchlist"] #rail-content { overscroll-behavior-y: auto; }
+  /* Let both mobile rails pass vertical touch scrolling to the workspace. */
+  .workspace:is([data-mobile-page="watchlist"], [data-mobile-page="ai"]) #rail-content { overscroll-behavior-y: auto; }
   .watch-group { border: 0; background: transparent; margin-top: 10px; overflow-x: auto; }
   .watch-group h3 { padding: 4px 0; color: var(--emerald); font: 22px var(--serif); }
   .watch-group .watch-sector-toggle { width: 44px; height: 36px; color: var(--emerald); }
@@ -104,30 +104,36 @@
   .mobile-notice { position: fixed; z-index: 9; bottom: var(--mobile-nav-height); left: 10px; background: var(--emerald); color: white; }
 }
 
-@media (max-width: 700px) and (prefers-reduced-motion: no-preference) {
-  html[data-mobile-edge-slide] { view-transition-name: none; }
-  html[data-mobile-edge-slide="left"] { --mobile-edge-distance: -100%; }
-  html[data-mobile-edge-slide="right"] { --mobile-edge-distance: 100%; }
-  html[data-mobile-edge-slide] { --mobile-edge-timing: 360ms cubic-bezier(.22,.68,.22,1) both; }
-  html[data-mobile-edge-slide] #desk { view-transition-name: mobile-edge-desk; }
-  html[data-mobile-edge-slide]::view-transition { pointer-events: none; }
-  ::view-transition-group(mobile-edge-desk) { overflow: clip; }
-  ::view-transition-old(mobile-edge-desk) {
-    mix-blend-mode: normal; animation: mobile-edge-exit var(--mobile-edge-timing);
-  }
-  ::view-transition-new(mobile-edge-desk) {
-    mix-blend-mode: normal; animation: mobile-edge-enter var(--mobile-edge-timing);
-  }
-  @keyframes mobile-edge-exit { to { transform: translateX(var(--mobile-edge-distance)); } }
-  @keyframes mobile-edge-enter { from { transform: translateX(calc(-1 * var(--mobile-edge-distance))); } }
-}
-
 @media (max-width: 700px) {
   #app, #app * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
   #app .ticker-form input { -webkit-user-select: text; user-select: text; }
   #app :is(input, select, textarea) { font-size: max(16px, 1em); }
   .masthead { touch-action: none; }
   .plot-wrap, .plot-wrap .chart { touch-action: none; }
+  .touch-crosshair {
+    position: absolute; z-index: 2; pointer-events: none; color: #739db0;
+  }
+  .touch-crosshair::before, .touch-crosshair::after {
+    content: ''; position: absolute;
+  }
+  .touch-crosshair::before {
+    inset: 0 auto 0 var(--crosshair-x); border-left: 1px dashed currentColor;
+    transform: translateX(-50%);
+  }
+  .touch-crosshair::after {
+    inset: var(--crosshair-y) 0 auto 0; border-top: 1px dashed currentColor;
+    transform: translateY(-50%);
+  }
+  .touch-crosshair.price-offscreen::after { display: none; }
+  .touch-crosshair-label {
+    position: absolute; z-index: 1; width: 164px; padding: 5px 7px;
+    left: clamp(3px, calc(var(--crosshair-x) - 82px), calc(100% - 167px));
+    text-align: center; white-space: nowrap; font-size: .72rem; line-height: 1.25;
+    background: #fbfaf4; color: var(--ink); border: 1px solid #b8cbbf; border-radius: 5px;
+  }
+  .touch-crosshair-facts { margin: 4px 0 0; row-gap: 2px; text-align: left; }
+  .touch-crosshair-facts[hidden] { display: none; }
+  .touch-crosshair-facts dd { text-align: right; }
   .hover-card-mobile {
     position: fixed; z-index: 7; padding: 6px 8px; line-height: 1.15;
     left: clamp(4px, calc(var(--contact-x) - 87px), calc(100% - 178px));
@@ -177,11 +183,20 @@
   .workspace[data-tools-sheet] .extended-hours-toggle svg { background: #cdded5; border-radius: 3px; }
   .workspace[data-tools-sheet] .structure-master[aria-pressed=true] { color: #f2f2f4; }
   .drawing-delete { position: fixed; z-index: 10; background: #252830; color: white; border-radius: 7px; }
+  /* Move the two surfaces without changing the viewport anchors of their fixed overlays. */
+  #app:has(> .pull-reveal > .pull-wheel-fade) > .masthead { position: relative; }
+  #app:has(> .pull-reveal > .pull-wheel-fade) > :is(.masthead, #desk) { top: var(--refresh-offset, 0px); }
+  #app:has(> .pull-reveal > .pull-wheel-fade) > .mobile-nav { z-index: 10; }
   .pull-reveal {
-    flex: none; display: grid; place-items: center; overflow: hidden; background: var(--emerald); color: var(--parchment);
+    position: fixed; inset: var(--app-safe-top) 0 auto; height: var(--refresh-offset, 0px);
+    touch-action: none; display: grid; place-items: center; overflow: hidden; background: var(--emerald); color: var(--parchment);
     grid-template-rows: minmax(0,1fr);
   }
-  .pull-wheel-fade { display: flex; }
+  .pull-reveal .reload-wheel { mask: url('../public/brand/reload-wheel.svg?inline') center / contain no-repeat; }
+  .pull-wheel-fade {
+    display: flex; opacity: var(--refresh-opacity, 1);
+    transform: scale(calc(.55 + .45 * var(--refresh-opacity, 1)));
+  }
   #timeframe { touch-action: none; position: relative; display: grid; grid-template-columns: repeat(var(--frames), 1fr); gap: 0; }
   #timeframe::before {
     content: ''; position: absolute; left: 0; top: 6px; bottom: 6px; width: calc(100% / var(--frames));
@@ -200,7 +215,7 @@
   }
   @keyframes sheet-rise { from { transform: translateY(100%); } to { transform: translateY(0); } }
   @media (prefers-reduced-motion: reduce) {
-    #timeframe::before, .pull-reveal { transition: none; }
+    #timeframe::before { transition: none; }
   }
   .drawing-delete { min-height: 44px; padding: 0 14px; }
 }

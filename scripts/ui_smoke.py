@@ -160,7 +160,7 @@ async def verify(live, output, require_volume=False):
                         await feed.stop()
                     elif action != 'snapshots':
                         raise ValueError(f'Unexpected test action: {action}')
-                    snapshots = {interval: feed.snapshot(interval) for interval in ('1m', '5m', '15m', '30m', '1h', '1d', '1w', '1mo')}
+                    snapshots = {interval: feed.snapshot(interval) for interval in ('1m', '5m', '15m', '30m', '1h', '1d', '1w')}
                     report['phases'][action] = snapshots
                     driver.stdin.write((json.dumps(snapshots) + '\n').encode())
                     await driver.stdin.drain()

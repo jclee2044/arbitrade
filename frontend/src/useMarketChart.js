@@ -1,6 +1,7 @@
 import { compositeChartOverlays } from './DrawingLayer.js'
 import { reactive, ref, shallowRef, triggerRef, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import { createChart, CandlestickSeries, HistogramSeries, LineSeries, TrackingModeExitMode, createSeriesMarkers } from 'lightweight-charts'
+import { currentEasternDay } from './display-time.js'
 import { adaptCandles, easternTick, easternTimestamp, formatEastern } from './chart-data.js'
 import { crossoverStyles, studyStyle } from './chart-studies.js'
 import { RecentCharts } from './recent-charts.js'
@@ -29,7 +30,7 @@ function initialLiveSymbol() {
   return 'AAPL'
 }
 
-export function useMarketChart(container, paperSnapshot, automationLedger, automationCandle) {
+export function useMarketChart(container, paperSnapshot, automationLedger, automationCandle, comparison) {
   const phoneViewport = window.matchMedia('(max-width: 700px)')
   const mobileStudies = ref(phoneViewport.matches)
   const presetParams = () => ({ matrix: true, mobile_presets: mobileStudies.value })
@@ -86,8 +87,8 @@ export function useMarketChart(container, paperSnapshot, automationLedger, autom
   const paperAccount = ref('live')
   const mode = ref('live')
   const saved = ref([])
-  const alertLink = readAlertLink()
-  const liveSymbol = ref(alertLink?.symbol ?? initialLiveSymbol())
+  const alertLink = comparison ? null : readAlertLink()
+  const liveSymbol = ref(comparison?.symbol ?? alertLink?.symbol ?? initialLiveSymbol())
   const symbol = ref(liveSymbol.value)
   const replaySymbol = ref('AAPL')
   const start = ref('')
@@ -124,6 +125,7 @@ export function useMarketChart(container, paperSnapshot, automationLedger, autom
   const chartSession = ref(0)
   const chartRevision = ref(0)
   const changeChartSnapshot = () => { chartRevision.value++ }
+  const viewedDates = shallowRef(null)
   let viewport = ''
   function trackRange(range) {
     const key = range ? `${Math.max(0, Math.ceil(range.from))}:${Math.min(candles.value.length - 1, Math.floor(range.to))}` : ''
@@ -131,6 +133,8 @@ export function useMarketChart(container, paperSnapshot, automationLedger, autom
       viewport = key
       changeChartSnapshot()
     }
+    const dates = chart.timeScale().getVisibleRange()
+    if (dates?.from !== viewedDates.value?.from || dates?.to !== viewedDates.value?.to) viewedDates.value = dates
     // Fit-to-content can report a tiny negative value from floating point rounding.
     if (chartVerified.value && hasOlder && !olderPending && range && range.from < -1e-6 && socket?.readyState === WebSocket.OPEN) {
       olderPending = true
@@ -146,7 +150,7 @@ export function useMarketChart(container, paperSnapshot, automationLedger, autom
   const structureEvents = computed(() => structure.value?.events.filter(event => structureOverlays[event.type]) ?? [])
   const structurePoints = computed(() => structureOverlays.swings ? structure.value?.points ?? [] : [])
   const selectedTime = ref(null)
-  const timeframe = ref(alertLink?.frame ?? '1d')
+  const timeframe = ref(comparison?.frame ?? alertLink?.frame ?? '1d')
   const transport = ref('Connecting')
   const feed = ref({ status: 'connecting' })
   const source = ref('Yahoo Finance · stored observations')
@@ -260,7 +264,7 @@ export function useMarketChart(container, paperSnapshot, automationLedger, autom
         const to = count - 1 + rightPadding
         scale.setVisibleLogicalRange({ from: to - capacity + 1, to })
       }
-    } else if (wasEmpty && ['1d', '1w', '1mo'].includes(timeframe.value)) {
+    } else if (wasEmpty && ['1d', '1w'].includes(timeframe.value)) {
       scale.fitContent()
     } else if (wasEmpty && count > capacity) {
       scale.setVisibleLogicalRange({ from: count - capacity, to: count + 1 })
@@ -637,7 +641,7 @@ export function useMarketChart(container, paperSnapshot, automationLedger, autom
       source.value = mode.value === 'replay' ? 'Recorded observations' : 'Yahoo Finance'
     }
     feed.value = retain === true ? { ...feed.value, status: 'connecting' } : { status: 'connecting' }
-    chart.timeScale().applyOptions({ timeVisible: !['1d', '1w', '1mo'].includes(timeframe.value) })
+    chart.timeScale().applyOptions({ timeVisible: !['1d', '1w'].includes(timeframe.value) })
     failure.value = ''
     transport.value = 'Connecting'
     const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:'
@@ -730,7 +734,7 @@ export function useMarketChart(container, paperSnapshot, automationLedger, autom
         if (message.as_of) activeAsOf = message.as_of
         if (message.has_older !== undefined) hasOlder = message.has_older
         if (message.older_ack || message.type === 'older' || !hasOlder) olderPending = false
-        if (!firstChartReady && candles.value.length) {
+        if (!comparison && !firstChartReady && candles.value.length) {
           firstChartReady = true
           performance.mark('arbitrade-first-chart')
         }
@@ -804,7 +808,7 @@ export function useMarketChart(container, paperSnapshot, automationLedger, autom
     } else {
       liveSymbol.value = value
       try {
-        localStorage.setItem(lastLiveSymbolKey, value)
+        if (!comparison) localStorage.setItem(lastLiveSymbolKey, value)
       } catch {
         // Keep the selection usable for this session when storage is unavailable.
       }
@@ -837,6 +841,7 @@ export function useMarketChart(container, paperSnapshot, automationLedger, autom
     })
     volume.applyOptions({ title: phone ? '' : 'Volume (shares)' })
   }
+  watch(currentEasternDay, () => chart?.applyOptions({ localization: { timeFormatter: formatEastern } }))
   onMounted(() => {
     chart = createChart(container.value, {
       autoSize: true,
@@ -877,10 +882,10 @@ export function useMarketChart(container, paperSnapshot, automationLedger, autom
     fitChartLabels()
     phoneViewport.addEventListener('change', changeViewport)
     gestures = chartGestures(chart, container.value, volume, () => candles.value.at(-1)?.time,
-      () => ({ pane: strengthPane, scale: strengthScale }))
+      () => ({ pane: strengthPane, scale: strengthScale }), prices, pin)
     timer = setInterval(() => { clock.value = Date.now() }, 1000)
     connect()
-    loadSelections()
+    if (!comparison) loadSelections()
   })
 
   onBeforeUnmount(() => {
@@ -921,6 +926,7 @@ export function useMarketChart(container, paperSnapshot, automationLedger, autom
       last_quote_at: mode.value === 'replay' ? replay.value?.current?.received_at_utc ?? null : observation?.backend_received_at_utc ?? null,
       last_source_at: sourceTime ?? null,
       is_stale: feed.value.status !== 'live' || !sourceTime || Date.now() - Date.parse(sourceTime) > 30000,
+      data_mode: mode.value,
       volume_status: visible.some(row => row.volume != null) ? 'visible' : 'unavailable',
     }
     await compositeChartOverlays(screenshot, container.value)
@@ -942,6 +948,7 @@ export function useMarketChart(container, paperSnapshot, automationLedger, autom
     askDeskAgent: (question, { includeChart = false, capture = includeChart ? captureVisibleChart : undefined, conversationId, strategy } = {}) =>
       requestDeskAgent(question, capture, conversationId, mode.value, strategy),
     visibleRange: () => chart?.timeScale().getVisibleRange(),
+    viewedDates,
     saved, start, end, replaySymbol, chooseSymbol, replay, playing, waiting, next, togglePlayback, paperAccount,
     presets, presetSaving, togglePreset, crossoversOpen, showCrossovers, chartStudies, indicatorError,
     structureEnabled, structureOverlays, structureEvents, structurePoints,

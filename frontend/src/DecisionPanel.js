@@ -1,4 +1,4 @@
-import { formatEasternTimestamp } from './chart-data.js'
+import { formatEasternTimestamp, inlineDate } from './display-time.js'
 import { h, ref, watch, onBeforeUnmount, nextTick } from 'vue'
 import { chartPng, renderFrozenChart } from './chart-capture.js'
 
@@ -111,7 +111,7 @@ export default {
           : `Incomplete snapshot · Ineligible for paper orders: ${frozen.value.snapshot.completeness.missing.join(', ')}`),
         capture.value?h('div',{class:'chart-capture'},[
           h('h4','Captured chart · Blue short SMA / amber long SMA'),
-          h('p',{id:'capture-cutoff'},`${capture.value.manifest.symbol} / ${capture.value.manifest.interval} · Cutoff ${formatEasternTimestamp(capture.value.manifest.cutoff)} · Range ${formatEasternTimestamp(capture.value.manifest.range_start)} to ${formatEasternTimestamp(capture.value.manifest.range_end)}`),
+          h('p',{id:'capture-cutoff'},`${capture.value.manifest.symbol} / ${capture.value.manifest.interval} · Cutoff ${inlineDate(formatEasternTimestamp(capture.value.manifest.cutoff))} · Range ${inlineDate(formatEasternTimestamp(capture.value.manifest.range_start))} to ${inlineDate(formatEasternTimestamp(capture.value.manifest.range_end))}`),
           h('p','This separate paper workflow submits the frozen chart with saved candle and account evidence.'),
           h('img',{id:'chart-preview',src:capture.value.image_url,alt:'Frozen chart PNG to submit for analysis'}),
           h('h4','Questions sent with this chart'),
@@ -125,7 +125,7 @@ export default {
         h('p',{id:'decision-status'},`Status: ${decision.value.status} · Validation: ${decision.value.validation_status}`),
         h('p',{id:'decision-proposal'},`Model proposal: ${decision.value.proposal||'None'}${decision.value.quantity!=null?` · Quantity ${decision.value.quantity}`:''}`),
         h('p',{id:'decision-explanation'},decision.value.explanation?.replace(/Backend facts at (\S+): /,
-          (_, stamp) => `Backend facts at ${formatEasternTimestamp(stamp)}: `)),
+          (_, stamp) => `Backend facts at ${inlineDate(formatEasternTimestamp(stamp))}: `)),
         h('button',{onClick:()=>emit('discuss',decision.value.id)},'Discuss this decision'),
         decision.value.image_analysis?h('div',{id:'chart-answers'},[
           ...Object.entries(decision.value.image_analysis.answers||{}).map(([name,a])=>h('p',{'data-answer':name},`${name}: ${a.choice}`)),

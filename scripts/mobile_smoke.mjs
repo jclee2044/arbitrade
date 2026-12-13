@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { resolve } from 'node:path'
+import { checkTouchCrosshair } from './touch_crosshair_smoke.mjs'
 import { chromium } from '../frontend/node_modules/playwright-core/index.mjs'
 
 const browser = await chromium.launch({ executablePath: '/usr/bin/chromium', chromiumSandbox: true,
@@ -87,7 +88,11 @@ try {
     // The second context shows classic scrollbars at the phone breakpoint.
     const navPage = width === 320 ? page : await browser.newPage({ viewport: { width, height: 600 }, hasTouch: true })
     if (navPage === page) await page.setViewportSize({ width, height: 844 })
-    else await navPage.goto(fixtureUi)
+    else {
+      await navPage.goto(fixtureUi)
+      // The history fixture can leave Backtest without enough content to scroll.
+      await navPage.addStyleTag({ content: '#backtest-workspace:not(.parked) { min-height: 820px; }' })
+    }
     const navBar = navPage.getByRole('navigation', { name: 'Mobile workspace' })
     // Wider label metrics made the bold Watchlist tab push the Chart icon sideways.
     const largerText = width === 320
@@ -96,7 +101,7 @@ try {
     let startingRows
     for (const name of ['Watchlist', 'AI', 'Backtest', 'Chart']) {
       const previous = await navBar.locator('[aria-current=page]').textContent()
-      if (navPage !== page && previous !== 'Chart') {
+      if (navPage !== page && ['Watchlist', 'Backtest'].includes(previous)) {
         if (previous === 'Watchlist') await navPage.getByRole('button', { name: 'Expand all sectors' }).click()
         await navPage.waitForFunction(() => {
           const desk = document.getElementById('desk')
@@ -127,13 +132,17 @@ try {
               })
               const marker = getComputedStyle(el, '::before')
               const body = document.querySelector(pane)
+              const arriving = getComputedStyle(document.documentElement, '::view-transition-new(workspace-page)')
+              const facets = document.querySelector('.mobile-ai-facet-clip')
               frames.push({ tabs, active: buttons.findIndex(button => button.hasAttribute('aria-current')),
                 markerX: new DOMMatrixReadOnly(marker.transform).m41,
-                bodyX: parseFloat(body ? getComputedStyle(body).translate : 'none') || 0,
-                bodyOpacity: body ? Number(getComputedStyle(body).opacity) : 0,
+                bodyX: new DOMMatrixReadOnly(arriving.transform === 'none' ? undefined : arriving.transform).m41,
+                bodyVisible: body && getComputedStyle(body).visibility === 'visible',
+                facetOpacity: facets && Number(getComputedStyle(facets).opacity),
                 chartStroke: getComputedStyle(el.querySelector('[value=chart] svg')).stroke })
-              if (performance.now() - start < 520) requestAnimationFrame(sample)
-              else resolve(frames)
+              const elapsed = performance.now() - start
+              if (elapsed >= 1700 || (elapsed >= 520 && !document.documentElement.dataset.pageSlide)) resolve(frames)
+              else requestAnimationFrame(sample)
             }
             sample()
           }, { capture: true, once: true })
@@ -141,6 +150,7 @@ try {
       }, name)
       const target = navBar.getByRole('button', { name, exact: true })
       await target.tap()
+      await target.and(navBar.locator('[aria-current="page"]')).waitFor()
       assert.equal(await target.getAttribute('aria-current'), 'page')
       const frames = await navBar.evaluate(el => el.transitionFrames)
       assert(await navPage.evaluate(() => scrollY === 0 && document.getElementById('desk').scrollTop === 0),
@@ -152,10 +162,21 @@ try {
       assert.equal(last.markerX, to)
       assert(frames.some(frame => frame.markerX > Math.min(from, to) + 1 && frame.markerX < Math.max(from, to) - 1),
         previous + ' → ' + name + ' should slide the highlight through intermediate positions')
-      assert(frames.some(frame => frame.active === last.active && frame.bodyX * Math.sign(to - from) > 1 &&
-        frame.bodyOpacity > .55 && frame.bodyOpacity < .99), previous + ' → ' + name + ' should slide and fade in the body')
+      assert(frames.some(frame => frame.active === last.active && frame.bodyX * Math.sign(to - from) > width / 4 &&
+        frame.bodyVisible), previous + ' → ' + name + ' should slide in the arriving page')
       assert.equal(last.bodyX, 0)
-      assert.equal(last.bodyOpacity, 1)
+      const facets = navPage.locator('.mobile-ai-facet-clip')
+      if (name === 'AI') {
+        assert(frames.some(frame => frame.facetOpacity > 0 && frame.facetOpacity < 1), 'AI facets should fade in')
+        assert.equal(last.facetOpacity, 1)
+        const bounds = await facets.boundingBox()
+        const workspace = await navPage.locator('#desk').boundingBox()
+        assert(bounds.x <= workspace.x && bounds.x + bounds.width >= workspace.x + workspace.width &&
+          bounds.y <= workspace.y && bounds.y + bounds.height >= workspace.y + workspace.height,
+        'Facets should cover the viewport behind the AI cards')
+      } else {
+        assert.equal(await facets.isVisible(), false, 'Facets should be hidden on other tabs')
+      }
       startingRows ??= { icon: frames[0].tabs[0].icon.y, label: frames[0].tabs[0].label.y }
       const stroke = frames[0].chartStroke
       for (const frame of frames) {
@@ -179,6 +200,15 @@ try {
       const body = getComputedStyle(document.querySelector('.pane-ai'))
       return [new DOMMatrixReadOnly(marker.transform).m41, marker.transitionDuration, body.translate, body.opacity]
     }), [width / 2, '0s', 'none', '1'])
+    const stillFacets = await navPage.locator('.mobile-ai-facets').evaluate(async canvas => {
+      const pixel = () => [...canvas.getContext('2d').getImageData(10, 30, 1, 1).data]
+      const before = pixel()
+      await new Promise(resolve => setTimeout(resolve, 150))
+      return { before, after: pixel(), animation: getComputedStyle(canvas.parentElement).animationName }
+    })
+    assert(stillFacets.before[2] > stillFacets.before[0], 'Reduced motion should retain the blue background')
+    assert.deepEqual(stillFacets.before, stillFacets.after, 'Reduced motion should keep the facets still')
+    assert.equal(stillFacets.animation, 'none')
     await navBar.getByRole('button', { name: 'Chart', exact: true }).tap()
     await navPage.emulateMedia({ reducedMotion: 'no-preference' })
     await largerText?.evaluate(el => el.remove())
@@ -198,9 +228,9 @@ try {
     assert.deepEqual(layout, { height: 62 + expectedPadding, padding: expectedPadding, anchored: true, chartFits: true },
       `The navigation should fit the bottom safe area of ${bottom}px`)
     await nav('Watchlist').tap()
-    assert.equal(await nav('Watchlist').getAttribute('aria-current'), 'page')
+    await nav('Watchlist').and(page.locator('[aria-current="page"]')).waitFor()
     await nav('Chart').tap()
-    assert.equal(await nav('Chart').getAttribute('aria-current'), 'page')
+    await nav('Chart').and(page.locator('[aria-current="page"]')).waitFor()
   }
   await device.detach()
   const bell = button('Chart alerts for AAPL')
@@ -209,8 +239,9 @@ try {
   await page.getByRole('dialog', { name: 'Chart alerts' }).waitFor()
   await page.keyboard.press('Escape')
   await button('Star AAPL').click()
+  await page.getByRole('button', { name: 'Star AAPL', pressed: true }).waitFor()
   await page.reload()
-  assert.equal(await button('Star AAPL').getAttribute('aria-pressed'), 'true')
+  await page.getByRole('button', { name: 'Star AAPL', pressed: true }).waitFor()
   const chart = await page.locator('.chart').elementHandle()
   const legend = page.locator('.overlay-legend')
   await legend.getByText('SMA 200 · 1D', { exact: true }).waitFor()
@@ -286,6 +317,7 @@ try {
   const chartAnchor = await markPoint()
   const chartRanges = await ranges()
   async function edgeDrag(start, distance, vertical = 0, startY = y) {
+    await page.waitForFunction(() => !document.documentElement.dataset.pageSlide)
     await touch('touchStart', [[start, startY]])
     for (const fraction of [.2,.5,1]) {
       await touch('touchMove', [[start + distance * fraction, startY + vertical * fraction]])
@@ -295,17 +327,17 @@ try {
     await page.evaluate(() => {
       const root = document.documentElement
       const offset = side => {
-        const style = getComputedStyle(root, `::view-transition-${side}(mobile-edge-desk)`)
+        const style = getComputedStyle(root, `::view-transition-${side}(workspace-page)`)
         return new DOMMatrixReadOnly(style.transform === 'none' ? undefined : style.transform).m41
       }
       const width = document.getElementById('desk').getBoundingClientRect().width
       root.edgeSlideFrames = new Promise(resolve => {
         const frames = [], start = performance.now()
         function sample() {
-          if (document.getAnimations().some(animation => animation.animationName === 'mobile-edge-enter')) {
+          if (document.getAnimations().some(animation => animation.animationName === 'page-slide-in')) {
             frames.push({ incoming: offset('new'), outgoing: offset('old') })
           }
-          if ((frames.length && !root.dataset.mobileEdgeSlide) || performance.now() - start > 950) {
+          if ((frames.length && !root.dataset.pageSlide) || performance.now() - start > 950) {
             resolve({ frames, width })
           } else requestAnimationFrame(sample)
         }
@@ -336,7 +368,7 @@ try {
   await edgeDrag(382, -110)
   assert(await chartHeading.isVisible(), 'The chart must stay open until the swipe is released')
   await releaseSlide(-1)
-  await button('Assess chart').waitFor({ timeout: 2500 })
+  await button('Skills').waitFor({ timeout: 2500 })
   assert.equal(await nav('AI').getAttribute('aria-current'), 'page')
   assert.equal(await page.evaluate(() => sessionStorage.getItem('arbitrade.mobile.tab')), 'ai')
   const aiPane = page.locator('.pane-ai')
@@ -344,7 +376,7 @@ try {
   const aiSwipeY = 370
   await settleAi()
   await edgeDrag(12, 110, 0, aiSwipeY)
-  assert(await button('Assess chart').isVisible(), 'AI must stay open until the left-edge swipe is released')
+  assert(await button('Skills').isVisible(), 'AI must stay open until the left-edge swipe is released')
   await releaseSlide(1)
   await chartHeading.waitFor({ timeout: 2500 })
   assert.equal(await nav('Chart').getAttribute('aria-current'), 'page')
@@ -353,19 +385,19 @@ try {
   assert.deepEqual(await ranges(), chartRanges)
 
   await nav('AI').tap()
-  await button('Assess chart').waitFor()
+  await button('Skills').waitFor()
   await settleAi()
   await edgeDrag(378, -110, 0, aiSwipeY)
-  assert(await button('Assess chart').isVisible(), 'AI must stay open until the right-edge swipe is released')
+  assert(await button('Skills').isVisible(), 'AI must stay open until the right-edge swipe is released')
   await releaseSlide(-1)
-  const backtest = page.getByRole('region', { name: 'Daily strategy backtest' })
+  const backtest = page.getByRole('region', { name: 'Backtest', exact: true })
   await backtest.waitFor({ timeout: 2500 })
   assert.equal(await nav('Backtest').getAttribute('aria-current'), 'page')
   assert.equal(await page.evaluate(() => sessionStorage.getItem('arbitrade.mobile.tab')), 'backtest')
   await edgeDrag(12, 110, 0, aiSwipeY)
   assert(await backtest.isVisible(), 'Backtest must stay open until the left-edge swipe is released')
   await releaseSlide(1)
-  await button('Assess chart').waitFor()
+  await button('Skills').waitFor()
   assert.equal(await nav('AI').getAttribute('aria-current'), 'page')
   assert.equal(await page.evaluate(() => sessionStorage.getItem('arbitrade.mobile.tab')), 'ai')
   await settleAi()
@@ -526,56 +558,20 @@ try {
   await page.waitForTimeout(250)
   assert((await candlePosition()).x < plot.width)
   await checkPoint(wheelMiddle, 'wheel zoom momentum')
-  await touch('touchStart', [[x,y]])
-  await touch('touchEnd', [])
-  const card = page.locator('.hover-card')
-  const checkCardAbove = async (fingerX, fingerY) => {
-    await card.waitFor()
-    const box = await card.boundingBox()
-    assert(box.y >= 0 && box.x >= 0 && box.x + box.width <= page.viewportSize().width)
-    assert(fingerY - box.y - box.height >= 13, JSON.stringify({ fingerX, fingerY, box }))
-    assert(fingerX >= box.x && fingerX <= box.x + box.width)
-    assert.match(await card.locator('strong').textContent(), /\d{4}-\d{2}-\d{2} \d{2}:\d{2} ET/)
-    const [open, high, low, close, volume] = await card.locator('dt').allTextContents()
-    assert.deepEqual([open, high, low, close], ['Open', 'High', 'Low', 'Close'])
-    assert.match(volume, /^(Observed volume|Volume)$/)
+  await page.waitForTimeout(2000)
+  await checkTouchCrosshair(page, touch, resolve(process.argv[2], 'touch-crosshair.png'))
+  // A fresh parallel two-finger swipe pans after inspection ends.
+  const reference = await candlePosition(null, true)
+  const span = (await ranges()).time
+  await touch('touchStart', [[x - 55, y], [x + 35, y]])
+  for (const dx of [8, 22, 44]) {
+    await touch('touchMove', [[x - 55 + dx, y], [x + 35 + dx, y]])
+    await paint()
   }
-  const upperY = Math.round(plot.y + 8)
-  await touch('touchStart', [[x, upperY]])
-  await checkCardAbove(x, upperY)
-  const heldTime = await card.locator('strong').textContent()
-  await touch('touchMove', [[x - 42, y]])
-  await checkCardAbove(x - 42, y)
-  await page.waitForFunction(time => document.querySelector('.hover-card strong')?.textContent !== time, heldTime)
-  await page.screenshot({ path: resolve(process.argv[2], 'candle-popup.png') })
+  assert((await candlePosition(reference.time)).x - reference.x > 30)
+  assert(Math.abs((await ranges()).time - span) < .01)
+  assert.equal(await page.evaluate(() => window.scrollY), 0)
   await touch('touchEnd', [])
-  await card.waitFor({ state: 'hidden' })
-  // A small vertical wobble at the start must not surrender the whole drag
-  // to the page. Releasing a crosshair inspection must allow the next pan.
-  for (const [sx, sy, dx, inspectFirst] of [
-    [x - 42, y - 30, 1, false], [x + 38, y + 34, -1, true],
-  ]) {
-    if (inspectFirst) {
-      await touch('touchStart', [[sx, sy]])
-      await page.waitForTimeout(650)
-      await touch('touchEnd', [])
-    } else {
-      await page.touchscreen.tap(sx, sy)
-    }
-    const reference = await candlePosition(null, true)
-    const span = (await ranges()).time
-    await touch('touchStart', [[sx, sy]])
-    for (const [mx, my] of [[2, 9], [7, 14], [18, 16], [34, 18], [52, 20]]) {
-      await touch('touchMove', [[sx + dx * mx, sy + my]])
-      await paint()
-    }
-    const moved = ((await candlePosition(reference.time)).x - reference.x) * dx
-    assert(moved > 24, JSON.stringify({ message: 'One-finger plot drag must move the candles', inspectFirst, moved }))
-    assert(Math.abs((await ranges()).time - span) < .01)
-    assert.equal(await page.evaluate(() => window.scrollY), 0)
-    await page.waitForTimeout(180)
-    await touch('touchEnd', [])
-  }
   const volumeY = Math.round(plot.y + plot.height + 32)
   const plotGeometry = () => page.locator('.market-column').evaluate(el => {
     const { scale } = el.__vueParentComponent.props.market.drawingAxes()
@@ -719,7 +715,7 @@ try {
     assert.equal(await nav('Chart').getAttribute('aria-current'), 'page')
   }
   await nav('AI').tap()
-  await button('Assess chart').waitFor()
+  await button('Skills').waitFor()
   assert(await page.locator('.chart-chat form').getByRole('button', { name: 'Start voice', exact: true }).isVisible())
   const capture = await page.locator('.market-column').evaluate(async el => {
     const { ticker, interval, visible_candles, image } = await el.__vueParentComponent.props.market.captureVisibleChart()
@@ -860,7 +856,7 @@ try {
     await nav('Chart').waitFor()
   }
   await nav('Backtest').tap()
-  await page.getByRole('region', { name: 'Daily strategy backtest' }).waitFor()
+  await page.getByRole('region', { name: 'Backtest', exact: true }).waitFor()
   assert.equal(await nav('Backtest').getAttribute('aria-current'), 'page')
   assert.equal(await button('Paper trading').count(), 0)
   await nav('Chart').click()
@@ -877,7 +873,9 @@ try {
   assert.equal(await page.locator('#timeframe [aria-pressed=true]').getAttribute('data-frame'), '15m')
   const refreshColors = () => page.evaluate(() => {
     const background = el => getComputedStyle(el).backgroundColor
-    return [background(document.documentElement), background(document.elementFromPoint(2, 2)),
+    let top = document.elementFromPoint(2, 2)
+    while (top.parentElement && background(top) === 'rgba(0, 0, 0, 0)') top = top.parentElement
+    return [background(document.documentElement), background(top),
       background(document.querySelector('#desk')), background(document.querySelector('.mobile-nav'))]
   })
   const phoneColors = ['rgb(8, 76, 61)', 'rgb(8, 76, 61)', 'rgb(250, 248, 242)', 'rgb(250, 248, 242)']
@@ -888,10 +886,11 @@ try {
   await page.getByText('Release to refresh').waitFor()
   await page.locator('.pull-reveal .reload-wheel').waitFor()
   assert.deepEqual(await refreshColors(), phoneColors, 'The refresh region and exposed page canvas stay emerald')
+  assert.equal(await page.locator('.pull-reveal').evaluate(el => getComputedStyle(el).backgroundColor), phoneColors[0])
   await page.waitForFunction(top => document.querySelector('#desk').getBoundingClientRect().top > top + 20, deskTop)
   const wheel = await page.locator('.pull-reveal .reload-wheel').boundingBox()
   const pullWheel = page.locator('.pull-reveal .reload-wheel')
-  assert.match(await pullWheel.evaluate(el => getComputedStyle(el).maskImage), /reload-wheel\.svg/)
+  assert.match(await pullWheel.evaluate(el => getComputedStyle(el).maskImage), /^url\("data:image\/svg\+xml/)
   assert.equal(await pullWheel.evaluate(el => getComputedStyle(el).animationTimingFunction), 'steps(12)')
   await page.emulateMedia({ reducedMotion: 'reduce' })
   assert.equal(await pullWheel.evaluate(el => getComputedStyle(el).animationName), 'none')
@@ -970,6 +969,7 @@ try {
   await updatePage.getByText('Refreshing', { exact: true }).waitFor({ state: 'detached' })
   assert.equal(await selectedTab.textContent(), 'AI')
   await updatePage.getByRole('heading', { name: 'Desk Assistant', exact: true }).waitFor()
+  await updatePage.locator('.mobile-ai-facets').waitFor()
   await updateNav.getByRole('button', { name: 'Backtest', exact: true }).tap()
   const newEntry = '/opening.js?smoke-build=next'
   const nextHtml = (await (await updatePage.request.get(fixtureUi)).text()).replace('/opening.js', newEntry)
@@ -986,7 +986,7 @@ try {
   assert.deepEqual(htmlRequests, ['fetch', 'document'])
   assert.equal(await updatePage.locator(`script[src="${newEntry}"]`).count(), 1)
   assert.equal(await selectedTab.textContent(), 'Backtest')
-  await updatePage.getByRole('region', { name: 'Daily strategy backtest' }).waitFor()
+  await updatePage.getByRole('region', { name: 'Backtest', exact: true }).waitFor()
   await updatePage.close()
   console.log(JSON.stringify({ desktopDailySmaDefault: true, desktopPresetPersistence: true, chartEdgeNavigation: true, aiEdgeNavigation: true, backtestEdgeNavigation: true, mobileEdgeSlide: true, directionalPinch: true, centerAndStationaryFingerAnchored: true, stablePinchRelease: true, scrubNavigation: true, compactWatchlist: true, drawingHoldDelete: true, pullRefresh: true, mobileTabRestoration: true, mobileNavigation: true, mobileSheetGestures: true, candleAlert: true, candlePopupAboveTouch: true, aiCapture: true, preferencePersistence: true, sharedChart: true, desktopResize: true }))
 } finally { await browser.close() }

@@ -4,6 +4,25 @@ export const market = page => page.locator('.market-column')
 export const candleCount = page => market(page).evaluate(el => el.__vueParentComponent.props.market.candles.length)
 export const selectedTime = page => market(page).evaluate(el => el.__vueParentComponent.props.market.selectedTime)
 
+export async function seedOpeningChart(page, transform) {
+  await page.routeWebSocket('**/api/watchlist/stream?*', route => {
+    route.send(JSON.stringify({ type: 'snapshot', epoch: 'opening-fixture', version: 0, status: 'ready', quotes: {} }))
+  })
+  await page.routeWebSocket('**/api/live?*', route => {
+    const query = new URL(route.url()).searchParams
+    if (query.get('timeframe') !== '1d') {
+      const upstream = route.connectToServer()
+      if (transform) upstream.onMessage(raw => route.send(JSON.stringify(transform(JSON.parse(raw)))))
+      return
+    }
+    route.send(JSON.stringify({
+      type: 'snapshot', symbol: query.get('symbol'), interval: '1d',
+      candles: [{ timestamp: '2026-11-10T14:30:00Z', open: 110, high: 113, low: 108, close: 112, volume: 1200 }],
+      coverage: [], indicators: [], presets: [], source: 'Opening fixture', feed: { status: 'disabled' }, has_older: false,
+    }))
+  })
+}
+
 export async function openCrossovers(page) {
   await page.getByRole('tab', { name: 'Indicators', exact: true }).click()
   const section = page.locator('.confirmed-crossovers')

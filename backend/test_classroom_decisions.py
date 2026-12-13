@@ -1,5 +1,6 @@
 """Assignment contract: pixels/context only, typed choices, no ledger access."""
 import base64
+from datetime import datetime
 import json
 from pathlib import Path
 from contextlib import closing
@@ -11,6 +12,7 @@ import zlib
 from types import SimpleNamespace
 
 from pydantic import ValidationError
+from backend.chart_freshness import closed_chart_status
 from backend.classroom_decisions import ChartCapture, ClassroomDecisions, CHOICES, QUESTION, payload
 from backend.decision_provider import MODEL, ProviderFailure
 
@@ -49,6 +51,36 @@ class ClassroomTests(unittest.IsolatedAsyncioTestCase):
         self.service = ClassroomDecisions(self.path, self.provider)
         with closing(sqlite3.connect(self.path)) as c, c:
             c.execute('CREATE TABLE paper_sentinel (cash TEXT)'); c.execute("INSERT INTO paper_sentinel VALUES ('1000')")
+
+    async def test_closed_chart_is_used_without_a_live_quote(self):
+        fields = dict(capture(), captured_at='2026-11-29T20:00:00Z',
+                      candle_timestamp='2026-11-27T17:30:00Z', interval='1h', data_mode='live')
+        result = await self.service.decide(ChartCapture.model_validate(fields))
+        self.assertEqual(result['context']['market_status'], 'closed')
+        self.assertFalse(result['context']['is_stale'])
+        self.assertIn('Mention the closure only if relevant', result['questions'][0]['instructions'])
+        self.assertEqual(self.service.get(result['id']), result)
+        for candle_at, mode, status, stale in [
+            ('2026-11-27T16:30:00Z', 'live', 'closed_older_chart', True),
+            ('2026-11-27T17:30:00Z', 'replay', None, True),
+        ]:
+            chart = ChartCapture.model_validate(dict(fields, candle_timestamp=candle_at, data_mode=mode))
+            result = await self.service.decide(chart)
+            self.assertEqual(result['context'].get('market_status'), status)
+            self.assertEqual(result['context']['is_stale'], stale)
+
+    def test_closed_chart_calendar_and_visible_period(self):
+        for capture_at, candle_at, interval, status in [
+            ('2026-11-27T17:40:00Z', '2026-11-27T17:30:00Z', '1h', None),
+            ('2026-11-27T18:00:00Z', '2026-11-27T17:59:00Z', '1m', 'closed'),
+            ('2026-11-26T18:00:00Z', '2026-11-25T14:30:00Z', '1d', 'closed'),
+            ('2026-11-30T14:29:00Z', '2026-11-23T14:30:00Z', '1w', 'closed'),
+            ('2026-11-30T14:29:00Z', '2026-11-16T14:30:00Z', '1w', 'closed_older_chart'),
+            ('2026-11-30T14:30:00Z', '2026-11-27T14:30:00Z', '1d', None),
+        ]:
+            with self.subTest(capture_at=capture_at, candle_at=candle_at, interval=interval):
+                self.assertEqual(closed_chart_status(datetime.fromisoformat(capture_at),
+                                                     datetime.fromisoformat(candle_at), interval), status)
 
     async def test_all_choices_payload_and_durable_image_without_ledger_changes(self):
         for choice in CHOICES:

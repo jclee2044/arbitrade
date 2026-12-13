@@ -1,9 +1,23 @@
+import { touchCrosshair } from './touch-crosshair.js'
+
+const holdDelay = 500
+const touchSlop = 5
+
 // Wheel/pinch input and its release tail share the same horizontal transform.
-export function chartGestures(chart, host, volumeSeries, latestCandleTime, relativeStrength) {
+export function chartGestures(chart, host, volumeSeries, latestCandleTime, relativeStrength, prices, selectCandle) {
   let frame, release, lastInput = 0, timeDrag, priceDrag, pinch, studyTouch, ownsStudyTouch = false
   let wheelAnchor, safariAnchor, panTouchId
+  let plotTouch, holdTimer, lastPlotTap
+  const crosshair = touchCrosshair(chart, host, prices)
   const clamp = (value, low, high) => Math.max(low, Math.min(high, value))
-  function stop() {
+  function endPlotTouch() {
+    clearTimeout(holdTimer)
+    plotTouch = null
+    crosshair.hide()
+  }
+  function stop(resetTap = true) {
+    if (resetTap) lastPlotTap = undefined
+    endPlotTouch()
     pinch = studyTouch = null
     ownsStudyTouch = false
     clearTimeout(release)
@@ -46,7 +60,7 @@ export function chartGestures(chart, host, volumeSeries, latestCandleTime, relat
   }
   function pointerDown(event) {
     if (event.pointerType === 'touch' && (ownsStudyTouch || pinch)) return
-    stop()
+    stop(event.pointerType !== 'touch' || !crosshair.plotPoint(event))
     if (onDivider(event) || event.button !== 0) return
     if (window.matchMedia('(max-width: 700px)').matches) {
       const time = chart.timeScale(), bounds = host.getBoundingClientRect()
@@ -196,6 +210,36 @@ export function chartGestures(chart, host, volumeSeries, latestCandleTime, relat
     const first = event.touches[0]
     if (event.touches.length === 1) {
       panTouchId = null
+      const point = crosshair.plotPoint(first)
+      const visible = point?.scale.getVisibleLogicalRange()
+      if (visible) {
+        const free = lastPlotTap != null && event.timeStamp - lastPlotTap <= 450
+        stop()
+        const { scale } = point
+        const position = scale.scrollPosition()
+        scale.scrollToPosition(position, false)
+        chart.clearCrosshairPosition()
+        const priceScale = prices.priceScale()
+        const range = priceScale.options().autoScale ? null : priceScale.getVisibleRange()
+        const price = range && prices.coordinateToPrice(point.y)
+        const nextPrice = range && prices.coordinateToPrice(point.y + 1)
+        const pricePerPixel = price != null && nextPrice != null ? price - nextPrice : 0
+        plotTouch = { id: first.identifier, x: first.clientX, y: first.clientY, contact: first,
+          started: event.timeStamp, free, scale, position, spacing: scale.options().barSpacing,
+          priceScale, range, pricePerPixel, mode: free ? 'inspect' : 'pending' }
+        if (free) {
+          crosshair.show(first, true)
+        } else {
+          // Own the contact from the start so the library's shorter hold cannot take over.
+          holdTimer = setTimeout(() => {
+            plotTouch.mode = 'inspect'
+            crosshair.show(plotTouch.contact, false)
+          }, holdDelay)
+        }
+        event.preventDefault()
+        event.stopImmediatePropagation()
+        return
+      }
       const info = priceScaleAt(first, true)
       if (!info || info.anchor === 'center') return
       const range = info.scale.getVisibleRange(), time = chart.timeScale()
@@ -210,6 +254,7 @@ export function chartGestures(chart, host, volumeSeries, latestCandleTime, relat
       event.stopImmediatePropagation()
       return
     }
+    endPlotTouch()
     if (event.touches.length !== 2) return
     const [a, b] = event.touches
     const scale = chart.timeScale()
@@ -226,7 +271,7 @@ export function chartGestures(chart, host, volumeSeries, latestCandleTime, relat
     stop()
     const info = paneScale(pane)
     ownsStudyTouch = info.anchor !== 'center'
-    if (ownsStudyTouch) event.stopImmediatePropagation()
+    event.stopImmediatePropagation()
     const dx = Math.abs(a.clientX - b.clientX), dy = Math.abs(a.clientY - b.clientY)
     const vertical = ownsStudyTouch || dy > dx
     const distance = vertical ? dy : dx
@@ -238,10 +283,36 @@ export function chartGestures(chart, host, volumeSeries, latestCandleTime, relat
       pinch.left = host.getBoundingClientRect().left
       pinch.contacts = [a, b].map(t => ({ id: t.identifier, x: t.clientX - pinch.left }))
       pinch.factor = 1
+      pinch.spacing = scale.options().barSpacing
     }
     event.preventDefault()
   }
   function movePinch(event) {
+    if (plotTouch) {
+      const touch = event.touches[0]
+      if (event.touches.length === 1 && touch.identifier === plotTouch.id) {
+        const dx = touch.clientX - plotTouch.x, dy = touch.clientY - plotTouch.y
+        if (plotTouch.mode === 'pending') {
+          plotTouch.contact = touch
+          if (Math.hypot(dx, dy) > touchSlop) {
+            clearTimeout(holdTimer)
+            plotTouch.mode = 'pan'
+          }
+        }
+        if (plotTouch.mode === 'inspect') crosshair.show(touch, plotTouch.free)
+        if (plotTouch.mode === 'pan') {
+          const { scale, position, spacing, priceScale, range, pricePerPixel } = plotTouch
+          scale.scrollToPosition(position - dx / spacing, false)
+          if (pricePerPixel) {
+            const shift = dy * pricePerPixel
+            priceScale.setVisibleRange({ from: range.from + shift, to: range.to + shift })
+          }
+        }
+      }
+      event.preventDefault()
+      event.stopImmediatePropagation()
+      return
+    }
     if (ownsStudyTouch) {
       event.preventDefault()
       event.stopImmediatePropagation()
@@ -266,6 +337,17 @@ export function chartGestures(chart, host, volumeSeries, latestCandleTime, relat
       // Compare the same fingers even if the browser reorders the touch list.
       const contacts = pinch.contacts
       const positions = contacts.map(({ id }) => (a.identifier === id ? a : b).clientX - pinch.left)
+      if (pinch.pan !== false) {
+        const [first, second] = positions.map((position, i) => position - contacts[i].x)
+        if (pinch.pan || (Math.abs(first) > 2 && Math.abs(second) > 2 && Math.abs(first - second) <= 4)) {
+          pinch.pan = true
+          pinch.offset = -(first + second) / (2 * pinch.spacing)
+          chart.timeScale().setVisibleLogicalRange({ from: range.from + pinch.offset, to: range.to + pinch.offset })
+          return
+        }
+        if (Math.abs(first - second) <= 4) return
+        pinch.pan = false
+      }
       const moved = contacts.map((contact, i) => Math.abs(positions[i] - contact.x) > 2)
       if (!moved[0] && !moved[1]) return
       const held = contacts.find((contact, i) => !moved[i])
@@ -281,6 +363,21 @@ export function chartGestures(chart, host, volumeSeries, latestCandleTime, relat
     }
   }
   function endPinch(event) {
+    if (plotTouch) {
+      const touch = Array.from(event.changedTouches).find(t => t.identifier === plotTouch.id)
+      if (!touch) return
+      const point = crosshair.plotPoint(touch)
+      const tap = event.type === 'touchend' && plotTouch.mode === 'pending' && event.timeStamp - plotTouch.started < holdDelay &&
+        Math.hypot(touch.clientX - plotTouch.x, touch.clientY - plotTouch.y) <= touchSlop
+      const select = tap || (plotTouch.mode === 'inspect' && !plotTouch.free)
+      const time = event.type === 'touchend' && select && point?.scale.coordinateToTime(point.x)
+      endPlotTouch()
+      if (event.cancelable) event.preventDefault()
+      event.stopImmediatePropagation()
+      if (time) selectCandle(time)
+      if (tap && point) lastPlotTap = event.timeStamp
+      return
+    }
     studyTouch = null
     if (ownsStudyTouch) {
       pinch = null
@@ -299,7 +396,7 @@ export function chartGestures(chart, host, volumeSeries, latestCandleTime, relat
       // Ending a pan that began before the pinch can queue kinetic scrolling.
       // Reapply the last zoom request before paint, even if its frame is pending.
       const scale = chart.timeScale()
-      const range = pinch.vertical ? scale.getVisibleLogicalRange() : zoomAround(pinch.range, pinch.factor, pinch.anchor)
+      const range = pinch.vertical || pinch.pan ? scale.getVisibleLogicalRange() : zoomAround(pinch.range, pinch.factor, pinch.anchor)
       if (range) scale.setVisibleLogicalRange(range)
     }
     if (!event.touches.length) pinch = null
@@ -344,6 +441,7 @@ export function chartGestures(chart, host, volumeSeries, latestCandleTime, relat
     isPlotPinching: () => Boolean(pinch && !ownsStudyTouch),
     dispose() {
       stop()
+      crosshair.dispose()
       host.removeEventListener('touchstart', startPinch, true)
       host.removeEventListener('touchmove', movePinch, true)
       host.removeEventListener('touchend', endPinch, true)

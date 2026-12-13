@@ -63,7 +63,7 @@ try {
  await page.locator('.decision-panel').screenshot({path:resolve(output,'decision-mobile.png')})
  const box=await page.locator('.decision-panel').boundingBox();assert(box.x>=0&&box.x+box.width<=391)
  await button('Close paper proposal').click()
- checks.push('Main Decision API classroom control is covered separately by scripts.classroom_smoke')
+ checks.push('Chart Evaluator assessment is covered separately by scripts.classroom_smoke')
  assert.deepEqual(errors,[])
  checks.push('Saved snapshot remains identical after all calls; desktop/mobile render with no uncaught page errors')
  console.log(JSON.stringify({checks,snapshot_id:snapshotId,decision_id:decisionId,timeout_id:timeoutId}))

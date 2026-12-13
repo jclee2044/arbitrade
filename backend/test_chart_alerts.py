@@ -8,8 +8,11 @@ from unittest.mock import patch
 from cryptography.hazmat.primitives.asymmetric import ec
 import jwt
 
-from backend.chart_alerts import AlertMarket, ChartAlerts, Rule, SaveAlerts
+from backend.chart_alerts import AlertMarket, ChartAlerts, Rule, SaveAlerts, SaveMarketAlerts
+from backend.market_analysis import strong_long_candidates
+from backend.market_analysis_guidance import POLICY
 from backend.web_push import decode_key, encode_key, encrypt, public_bytes, validate_subscription, WebPush
+from backend.weinstein import VERSION
 
 
 def snapshot(stamp, prices, *, complete=True, extended=False):
@@ -58,6 +61,37 @@ class ChartAlertTest(TestCase):
         market = AlertMarket(SimpleNamespace(snapshot=lambda *_args, **_kwargs: chart), self.now)
         self.assertIsNone(market.trigger('1m', Rule(kind='above', price='245'), self.now.timestamp()))
 
+    def test_market_delivery_survives_restart_and_only_uses_scheduled_checked_setups(self):
+        later = self.now + timedelta(minutes=1)
+        leader = dict(ticker='MSFT', week='2026-11-27', status='candidate', entry_in_range=True, relative_to_sector_pct=3,
+                      chart_decision=dict(policy=POLICY, status='valid', choice='long'))
+        report = dict(slot=later.isoformat(), session=later.date().isoformat(), market=True, rule_version=VERSION,
+                      analysis=dict(status='partial'), entries=[leader])
+        self.assertEqual(strong_long_candidates(report), [leader])
+        self.assertEqual(strong_long_candidates(dict(report, trigger='manual')), [])
+        self.assertEqual(strong_long_candidates(dict(report, analysis=dict(status='pending'))), [])
+        self.assertEqual(strong_long_candidates(dict(report, session='2026-12-02')), [])
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / 'state.sqlite3'
+            alerts = ChartAlerts(path)
+            alerts.save('device', 'MSFT', '1m', SaveAlerts(rules=[Rule(kind='above', price='245')],
+                                                         subscription=self.subscription), self.now)
+            alerts.save_market_preference('device', SaveMarketAlerts(enabled=True), self.now)
+            alerts.queue_market_alerts(1, report, [leader], later)
+            reopened = ChartAlerts(path)
+            self.assertTrue(reopened.market_preference('device')['enabled'])
+            with patch.object(reopened.push, 'send', side_effect=[503, 201]) as delivery:
+                reopened.deliver_market(later)
+                reopened.deliver_market(later + timedelta(seconds=30))
+                reopened.deliver_market(later + timedelta(seconds=61))
+                reopened.queue_market_alerts(1, report, [leader], later + timedelta(minutes=2))
+                reopened.deliver_market(later + timedelta(minutes=2))
+            self.assertEqual(delivery.call_count, 2)
+            self.assertEqual(delivery.call_args.args[1]['title'], 'MSFT · Strong long setup')
+            reopened.save_market_preference('device', SaveMarketAlerts(enabled=False), later)
+            self.assertFalse(reopened.market_preference('device')['enabled'])
+            self.assertEqual(len(reopened.armed()), 1)
+
     def test_persistence_scoping_delivery_retry_and_rearm(self):
         with TemporaryDirectory() as directory:
             path = Path(directory) / 'state.sqlite3'
@@ -87,6 +121,24 @@ class ChartAlertTest(TestCase):
             rearmed = reopened.save('device-a', 'TTWO', '1m', settings, evaluation)
             self.assertFalse(rearmed['rules'][0]['fired'])
             self.assertNotEqual(rearmed['rules'][0]['id'], saved['rules'][0]['id'])
+
+    def test_retired_chart_and_average_intervals_are_inactive(self):
+        with TemporaryDirectory() as directory:
+            alerts = ChartAlerts(Path(directory) / 'state.sqlite3')
+            alerts.save('device', 'TTWO', '1d', SaveAlerts(rules=[Rule(kind='above', price=20)],
+                        subscription=self.subscription), self.now)
+            with alerts.connection() as db, db:
+                db.executemany('INSERT INTO chart_alerts(device,symbol,frame,kind,settings,armed,retry) '
+                               "VALUES ('device','TTWO',?,?,?,0,0)", [
+                    ('1mo', 'below', '{"kind":"below","price":10}'),
+                    ('1d', 'cross', '{"kind":"cross","average_frame":"1mo"}')])
+            active = alerts.read('device', 'TTWO', '1d')
+            self.assertEqual(active['active_frames'], ['1d'])
+            self.assertEqual([r['kind'] for r in active['rules']], ['above'])
+            self.assertEqual([r['kind'] for r in alerts.armed()], ['above'])
+            with patch.object(alerts.push, 'send') as send:
+                alerts.deliver(self.now)
+                send.assert_not_called()
 
     def test_endpoint_and_vapid_binding(self):
         for endpoint in ('http://web.push.apple.com/fixture', 'https://web.push.apple.com.evil.test/',

@@ -1,4 +1,4 @@
-"""One-command assignment browser SmokeTest, with payload/storage/paper audit."""
+"""Browser SmokeTest for chart assessments, with payload, storage and paper audit."""
 import argparse
 from contextlib import closing
 import json
@@ -8,6 +8,8 @@ import socket
 import sqlite3
 import subprocess
 import tempfile
+
+from backend.trading_guidance import TRADING_GUIDANCE
 from scripts.smoke_test import ROOT, stop, wait_ready
 from scripts.chart_smoke import paper_records
 
@@ -44,8 +46,15 @@ def verify(output):
             for (_, saved, png), body in zip(rows, receipts):
                 import base64
                 record = json.loads(saved); parts = body['input'][0]['content']
-                assert set(parts[1]['data']) <= {'ticker','interval','captured_at','candle_timestamp','visible_candles','last_quote_at','last_source_at','is_stale','volume_status'}
-                assert [v['value'] for v in body['questions'][0]['choices']] == ['long','short','wait']
+                assert set(parts[1]['data']) <= {'ticker','interval','captured_at','candle_timestamp','visible_candles','last_quote_at','last_source_at','is_stale','volume_status','market_status'}
+                assert [part['type'] for part in parts] == ['input_text', 'input_json', 'input_image']
+                question, = body['questions']
+                assert [choice['value'] for choice in question['choices']] == ['long', 'short', 'wait']
+                assert 'actual trade setup' in question['instructions']
+                assert 'Choose wait when evidence is insufficient, unclear, or stale.' in question['instructions']
+                assert TRADING_GUIDANCE in question['instructions']
+                assert 'hypothetical' not in json.dumps(question).lower()
+                assert body['questions'] == record['questions']
                 assert parts[1]['data'] == record['context']
                 assert base64.b64decode(parts[2]['image_url'].split(',')[1]) == png
             report.update(json.loads(result.stdout), result='PASS', paper_ledger_unchanged=True, outgoing_payload_checked=True)

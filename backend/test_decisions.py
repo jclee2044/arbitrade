@@ -15,6 +15,7 @@ from backend.decisions import DecisionService, validate_proposal
 from backend.decision_provider import MODEL, OpenAIDecisions, ProviderFailure, request_body
 from backend.observations import ObservationStore
 from backend.replay import Replay
+from backend.trading_guidance import TRADING_GUIDANCE
 from scripts.decision_fixture import seed, answer, review_answer
 
 
@@ -58,6 +59,7 @@ class DecisionTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(before,self.paper_records())
         self.assertEqual(self.service.get_snapshot(snapshot['snapshot_id'])['snapshot'],snapshot)
         self.assertEqual(request_body(snapshot)['questions'][0]['name'],'paper_action')
+        self.assertIn(TRADING_GUIDANCE, request_body(snapshot)['questions'][0]['instructions'])
         self.assertEqual([c['value'] for c in request_body(snapshot)['questions'][0]['choices']],['buy','sell','hold','wait','close'])
 
     async def test_late_revision_and_later_fill_not_visible_at_close(self):

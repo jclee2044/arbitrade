@@ -7,10 +7,13 @@ import unittest
 from unittest.mock import patch
 from uuid import uuid4
 
+from backend import chart_assessment_skill
 from backend.classroom_decisions import ChartCapture, ClassroomDecisions
 from backend.decision_provider import ProviderFailure, STRATEGY_RULES
 from backend.desk_agent import DeskAgentRequest, build_desk_agent, build_paper_agent, run_desk_agent
+from backend.stock_research_agent import build_stock_research_agent
 from backend.test_classroom_decisions import Provider, capture
+from backend.trading_guidance import TRADING_GUIDANCE
 from scripts.swing_knowledge import search
 
 try:
@@ -54,6 +57,42 @@ class DeskAgentTests(unittest.IsolatedAsyncioTestCase):
         self.provider = Provider()
         self.decisions = ClassroomDecisions(Path(directory.name) / 'state.sqlite3', self.provider)
 
+    async def test_assess_chart_uses_the_saved_prompt_and_calls_the_assessment(self):
+        prompt = 'Explain the nearest verified support level.'
+        model = ControlledModel([('assess_visible_chart', {})])
+        with patch.object(model, 'get_response', wraps=model.get_response) as response, patch.dict(
+            os.environ, {'OPENAI_API_KEY': 'offline-placeholder'}
+        ), patch('backend.desk_agent.build_desk_agent', return_value=build_desk_agent(model)):
+            self.assertEqual(chart_assessment_skill.load_prompt(self.decisions.path), chart_assessment_skill.PROMPT)
+            chart_assessment_skill.save_prompt(self.decisions.path, prompt)
+            result = await run_desk_agent(DeskAgentRequest(question='/assess-chart', capture=capture()), self.decisions)
+        self.assertEqual(result['status'], 'ok')
+        self.assertEqual([tool['name'] for tool in result['tool_results']], ['assess_visible_chart'])
+        args, kwargs = response.await_args_list[0]
+        self.assertIn(prompt, kwargs.get('system_instructions', args[0] if args else ''))
+        self.assertEqual(len(self.provider.received), 1)
+
+    async def test_deleted_assessment_skill_skips_the_assessment(self):
+        chart_assessment_skill.delete_prompt(self.decisions.path)
+        result = await run_desk_agent(DeskAgentRequest(question='/assess-chart', capture=capture()), self.decisions)
+        self.assertIn('Add /assess-chart in Skills', result['answer'])
+        self.assertEqual(result['tool_results'], [])
+        self.assertEqual(self.provider.received, [])
+
+    async def test_live_chat_uses_session_context_after_close(self):
+        model = ControlledModel([])
+        request = DeskAgentRequest(question='Read the chart', data_mode='live', capture=dict(
+            capture(), captured_at='2026-11-12T21:15:00Z', candle_timestamp='2026-11-12T20:59:00Z'))
+        with patch.dict(os.environ, {'OPENAI_API_KEY': 'offline-placeholder'}), patch(
+            'backend.desk_agent.build_desk_agent', return_value=build_desk_agent(model)
+        ):
+            result = await run_desk_agent(request, self.decisions)
+        self.assertEqual(result['status'], 'ok')
+        message = model.inputs[0][-2]['content'][0]['text']
+        context = json.loads(message[message.index('{'):])
+        self.assertEqual(context['market_status'], 'closed')
+        self.assertFalse(context['is_stale'])
+
     async def run_controlled(self, calls, chart=None):
         model = ControlledModel(calls)
         request = DeskAgentRequest(question='Explain the rules and assess the chart.', capture=chart)
@@ -67,7 +106,8 @@ class DeskAgentTests(unittest.IsolatedAsyncioTestCase):
         return result['tool_results']
 
     def test_tool_contract(self):
-        rules, chart = build_desk_agent().tools
+        rules, chart, reader = build_desk_agent().tools
+        self.assertEqual(reader.name, 'inspect_chart')
         self.assertEqual(rules.name, 'lookup_trading_rules')
         self.assertIn('Read and explain', rules.description)
         self.assertEqual(rules.params_json_schema['required'], ['topic'])
@@ -80,6 +120,35 @@ class DeskAgentTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(chart.params_json_schema['required'], [])
         for tool in (rules, chart):
             self.assertFalse(tool.params_json_schema['additionalProperties'])
+
+    async def test_stock_research_tools_are_isolated_and_return_partial_sources(self):
+        conversation = uuid4()
+        self.decisions.save_chat_turn(json.dumps([str(conversation), 'live', None, None, None]), '', 'Desk only', 'Hidden')
+        model = ControlledModel([('get_company_news', {'ticker': None, 'days': 7}),
+                                 ('get_reported_earnings', {'ticker': 'MSFT'})])
+        agent = build_stock_research_agent(model)
+        self.assertEqual([tool.name for tool in agent.tools], ['get_company_news', 'get_reported_earnings'])
+        with patch.dict(os.environ, {'OPENAI_API_KEY': 'offline-placeholder'}), patch(
+            'backend.desk_agent.build_stock_research_agent', return_value=agent
+        ), patch('backend.stock_research_agent.company_news.get', return_value={'status': 'unavailable'}) as news, patch(
+            'backend.stock_research_agent.stock_filings.get', return_value={'status': 'ok', 'ticker': 'MSFT'}
+        ) as filings:
+            result = await run_desk_agent(DeskAgentRequest(question='Company news and MSFT results',
+                agent='stock_research', ticker='aapl', data_mode='live', conversation_id=conversation), self.decisions)
+        self.assertEqual(result['status'], 'ok')
+        self.assertEqual({tool['name']: tool['result']['status'] for tool in result['tool_results']},
+                         {'get_company_news': 'unavailable', 'get_reported_earnings': 'ok'})
+        news.assert_called_once_with('AAPL', 7, None)
+        filings.assert_called_once_with('MSFT')
+        self.assertNotIn('Desk only', json.dumps(model.inputs))
+        self.assertEqual(len(self.decisions.recent_chat_messages(json.dumps([str(conversation), 'stock_research']), '')), 2)
+        self.assertEqual(self.provider.received, [])
+
+    def test_stock_research_requires_live_ticker_without_chart_or_decision(self):
+        for updates in ({'data_mode': 'replay'}, {'ticker': None}, {'decision_id': uuid4()},
+                        {'capture': capture()}, {'agent': 'unregistered'}):
+            with self.subTest(updates=updates.keys()), self.assertRaises(ValueError):
+                DeskAgentRequest(**(dict(question='News', data_mode='live', ticker='AAPL', agent='stock_research') | updates))
 
     async def test_runner_returns_original_results_and_reuses_each_request_capture(self):
         chart = capture()
@@ -95,6 +164,27 @@ class DeskAgentTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(self.provider.received), 1)
         self.assertEqual(self.provider.received[0]['input'][0]['content'][-1]['image_url'], chart['image'])
         self.assertEqual(sum(entry['result'] == decision for entry in results), 2)
+
+    async def test_chart_command_returns_image_to_parent_and_measurements_to_audit(self):
+        req = dict(ticker='TTWO', timeframe='30m', focus='Compare price with the daily average', indicators=[
+            dict(kind='sma', timeframe='1d', window=200),
+            dict(kind='relative_strength', timeframe='chart', window=None)])
+        model = ControlledModel([('inspect_chart', req)])
+        chart = capture()
+        request = DeskAgentRequest(question='Get the half-hour chart', capture=chart, data_mode='live')
+        reading = dict(status='ok', ticker='TTWO', timeframe='30m', image_url=chart['image'])
+        with patch.dict(os.environ, {'OPENAI_API_KEY': 'offline-placeholder'}), patch(
+                'backend.desk_agent.build_desk_agent', return_value=build_desk_agent(model)), patch(
+                'backend.desk_agent.read_chart', return_value=reading) as reader:
+            result = await run_desk_agent(request, self.decisions)
+        self.assertEqual(reader.await_args.args[0].model_dump(), req | dict(start_date=None, end_date=None, bar_count=None))
+        self.assertEqual(result['status'], 'ok')
+        facts = result['tool_results'][0]['result']
+        self.assertEqual(facts, dict(status='ok', ticker='TTWO', timeframe='30m'))
+        output = next(item['output'] for item in model.inputs[-1] if item.get('type') == 'function_call_output')
+        self.assertEqual([p['type'] for p in output], ['input_text', 'input_image'])
+        self.assertEqual(json.loads(output[0]['text']), facts)
+        self.assertEqual(output[1]['image_url'], chart['image'])
 
     async def test_runner_preserves_tool_failures(self):
         call = [('assess_visible_chart', {})]
@@ -191,6 +281,9 @@ class SavedPaperChatTests(unittest.IsolatedAsyncioTestCase):
             model = ControlledModel([])
             agent = build_paper_agent(model)
             self.assertEqual(agent.tools, [])
+            self.assertIn('Lead with the direct answer', agent.instructions)
+            self.assertIn('Markdown bullets', agent.instructions)
+            self.assertIn(TRADING_GUIDANCE, agent.instructions)
             request = DeskAgentRequest(question=question, decision_id=identifier, conversation_id=conversation)
             with patch.dict(os.environ, {'OPENAI_API_KEY': 'offline-placeholder'}), patch(
                     'backend.desk_agent.build_paper_agent', return_value=agent):

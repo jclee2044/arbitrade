@@ -19,7 +19,7 @@ def paper_records(path):
         return {table:c.execute(f'SELECT * FROM {table} ORDER BY rowid').fetchall() for table in tables}
 
 
-def verify(output):
+def verify(output, bundle=None):
     output.mkdir(parents=True,exist_ok=True)
     for port in (18000,15173):
         with socket.socket() as probe:
@@ -37,8 +37,12 @@ def verify(output):
         try:
             backend=launch(['/usr/bin/python','-m','uvicorn','scripts.voice_fixture:app','--host','127.0.0.1','--port','18000'])
             wait_ready(backend,'http://127.0.0.1:18000/api/health')
+            # Initialize the assistant's skill catalog before taking the read-only database snapshot.
+            wait_ready(backend,'http://127.0.0.1:18000/api/skills/catalog')
             before=paper_records(state)
-            frontend=launch(['npm','--prefix','frontend','run','dev']);wait_ready(frontend,'http://127.0.0.1:15173')
+            command = (['npm', '--prefix', 'frontend', 'run', 'preview', '--', '--outDir', str(bundle)]
+                       if bundle else ['npm', '--prefix', 'frontend', 'run', 'dev'])
+            frontend=launch(command);wait_ready(frontend,'http://127.0.0.1:15173')
             result=subprocess.run(['node','scripts/voice_smoke.mjs',str(output)],cwd=ROOT,capture_output=True,text=True,timeout=120)
             (output/'browser.log').write_text(result.stderr)
             if result.returncode:raise AssertionError(result.stdout+result.stderr)
@@ -55,4 +59,5 @@ def verify(output):
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--output',type=Path,default=Path('/tmp/arbitrade-voice-results'))
-    args=parser.parse_args();verify(args.output.resolve())
+    parser.add_argument('--frontend',type=Path,help='Test a built dashboard')
+    args=parser.parse_args();verify(args.output.resolve(), args.frontend.resolve() if args.frontend else None)

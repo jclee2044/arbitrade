@@ -2,7 +2,27 @@ import assert from 'node:assert/strict'
 import { writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { chromium } from '../frontend/node_modules/playwright-core/index.mjs'
-import { pinCandle, hoverValues } from './chart-browser.mjs'
+import { hoverValues } from './chart-browser.mjs'
+
+async function pinRecordedMinute(page, label) {
+  const chart = page.locator('.market-column').first()
+  await chart.scrollIntoViewIfNeeded()
+  const pane = await chart.locator('.chart canvas').evaluateAll(nodes => nodes.map(el => el.getBoundingClientRect())
+    .find(box => box.width > 120 && box.height > 80)?.toJSON())
+  assert(pane, 'Expected a visible price pane')
+  const card = chart.locator('.hover-card')
+  const y = pane.y + pane.height / 2
+  // Exercise the production canvas through pointer input. The fixture has three minute bars.
+  for (let x = pane.right - 1; x > pane.left; x -= 2) {
+    await page.mouse.move(x, y)
+    if (await chart.locator('.hover-card strong').textContent({ timeout: 50 }).catch(() => '') === label) {
+      await page.mouse.click(x, y)
+      assert.equal(await card.locator('strong').innerText(), label)
+      return card
+    }
+  }
+  throw Error('Could not locate the recorded minute on the chart')
+}
 
 const output = process.argv[2]
 const url = `http://127.0.0.1:${process.env.ARBITRADE_FRONTEND_PORT}`
@@ -30,8 +50,7 @@ try {
   assert.equal(candle.volume, evidence.expected_volume)
   const direct = await (await page.request.get(url + `/api/history?source=observations&timeframe=1m&as_of=${encodeURIComponent(evidence.as_of)}&include_status=true`)).json()
   assert.deepEqual(direct.candles.find(row => row.timestamp === evidence.timestamp), candle)
-  const card = await pinCandle(page, evidence.timestamp)
-  assert.equal(await card.locator('strong').innerText(), '2026-11-16 10:17 ET')
+  const card = await pinRecordedMinute(page, 'Nov 16 at 10:17 a.m.')
   const visible = await hoverValues(card)
   assert.equal(visible['Observed volume'], evidence.expected_volume.toLocaleString('en-US'))
   assert.equal(visible.Close, candle.close.toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 4 }))

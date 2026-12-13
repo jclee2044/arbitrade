@@ -15,6 +15,7 @@ const paths = {
   play: 'M6 3l15 9-15 9z',
   stop: 'M4 4h16v16H4z',
   voice: 'M4 10v4 M9.3 4v16 M14.7 6v12 M20 10v4',
+  mic: 'M9 6a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0z M5 10v2a7 7 0 0 0 14 0v-2 M12 19v3 M9 22h6',
 }
 
 export function controlIcon(name) {

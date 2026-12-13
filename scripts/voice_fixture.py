@@ -14,8 +14,8 @@ from scripts.decision_fixture import seed,FixtureFeed,ControlledProvider
 class Provider:
     mode='mocked'
     def __init__(self):self.calls=[];self.fail=False
-    def create(self,sdp,record):
-        self.calls.append(dict(record=record,configuration=configuration(record)))
+    def create(self,sdp,record,*,chart=None,allow_handoff=False):
+        self.calls.append(dict(record=record,configuration=configuration(record,chart=chart,allow_handoff=allow_handoff)))
         if self.fail:raise ProviderFailure('provider_error','controlled_voice_failure')
         return dict(session=dict(id='live_mock_'+str(len(self.calls))),transport=dict(type='webrtc',sdp='v=0\r\nmock-answer'))
 

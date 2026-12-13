@@ -43,14 +43,18 @@ def closed_daily(provider, now):
 
 def prior_weekly_sums(sessions, instrument, benchmark):
     """Sum 51 prior weeks using the last shared close in each week."""
+    return prior_weekly_sums_by_label((s.label for s in sessions), instrument, benchmark)
+
+
+def prior_weekly_sums_by_label(labels, instrument, benchmark):
     history = deque(maxlen=51)
     sums = {}
-    for key, members in groupby(sessions, key=lambda session: week(session.label)):
+    for key, members in groupby(labels, key=week):
         if len(history) == 51 and None not in history:
             sums[key] = sum(history)
         # The index feed can miss an early close. Use the latest same-day
         # pair within that week, never an unmatched close or another week.
-        day = next((s.label for s in reversed(list(members)) if s.label in instrument and s.label in benchmark), None)
+        day = next((day for day in reversed(list(members)) if day in instrument and day in benchmark), None)
         history.append(instrument[day] / benchmark[day] if day else None)
     return sums
 
@@ -90,7 +94,7 @@ class RelativeStrengthHistory:
                     for row, status in zip(snapshot['candles'], snapshot['coverage'])
                     if status['complete'])
         else:
-            # Include the full current week/month in the calendar so a
+            # Include the full current week in the calendar so a
             # forming period cannot be mistaken for a completed one.
             periods = sessions if timeframe == '1d' else sessions_for_chart(
                 'NASDAQ', timeframe, date.fromisoformat(start), date.fromisoformat(end))

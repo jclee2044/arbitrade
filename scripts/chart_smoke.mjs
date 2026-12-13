@@ -38,7 +38,7 @@ try {
  assert.equal(Date.parse(saved.snapshot.candle_timestamp),Date.parse(stamp))
  assert.equal(saved.snapshot.chart.candles.at(-1).timestamp,saved.snapshot.candle.timestamp)
  assert.equal(await page.locator('.chart-question').count(),3)
- assert.match(await page.locator('#capture-cutoff').textContent(), /Cutoff .* ET · Range .* ET to .* ET/)
+ assert.match(await page.locator('#capture-cutoff').textContent(), /Cutoff .* at .*? [ap]\.m\. · Range .* at .*? [ap]\.m\. to .* at .*? [ap]\.m\./)
  if(!live){assert.equal(saved.snapshot.indicators.crossover,'up');assert.equal(saved.snapshot.candle.close,19)
    assert(saved.snapshot.chart.candles.some(c=>c.volume===100));assert.equal(saved.snapshot.chart.indicators[0].name,'Range 2')}
  await writeFile(resolve(output,'submitted.png'),Buffer.from(capture.split(',')[1],'base64'))

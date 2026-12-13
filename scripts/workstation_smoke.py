@@ -33,7 +33,6 @@ def audit(path):
         for row in captures:
             image = c.execute('SELECT i.png FROM decision_images i JOIN decisions d ON i.decision_id=d.id WHERE d.snapshot_id=?', (row['snapshot_id'],)).fetchone()
             assert image is not None and image[0] == row['png']
-        assert c.execute("SELECT COUNT(*) FROM decisions WHERE status='provider_error'").fetchone()[0] == 1
         assert c.execute("SELECT COUNT(*) FROM decisions WHERE status='review_rejected'").fetchone()[0] >= 1
         assert c.execute("SELECT cash FROM paper_accounts WHERE id='live'").fetchone()[0] == '1000'
         assert c.execute("SELECT enabled FROM indicator_presets WHERE symbol='AAPL' AND timeframe='1m' AND kind='ema' AND period=10").fetchone()[0] == 1

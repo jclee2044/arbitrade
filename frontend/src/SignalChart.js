@@ -1,6 +1,7 @@
 import { h, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { CandlestickSeries, createChart, createSeriesMarkers, LineSeries } from 'lightweight-charts'
 
+import { currentEasternDay, formatDay, inlineDate } from './display-time.js'
 import { easternDate, easternTick, formatEastern } from './chart-data.js'
 import { movingAverageStyle } from './chart-studies.js'
 
@@ -94,12 +95,13 @@ export default {
       })
       draw()
     })
+    watch(currentEasternDay, () => chart?.applyOptions({ localization: { timeFormatter: formatEastern } }))
     watch(() => [props.bars, props.facts, props.cutoff, props.variant], draw)
     expose({ screenshot: () => chart.takeScreenshot() })
     onBeforeUnmount(() => chart?.remove())
     return () => {
       const plot = h('div', { ref: host, class: 'backtest-chart', role: 'img',
-        'aria-label': props.trade ? 'Trade review chart' : 'AAPL daily candles through ' + props.bars.at(-1)?.date })
+        'aria-label': props.trade ? 'Trade review chart' : 'AAPL daily candles through ' + inlineDate(formatDay(props.bars.at(-1)?.date)) })
       if (!props.trade) return plot
       const layer = overlay.value, start = Math.min(first.value, maxStart())
       const pivotName = props.trade.order?.fill_at ? (props.trade.order.side === 'buy' ? 'entry' : 'exit') : 'signal'
@@ -116,8 +118,8 @@ export default {
         h('label', { class: 'trade-scroll' }, ['Scroll through trading sessions',
           h('input', { type: 'range', min: 0, max: maxStart(), step: 1, value: start, disabled: !maxStart(),
             onInput: e => pan(Number(e.target.value)) })]),
-        h('p', { class: 'plot-period' }, 'Showing ' + props.bars[start].date + ' – ' +
-          props.bars[Math.min(props.bars.length - 1, start + visibleCount() - 1)].date + ' · ' +
+        h('p', { class: 'plot-period' }, 'Showing ' + inlineDate(formatDay(props.bars[start].date)) + ' – ' +
+          inlineDate(formatDay(props.bars[Math.min(props.bars.length - 1, start + visibleCount() - 1)].date)) + ' · ' +
           props.bars.filter(b => b.cutoff < props.cutoff).length + ' sessions before and ' +
           props.bars.filter(b => b.cutoff > props.cutoff).length + ' after the signal available.'),
       ])

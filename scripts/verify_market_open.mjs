@@ -39,11 +39,17 @@ function instrument(day) {
     return at.slice(0, 10) === day && at.slice(11) >= '09:30:00' && at.slice(11) <= '16:00:00'
   }
   function stampLabel(stamp) {
-    return local(stamp) + (stamp.match(/:\d{2}(\.\d+)/)?.[1] || '') + ' ET'
+    const at = local(stamp)
+    const today = eastern.format(Date.now()).slice(0, 10)
+    const date = at.slice(0, 10)
+    const days = (Date.parse(today) - Date.parse(date)) / 86400000
+    const label = ['today', 'yesterday', '2 days ago', '3 days ago'][days] ??
+      new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric' }).format(Date.parse(date))
+    const hours = Number(at.slice(11, 13))
+    return label + ' at ' + (hours % 12 || 12) + at.slice(13, 16) + (hours < 12 ? ' a.m.' : ' p.m.')
   }
   const dollars = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
   const volume = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 })
-  const fullPrice = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: 4 })
   const fields = ['price', 'openChange', 'previousChange', 'volume', 'rvol']
   const counts = { socketAttempts: 0, snapshots: 0, deltas: 0, httpResponses: 0, eligibleTicks: 0 }
   const pending = new Map(), httpRows = new Map(), stamps = {}, byRevision = new Map()
@@ -83,9 +89,9 @@ function instrument(day) {
       const shades = [row.openChange, row.previousChange].map(shade)
       const failures = fields.filter((field, i) => expected(field, row[field]) !== values[i])
       if (shades.some((s, i) => s.name !== names[i] || s.css !== colors[i])) failures.push('return colors')
-      if (!tr.title.includes(stampLabel(row.asOf)) || (push && tr.querySelector('.watch-freshness'))) failures.push('price freshness')
+      if (tr.dataset.priceAsOf !== row.asOf || !tr.title.includes(stampLabel(row.asOf)) || (push && tr.querySelector('.watch-freshness'))) failures.push('price freshness')
       for (const [i, stamp] of [[3, row.volumeAsOf], [4, row.rvolAsOf]]) {
-        if (stamp && !cells[i].title.includes(stampLabel(stamp))) failures.push(fields[i] + ' timestamp')
+        if (stamp && (cells[i].dataset.asOf !== stamp || !cells[i].title.includes(stampLabel(stamp)))) failures.push(fields[i] + ' timestamp')
       }
       if (failures.length) { if (push) lastMismatch = { symbol, asOf: row.asOf, failures }; continue }
       return { symbol, version, asOf: row.asOf, source: row.source ?? null, freshness: row.freshness ?? null, visibleCells: values,
@@ -102,7 +108,7 @@ function instrument(day) {
     if (!nullVolume && nullCandidate) {
       const { symbol, asOf } = nullCandidate
       const row = document.querySelector('tr[data-symbol="' + CSS.escape(symbol) + '"]')
-      if (row?.checkVisibility() && row.title.includes(stampLabel(asOf)) && row.cells[4]?.textContent === '—'
+      if (row?.checkVisibility() && row.dataset.priceAsOf === asOf && row.title.includes(stampLabel(asOf)) && row.cells[4]?.textContent === '—'
           && row.cells[5]?.textContent === '—') nullVolume = { symbol, asOf, volume: null, rvol: null, displayed: ['—', '—'] }
     }
     if (!matched) matched = readVisible(pending, true)
@@ -213,21 +219,19 @@ function instrument(day) {
     const canvas = document.querySelector('.chart canvas')
     const visible = Boolean(canvas?.checkVisibility() && canvas.getBoundingClientRect().width > 0)
     const close = chart.latest?.close
-    const summary = document.querySelector('.observed-candle h3')?.textContent
-    const summaryMatches = Number.isFinite(close) && ['Close ', 'Latest price '].some(s => summary === s + fullPrice.format(close))
     const axisMatches = Number.isFinite(close) && chart.axis?.close === close && chart.axis.timestamp === chart.latest.timestamp
     const title = document.getElementById('chart-title')?.textContent
-    if (!visible || !summaryMatches || !axisMatches || title !== symbol + ' · 1m candles'
+    if (!visible || !axisMatches || title !== symbol + ' · 1m candles'
         || document.querySelector('.chart-preview,.chart-error,.chart-empty')) return null
     chart.firstPaint = { symbol, socket: chart.number, serverMessage: chart.boot.type, snapshotRows: chart.boot.rows,
       revisionRequested: Boolean(chart.requested), revisionReceived: Boolean(chart.boot.revision),
       sameRevision: Boolean(chart.requested && chart.requested === chart.boot.revision), previewObserved: chart.preview,
-      canvasPrice: chart.axis.close.toFixed(2), candle: chart.latest, summary, socketToCheckMs: Math.round(performance.now() - chart.started) }
+      canvasPrice: chart.axis.close.toFixed(2), candle: chart.latest, socketToCheckMs: Math.round(performance.now() - chart.started) }
     return chart.firstPaint
   }
   diagnostics.incompleteChart = () => chart && { symbol: chart.symbol, serverMessage: chart.boot?.type ?? null,
     revisionRequested: Boolean(chart.requested), revisionReceived: Boolean(chart.boot?.revision), candle: chart.latest,
-    priceAxis: chart.axis, summary: document.querySelector('.observed-candle h3')?.textContent ?? null,
+    priceAxis: chart.axis,
     previewVisible: Boolean(document.querySelector('.chart-preview')) }
 }
 

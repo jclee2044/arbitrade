@@ -12,6 +12,7 @@ from backend.indicator_store import IndicatorStore
 from backend.observations import ObservationStore
 from backend.chart_decisions import decode_png
 from backend.decision_provider import MODEL, ProviderFailure
+from backend.trading_guidance import TRADING_GUIDANCE
 from scripts.automation_fixture import Feed
 from scripts.decision_fixture import review_answer
 from scripts.sma_fixture import create_fixture
@@ -25,6 +26,7 @@ class Provider:
     name, model, mode, timeout = 'offline-workstation', MODEL, 'controlled', 2
 
     def decide_image(self, snapshot, image_url, questions):
+        assert TRADING_GUIDANCE in questions[0]['instructions']
         raw, binding, metadata = decode_png(image_url)
         assert binding['snapshot_id'] == snapshot['snapshot_id']
         assert binding['symbol'] == snapshot['symbol'] == 'AAPL'
@@ -44,6 +46,7 @@ class Provider:
                     probabilities=[dict(value=v['value'], probability=int(v['value'] == choices[q['name']])) for v in q['choices']]) for q in questions])
 
     def review(self, evidence, image_url, question):
+        assert TRADING_GUIDANCE in question['instructions']
         raw, binding, metadata = decode_png(image_url)
         assert binding['snapshot_id'] == evidence['snapshot']['snapshot_id']
         return review_answer('reject_unsupported_signal' if app.state.veto else None,

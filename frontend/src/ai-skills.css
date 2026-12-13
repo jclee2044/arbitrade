@@ -1,0 +1,76 @@
+.rail-ai:has(> .ai-skills-page) > :not(.ai-skills-page, .desktop-ai-facet-clip),
+.pane-ai:has(.ai-skills-page) > .decision-research,
+.rail-ai:has(> .chart-chat[data-expanded]) > .ai-skills-entry { display: none; }
+
+.rail-ai .ai-skills-entry {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  min-height: 44px; padding: 8px 11px; text-align: start;
+  background: var(--cream); color: var(--ai-accent-ink); border-color: #7398aa; border-radius: 8px;
+  font: 400 20px/1.15 var(--serif);
+}
+.rail-ai .ai-skills-entry:hover { background: var(--ai-surface); }
+.ai-skills-page { --skill-action: 28px; min-width: 0; }
+.ai-skills-header {
+  display: grid; grid-template-columns: var(--skill-action) minmax(0, 1fr) var(--skill-action);
+  align-items: center; gap: 7px;
+  margin-bottom: 10px; padding: 4px 7px; min-height: 44px;
+  color: var(--cream);
+}
+.ai-skills-header h2 { justify-self: center; font-size: 23px; }
+.ai-skills-header button,
+.ai-skill-actions button {
+  display: grid; place-items: center; width: var(--skill-action); min-height: 0;
+  height: var(--skill-action); padding: 0; border-radius: 5px;
+}
+.ai-skills-header button {
+  border: 0; color: inherit; background: transparent;
+}
+.ai-skills-header button:last-child { justify-self: end; }
+.ai-skills-header button:focus { outline: none; }
+.ai-skills-header button svg { width: 21px; height: 21px; stroke-width: 1.8; }
+.ai-skills-header button:is(:focus, :hover) svg { stroke-width: 2.5; }
+.ai-skills-sheet {
+  min-width: 0; padding: 7px 6px 4px; border-radius: 8px; background: #eef5f7;
+}
+.ai-skills-page .ai-skills-columns,
+.ai-skills-page .ai-skill-row {
+  display: grid; grid-template-columns: 76px minmax(0, 1fr) var(--skill-action);
+  gap: 6px; align-items: start;
+}
+.ai-skills-columns { padding-bottom: 5px; color: #26495b; font-size: 12px; font-weight: 600; }
+.ai-skills-list { display: grid; list-style: none; margin: 0; padding: 0; }
+.ai-skill-row { padding: 7px 0; border-top: 1px solid #b6c7ce; }
+.ai-skill-command {
+  justify-self: start; max-width: 100%; padding: 4px 5px; border-radius: 20px;
+  background: #e3f5f4; color: #143d42; border: 1px solid #517e896c;
+  font: 600 11.5px/1.35 ui-monospace, monospace; overflow-wrap: anywhere;
+}
+.ai-skill-prompt-inset { min-width: 0; padding: 8px 3px 8px 8px; }
+.ai-skill-prompt {
+  overflow: auto; max-height: 6em;
+  color: #193244; scrollbar-width: thin; scrollbar-color: #50788f transparent;
+  font-size: 13px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere;
+}
+.ai-skill-actions { display: grid; gap: 4px; }
+.ai-skill-actions button { background: #f5fbff85; color: #193244; border-color: #50788f; }
+.ai-skill-actions button + button { color: var(--maroon); }
+.ai-skills-error { display: grid; gap: 7px; justify-items: start; }
+.ai-skill-dialog {
+  width: min(270px, calc(100% - 22px)); padding: 13px;
+  background: var(--cream); color: var(--ink); border: 1px solid #507486; border-radius: 9px;
+}
+.ai-skill-dialog::backdrop { background: #13334368; }
+.ai-skill-dialog form, .ai-skill-dialog label { display: grid; gap: 5px; }
+.ai-skill-dialog form { gap: 10px; }
+.ai-skill-dialog h3 { font-size: 22px; }
+.ai-skill-dialog label, .ai-skill-dialog p { font-size: 13px; overflow-wrap: anywhere; }
+.ai-skill-dialog :is(input, textarea) { width: 100%; font-size: 16px; }
+.ai-skill-dialog textarea { resize: vertical; }
+.ai-skill-dialog-actions { display: flex; justify-content: end; flex-wrap: wrap; gap: 7px; }
+.ai-skill-dialog-actions .ai-skill-delete {
+  color: var(--cream); border-color: var(--maroon); background: var(--maroon);
+}
+@media (pointer: coarse) {
+  .ai-skills-page { --skill-action: 44px; }
+  .ai-skill-dialog-actions button { min-height: 44px; }
+}

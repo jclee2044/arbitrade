@@ -1,3 +1,4 @@
+import { useDisplayClock } from './display-time.js'
 import { createApp, h, ref, shallowRef, computed, nextTick, onMounted, onBeforeUnmount, watch } from 'vue'
 import roster from './watchlist-roster.json'
 import { useMarketChart } from './useMarketChart.js'
@@ -5,22 +6,27 @@ import DailyBacktest from './DailyBacktest.js'
 import { strategyLabels } from './desk-agent.js'
 import DeskNavigation from './DeskNavigation.js'
 import CandleChart from './CandleChart.js'
-import ChartSummary from './ChartSummary.js'
+import ChartWorkspace from './ChartWorkspace.js'
 import IndicatorPanel from './IndicatorPanel.js'
 import PaperTrading from './PaperTrading.js'
 import PaperOrderFeedback from './PaperOrderFeedback.js'
 import { usePaperTrading } from './usePaperTrading.js'
 import AutomationPanel from './AutomationPanel.js'
-import DecisionPanel from './DecisionPanel.js'
-import ClassroomDecision from './ClassroomDecision.js'
 import MarketAnalysis from './MarketAnalysis.js'
-import DecisionResearch from './DecisionResearch.js'
+import WatchlistNews from './WatchlistNews.js'
+import AiSkills from './AiSkills.js'
+import { readMarketAlertLink } from './market-alerts.js'
+import { requestInstrumentName } from './instrument-name.js'
 import DeskAgentChat from './DeskAgentChat.js'
-import { MobileNavigation, useStarredCharts, useMobileTab, usePhoneTouch, useSheetDismiss, useMobileEdgeSwipe, useMobileScreenMotion } from './MobileWorkspace.js'
+import { MobileNavigation, useStarredCharts, useMobileTab, usePhoneTouch, useSheetDismiss, useMobileEdgeSwipe, mobileSlideDirection } from './MobileWorkspace.js'
+import { usePageSlide } from './page-motion.js'
 import './style.css'
 import './mobile.css'
+import './page-motion.css'
 import './chart-alerts.css'
 import './ai-workspace.css'
+import './ai-skills.css'
+import './watchlist-news.css'
 
 const rosterNames = new Map(
   [...roster.market, ...roster.benchmarks, ...roster.chartOnly,
@@ -28,6 +34,7 @@ const rosterNames = new Map(
     .map(({ symbol, name }) => [symbol, name]),
 )
 const tickerLabel = symbol => roster.market.find(item => item.symbol === symbol)?.label || symbol
+const tickerSymbol = label => roster.market.find(item => item.label === label)?.symbol ?? label
 const tickerLetters = text => text.replace(/[^A-Za-z]/g, '').toUpperCase()
 
 // Park inactive panels without unmounting them. Frozen chart export needs a measured canvas.
@@ -41,6 +48,7 @@ const Workspace = {
   emits: ['mobile-tab'],
   setup(props, { emit, expose }) {
     const chartHost = ref(null)
+    const chartWorkspace = ref(null)
     const setChartHost = el => { chartHost.value = el }
     const paperSnapshot = shallowRef(null)
     const automationLedger = shallowRef(null)
@@ -55,16 +63,40 @@ const Workspace = {
     watch(() => m.chartVerified, ready => { if (ready) startPaper() })
     const phoneWidth = window.matchMedia('(max-width: 700px)')
     const mobile = ref(phoneWidth.matches)
-    const mobilePage = ref(mobile.value ? props.initialMobileTab : 'chart')
+    const marketAlert = readMarketAlertLink()
+    const mobilePage = ref(mobile.value ? marketAlert ? 'ai' : props.initialMobileTab : 'chart')
     const tool = ref(mobilePage.value === 'backtest' ? 'backtest' : 'chart')
     const backtestOpened = ref(tool.value === 'backtest')
+    const backtestContext = shallowRef(null)
     watch([mobile, mobilePage], ([onPhone, page]) => {
       if (onPhone) emit('mobile-tab', page)
     }, { flush: 'sync' })
     const desk = ref(null)
+    const tabScroll = new Map()
+    let press
+    function rememberPress(event) {
+      press = { x: event.clientX, y: event.clientY, time: event.timeStamp, touch: event.pointerType === 'touch' }
+    }
+    function preserveTextSelection(event) {
+      const start = press
+      press = null
+      if (!event.detail || !start) return
+      const selection = window.getSelection()
+      if (selection?.type !== 'Range') return
+      // A drag or touch hold can produce a click on the headline underneath it.
+      // A subsequent ordinary click on that headline should still open it.
+      const dragged = Math.hypot(event.clientX - start.x, event.clientY - start.y) > 2
+      const held = start.touch && event.timeStamp - start.time >= 350
+      const control = event.target.closest('button, summary, a')
+      if ((dragged || held) && control && selection.containsNode(control, true) && getComputedStyle(event.target).userSelect === 'text') {
+        event.preventDefault()
+        event.stopPropagation()
+      }
+    }
+    const slidePage = usePageSlide(desk)
     const paper = usePaperTrading(() => paperReady.value ? m.paperAccount : null, () => m.symbol, () => mobile.value)
     watch(() => paper.state, snapshot => { paperSnapshot.value = snapshot }, { flush: 'sync' })
-    const menu = ref('watchlist')
+    const menu = ref(marketAlert ? 'ai' : 'watchlist')
     const variant = ref('')
     const isApple = computed(() => m.symbol === 'AAPL')
     const providerName = ref(null)
@@ -72,21 +104,12 @@ const Workspace = {
     const strategy = computed(() => isApple.value && variant.value ? { variant: variant.value } : undefined)
     const tickerField = ref(null)
     const tickerDraft = ref(tickerLabel(m.symbol))
-    watch(() => m.symbol, async (symbol, _, onCleanup) => {
+    watch(() => m.symbol, (symbol, _, onCleanup) => {
       tickerDraft.value = tickerLabel(symbol)
       providerName.value = null
       if (rosterNames.has(symbol)) return
 
-      const request = new AbortController()
-      onCleanup(() => request.abort())
-      let name
-      try {
-        const response = await fetch('/api/instrument-name?' + new URLSearchParams({ symbol }), { signal: request.signal })
-        if (response.ok) ({ name } = await response.json())
-      } catch {
-        // The chart remains usable when name metadata is unavailable.
-      }
-      if (!request.signal.aborted) providerName.value = name || 'Name unavailable'
+      requestInstrumentName(symbol, name => { providerName.value = name }, onCleanup)
     }, { immediate: true })
     function updateTickerDraft(event) {
       if (event.isComposing) return
@@ -110,20 +133,47 @@ const Workspace = {
         tickerDraft.value = current
         return
       }
-      const index = roster.market.find(item => item.label === input)
-      selectInstrument(index?.symbol ?? input)
+      selectInstrument(tickerSymbol(input))
     }
     function selectInstrument(symbol, sector = false) {
       tickerDraft.value = tickerLabel(symbol)
-      if (symbol !== m.symbol) proposalOpen.value = false
       m.selectInstrument(symbol, sector)
     }
-    const analysisOpen = ref(false)
-    const phoneReportOpen = computed(() => mobile.value && analysisOpen.value)
-    watch(() => m.mode, () => { analysisOpen.value = false })
+    const analysisOpen = ref(Boolean(marketAlert))
+    const newsOpen = ref(false)
+    const reportOpen = computed(() => analysisOpen.value || newsOpen.value)
+    const phoneAnalysisOpen = computed(() => mobile.value && analysisOpen.value)
+    watch(() => m.mode, () => { analysisOpen.value = newsOpen.value = false })
+    function openNews() {
+      newsOpen.value = true
+    }
+    function closeNews() {
+      newsOpen.value = false
+    }
+    function openAnalysis() {
+      const open = () => {
+        analysisOpen.value = true
+        if (mobile.value) resetDeskScroll()
+      }
+      return mobile.value ? slidePage(-1, open) : open()
+    }
     function closeAnalysis() {
       analysisOpen.value = false
+      if (marketAlert) {
+        const url = new URL(location.href)
+        for (const key of ['market-alert', 'revision', 'slot']) url.searchParams.delete(key)
+        history.replaceState(history.state, '', url)
+      }
       if (mobile.value) resetDeskScroll()
+    }
+    function openAnalysisChart(ticker) {
+      const open = () => {
+        if (analysisOpen.value) closeAnalysis()
+        selectInstrument(ticker)
+        return navigate('chart')
+      }
+      const direction = mobile.value && mobileSlideDirection(mobilePage.value, 'chart')
+      return direction ? slidePage(direction, open) : open()
     }
     function resetDeskScroll() {
       desk.value?.scrollTo({ top: 0 })
@@ -134,29 +184,32 @@ const Workspace = {
       (!mobile.value || mobilePage.value === 'chart' || mobileTools.value) &&
       (!m.chartVerified ? m.mode === 'live' || (!m.failure && !m.transport.startsWith('Disconnected')) :
         !instrumentName.value || (m.paperAccount && !paper.state && !paper.connectionError)))
-    const mobileScreen = computed(() => {
-      if (!mobile.value) return null
-      if (analysisOpen.value) return 'report'
-      return mobileTools.value ? 'chart' : mobilePage.value
-    })
-    const slideTo = useMobileScreenMotion(desk, mobileScreen, selectMobile)
-    const sheetOpen = computed(() => !analysisOpen.value && (mobileTools.value || tool.value === 'paper'))
-    const edgeSwipe = useMobileEdgeSwipe(() => mobilePage.value, slideTo)
+    const sheetOpen = computed(() => !reportOpen.value && (mobileTools.value || tool.value === 'paper'))
+    const edgeSwipe = useMobileEdgeSwipe(() => mobilePage.value, slideToMobile)
     expose({ mobile, desk, sheetOpen, refreshReady: computed(() => m.chartVerified || !!m.failure || m.transport.startsWith('Disconnected')) })
     const collapsed = ref(false)
     const mobileRail = computed(() => ['watchlist', 'ai', 'drawing', 'indicators'].includes(mobilePage.value))
     const activeMenu = computed(() => mobile.value && mobileRail.value ? mobilePage.value : menu.value)
     const railClosed = computed(() => mobile.value ? !mobileRail.value : collapsed.value)
-    const { favorites, controls: starControls, message: starNotice } = useStarredCharts(m, mobile)
+    const { favorites, controls: starControls, message: starNotice, ready: starsReady } = useStarredCharts(m, mobile)
     const sheets = useSheetDismiss(() => selectMobile('chart'))
+    function slideToMobile(page, direction = mobileSlideDirection(mobilePage.value, page)) {
+      if (page === 'ai' && analysisOpen.value) direction = 1
+      return direction ? slidePage(direction, () => selectMobile(page)) : selectMobile(page)
+    }
     function selectMobile(page) {
       if (page === 'ai' && analysisOpen.value) return closeAnalysis()
+      if (page === 'ai' && newsOpen.value) return closeNews()
+      const scroller = desk.value
+      if (scroller && !reportOpen.value && !sheetOpen.value) {
+        tabScroll.set(mobilePage.value, Number(scroller.dataset.deskChatScroll ?? scroller.scrollTop))
+      }
       mobilePage.value = page
-      return navigate(page === 'backtest' ? 'backtest' : 'chart', true)
+      return navigate(page === 'backtest' ? 'backtest' : 'chart', true, tabScroll.get(page))
     }
     function resizeWorkspace() {
       mobile.value = phoneWidth.matches
-      if (analysisOpen.value) {
+      if (reportOpen.value) {
         menu.value = 'ai'
         mobilePage.value = 'ai'
         return
@@ -168,40 +221,12 @@ const Workspace = {
       if (mobile.value && selected && mobilePage.value === 'drawing') sheets.close()
     })
     const paperTab = ref('Orders')
-    const proposalOpen = ref(false)
-    const decisionPanel = ref(null)
-    const classroomPanel = ref(null)
-    const analysis = ref(null)
-    const busy = ref(false)
-    const chatBusy = ref(false)
-    const notice = ref(null)
     const automation = ref(null)
     const automationOn = ref(false)
     const chat = ref(null)
     const voiceOn = ref(false)
-    const selectionKey = (account, symbol, interval, time, short, long) =>
-      JSON.stringify([account, symbol, interval, Date.parse(time), short, long])
-    const currentKey = computed(() => selectionKey(m.paperAccount, m.symbol, m.timeframe, m.selected?.timestamp, m.appliedShort, m.appliedLong))
-
-    const selectedAnalysis = computed(() => analysis.value?.key === currentKey.value ? analysis.value : null)
-    function receiveAnalysis(outcome) {
-      const { selection, decision } = outcome
-      analysis.value = { ...outcome, key: selectionKey(selection.account_id, selection.symbol, selection.interval,
-        selection.candle_timestamp, selection.short_window, selection.long_window) }
-      notice.value = null
-      if (analysis.value.key === currentKey.value && !voiceOn.value) chat.value?.selectVoiceDecision(decision.id, false)
-    }
-    async function analyze() {
-      await classroomPanel.value.analyze()
-    }
-    async function toggleProposal() {
-      proposalOpen.value = !proposalOpen.value
-      if (!proposalOpen.value) return
-      await nextTick()
-      await decisionPanel.value.reviewSelection(selectedAnalysis.value)
-    }
-    async function navigate(destination, keepPage = false) {
-      analysisOpen.value = false
+    async function navigate(destination, keepPage = false, scrollTop = 0) {
+      analysisOpen.value = newsOpen.value = false
       if (mobile.value && !keepPage) mobilePage.value = destination === 'backtest' ? 'backtest' : 'chart'
       if (destination === 'paper') startPaper()
       if (destination === 'backtest') backtestOpened.value = true
@@ -211,7 +236,7 @@ const Workspace = {
         : destination === 'paper' ? document.getElementById('paper-workspace') : desk.value
       if (mobile.value && destination === 'paper' && focusTarget) focusTarget.scrollTop = 0
       focusTarget?.focus({ preventScroll: true })
-      if (mobile.value) desk.value?.scrollTo({ top: 0 })
+      if (mobile.value) desk.value?.scrollTo({ top: scrollTop })
       else window.scrollTo({ top: 0 })
     }
     async function focusTickerShortcut(event) {
@@ -222,13 +247,14 @@ const Workspace = {
       if (event.key !== '/' || event.defaultPrevented || event.isComposing ||
         event.ctrlKey || event.metaKey || event.altKey || m.mode !== 'live') return
       const target = event.target
-      if (target !== tickerField.value &&
+      if (target !== tickerField.value && target !== chartWorkspace.value?.comparisonTicker() &&
         (target.isContentEditable || target.closest?.('input,textarea,select,[role="textbox"]'))) return
 
       event.preventDefault()
-      if (tool.value !== 'chart' || mobile.value || analysisOpen.value) await navigate('chart')
-      tickerField.value?.focus()
-      tickerField.value?.select()
+      if (tool.value !== 'chart' || mobile.value || reportOpen.value) await navigate('chart')
+      const field = chartWorkspace.value?.activeTicker() ?? tickerField.value
+      field?.focus()
+      field?.select()
     }
     // Cancel browser magnification while letting the plot handle the same input.
     const pinchEvents = ['wheel', 'gesturestart', 'gesturechange', 'gestureend']
@@ -249,10 +275,10 @@ const Workspace = {
     })
     async function openVoice(id) {
       if (analysisOpen.value) closeAnalysis()
+      if (newsOpen.value) closeNews()
       if (tool.value === 'backtest' || window.matchMedia('(max-width: 910px)').matches) tool.value = 'chart'
       if (mobile.value) mobilePage.value = 'ai'
       else { menu.value = 'ai'; collapsed.value = false }
-      proposalOpen.value = false
       if (id && !voiceOn.value) await chat.value.selectVoiceDecision(id)
       await nextTick()
       chat.value?.focusVoice()
@@ -271,21 +297,25 @@ const Workspace = {
     return () => [
       h(DeskNavigation, { mobile: mobile.value, tool: tool.value, mode: m.mode,
         automationOn: automationOn.value && !(tool.value === 'paper' && paperTab.value === 'Automation'), voiceOn: voiceOn.value,
-        onNavigate: navigate, onMode: value => { m.changeMode(value); if (tool.value === 'backtest') navigate('chart') }, onStop: stopAutomation, onVoice: () => openVoice() }),
+        onNavigate: destination => mobile.value && !sheetOpen.value && destination === 'chart'
+          ? slideToMobile('chart') : navigate(destination),
+        onMode: value => { m.changeMode(value); if (tool.value === 'backtest') navigate('chart') }, onStop: stopAutomation, onVoice: () => openVoice() }),
       h('main', { id: 'desk', ref: desk, tabindex: -1,
-        ...(mobile.value && !sheetOpen.value && !analysisOpen.value ? edgeSwipe : {}),
+        onPointerdownCapture: rememberPress, onClickCapture: preserveTextSelection,
+        ...(mobile.value && !sheetOpen.value && !reportOpen.value ? edgeSwipe : {}),
       }, [
         backtestOpened.value ? h('div', { id: 'backtest-workspace', class: { parked: tool.value !== 'backtest' },
           inert: tool.value !== 'backtest', 'aria-hidden': tool.value !== 'backtest' ? 'true' : undefined },
-        [h(DailyBacktest, { active: tool.value === 'backtest', chartSymbol: m.symbol,
+        [h(DailyBacktest, { active: tool.value === 'backtest', context: backtestContext.value, chartSymbol: m.symbol,
           replayMode: m.mode === 'replay', replayCutoff: m.replay?.current?.received_at_utc })]) : null,
         h('div', { id: 'market-analysis-view', 'data-open': analysisOpen.value || undefined, inert: !analysisOpen.value }),
-        h('div', { inert: tool.value === 'backtest' || analysisOpen.value,
-          'aria-hidden': tool.value === 'backtest' || analysisOpen.value ? 'true' : undefined,
+        h('div', { id: 'watchlist-news-view', 'data-open': newsOpen.value || undefined, inert: !newsOpen.value }),
+        h('div', { inert: tool.value === 'backtest' || reportOpen.value,
+          'aria-hidden': tool.value === 'backtest' || reportOpen.value ? 'true' : undefined,
           ...(mobile.value && sheetOpen.value ? sheets.touch : {}),
           'data-mobile-page': mobile.value ? (mobileTools.value ? 'chart' : mobilePage.value) : undefined,
           'data-tools-sheet': mobileTools.value || undefined,
-          class: ['workspace', (tool.value === 'backtest' || phoneReportOpen.value) && 'parked', railClosed.value && 'rail-closed', tool.value !== 'paper' && 'trade-closed'] }, [
+          class: ['workspace', (tool.value === 'backtest' || phoneAnalysisOpen.value) && 'parked', railClosed.value && 'rail-closed', tool.value !== 'paper' && 'trade-closed'] }, [
           mobile.value && sheetOpen.value ? h('button', {
             class: 'mobile-sheet-backdrop', 'aria-label': 'Dismiss panel',
             onClick: sheets.close,
@@ -294,64 +324,67 @@ const Workspace = {
             starred: Object.keys(favorites.value),
             onOpenInstrument: item => {
               selectInstrument(item.symbol, Boolean(item.stocks))
-              if (mobile.value) selectMobile('chart')
-              if (tool.value !== 'chart') navigate('chart')
+              if (mobile.value) slideToMobile('chart')
+              else if (tool.value !== 'chart') navigate('chart')
             },
             onSelect: value => { menu.value = value }, onCollapse: value => { collapsed.value = value } }, {
             sheetClose: () => mobileTools.value ? sheets.handle('Close chart tools', 'mobile-close-tools') : null,
             default: () => [h('div', { class: 'rail-ai' }, [
               m.mode === 'live' ? h(MarketAnalysis, {
-                open: analysisOpen.value, mobile: mobile.value, starred: Object.keys(favorites.value),
+                open: analysisOpen.value, mobile: mobile.value, starred: Object.keys(favorites.value), alertLink: marketAlert,
+                deskVoiceActive: voiceOn.value,
                 active: tool.value !== 'backtest' && activeMenu.value === 'ai' && !railClosed.value,
-                onOpen: () => { analysisOpen.value = true; if (mobile.value) resetDeskScroll() }, onBack: closeAnalysis,
+                slide: (direction, update) => slidePage(direction, update,
+                  mobile.value ? desk.value : document.getElementById('market-analysis-view')),
+                onBacktest: context => { backtestContext.value=context; navigate('backtest') },
+                onChart: openAnalysisChart,
+                onOpen: openAnalysis, onBack: () => mobile.value ? slidePage(1, closeAnalysis) : closeAnalysis(),
+              }) : null,
+              m.mode === 'live' ? h(WatchlistNews, {
+                active: tool.value !== 'backtest' && activeMenu.value === 'ai' && !railClosed.value,
+                starred: starsReady.value ? Object.keys(favorites.value).sort().join(',') : null,
+                deskVoiceActive: voiceOn.value,
+                open: newsOpen.value, onOpen: openNews, onBack: closeNews,
               }) : null,
               h(DeskAgentChat, { ref: chat, market: m, showVoice: true, strategy: strategy.value,
                 chartLabel: m.symbol + ' · ' + m.timeframe.replace(/([dw])$/, unit => unit.toUpperCase()),
-                decisionBusy: busy.value, onBusy: value => { chatBusy.value = value },
                 onVoiceSession: value => { voiceOn.value = value },
-                onNewChat: () => classroomPanel.value?.clearChatResult(),
-                presentAssessment: (decision, capture, revision) => revision === m.chartRevision &&
-                  classroomPanel.value?.present(decision, capture, revision) }),
-              h(ChartSummary, { market: m, decision: selectedAnalysis.value?.decision, mobile: mobile.value,
-                busy: busy.value || chatBusy.value, message: notice.value?.key === currentKey.value ? notice.value.message : '',
-                proposalOpen: proposalOpen.value, onAnalyze: analyze, onReview: toggleProposal }, {
-                controls: () => isApple.value ? h('label', { class: 'assessment-mode' }, ['Assessment mode',
+              }, {
+                assessmentMode: () => isApple.value ? h('label', { class: 'assessment-mode' }, ['Assessment mode',
                   h('select', { value: variant.value, onChange: event => {
                     variant.value = event.target.value
                     m.changeChartSnapshot()
                   } }, [h('option', { value: '' }, 'Chart image'), ...Object.entries(strategyLabels).map(([key, label]) =>
                     h('option', { value: key }, 'Daily · ' + label))])]) : null,
-                default: () => [h(ClassroomDecision, { ref: classroomPanel, capture: m.captureVisibleChart, dataMode: m.mode, strategy: strategy.value,
-                  chartSession: m.chartSession, chartRevision: m.chartRevision,
-                  onBusy: value => { busy.value = value } }), view('proposal-view', proposalOpen.value, [h(DecisionPanel, {
-                  ref: decisionPanel, chartRange: m.visibleRange, accountId: m.paperAccount, symbol: m.symbol, interval: m.timeframe,
-                  candleTimestamp: m.chartVerified ? m.selected?.timestamp : null, completed: Boolean(m.chartVerified && m.selectedCoverage?.ended),
-                  shortWindow: m.appliedShort, longWindow: m.appliedLong, onOutcome: receiveAnalysis, onBusy: value => { busy.value = value },
-                  onDiscuss: openVoice,
-                })])],
               }),
-            ]), m.mode === 'live' ? h(DecisionResearch) : null],
+              h(AiSkills, { slide: (direction, update) => slidePage(direction, update,
+                mobile.value ? desk.value : document.getElementById('rail-content')) }),
+            ])],
           }),
           h('div', { class: 'market-desk', 'data-opening-pending': openingChartPending.value || undefined,
             inert: mobile.value && (mobilePage.value !== 'chart' || tool.value === 'paper') }, [
-            h('div', { class: 'instrument' }, [
-              m.mode === 'live' ? h('form', { class: 'ticker-form', onSubmit: event => {
-                event.preventDefault()
-                // The blur handler applies the draft when desktop editing ends.
-                if (!mobile.value && tickerField.value?.matches(':focus')) tickerField.value.blur()
-                else submitTicker()
-              } }, [
-                h('input', { ref: tickerField, type: 'text', size: 4, value: tickerDraft.value, 'aria-label': 'Ticker',
-                  'aria-keyshortcuts': '/',
-                  autocomplete: 'off', autocapitalize: 'characters', spellcheck: false,
-                  onClick: event => event.currentTarget.select(),
-                  onInput: updateTickerDraft, onCompositionend: updateTickerDraft,
-                  onBlur: submitTicker }),
-              ]) : h('span', { class: 'ticker' }, tickerLabel(m.symbol)),
-              instrumentName.value ? h('h2', instrumentName.value) : null,
-              starControls(tickerLabel(m.symbol)),
-            ]),
-            h(CandleChart, { market: m, chartHost: setChartHost, mobile: mobile.value, drawingOpen: mobile.value || (menu.value === 'drawing' && !collapsed.value) }),
+            h(ChartWorkspace, { ref: chartWorkspace, market: m, mobile: mobile.value, starControls, nameFor: symbol => rosterNames.get(symbol),
+              labelFor: tickerLabel, symbolFor: tickerSymbol }, { default: () => [
+              h('div', { class: 'instrument' }, [
+                m.mode === 'live' ? h('form', { class: 'ticker-form', onSubmit: event => {
+                  event.preventDefault()
+                  // The blur handler applies the draft when editing ends.
+                  if (tickerField.value?.matches(':focus')) tickerField.value.blur()
+                  else submitTicker()
+                } }, [
+                  h('input', { ref: tickerField, type: 'text', size: 5, value: tickerDraft.value, 'aria-label': 'Ticker',
+                    'aria-keyshortcuts': '/',
+                    autocomplete: 'off', '^autocorrect': 'off', autocapitalize: 'characters',
+                    enterkeyhint: 'go', spellcheck: false,
+                    onClick: event => event.currentTarget.select(),
+                    onInput: updateTickerDraft, onCompositionend: updateTickerDraft,
+                    onBlur: submitTicker }),
+                ]) : h('span', { class: 'ticker' }, tickerLabel(m.symbol)),
+                instrumentName.value ? h('h2', instrumentName.value) : null,
+                starControls(tickerLabel(m.symbol)),
+              ]),
+              h(CandleChart, { market: m, chartHost: setChartHost, mobile: mobile.value, drawingOpen: mobile.value || (menu.value === 'drawing' && !collapsed.value) }),
+            ] }),
             h('div', { id: 'paper-outcome-slot' }),
             mobile.value ? h('div', { class: 'mobile-chart-actions' }, [
               h('div', { class: 'mobile-tools' }, [
@@ -388,8 +421,8 @@ const Workspace = {
 
       mobile.value && !sheetOpen.value ? h(MobileNavigation, {
         active: ['indicators', 'drawing'].includes(mobilePage.value) ? 'chart' : mobilePage.value,
-        reportOpen: analysisOpen.value,
-        onSelect: selectMobile,
+        reportOpen: reportOpen.value,
+        onSelect: slideToMobile,
       }) : null,
     ]
   },
@@ -418,10 +451,11 @@ async function appUpdateAvailable() {
 
 createApp({
   setup() {
+    useDisplayClock()
     const workspace = ref(null)
     const generation = ref(0)
     const { tab, remember } = useMobileTab()
-    const { pull, refreshing, strip } = usePhoneTouch(workspace, async () => {
+    const { pull, refreshing } = usePhoneTouch(workspace, async () => {
       if (await appUpdateAvailable()) {
         location.reload()
         return true
@@ -430,8 +464,7 @@ createApp({
       return false
     })
     return () => [
-      workspace.value?.mobile || refreshing.value ? h('div', { class: 'pull-reveal', ref: strip,
-        style: { height: pull.value * .74 + 'px' } }, pull.value || refreshing.value ? [
+      workspace.value?.mobile || refreshing.value ? h('div', { class: 'pull-reveal' }, pull.value || refreshing.value ? [
           h('span', { class: 'pull-wheel-fade' }, [h('span', { class: 'reload-wheel', 'aria-hidden': true })]),
           h('span', { class: 'sr-only', role: 'status' }, refreshing.value ? 'Refreshing' : pull.value >= 72 ? 'Release to refresh' : 'Pull to refresh'),
         ] : []) : null,

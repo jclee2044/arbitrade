@@ -1,6 +1,6 @@
 import { computed, h, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
-const frames = { '1m': '1m', '5m': '5m', '15m': '15m', '30m': '30m', '1h': '1h', '1d': '1D', '1w': '1W', '1mo': '1M' }
+const frames = { '1m': '1m', '5m': '5m', '15m': '15m', '30m': '30m', '1h': '1h', '1d': '1D', '1w': '1W' }
 const alertFrames = { '1m': '1m', '5m': '5m', '15m': '15m', '30m': '30m', '1h': '1hr', '1d': 'D', '1w': 'W' }
 const deviceKey = 'arbitrade.chart-alert-device'
 const periods = [10, 20, 30, 50, 100, 200]
@@ -15,7 +15,7 @@ export function readAlertLink() {
   }
 }
 
-function installation() {
+export function installation() {
   let id = localStorage.getItem(deviceKey)
   if (!id || !/^[a-f0-9-]{36}$/.test(id)) {
     id = crypto.randomUUID()
@@ -24,11 +24,11 @@ function installation() {
   return id
 }
 
-function applicationKey(key) {
+export function applicationKey(key) {
   return Uint8Array.from(atob(key.replace(/-/g, '+').replace(/_/g, '/')), character => character.charCodeAt(0))
 }
 
-function pushUnavailable() {
+export function pushUnavailable() {
   if (!window.isSecureContext) return 'Open Arbitrade over HTTPS to enable notifications.'
   if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
     return 'On iPhone, add Arbitrade to the Home Screen and open it there.'
@@ -37,16 +37,20 @@ function pushUnavailable() {
   return ''
 }
 
-async function alertRequest(url, device, data, signal) {
+export async function alertRequest(url, device, data, signal) {
   const headers = { 'X-Alert-Device': device }
   if (data) headers['Content-Type'] = 'application/json'
   const response = await fetch(url, { method: data ? 'PUT' : 'GET', headers, body: data && JSON.stringify(data),
     cache: 'no-store', signal })
   if (!response.ok) {
     const result = await response.json().catch(() => null)
-    throw Error(typeof result?.detail === 'string' ? result.detail : 'Chart alerts could not be saved or loaded.')
+    throw Error(typeof result?.detail === 'string' ? result.detail : 'Notification settings could not be saved or loaded.')
   }
   return response.json()
+}
+
+export function registerAlertWorker() {
+  return navigator.serviceWorker.register('/chart-alerts-sw.js').then(() => navigator.serviceWorker.ready)
 }
 
 const averageKey = (frame, type, window) => [frame, type, window].join(':')
@@ -84,7 +88,7 @@ export function useChartAlerts(market, mobile) {
   const choices = computed(() => {
     const options = new Map()
     const add = (frame, type, window) => {
-      if (!['sma', 'ema'].includes(type) || !frame || !window || window > 200) return
+      if (!['sma', 'ema'].includes(type) || !Object.hasOwn(frames, frame) || !window || window > 200) return
       const label = type.toUpperCase() + ' ' + window + (frame === selectedFrame.value ? '' : ' · ' + frames[frame])
       options.set(averageKey(frame, type, window), label)
     }
@@ -168,7 +172,7 @@ export function useChartAlerts(market, mobile) {
 
   function preparePush() {
     if (registration || pendingPush || pushUnavailable()) return
-    pendingPush = navigator.serviceWorker.register('/chart-alerts-sw.js').then(() => navigator.serviceWorker.ready)
+    pendingPush = registerAlertWorker()
       .then(async ready => {
         subscription = await ready.pushManager.getSubscription()
         registration = ready

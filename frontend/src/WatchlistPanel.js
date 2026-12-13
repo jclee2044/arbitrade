@@ -2,12 +2,12 @@ import { computed, h, ref, withDirectives } from 'vue'
 import roster from './watchlist-roster.json' with { type: 'json' }
 
 import { quoteText, changeColor, useWatchlistQuotes } from './watchlist-quotes.js'
-import { formatEasternTimestamp } from './chart-data.js'
+import { formatEasternTimestamp, inlineDate } from './display-time.js'
 
 const fields = ['price', 'openChange', 'previousChange', 'volume', 'rvol']
 const headers = ['ΔOpen', 'ΔPrev', 'Vol', 'RVOL']
 const descriptions = ['Change since the regular-session open', 'Change since the previous close',
-  'Shares traded this session', 'Volume relative to the same time over the prior 10 sessions']
+  'Shares traded this session', 'Volume relative to the same time over the prior 10 comparable sessions']
 const instruments = new Map([...roster.market, ...roster.benchmarks, ...roster.chartOnly,
   ...roster.sectors.flatMap(group => [group, ...group.stocks])].map(item => [item.symbol, item]))
 
@@ -87,14 +87,6 @@ export default {
   props: { selected: String, active: Boolean, mode: String, starred: Array },
   emits: ['open'],
   setup(props, { emit }) {
-    const timeLabels = new Map()
-    function timeLabel(stamp) {
-      if (!timeLabels.has(stamp)) {
-        if (timeLabels.size >= 192) timeLabels.clear()
-        timeLabels.set(stamp, formatEasternTimestamp(stamp))
-      }
-      return timeLabels.get(stamp)
-    }
     const expanded = ref(new Set(['XLK']))
     const allExpanded = computed(() => roster.sectors.every(group => expanded.value.has(group.symbol)))
     const sectorAction = computed(() => allExpanded.value ? 'Collapse all sectors' : 'Expand all sectors')
@@ -104,7 +96,7 @@ export default {
         expanded.value.has(group.symbol) ? [group, ...group.stocks] : [group]), ...roster.benchmarks]
         .map(item => item.symbol))
       for (const symbol of props.starred) {
-        if (instruments.has(symbol)) symbols.add(symbol)
+        if (instruments.has(symbol) || /^[A-Z][A-Z0-9.-]{0,15}$/.test(symbol)) symbols.add(symbol)
       }
       return [...symbols].join(',')
     })
@@ -120,8 +112,8 @@ export default {
       const label = (starred && item.stocks ? item.symbol : item.label) || item.symbol
       const parent = !starred && item.stocks
       const quote = props.mode === 'live' ? quotes.value[item.symbol] : null
-      const asOf = quote?.asOf ? timeLabel(quote.asOf) : ''
-      const state = props.mode === 'live' && instruments.has(item.symbol) ? freshness(quote, transport.value, status.value) : null
+      const asOf = quote?.asOf ? inlineDate(formatEasternTimestamp(quote.asOf)) : ''
+      const state = props.mode === 'live' ? freshness(quote, transport.value, status.value) : null
       const details = [state?.[1], asOf && 'Price as of ' + asOf].filter(Boolean).join(' · ')
       const badge = state && h('span', { class: 'watch-freshness', role: 'img',
         'data-label': state[0], 'aria-label': details, title: details })
@@ -138,15 +130,15 @@ export default {
             toggle(item.symbol)
           } }, isOpen ? '▾' : '▸')
       }
-      return h('tr', { key: item.symbol, 'data-symbol': item.symbol, onClick: parent ? () => toggle(item.symbol) : open, title: details || undefined,
+      return h('tr', { key: item.symbol, 'data-symbol': item.symbol, 'data-price-as-of': quote?.asOf, onClick: parent ? () => toggle(item.symbol) : open, title: details || undefined,
         class: { 'watch-parent': parent, 'watch-child': child, 'watch-last': last,
           'watch-selected': props.selected === item.symbol } }, [
         h('th', { scope: 'row' }, [arrow, button, badge]),
         ...fields.map(key => h('td', {
-          key,
+          key, 'data-as-of': key === 'volume' ? quote?.volumeAsOf : key === 'rvol' ? quote?.rvolAsOf : undefined,
           class: key === 'openChange' || key === 'previousChange' ? changeColor(quote?.[key]) : null,
-          title: key === 'volume' && quote?.volumeAsOf ? 'Volume through ' + timeLabel(quote.volumeAsOf)
-            : key === 'rvol' && quote?.rvolAsOf ? 'Volume comparison through ' + timeLabel(quote.rvolAsOf)
+          title: key === 'volume' && quote?.volumeAsOf ? 'Volume through ' + inlineDate(formatEasternTimestamp(quote.volumeAsOf))
+            : key === 'rvol' && quote?.rvolAsOf ? 'Volume comparison through ' + inlineDate(formatEasternTimestamp(quote.rvolAsOf))
             : key === 'price' ? details || undefined : undefined,
         }, quoteText(key, quote?.[key]))),
       ])

@@ -84,9 +84,18 @@ const outcome = page.locator('#paper-outcome:visible')
 const chat = automation.getByRole('region', { name: 'Desk Assistant', exact: true })
 
 async function ask(question, decision, expectedAnswer, httpStatus = 200) {
+  const voice = chat.getByRole('button', { name: 'Voice', exact: true })
+  const send = chat.getByRole('button', { name: 'Send', exact: true })
+  const voiceBox = await voice.boundingBox()
+  assert.equal(await send.count(), 0)
   await chat.getByRole('textbox').fill(question)
+  assert.equal(await voice.count(), 0)
+  const sendBox = await send.boundingBox()
+  assert.equal(sendBox.x, voiceBox.x)
+  const composerBox = await chat.locator('form.chat-composer').boundingBox()
+  assert(composerBox.x + composerBox.width - sendBox.x - sendBox.width <= 6)
   const pending = page.waitForResponse(response => new URL(response.url()).pathname === '/api/desk-agent')
-  await chat.getByRole('button', { name: 'Send', exact: true }).click()
+  await send.click()
   const response = await pending
   assert.equal(response.status(), httpStatus)
   const request = response.request().postDataJSON()
@@ -104,6 +113,8 @@ async function ask(question, decision, expectedAnswer, httpStatus = 200) {
     assert(!JSON.stringify(result).includes('Private fixture failure detail'))
     await chat.getByRole('alert').last().waitFor()
   }
+  assert.equal(await voice.count(), 1)
+  assert.equal(await send.count(), 0)
   return request.conversation_id
 }
 
@@ -163,7 +174,7 @@ async function checkChatFrame(layout) {
   const colors = await chat.evaluate(el => [
     getComputedStyle(el).backgroundColor, getComputedStyle(el).borderTopStyle,
     getComputedStyle(el.querySelector('.desk-chat-answer')).color,
-    getComputedStyle(el.querySelector('textarea')).backgroundColor,
+    getComputedStyle(el.querySelector('.chat-composer')).backgroundColor,
   ])
   assert.deepEqual(colors, ['rgb(250, 248, 242)', 'solid', 'rgb(32, 35, 31)', 'rgb(255, 255, 255)'])
   await chat.screenshot({path: resolve(output, layout + '-chat-frame.png')})

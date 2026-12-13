@@ -246,7 +246,7 @@ async function rosterChanges() {
     assert.equal(await page.locator('.watch-freshness').count(), 0)
     const first = await connect.promise
     snapshot(first, retained, 80, 'loading')
-    const badge = row(page, 'AMD').getByRole('img', {name: /Regular-session closing price.*13:00:00 ET/})
+    const badge = row(page, 'AMD').getByRole('img', {name: /Regular-session closing price.*1:00 p\.m\./})
     await badge.waitFor()
     assert.equal(await badge.getAttribute('data-label'), 'Close')
     assert.equal(await pill('ANT').count(), 0)

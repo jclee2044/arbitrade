@@ -1,0 +1,206 @@
+.watchlist-news-frame {
+  box-sizing: content-box;
+  overflow: clip; border: 1px solid #a7c3d2; border-radius: 10px; background: var(--ai-briefing-paper); color: var(--ink);
+}
+.watchlist-news-content { display: flow-root; }
+.watchlist-news-header {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; padding: 7px 12px;
+  background: var(--market-analysis-blue); border-bottom: 1px solid #c2d7e1;
+}
+.watchlist-news-header h2 { grid-column: 1 / -1; font-size: 21px; font-weight: 400; color: var(--ai-accent-ink); }
+.watchlist-news-header h2 > button {
+  display: block; width: 100%; min-height: 24px; padding: 0;
+  border: 0; border-radius: 0; background: transparent; font: inherit; letter-spacing: inherit; text-align: start;
+}
+.watchlist-news-header h2 > button:hover { text-decoration: underline; }
+.watchlist-news-header .ai-briefing-date { grid-area: 2 / 1; }
+.watchlist-news-updating {
+  grid-area: 2 / 2; align-self: center; color: #375663; font-size: .72rem;
+}
+.watchlist-news-updating:empty { display: none; }
+.watchlist-news-list, .watchlist-news-sources ul {
+  list-style: none; margin: 0; padding: 0;
+}
+.watchlist-news-list li + li { border-top: 1px solid #e2e5dd; }
+.watchlist-news-list button {
+  display: grid; grid-template-columns: minmax(0, 1fr) 16px; align-items: center;
+  gap: 6px; width: 100%; min-height: 44px; padding: 6px 10px;
+  text-align: start; background: transparent; border: 0; border-radius: 0;
+}
+.watchlist-news-list button:hover { background: #edf6f9; }
+.watchlist-news-list button svg { width: 16px; height: 16px; color: var(--ai-accent-ink); }
+.watchlist-news-row-text { display: grid; gap: 2px; min-width: 0; }
+.watchlist-news-row-text strong { font-size: 13px; font-weight: 550; line-height: 1.24; overflow-wrap: anywhere; }
+.watchlist-news-row-text small, .watchlist-news-story-meta {
+  color: var(--muted); font-size: 11px; font-weight: 400;
+}
+.watchlist-news-row-text small span, .watchlist-news-story-meta strong {
+  font-family: ui-monospace, monospace; font-weight: 700; color: var(--ai-accent-ink);
+}
+.watchlist-news-status { margin: 8px 10px; color: var(--muted); font-size: 12px; }
+.watchlist-news-retry { margin: 0 10px 8px; font-size: 12px; }
+.watchlist-news-more {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  width: calc(100% - 20px); min-height: 44px; margin: 8px 10px 10px; padding: 5px 12px;
+  border: 1px solid #adcada; border-radius: 999px; background: #e7f2f8; color: var(--ai-accent-ink);
+  font-size: 13px; font-weight: 550; text-align: start;
+}
+.watchlist-news-more:hover { background: var(--market-analysis-blue); }
+.watchlist-news-more svg { flex: none; width: 18px; height: 18px; }
+
+#watchlist-news-view {
+  --news-slide: var(--page-slide-duration, 300ms);
+  --news-ease: var(--page-slide-ease, cubic-bezier(.22,.68,.2,1));
+  --news-reply-slide: 260ms;
+  overflow: hidden; visibility: hidden; isolation: isolate; pointer-events: none;
+  background: var(--desktop-ai-background, #79aed1);
+}
+#watchlist-news-view[data-open] { visibility: visible; pointer-events: auto; }
+.watchlist-news-page { height: 100%; }
+.watchlist-news-headlines, .watchlist-news-reader {
+  position: relative; z-index: 1;
+  display: flex; flex-direction: column; min-height: 0; height: 100%; color: var(--ink);
+}
+.watchlist-news-headlines[hidden] { display: none; }
+.watchlist-news-headlines-scroll {
+  flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 12px;
+}
+.watchlist-news-slide-leave-active {
+  transition: visibility 0s var(--news-slide);
+}
+.watchlist-news-slide-leave-to { visibility: hidden; }
+.watchlist-news-reader-header {
+  display: flex; align-items: center; gap: 6px; flex: none; min-height: 50px; padding: 3px 8px;
+  background: var(--emerald); color: var(--cream);
+}
+.watchlist-news-reader-header button {
+  display: grid; place-items: center; min-height: 44px; min-width: 44px; padding: 4px;
+  background: transparent; border-color: transparent; color: var(--cream);
+}
+.watchlist-news-reader-header button:hover { background: #286653; }
+.watchlist-news-reader-header button svg { width: 22px; height: 22px; }
+.watchlist-news-reader-header h2 { font-size: 24px; font-weight: 400; }
+.watchlist-news-reading {
+  flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 12px 12px 4px;
+}
+.watchlist-news-reading article {
+  background: #fffdf8; border: 1px solid #c8d4d0; border-radius: 9px; padding: 13px;
+  overflow-wrap: anywhere; font-size: 13px;
+}
+.watchlist-news-reading .watchlist-news-headline {
+  margin: 4px 0 9px; font-size: clamp(23px, 3vw, 29px); font-weight: 400;
+}
+.watchlist-news-reading h4, .watchlist-news-sources h3 {
+  margin-top: 11px; font: 525 13px/1.3 system-ui, sans-serif; color: var(--ai-accent-ink);
+}
+.watchlist-news-reading p { margin-top: 4px; }
+.watchlist-news-sources { margin-top: 12px; border-top: 1px solid #d5dfdb; }
+.watchlist-news-sources li { display: grid; gap: 1px; margin-top: 6px; }
+.watchlist-news-sources small { color: var(--muted); font-size: 11px; }
+
+.watchlist-story-chat {
+  display: flex; flex-direction: column;
+  flex: 0 0 auto; min-width: 0; max-height: calc(100% - 100px);
+  padding: 8px 9px;
+  border-top: 1px solid #cbc2af; background: var(--parchment);
+}
+.watchlist-story-replies {
+  display: grid; grid-template-rows: 0fr; min-height: 0; margin-inline: -9px;
+  transition: grid-template-rows var(--news-reply-slide) var(--news-ease);
+}
+.watchlist-story-replies[data-open] { grid-template-rows: 1fr; }
+.watchlist-story-replies-inner {
+  display: flex; flex-direction: column; min-height: 0; overflow: hidden; padding-inline: 9px;
+}
+.watchlist-story-grip {
+  display: grid; place-items: center; flex: none; height: 24px; margin-inline: -9px;
+  cursor: ns-resize; touch-action: none; user-select: none;
+}
+.watchlist-story-grip::before {
+  content: ''; width: 34px; height: 4px; border-radius: 4px; background: #887e6d;
+}
+.watchlist-story-log {
+  display: flex; flex-direction: column; gap: 4px; min-height: 0; height: min(25dvh, 190px);
+  overflow: auto; overscroll-behavior: contain;
+}
+.watchlist-story-log > * { flex: none; overflow-wrap: anywhere; }
+.watchlist-story-chat [role="alert"] { flex: none; margin-block: 5px; font-size: 12px; color: var(--maroon); }
+.watchlist-story-chat .voice-panel:not([hidden]) { margin-block-end: 6px; }
+.watchlist-story-chat .chat-composer { flex: none; min-width: 0; background: var(--cream); border-color: #aaa18f; }
+.watchlist-story-chat .chat-composer input { min-width: 0; }
+
+@media (width > 700px) {
+  #watchlist-news-view {
+    --news-width: clamp(var(--rail), 54vw, 480px);
+    position: fixed; z-index: 5; inset: var(--header) auto 0 0;
+    width: var(--rail); box-shadow: 6px 0 24px #173e522b;
+    transition: width var(--news-slide) var(--news-ease), visibility 0s var(--news-slide);
+  }
+  #watchlist-news-view[data-open] { --news-slide: 620ms; width: var(--news-width); transition-delay: 0s; }
+  #watchlist-news-view > .desktop-ai-facet-clip { top: var(--desktop-analysis-strip-height); }
+  .watchlist-news-page { width: var(--news-width); }
+  .watchlist-news-reader-header { min-height: var(--desktop-analysis-strip-height); }
+  #watchlist-news-view[data-open] ~ .workspace .study-rail :is(.rail-tabs, .collapse-rail) {
+    opacity: 0;
+  }
+}
+@media (width <= 700px) {
+  #watchlist-news-view {
+    position: fixed; z-index: 5;
+    inset: calc(var(--app-safe-top) + var(--header) + var(--refresh-offset, 0px))
+      var(--app-safe-right) auto var(--app-safe-left);
+    height: var(--mobile-workspace-height);
+    transform: translateX(100%); overscroll-behavior: contain;
+    transition: transform var(--news-slide) var(--news-ease), visibility 0s var(--news-slide);
+  }
+  #watchlist-news-view[data-open] {
+    transform: translateX(0); transition-delay: 0s;
+  }
+  #watchlist-news-view > .mobile-ai-facet-clip {
+    display: block; z-index: 0; height: var(--mobile-workspace-height);
+  }
+  .watchlist-news-page, .watchlist-news-reading, .watchlist-news-headlines-scroll, .watchlist-story-log {
+    touch-action: pan-y pinch-zoom;
+  }
+  .watchlist-news-reading {
+    padding-inline: 9px;
+    padding-block-end: calc(var(--watchlist-story-clearance, 0px) + 6px);
+    scroll-padding-block-end: var(--watchlist-story-clearance, 0px);
+  }
+  .watchlist-story-chat {
+    position: absolute; z-index: 1; inset: auto var(--mobile-analysis-card-inset) 0;
+    border: 1px solid #cbc2af; border-bottom: 0; border-radius: 9px 9px 0 0;
+  }
+  .watchlist-story-grip { height: 32px; }
+  .watchlist-story-chat .chat-composer { margin-inline: 4px; }
+  .watchlist-story-chat .chat-composer input {
+    font-size: 16px; translate: 0 var(--watchlist-focus-lift, 0px);
+  }
+  .watchlist-story-chat input[data-story-focus-lift] { opacity: 0; }
+  #watchlist-news-view:has(.watchlist-news-reader[data-keyboard]) {
+    height: var(--watchlist-keyboard-height);
+    translate: 0 var(--watchlist-keyboard-pan);
+  }
+  #app:has(.watchlist-news-reader[data-keyboard]) > .masthead {
+    translate: 0 var(--watchlist-keyboard-pan);
+  }
+  /* Safari's translucent keyboard toolbar can show the page below the visual viewport. */
+  #app:has(#watchlist-news-view[data-open] .watchlist-news-reader[data-keyboard])::after {
+    content: ''; position: fixed; z-index: 6; pointer-events: none;
+    inset: calc(var(--watchlist-keyboard-edge) - 1px) 0 auto; height: 100lvh;
+    background: var(--parchment);
+  }
+  .watchlist-news-reader[data-keyboard] .watchlist-story-chat {
+    max-height: max(100px, calc(100% - var(--watchlist-article-keep)));
+  }
+  .watchlist-news-reader[data-keyboard] .watchlist-story-grip { display: none; }
+  .watchlist-news-reader[data-keyboard] .watchlist-story-log { max-height: 76px; }
+}
+@media (width <= 700px) and (prefers-reduced-motion: no-preference) {
+  #watchlist-news-view[data-open][data-dragging] {
+    transform: translateX(var(--news-drag-x, 0px)); transition: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #watchlist-news-view, #watchlist-news-view[data-open] { --news-slide: 0s; --news-reply-slide: 0s; }
+}

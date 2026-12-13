@@ -1,3 +1,4 @@
+import { formatEasternTimestamp } from '../frontend/src/display-time.js'
 import { candleCount, hoverCandle, hoverValues, market } from './chart-browser.mjs'
 // UI driver for ui_smoke.py. It is run only after Playwright use is approved.
 import assert from 'node:assert/strict'
@@ -40,7 +41,6 @@ page.on('websocket', (socket) => {
   sockets.add(socket)
   socket.on('close', () => sockets.delete(socket))
 })
-const eastern = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/New_York', dateStyle: 'short', timeStyle: 'short' })
 const usd = value => value.toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 4 })
 async function checkStructureToggle() {
   const label = 'Smart Money Concepts'
@@ -84,7 +84,7 @@ async function compare(snapshot, index = snapshot.candles.length - 1) {
     expected[label] = candle.volume.toLocaleString('en-US')
   }
   await until(async () => JSON.stringify(await hoverValues(card)) === JSON.stringify(expected), 'hover values equal stored backend candle')
-  assert.equal(await card.locator('strong').innerText(), eastern.format(new Date(candle.timestamp)) + ' ET')
+  assert.equal(await card.locator('strong').innerText(), formatEasternTimestamp(candle.timestamp))
   const shown = await market(page).evaluate(el => el.__vueParentComponent.props.market.hoveredCandle?.time)
   assert.equal(shown, Date.parse(candle.timestamp) / 1000)
   assert.equal(await page.locator('#timeframe [aria-pressed=true]').getAttribute('data-frame'), snapshot.interval)
@@ -196,7 +196,8 @@ try {
   await fillsViewport()
   checks.push('Removed chart controls and feed strip; Feed details is last in Indicators and Check connection works without resizing the chart')
   if (!live) {
-    await page.getByText('Waiting for stored or live observations', { exact: false }).waitFor()
+    await page.getByText('No source observation received in this session', { exact: false }).waitFor()
+    assert.equal(await candleCount(page), 0)
   } else {
     await until(async () => await candleCount(page) > 0, 'live candles received', 45000)
   }
@@ -267,27 +268,23 @@ try {
     checks.push('Both panes show the lighter bands. Price and grid lines stay visible. Wide bands keep the same regular-weight Pre and Post labels.')
     checks.push('Desktop dots track the first Eastern candle on price and volume with shading on or off and the previous day offscreen. UTC midnight adds no separator.')
     const recovery = await context.newPage()
-    const attempts = { voice: 0, replay: 0 }
+    let replayAttempts = 0
     try {
-      for (const [kind, path] of [['voice', '/api/voice/decisions'], ['replay', '/api/replay/selections']]) {
-        await recovery.route('**' + path, async route => {
-          if (++attempts[kind] === 1) await route.fulfill({ status: 503, json: { detail: 'Temporary test outage' } })
-          else await route.continue()
-        })
-      }
+      await recovery.route('**/api/replay/selections', async route => {
+        if (++replayAttempts === 1) await route.fulfill({ status: 503, json: { detail: 'Temporary test outage' } })
+        else await route.continue()
+      })
       await recovery.goto(process.argv[4] || 'http://127.0.0.1:5173')
-      await until(async () => attempts.voice === 1 && attempts.replay === 1, 'initial simulated outages')
+      await until(async () => replayAttempts >= 1, 'initial simulated replay outage')
       await recovery.selectOption('#mode', 'replay')
-      await until(async () => attempts.voice >= 2 && attempts.replay >= 2, 'saved lists automatically retry', 15000)
+      await until(async () => replayAttempts >= 2, 'saved replay list automatically retries', 15000)
       await until(async () => (await recovery.locator('#replay-start').inputValue()).length > 0, 'saved replay range recovers')
       const nextReceipt = recovery.getByRole('button', { name: 'Next observation', exact: true })
       await until(async () => await nextReceipt.isEnabled(), 'replay connects after saved range recovers')
       await nextReceipt.click()
       await until(async () => (await recovery.locator('#replay-status').textContent()).startsWith('1 /'), 'replay advances one stored receipt')
-      await recovery.getByRole('tab', { name: 'AI', exact: true }).click()
-      await until(async () => await recovery.getByText('Cannot load saved decisions', { exact: true }).count() === 0, 'voice outage error clears')
       await recovery.screenshot({ path: resolve(output, 'saved-list-recovery.png'), fullPage: true })
-      checks.push('Initial voice/replay HTTP 503 retries without reload; voice error clears, replay range loads and Next advances a stored receipt')
+      checks.push('The saved replay list retries HTTP 503 without reloading, loads the range and advances one stored receipt')
     } finally {
       await recovery.close()
     }

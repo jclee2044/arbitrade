@@ -11,6 +11,7 @@ from fastapi import HTTPException
 from pydantic import ValidationError
 
 from backend.market_analysis import MarketAnalysis, TickerSummaryRequest, daily_evidence, slots, weekly_bars, weekly_evidence, weekly_preview, price_reading
+from backend.market_analysis import structure_sessions
 from backend.market_analysis_models import MarketAnalysisModels, MarketSummary, TickerSummary, display_market_summary
 from backend.market_analysis_guidance import directional_wait_reason
 from backend.provider_history import MARKET_ZONE
@@ -22,6 +23,13 @@ def et(day, hour, minute=0):
 
 
 class ScheduleTests(unittest.IsolatedAsyncioTestCase):
+    def test_structure_uses_latest_received_close_without_crossing_a_gap(self):
+        sessions = [(day, et(day, 9, 30), et(day, 16)) for day in ('2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04')]
+        data = {day: dict(date=day) for day in ('2026-12-01', '2026-12-03')}
+        bars = structure_sessions(data, et('2026-12-04', 19), sessions)
+        self.assertEqual([bar['date'] for bar in bars], ['2026-12-03'])
+        self.assertEqual([bar['date'] for bar in structure_sessions(data, et('2026-12-03', 15), sessions)], ['2026-12-01'])
+
     def test_market_summary_requires_up_to_three_short_complete_sentences(self):
         sentences = ['SPY closed at 728.08, below its 30-week SMA.', 'Breadth weakened.', 'BRK.B held above support.']
         self.assertEqual(MarketSummary(recommendation='defensive', sentences=sentences).sentences, sentences)
@@ -44,6 +52,36 @@ class ScheduleTests(unittest.IsolatedAsyncioTestCase):
         long = 'SPY ' + 'remained ' * 22 + 'below its average.'
         self.assertEqual(display_market_summary(f'{long} {long}'), long)
         self.assertIsNone(display_market_summary('SPY closed below'))
+
+    def test_overview_leads_with_actual_session_data_and_dated_weekly_close(self):
+        now = et('2026-12-10', 14, 32)
+        previous_week = dict(week='2026-12-04', close=102, sma30=105)
+        analysis = dict(status='ready', summary='SPY closed the week below its average. Several setups failed.')
+        entries = [dict(ticker=ticker, quote={'change_pct': change} if change is not None else None)
+                   for ticker, change in zip(['IBM', 'MSFT', 'AAPL', 'PFE'], [1, -1, 0, None])]
+        with TemporaryDirectory() as d:
+            service = MarketAnalysis(Path(d) / 'state.sqlite3', None, clock=lambda: now)
+            for day, hour, minute in [('2026-12-09', 16, 0), ('2026-12-10', 14, 30)]:
+                reading = et(day, hour, minute)
+                report = dict(slot=(reading + timedelta(minutes=2)).isoformat(), generated_at=now.isoformat(),
+                              session=day, entries=entries, benchmark_evidence=previous_week, analysis=analysis,
+                              quote=dict(price=99, change_pct=-2, as_of=reading.isoformat()))
+                service.store_report(report, 1, report['slot'])
+                if day == '2026-12-09':
+                    historical = report['slot']
+            summary = service.state()['report']['analysis']['summary']
+            self.assertEqual(summary,
+                             'SPY was $99.00 (-2.00% on the session) on Dec 10 at 2:30 p.m. Eastern, '
+                             'with 1 up, 1 down, 1 flat, and 1 unavailable on the watchlist. '
+                             'SPY closed the week ending Dec 4 at $102.00, below its 30-week SMA of $105.00. '
+                             'Several setups failed.')
+            saved = service.state(1, historical)['report']['analysis']['summary']
+            self.assertIn('Dec 9 at 4:00 p.m. Eastern', saved)
+            self.assertEqual(service.saved_report(1, historical)['analysis'], analysis)
+            report.update(quote=None, analysis={})
+            service.store_report(report, 1, report['slot'])
+            self.assertTrue(service.state()['report']['analysis']['summary'].startswith(
+                'SPY’s Dec 10 session quote was unavailable, with 1 up, 1 down'))
 
     def test_dst_and_weekends(self):
         for day, offset in [('2026-07-04',-4),('2026-12-05',-5)]:
@@ -140,7 +178,7 @@ class ScheduleTests(unittest.IsolatedAsyncioTestCase):
         started, release = asyncio.Event(), asyncio.Event()
 
         class Summarizer:
-            async def summarize_ticker(self, parts):
+            async def summarize_ticker(self, parts, report):
                 facts = json.loads(parts[0]['text'])
                 calls.append(facts['ticker'])
                 self.cutoff = facts['cutoff']
@@ -148,8 +186,8 @@ class ScheduleTests(unittest.IsolatedAsyncioTestCase):
                 if facts['ticker'] == 'JNJ':
                     started.set()
                     await release.wait()
-                    return TickerSummary(ticker='JNJ', summary='Saved-chart reading.')
-                return TickerSummary(ticker='WRONG', summary='Wrong symbol.')
+                    return TickerSummary(ticker='JNJ', highlights=[], possible_pattern=None)
+                return TickerSummary(ticker='WRONG', highlights=[], possible_pattern=None)
 
         with TemporaryDirectory() as temp:
             model = Summarizer()
@@ -172,6 +210,7 @@ class ScheduleTests(unittest.IsolatedAsyncioTestCase):
             with self.assertRaises(HTTPException) as stale:
                 await service.ticker_summary(request('JNJ', '2000-01-01'))
             self.assertEqual(stale.exception.status_code, 409)
+            expected = 'A completed daily close is unavailable. The sector comparison is unavailable. The current chart decision is Wait.'
             first = asyncio.create_task(service.ticker_summary(request('JNJ')))
             await asyncio.wait_for(started.wait(), timeout=2)
             second = asyncio.create_task(service.ticker_summary(request('JNJ')))
@@ -179,24 +218,24 @@ class ScheduleTests(unittest.IsolatedAsyncioTestCase):
             with self.assertRaises(asyncio.CancelledError):
                 await first
             release.set()
-            self.assertEqual(await second, 'Saved-chart reading.')
+            self.assertEqual(await second, expected)
             self.assertIsNone(await service.ticker_summary(request('CAT')))
 
             service = MarketAnalysis(path, None, clock=lambda: now, models=models)
-            self.assertEqual(await service.ticker_summary(request('JNJ')), 'Saved-chart reading.')
+            self.assertEqual(await service.ticker_summary(request('JNJ')), expected)
             self.assertIsNone(await service.ticker_summary(request('CAT')))
             self.assertEqual(calls, ['JNJ', 'CAT'])
             self.assertEqual(model.cutoff, stamp)
             self.assertEqual(model.overview, 'Original market overview.')
             stored = service.saved_report(1, stamp)
-            self.assertEqual(stored['entries'][1].pop('summary'), 'Saved-chart reading.')
+            self.assertEqual(stored['entries'][1].pop('summary'), expected)
             self.assertEqual(stored['entries'][2].pop('summary_status'), 'unavailable')
             self.assertEqual(stored, report)
 
             new_generation = (now + timedelta(seconds=1)).isoformat()
             service.store_report(dict(report, generated_at=new_generation), 1, stamp)
             self.assertNotIn('summary', service.state()['report']['entries'][1])
-            self.assertEqual(await service.ticker_summary(request('JNJ', new_generation)), 'Saved-chart reading.')
+            self.assertEqual(await service.ticker_summary(request('JNJ', new_generation)), expected)
             self.assertEqual(calls, ['JNJ', 'CAT', 'JNJ'])
 
     def test_missing_day_and_early_close(self):

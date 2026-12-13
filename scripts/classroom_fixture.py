@@ -5,11 +5,14 @@ import json
 import os
 import sqlite3
 from threading import Lock
+from unittest.mock import patch
 
+from backend import desk_agent
 from scripts.decision_fixture import app, lifespan as paper_lifespan
 from backend.classroom_decisions import ClassroomDecisions, QUESTION
 from backend.decision_provider import MODEL, ProviderFailure
 from backend.decision_research import DecisionResearch, schedule
+from backend.test_desk_agent import ControlledModel
 
 
 def research_fixture(application):
@@ -54,7 +57,11 @@ async def lifespan(application):
     async with paper_lifespan(application):
         application.state.classroom_decisions = ClassroomDecisions(application.state.paper.path, Provider())
         application.state.decision_research = research_fixture(application)
-        yield
+        build = desk_agent.build_desk_agent
+        with patch.dict(os.environ, {'OPENAI_API_KEY': 'offline-placeholder'}), patch.object(
+                desk_agent, 'build_desk_agent',
+                side_effect=lambda: build(ControlledModel([('assess_visible_chart', {})]))):
+            yield
 
 
 app.router.lifespan_context = lifespan

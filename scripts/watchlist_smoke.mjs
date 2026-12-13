@@ -4,6 +4,7 @@ import { chromium } from '../frontend/node_modules/playwright-core/index.mjs'
 
 const output = process.argv[2]
 const stage = process.env.ARBITRADE_WATCHLIST_SMOKE_STAGE
+const servedRowActions = process.env.ARBITRADE_WATCHLIST_SERVED_ROW_ACTIONS === '1'
 const checks = []
 const errors = []
 const browser = await chromium.launch({ executablePath: '/usr/bin/chromium', chromiumSandbox: true })
@@ -12,8 +13,9 @@ page.setDefaultTimeout(10000)
 page.on('pageerror', err => errors.push(err.message))
 const exactButton = name => page.getByRole('button', {name, exact: true})
 const groups = page.locator('section.watch-group')
+const rosterGroups = groups.filter({ hasNot: page.getByRole('heading', { name: 'Starred', exact: true }) })
 const sector = page.getByRole('region', { name: 'Sector', exact: true })
-const row = symbol => page.locator(`tr[data-symbol="${symbol}"]`)
+const row = symbol => rosterGroups.locator(`tr[data-symbol="${symbol}"]`)
 
 const rosters = {
   'Tech/AI': 'AAPL AMD AMZN ANT AVGO CBRS CRWV FIG GOOG IBM META MSFT MU NFLX NVDA SMCI SPCX TSLA UBER',
@@ -108,10 +110,8 @@ async function checkLayout() {
   assert.equal(await sector.locator('.watch-child').count(), Object.values(rosters).join(' ').split(' ').length)
   for (const symbol of ['SYM', 'LLY', 'XLE', 'COP', 'CVX', 'MPC', 'OXY', 'VLO', 'XOM']) {
     assert.equal(await row(symbol).count(), 0, `${symbol} should be absent with every sector expanded`)
-    const response = await page.request.get(new URL('/api/watchlist/quotes?symbols=' + symbol, page.url()).href)
-    assert.equal(response.status(), 422, `${symbol} should be excluded from watchlist quotes`)
   }
-  checks.push('Nine removed symbols are absent with all four sectors expanded and are rejected by the watchlist quote endpoint')
+  checks.push('Nine removed symbols are absent with all four sectors expanded')
   await exactButton('Collapse Industrials').click()
   await expandAll.waitFor()
   await exactButton('Expand Industrials').click()
@@ -125,6 +125,7 @@ async function checkLayout() {
   await collapseAll.click()
   checks.push('Sector bulk toggle expands all from mixed and collapsed states, collapses all by keyboard, and follows individual arrows')
   for (const [name, roster] of Object.entries(rosters)) {
+    assert.equal(await sector.getByRole('button', { name: 'Open ' + name + ' chart', exact: true }).innerText(), name)
     const open = exactButton('Expand ' + name)
     if (await open.isVisible()) await open.click()
     const expected = roster.split(' ')
@@ -154,6 +155,11 @@ async function checkStarred() {
   const url = page.url()
   const key = 'arbitrade.mobile.favorites.v1'
   const region = browserPage => browserPage.getByRole('region', { name: 'Starred', exact: true })
+  const saved = async browserPage => {
+    const response = await browserPage.request.get(new URL('/api/starred-charts', url).href)
+    assert(response.ok(), 'The API must return the shared Starred list')
+    return response.json()
+  }
   const starAppearance = async (star, filled) => {
     const { background, fill, stroke } = await star.evaluate(button => {
       const icon = getComputedStyle(button.querySelector('svg path'))
@@ -186,17 +192,18 @@ async function checkStarred() {
     await desktop.getByRole('button', { name: 'Collapse Tech/AI' }).click()
     await openAMD.waitFor()
     if (stage === 'quotes') await starred.getByText('105.00', { exact: true }).waitFor()
-    assert.equal((await desktop.evaluate(key => JSON.parse(localStorage.getItem(key)), key)).AMD, false)
+    assert.deepEqual(await saved(desktop), ['AMD'])
     await desktop.reload()
-    assert.equal(await star.getAttribute('aria-pressed'), 'true')
+    await desktop.getByRole('button', { name: 'Star AMD', pressed: true }).waitFor()
     const rowActions = desktop.getByRole('group', { name: 'Starred actions' })
     await openAMD.click({ button: 'right' })
-    assert.equal(await rowActions.count(), 0, 'Right-click should leave Starred rows without app actions')
+    assert.equal(await rowActions.count(), Number(servedRowActions), 'Right-click should preserve the release’s row actions')
+    await desktop.keyboard.press('Escape')
     await openAMD.press('Shift+F10')
-    assert.equal(await rowActions.count(), 0, 'Shift+F10 should leave Starred rows without app actions')
-    await openAMD.press('Escape')
+    assert.equal(await rowActions.count(), Number(servedRowActions), 'Shift+F10 should preserve the release’s row actions')
+    await desktop.keyboard.press('Escape')
     await openAMD.press('Enter')
-    assert.deepEqual(await desktop.evaluate(key => JSON.parse(localStorage.getItem(key)), key), { AMD: false })
+    assert.deepEqual(await saved(desktop), ['AMD'])
     await confirmRemoval(desktop, () => star.click(), 'AMD', false)
     assert.equal(await star.getAttribute('aria-pressed'), 'true')
     await openAMD.waitFor()
@@ -204,8 +211,28 @@ async function checkStarred() {
     await starred.getByText('Star a chart to add it here.').waitFor()
     await desktop.reload()
     assert.equal(await star.getAttribute('aria-pressed'), 'false')
-    assert.deepEqual(await desktop.evaluate(key => JSON.parse(localStorage.getItem(key)), key), {})
-    checks.push('Desktop Starred persists across reload, has no row action on right-click or Shift+F10, and removes tickers through the chart star')
+    assert.deepEqual(await saved(desktop), [])
+    if (stage === 'quotes') {
+      const ticker = desktop.getByRole('textbox', { name: 'Ticker', exact: true })
+      await ticker.fill('LAES')
+      await ticker.press('Enter')
+      await desktop.getByRole('button', { name: 'Star LAES', exact: true }).click()
+      const custom = starred.locator('tr[data-symbol="LAES"]')
+      const verifyQuote = async () => {
+        await custom.getByText('1.50×', { exact: true }).waitFor()
+        assert.deepEqual(await custom.locator('td').allTextContents(), ['5.25', '+5.00%', '+5.00%', '1.5M', '1.50×'])
+        assert.deepEqual(await saved(desktop), ['LAES'])
+      }
+      await verifyQuote()
+      await desktop.reload()
+      await verifyQuote()
+      checks.push('Starring a ticker outside the roster fills all five cells and keeps doing so after a reload')
+    }
+    await desktop.evaluate(key => localStorage.setItem(key, JSON.stringify({ LAES: true, '^GSPC': false })), key)
+    await desktop.reload()
+    await desktop.waitForFunction(key => localStorage.getItem(key) === null, key)
+    assert.deepEqual(await saved(desktop), ['LAES', '^GSPC'])
+    checks.push('Desktop Starred persists across reload and removes tickers through the chart star')
     checks.push('Desktop chart star fills without changing the button background')
     if (stage === 'quotes') checks.push('Starred retains the AMD quote after Tech/AI collapses')
   } finally {
@@ -213,9 +240,11 @@ async function checkStarred() {
   }
 
   const phone = await browser.newPage({ viewport: { width: 320, height: 700 }, hasTouch: true, isMobile: true })
+  const observer = await browser.newPage({ viewport: { width: 1440, height: 900 } })
   try {
+    await observer.goto(url)
     await phone.addInitScript(key => {
-      if (localStorage.getItem(key) === null) localStorage.setItem(key, JSON.stringify({ AMD: true }))
+      localStorage.setItem(key, JSON.stringify({ AMD: true, IBM: true }))
     }, key)
     await phone.goto(url)
     const nav = name => phone.getByRole('navigation', { name: 'Mobile workspace' }).getByRole('button', { name, exact: true })
@@ -224,8 +253,12 @@ async function checkStarred() {
     assert.deepEqual(await phone.locator('section.watch-group').evaluateAll(items => items.map(group => group.getAttribute('aria-label'))),
       ['Market', 'Starred', 'Sector', 'Benchmark ETFs'])
     const openAMD = starred.getByRole('button', { name: 'Open AMD chart' })
-    await openAMD.scrollIntoViewIfNeeded()
-    const box = await openAMD.boundingBox()
+    const openLAES = starred.getByRole('button', { name: 'Open LAES chart' })
+    await openLAES.scrollIntoViewIfNeeded()
+    assert.deepEqual(await saved(phone), ['LAES', '^GSPC', 'IBM'])
+    await openAMD.waitFor({ state: 'hidden' })
+    await region(observer).getByRole('button', { name: 'Open IBM chart' }).waitFor()
+    const box = await openLAES.boundingBox()
     const x = box.x + 94
     const y = box.y + box.height / 2
     const session = await phone.context().newCDPSession(phone)
@@ -235,37 +268,49 @@ async function checkStarred() {
       ['touchMove', [{ x: x - 78, y }]],
       ['touchEnd', []],
     ]) await session.send('Input.dispatchTouchEvent', { type, touchPoints })
-    assert.equal(await starred.getByRole('button', { name: 'Remove', exact: true }).count(), 0,
-      'A left swipe within a Starred row should leave it without a Remove button')
+    const swipeRemove = starred.getByRole('button', { name: 'Remove', exact: true })
+    assert.equal(await swipeRemove.count(), Number(servedRowActions), 'A left swipe should preserve the release’s row actions')
     assert.equal(await nav('Watchlist').getAttribute('aria-current'), 'page')
-    assert.deepEqual(await phone.evaluate(key => JSON.parse(localStorage.getItem(key)), key), { AMD: true })
+    assert.equal(await phone.evaluate(key => localStorage.getItem(key), key), null)
 
-    await openAMD.tap()
-    const star = phone.getByRole('button', { name: 'Star AMD', exact: true })
-    assert(await phone.getByRole('button', { name: 'Chart alerts for AMD' }).isEnabled())
-    await confirmRemoval(phone, () => star.tap(), 'AMD', false)
+    if (servedRowActions) await openLAES.press('Enter')
+    else await openLAES.tap()
+    const star = phone.getByRole('button', { name: 'Star LAES', exact: true })
+    assert(await phone.getByRole('button', { name: 'Chart alerts for LAES' }).isEnabled())
+    await confirmRemoval(phone, () => star.tap(), 'LAES', false)
     assert.equal(await star.getAttribute('aria-pressed'), 'true')
-    await confirmRemoval(phone, () => star.tap(), 'AMD', true)
-    assert.equal(await star.getAttribute('aria-pressed'), 'false')
+    await confirmRemoval(phone, () => star.tap(), 'LAES', true)
+    await phone.getByRole('button', { name: 'Star LAES', pressed: false }).waitFor()
     const background = await starAppearance(star, false)
     await nav('Watchlist').tap()
-    await starred.getByText('Star a chart to add it here.').waitFor()
-    assert.deepEqual(await phone.evaluate(key => JSON.parse(localStorage.getItem(key)), key), {})
+    await openLAES.waitFor({ state: 'hidden' })
+    await region(observer).getByRole('button', { name: 'Open LAES chart' }).waitFor({ state: 'hidden' })
+    assert.deepEqual(await saved(phone), ['^GSPC', 'IBM'])
     await nav('Chart').tap()
     await star.tap()
+    await phone.getByRole('button', { name: 'Star LAES', pressed: true }).waitFor()
     assert.equal(await starAppearance(star, true), background, 'Starring should keep the phone button background')
     await nav('Watchlist').tap()
-    await openAMD.waitFor()
-    assert.deepEqual(await phone.evaluate(key => JSON.parse(localStorage.getItem(key)), key), { AMD: false })
-    checks.push('Phone Starred survives a left swipe with its candle setting, opens the chart on tap, and supports removing and re-adding via the chart star')
+    await openLAES.waitFor()
+    await region(observer).getByRole('button', { name: 'Open LAES chart' }).waitFor()
+    assert.deepEqual(new Set(await saved(phone)), new Set(['LAES', '^GSPC', 'IBM']))
+    if (servedRowActions) {
+      await region(observer).getByRole('button', { name: 'Open LAES chart' }).click({ button: 'right' })
+      await confirmRemoval(observer, () => observer.getByRole('button', { name: 'Delete', exact: true }).click(), 'LAES', true)
+      await openLAES.waitFor({ state: 'hidden' })
+      assert.deepEqual(await saved(phone), ['^GSPC', 'IBM'])
+    }
+    checks.push('Independent desktop and phone profiles merge legacy tickers without restoring removals and sync phone edits to the open desktop')
+    checks.push('Phone Starred survives a left swipe, opens the chart on tap, and supports removing and re-adding via the chart star')
     checks.push('Phone chart star fills without changing the button background')
   } finally {
     await phone.close()
+    await observer.close()
   }
 }
 
 async function checkChart(label, symbol, close) {
-  await exactButton('Open ' + label + ' chart').click()
+  await rosterGroups.getByRole('button', { name: 'Open ' + label + ' chart', exact: true }).click()
   await page.locator('#chart-title').filter({ hasText: symbol + ' · ' }).waitFor({ state: 'attached' })
   await page.waitForFunction(({ symbol, close }) => {
     const market = document.querySelector('.market-column')?.__vueParentComponent?.props.market
@@ -403,7 +448,7 @@ async function checkQuotes() {
   assert.deepEqual(await cells('AMD'), format)
   await page.waitForResponse(response => response.url().includes('/api/watchlist/quotes?') && response.ok(), {timeout: 20000})
   checks.push('A failed refresh preserved the quote cells, omitted the timestamp banner and recovered on retry')
-  checks.push('Per-symbol price, both signed returns, 1.5M volume and 1.5× ten-session RVOL match fixture bars; index volume and unavailable stock are blank')
+  checks.push('AMD and XLK show 1.50× RVOL using an older complete session in place of a recent volume gap; returns and volume match and unavailable data displays dashes')
   await page.locator('#mode').selectOption('replay')
   await page.waitForFunction(() => [...document.querySelector('tr[data-symbol="AMD"]').querySelectorAll('td')].every(td => td.textContent === '—'))
   await page.locator('#mode').selectOption('live')

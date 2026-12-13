@@ -146,7 +146,7 @@ class HistoryTests(unittest.TestCase):
         current = dict(timestamp='2026-11-12T14:30:00Z', open=104, high=104, low=104, close=104, volume=8)
         self.history.intraday['1m'] = ProviderHistory(self.path.with_name('1m.json'), lambda: [current], timeframe='1m')
         daily = observed('1d')
-        for frame in ('1m', '1d', '1w', '1mo'):
+        for frame in ('1m', '1d', '1w'):
             with self.subTest(frame=frame):
                 raw = observed(frame)
                 merged = self.history.merge(raw, daily, frame, NOW)
@@ -154,7 +154,7 @@ class HistoryTests(unittest.TestCase):
                 self.assertEqual(merged['coverage'][0], raw['coverage'][0])
                 stamps = [c['timestamp'] for c in merged['candles']]
                 self.assertEqual(stamps, sorted(set(stamps)))
-                if frame in ('1w', '1mo'):
+                if frame == '1w':
                     # The download starts Aug 12. Aug 10 supplies the opening
                     # price and unknown volume for the period spanning the join.
                     overlap = next(c for c in merged['candles'] if c['timestamp'].startswith('2026-08'))

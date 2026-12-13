@@ -27,9 +27,11 @@ from backend.chart_alerts import ChartAlerts, router as chart_alerts_router
 from backend.daily_strategy import Mode, Variant, StrategySelection, backtest
 from backend.classroom_decisions import ChartCapture
 from backend.decision_provider import ProviderFailure
+from backend.openai_billing import API_LIMIT_REACHED
 from backend.market_analysis import MarketAnalysis, build_report, router as market_analysis_router
 from backend.market_analysis_models import MarketAnalysisModels
 from backend.decision_research import DecisionResearch, router as decision_research_router
+from backend.dictation import router as dictation_router
 from backend.history import history_response
 from backend.indicators import with_averages, validate_windows, DEFAULT_SHORT, DEFAULT_LONG, indicator_types, configured_indicators
 from backend.indicator_store import IndicatorStore, DEFAULT_CONFIG_DATABASE
@@ -39,13 +41,17 @@ from backend.live import LiveFeed, LiveSubscriptions
 from backend.provider_history import MARKET_ZONE, ProviderHistory
 from backend.relative_strength import RelativeStrengthHistory
 from backend.snapshot_cache import SnapshotCache
+from backend.skills import router as skills_router
 from backend.chart_pages import compact_page, compact_update, live_page, older_page, page_status
 from backend.observations import DEFAULT_DATABASE
 from backend.watchlist_symbols import lookup_instrument_name, valid_chart_symbol
 from backend.watchlist_stream import WatchlistStream
 from backend.watchlist_quotes import WatchlistQuotes, router as watchlist_router
 from backend.watchlist_news import router as watchlist_news_router
-from backend.timeframes import TIMEFRAMES
+from backend.timeframes import Frame, TIMEFRAMES
+from backend.voice import VoiceOffer, VoiceChartRequest
+from backend.stock_research_voice import ResearchVoiceLookup, research_calls
+from backend.chart_inspection import inspect_chart, visible_cutoff
 
 
 async def track_live_paper(application):
@@ -86,10 +92,11 @@ async def lifespan(app):
     else:
         app.state.feed.status = 'disabled'
     market_models = MarketAnalysisModels(app.state.classroom_decisions) if enabled and os.environ.get('OPENAI_API_KEY') else None
-    reports = app.state.market_analysis = MarketAnalysis(app.state.indicator_store.path,
-        lambda tickers, slot: build_report(app.state.decision_research, tickers, slot), models=market_models, enabled=enabled)
-    report_worker = asyncio.create_task(reports.run()) if enabled else None
     alerts = app.state.chart_alerts
+    reports = app.state.market_analysis = MarketAnalysis(app.state.indicator_store.path,
+        lambda tickers, slot: build_report(app.state.decision_research, tickers, slot), models=market_models,
+        enabled=enabled, alerts=alerts)
+    report_worker = asyncio.create_task(reports.run()) if enabled else None
     alert_worker = asyncio.create_task(alerts.run(app.state.subscriptions)) if enabled and alerts is not None else None
     backtest_worker = asyncio.create_task(update_backtests(app.state.feed.database, app.state.indicator_store.path)) if enabled else None
     worker = None
@@ -128,7 +135,9 @@ app.include_router(market_analysis_router)
 app.include_router(watchlist_router)
 app.include_router(watchlist_news_router)
 app.include_router(decision_research_router)
+app.include_router(dictation_router)
 app.include_router(chart_alerts_router)
+app.include_router(skills_router)
 
 
 @app.get("/api/health")
@@ -171,7 +180,7 @@ def instrument_name(symbol: str) -> dict[str, str | None]:
 @app.get("/api/history")
 def history(
     symbol: str = 'AAPL',
-    timeframe: Literal['1m', '5m', '15m', '30m', '1h', '1d', '1w', '1mo'] = '1m',
+    timeframe: Frame = '1m',
     as_of: datetime | None = None,
     source: Literal['sample', 'observations'] = 'sample',
     calendar: str | None = None,
@@ -377,6 +386,8 @@ async def replay(websocket: WebSocket, symbol: str, start: str, end: str,
     await websocket.accept()
     session = None
     try:
+        if timeframe not in TIMEFRAMES:
+            raise ValueError('Unsupported timeframe')
         session = Replay(websocket.app.state.feed.database, symbol, start, end, timeframe, calendar,
                          short_window=short_window, long_window=long_window)
         account_id = websocket.app.state.paper.create_account('replay', now=session.start)
@@ -423,7 +434,7 @@ async def replay(websocket: WebSocket, symbol: str, start: str, end: str,
 
 class IndicatorCreate(BaseModel):
     symbol: str = 'AAPL'
-    timeframe: str = '1m'
+    timeframe: Frame = '1m'
     name: str
     type: str
     settings: dict
@@ -475,12 +486,12 @@ def available_indicator_types():
 
 class PresetSelection(BaseModel):
     symbol: str
-    timeframe: str
+    timeframe: Frame
     enabled: bool
 
 
 @app.get('/api/indicator-presets')
-def active_presets(symbol: str = 'AAPL', timeframe: str = '1m', matrix: bool = False, mobile_presets: bool = False):
+def active_presets(symbol: str = 'AAPL', timeframe: Frame = '1m', matrix: bool = False, mobile_presets: bool = False):
     try:
         if matrix or mobile_presets:
             return app.state.indicator_store.matrix_presets(symbol, mobile=mobile_presets)
@@ -499,7 +510,7 @@ def select_preset(kind: str, period: int, selection: PresetSelection, matrix: bo
 
 
 @app.get('/api/indicators')
-def saved_indicators(symbol: str = 'AAPL', timeframe: str = '1m'):
+def saved_indicators(symbol: str = 'AAPL', timeframe: Frame = '1m'):
     try:
         return app.state.indicator_store.list(symbol, timeframe)
     except ValueError as error:
@@ -644,7 +655,7 @@ async def cancel_paper_order(order_id: int, request: PaperRequest, include_pnl_h
 class DecisionSnapshotRequest(BaseModel):
     account_id: str = 'live'
     symbol: str = 'AAPL'
-    interval: str = '1m'
+    interval: Frame = '1m'
     candle_timestamp: str
     short_window: int = 20
     long_window: int = 50
@@ -739,9 +750,11 @@ async def assess_strategy(request: StrategyDecisionRequest):
 
 @app.post('/api/desk-agent')
 async def desk_agent(request: DeskAgentRequest, response: Response):
-    result = await run_desk_agent(request, app.state.classroom_decisions)
+    result = await run_desk_agent(request, app.state.classroom_decisions, getattr(app.state, 'decision_research', None))
     response.status_code = {'not_found': 404, 'invalid_record': 409, 'unavailable': 503,
                             'provider_error': 502, 'timeout': 504}.get(result['status'], 200)
+    if result['status'] != 'ok' and result.get('error_code') == API_LIMIT_REACHED:
+        response.status_code = 429
     return result
 
 
@@ -772,7 +785,7 @@ def get_decision(decision_id: str):
 class AutomationStart(BaseModel):
     account_id: str='live'
     symbol: str='AAPL'
-    interval: str='1m'
+    interval: Frame='1m'
     short_window: int=20
     long_window: int=50
     run_only: bool=False
@@ -824,12 +837,6 @@ def automation_apply(attempt_id: str):
     except ValueError as e:raise HTTPException(status_code=422,detail=str(e)) from e
 
 
-class VoiceOffer(BaseModel):
-    model_config={'extra':'forbid'}
-    decision_id: str
-    sdp: str
-
-
 @app.get('/api/voice/decisions')
 def voice_decisions():
     from backend.voice import records
@@ -843,17 +850,68 @@ def voice_decision(decision_id: str):
     except ValueError as e:raise HTTPException(status_code=404,detail=str(e)) from e
 
 
+@app.post('/api/voice/chart-inspection')
+async def voice_chart_inspection(body: VoiceChartRequest):
+    if body.report is not None:
+        from backend.market_analysis_chat import load_chat_report
+        report = await asyncio.to_thread(load_chat_report, app.state.market_analysis, body.report)
+        return await inspect_chart(body.request, report=report)
+    chart = body.chart
+    cutoff = visible_cutoff(chart.captured_at, chart.recent_candles[-1].timestamp, chart.interval)
+    return await inspect_chart(body.request, research=app.state.decision_research, cutoff=cutoff)
+
+
+@app.post('/api/voice/research')
+def voice_research_lookup(body: ResearchVoiceLookup, response: Response,
+                          x_research_session: Annotated[str, Header(min_length=43, max_length=43)]):
+    result = research_calls.lookup(x_research_session, body)
+    if result is None:
+        raise HTTPException(status_code=404, detail='Company Reporter voice session ended or expired')
+    response.headers['Cache-Control'] = 'no-store'
+    return result
+
+
+@app.delete('/api/voice/research', status_code=204)
+def voice_research_close(x_research_session: Annotated[str, Header(min_length=43, max_length=43)]):
+    research_calls.close(x_research_session)
+    return Response(status_code=204)
+
+
 @app.post('/api/voice/sessions',status_code=201)
-def voice_session(request: VoiceOffer):
+def voice_session(request: VoiceOffer, response: Response):
     from backend.voice import summary,LiveVoice
-    from backend.decision_provider import ProviderFailure
-    if (len(request.sdp)>65536 or not request.sdp.startswith('v=0') or 'm=audio ' not in request.sdp):
+    if not request.sdp.startswith('v=0') or 'm=audio ' not in request.sdp:
         raise HTTPException(status_code=422,detail='A WebRTC audio SDP offer is required')
-    try:record=summary(app.state.paper.path,request.decision_id)
-    except ValueError as e:raise HTTPException(status_code=404,detail=str(e)) from e
+    record = None
+    if request.decision_id is not None:
+        try:record=summary(app.state.paper.path,request.decision_id)
+        except ValueError as e:raise HTTPException(status_code=404,detail=str(e)) from e
     try:
-        result=getattr(app.state,'voice_provider',None) or LiveVoice()
-        return dict(**result.create(request.sdp,record),decision_id=request.decision_id,record=record,provider_mode=result.mode)
+        provider=getattr(app.state,'voice_provider',None) or LiveVoice()
+        handoff = {'allow_handoff': True} if request.allow_handoff else {}
+        if request.research is not None:
+            result = provider.create(request.sdp, None, research=request.research, **handoff)
+            result['research_session'] = research_calls.open(request.research)
+            response.headers['Cache-Control'] = 'no-store'
+        elif request.orchestrator is not None:
+            result = provider.create(request.sdp, None, orchestrator=request.orchestrator)
+            response.headers['Cache-Control'] = 'no-store'
+        elif request.strategist:
+            result = provider.create(request.sdp, None, strategist=True, **handoff)
+            response.headers['Cache-Control'] = 'no-store'
+        elif request.report is not None:
+            from backend.market_analysis_chat import load_chat_report, report_scope, report_voice_evidence, voice_captions
+            report = load_chat_report(app.state.market_analysis, request.report)
+            history = app.state.classroom_decisions.recent_chat_messages(report_scope(request.report), '')
+            evidence = report_voice_evidence(report, history, voice_captions(request.report))
+            result=provider.create(request.sdp,None,report=evidence)
+        elif request.story is not None:
+            from backend.watchlist_news import service
+            result = provider.create(request.sdp, None, story=service.voice_context(request.story))
+            response.headers['Cache-Control'] = 'no-store'
+        else:
+            result=provider.create(request.sdp,record,chart=request.chart,**handoff)
+        return dict(**result,decision_id=request.decision_id,record=record,provider_mode=provider.mode)
     except ProviderFailure as e:
-        code=503 if e.status=='missing_credentials' else 504 if e.status=='timeout' else 502
+        code = 429 if e.code == API_LIMIT_REACHED else {'missing_credentials': 503, 'timeout': 504}.get(e.status, 502)
         raise HTTPException(status_code=code,detail=e.code) from None

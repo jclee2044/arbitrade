@@ -1,4 +1,4 @@
-import { candleCount, hoverCandle, pinCandle } from './chart-browser.mjs'
+import { candleCount, hoverCandle, hoverValues, pinCandle } from './chart-browser.mjs'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
@@ -24,6 +24,21 @@ const market = (fn, arg) => page.locator('.market-column').evaluate((el, { sourc
 async function until(fn) {
   for (let i=0;i<100;i++) { if (await fn()) return; await page.waitForTimeout(100) }
   throw Error('Timed out waiting for historical chart')
+}
+async function checkTickerFit() {
+  const ticker = page.getByRole('textbox', { name: 'Ticker' })
+  await ticker.fill('googl')
+  assert.equal(await ticker.inputValue(), 'GOOGL')
+  const fit = await ticker.evaluate(input => {
+    const style = getComputedStyle(input)
+    const context = document.createElement('canvas').getContext('2d')
+    context.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`
+    const contentWidth = input.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)
+    return { size: input.size, spareWidth: contentWidth - context.measureText(input.value).width }
+  })
+  assert.equal(fit.size, 5)
+  assert(fit.spareWidth >= 0 && fit.spareWidth <= 3,
+    `Expected five ticker letters to fit snugly, got ${fit.spareWidth}px spare at ${page.viewportSize().width}px`)
 }
 try {
   await page.goto(`http://127.0.0.1:${process.env.ARBITRADE_FRONTEND_PORT}`, { waitUntil: 'networkidle' })
@@ -103,18 +118,19 @@ try {
   }))
   assert(matched)
   await pinCandle(page, oldest)
-  const oldestAverage = (await market(m => m.candles[0].close - 99.5))
-    .toLocaleString('en-US', { style: 'currency', currency: 'USD' })
+  const oldestAverage = await market(m => m.candles[0].close - 99.5)
+  const studies = await market(m => Object.fromEntries(m.chartStudies.map(({ name, value }) => [name, value])))
+  const legend = page.getByRole('group', { name: 'Plotted indicators' })
   for (const name of ['SMA 200 · 1D', 'EMA 200 · 1D']) {
-    const reading = page.locator('.study-readings > div').filter({ hasText: name })
-    assert.equal(await reading.locator('dd').textContent(), oldestAverage)
+    assert.equal(studies[name], oldestAverage)
+    assert(await legend.getByText(name, { exact: true }).isVisible())
   }
   await page.screenshot({path:resolve(output,'daily-oldest-studies.png'),fullPage:true})
   await windowAtEdge(-2)
   await page.waitForTimeout(150)
   assert.equal(olderRequests, requestCount + 2)
   checks.push('Crossing the left edge requests one page at a time, keeps visible candles in place, and stops at the oldest bar')
-  checks.push('Daily SMA and EMA prepend complete values with both pages, show the expected reading on the oldest candle, and leave the forming candle blank')
+  checks.push('Daily SMA and EMA prepend complete values with both pages, match the oldest selected candle, and leave the forming candle blank')
   await page.locator('[data-frame="1w"]').click()
   await until(async () => { const n=await candleCount(page); return n>=13 && n<=15 })
   const weekly = await market(m => ({count:m.candles.length,first:m.candles[0].timestamp,range:m.visibleRange()}))
@@ -140,12 +156,67 @@ try {
   assert.equal((await market(m=>m.visibleRange())).from,Date.parse(daily.first)/1000)
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
   await page.screenshot({path:resolve(output,'mobile.png'),fullPage:true})
+  await checkTickerFit()
+  await page.getByRole('textbox', { name: 'Ticker' }).fill('AAPL')
   for (const frame of ['1h', '30m', '15m', '5m', '1m']) {
     await page.locator(`[data-frame="${frame}"]`).click()
     await until(async () => (await market(m => m.candles[0]?.timestamp))?.startsWith('2026-08-12'))
     await hoverCandle(page, await market(m => m.candles[0].timestamp))
   }
   checks.push('All five intraday charts allow navigation to the earliest fixture period')
+
+  await page.setViewportSize({ width: 1400, height: 1100 })
+  await page.locator('[data-frame="1d"]').click()
+  await checkTickerFit()
+  checks.push('Five uppercase ticker letters fit snugly at desktop and phone widths')
+  const ticker = page.locator('.ticker-form input')
+  const nameRequests = []
+  await page.route(url => url.pathname === '/api/instrument-name', route => {
+    const symbol = new URL(route.request().url()).searchParams.get('symbol')
+    if (symbol === 'AAP') {
+      nameRequests.push(symbol)
+      if (nameRequests.length === 1) return route.fulfill({ status: 503, json: { detail: 'API restarting' } })
+      if (nameRequests.length === 2) return route.abort('failed')
+    }
+    if (symbol === 'WAITNAME') {
+      nameRequests.push(symbol)
+      return route.fulfill({ status: 503, json: { detail: 'API restarting' } })
+    }
+    if (symbol === 'NONAME') {
+      nameRequests.push(symbol)
+      return route.fulfill({ json: { name: null } })
+    }
+    return route.continue()
+  })
+  await ticker.fill('AAP')
+  await ticker.press('Enter')
+  const lastComplete = '2026-11-11T14:30:00Z'
+  await until(async () => (await market(m => m.symbol === 'AAP' && m.latest?.timestamp)) === lastComplete)
+  const company = page.getByRole('heading', { name: 'Advance Auto Parts Inc.' })
+  assert.equal(await company.count(), 0)
+  await company.waitFor({ timeout: 12000 })
+  assert.deepEqual(nameRequests, ['AAP', 'AAP', 'AAP'])
+  const displayed = await market(m => m.candles.map(bar => ({ date: bar.timestamp.slice(0, 10), close: bar.close })))
+  const alternateCache = JSON.parse(readFileSync(cachePath.replace(/\.history\.json$/, '-AAP.history.json'), 'utf8'))
+  assert.equal(alternateCache.rows.at(-1).date, '2026-11-11')
+  assert(displayed.length >= daily.count - 1)
+  assert.deepEqual(displayed, alternateCache.rows.slice(-displayed.length).map(({ date, close }) => ({ date, close })))
+  const card = await hoverCandle(page, lastComplete)
+  assert.equal((await hoverValues(card)).Close, `$${alternateCache.rows.at(-1).close.toFixed(2)}`)
+  checks.push('Typing AAP loads the usable daily history and leaves the incomplete Yahoo row out of the chart and cache')
+  await ticker.fill('WAITNAME')
+  await ticker.press('Enter')
+  await until(() => nameRequests.includes('WAITNAME'))
+  await ticker.fill('AAPL')
+  await ticker.press('Enter')
+  await page.getByRole('heading', { name: 'Apple Inc.', exact: true }).waitFor()
+  await ticker.fill('NONAME')
+  await ticker.press('Enter')
+  await page.getByRole('heading', { name: 'Name unavailable', exact: true }).waitFor()
+  await page.waitForTimeout(1200)
+  assert.deepEqual(nameRequests, ['AAP', 'AAP', 'AAP', 'WAITNAME', 'NONAME'])
+  checks.push('AAP candles stay available while its name recovers after HTTP 503 and a dropped request; changing tickers cancels a pending retry')
+  checks.push('A successful lookup with no matching name displays Name unavailable without retrying')
   assert.deepEqual(errors,[])
   console.log(JSON.stringify({checks,daily,weekly,cache_rows:cached.rows.length,errors}))
 } catch(error) {
