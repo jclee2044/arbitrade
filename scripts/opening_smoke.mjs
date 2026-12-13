@@ -129,6 +129,8 @@ async function readStatusPool() {
     const order = await page.evaluate(() => window.openingSmokeLines)
     const pool = new Set(order.slice(0, statusCount))
     assert.equal(pool.size, statusCount)
+    assert.deepEqual([...pool].filter(line => line.startsWith('Testing ')),
+      ['Testing today’s alpha…'])
     assert.equal(order[statusCount], order[0], 'The opening sequence should loop after all 20 lines')
     const words = new Intl.Segmenter('en', { granularity: 'word' })
     for (const line of pool) {

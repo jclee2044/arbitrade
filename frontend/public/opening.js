@@ -205,7 +205,7 @@
       'Auditing the invisible hand…',
       'Filtering market noise…',
       'Consulting the 200-day average…',
-      'Testing Tuesday’s alpha…',
+      'Testing today’s alpha…',
       'Checking the breakout’s references…',
       'Summarizing the candles…',
       'Questioning the trendline…',
