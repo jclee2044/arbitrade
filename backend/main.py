@@ -44,6 +44,7 @@ from backend.observations import DEFAULT_DATABASE
 from backend.watchlist_symbols import lookup_instrument_name, valid_chart_symbol
 from backend.watchlist_stream import WatchlistStream
 from backend.watchlist_quotes import WatchlistQuotes, router as watchlist_router
+from backend.watchlist_news import router as watchlist_news_router
 from backend.timeframes import TIMEFRAMES
 
 
@@ -125,6 +126,7 @@ app = FastAPI(title="arbitrade", lifespan=lifespan)
 app.include_router(backtest_router)
 app.include_router(market_analysis_router)
 app.include_router(watchlist_router)
+app.include_router(watchlist_news_router)
 app.include_router(decision_research_router)
 app.include_router(chart_alerts_router)
 
@@ -132,6 +134,27 @@ app.include_router(chart_alerts_router)
 @app.get("/api/health")
 def health() -> dict[str, str]:
     return {"status": "ok"}
+
+
+@app.get('/api/starred-charts')
+def starred_charts() -> list[str]:
+    return app.state.indicator_store.starred_charts()
+
+
+@app.post('/api/starred-charts/import')
+def import_starred_charts(symbols: list[str]) -> list[str]:
+    return app.state.indicator_store.starred_charts(legacy=[symbol for symbol in symbols if valid_chart_symbol(symbol)])
+
+
+class StarredChartChange(BaseModel):
+    starred: bool
+
+
+@app.put('/api/starred-charts/{symbol}')
+def set_starred_chart(symbol: str, change: StarredChartChange) -> list[str]:
+    if not valid_chart_symbol(symbol):
+        raise HTTPException(status_code=422, detail='Enter a valid ticker')
+    return app.state.indicator_store.starred_charts(change=(symbol, change.starred))
 
 
 @app.get('/api/instrument-name')

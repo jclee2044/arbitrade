@@ -63,6 +63,29 @@ class IndicatorStore:
                 )
             ''')
 
+            connection.execute('''
+                CREATE TABLE IF NOT EXISTS starred_charts (
+                    symbol TEXT NOT NULL UNIQUE,
+                    starred INTEGER NOT NULL CHECK(starred IN (0,1))
+                )
+            ''')
+
+    def starred_charts(self, *, legacy=(), change=None):
+        with closing(sqlite3.connect(self.path)) as connection, connection:
+            # Keep removals so importing an older browser cannot restore a removed star.
+            if legacy:
+                connection.executemany(
+                    'INSERT INTO starred_charts VALUES (?, 1) ON CONFLICT(symbol) DO NOTHING',
+                    ((symbol,) for symbol in legacy),
+                )
+            if change is not None:
+                connection.execute('''
+                    INSERT INTO starred_charts VALUES (?, ?)
+                    ON CONFLICT(symbol) DO UPDATE SET starred=excluded.starred
+                ''', change)
+            return [symbol for (symbol,) in connection.execute(
+                'SELECT symbol FROM starred_charts WHERE starred=1 ORDER BY rowid')]
+
     def presets(self, symbol, timeframe, *, connection=None):
         symbol, timeframe = chart_selection(symbol, timeframe)
         with (nullcontext(connection) if connection else closing(sqlite3.connect(self.path))) as connection:

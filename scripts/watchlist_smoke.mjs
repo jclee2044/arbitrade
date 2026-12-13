@@ -16,7 +16,7 @@ const sector = page.getByRole('region', { name: 'Sector', exact: true })
 const row = symbol => page.locator(`tr[data-symbol="${symbol}"]`)
 
 const rosters = {
-  'Technology/AI': 'AAPL AMD AMZN ANT AVGO CBRS CRWV FIG GOOG IBM META MSFT MU NFLX NVDA SMCI SPCX TSLA UBER',
+  'Tech/AI': 'AAPL AMD AMZN ANT AVGO CBRS CRWV FIG GOOG IBM META MSFT MU NFLX NVDA SMCI SPCX TSLA UBER',
   Industrials: 'BA CAT DE EOSE GE LMT UPS WM',
   Financials: 'AXP BAC GS JPM MA V WFC',
   Healthcare: 'CVS JNJ MRK MRNA PFE UNH',
@@ -71,7 +71,7 @@ async function checkMobileSectorToggle() {
     await checkSectorToggleAlignment(expand, true)
     assert.equal(await sectors.locator('.watch-child').count(), 0)
     checks.push('Touch Watchlist shows outward and inward chevrons and taps expand and collapse all sector rows')
-    await sectors.getByRole('button', { name: 'Expand Technology/AI', exact: true }).tap()
+    await sectors.getByRole('button', { name: 'Expand Tech/AI', exact: true }).tap()
     await phone.getByRole('button', { name: 'Open AMD chart', exact: true }).tap()
     await phone.locator('#chart-title').filter({ hasText: 'AMD · ' }).waitFor()
     assert.equal(await phone.getByRole('navigation', { name: 'Mobile workspace' })
@@ -140,7 +140,7 @@ async function checkLayout() {
   assert.equal(await page.locator('#chart-title').textContent(), originalChart)
   await row('XLI').locator('td').last().click()
   assert.equal(await row('BA').count(), 0)
-  await exactButton('Expand Technology/AI').click()
+  await exactButton('Expand Tech/AI').click()
   const width = await page.locator('.study-rail').evaluate(el => el.getBoundingClientRect().width)
   assert(width < 470, `Rail too wide: ${width}px`)
   const fits = await groups.locator('table').evaluateAll(tables => tables.every(table =>
@@ -183,7 +183,7 @@ async function checkStarred() {
     await star.click()
     await openAMD.waitFor()
     assert.equal(await starAppearance(star, true), background, 'Starring should keep the desktop button background')
-    await desktop.getByRole('button', { name: 'Collapse Technology/AI' }).click()
+    await desktop.getByRole('button', { name: 'Collapse Tech/AI' }).click()
     await openAMD.waitFor()
     if (stage === 'quotes') await starred.getByText('105.00', { exact: true }).waitFor()
     assert.equal((await desktop.evaluate(key => JSON.parse(localStorage.getItem(key)), key)).AMD, false)
@@ -207,7 +207,7 @@ async function checkStarred() {
     assert.deepEqual(await desktop.evaluate(key => JSON.parse(localStorage.getItem(key)), key), {})
     checks.push('Desktop Starred persists across reload, has no row action on right-click or Shift+F10, and removes tickers through the chart star')
     checks.push('Desktop chart star fills without changing the button background')
-    if (stage === 'quotes') checks.push('Starred retains the AMD quote after Technology/AI collapses')
+    if (stage === 'quotes') checks.push('Starred retains the AMD quote after Tech/AI collapses')
   } finally {
     await desktop.close()
   }
