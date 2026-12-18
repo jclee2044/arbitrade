@@ -17,6 +17,8 @@ await context.addInitScript(()=>{
  }
 })
 const page=await context.newPage(),errors=[],checks=[]
+// Keep the unrelated news refresh out of the voice test's read-only database audit.
+await page.route('**/api/watchlist/news', route => route.fulfill({ json: { status: 'ok', items: [] } }))
 let listAttempts=0
 await page.route('**/api/voice/decisions',async route=>{
  if(++listAttempts===1)await route.fulfill({status:503,json:{detail:'Temporary test outage'}})
@@ -56,7 +58,7 @@ try{
  await page.getByRole('navigation',{name:'Mobile workspace'}).getByRole('button',{name:'AI',exact:true}).click()
  await page.getByRole('combobox',{name:'Choose agent'}).selectOption('desk')
  await button('Start voice').click()
- await until(async()=>(await page.locator('#voice-status').textContent()).startsWith('Voice connected'))
+ await until(async()=>(await page.locator('#voice-status').textContent()).startsWith('Connected'))
  assert.equal(await page.locator('#voice-selected').innerText(),'AAPL · 1m · Chart snapshot')
  assert.equal(await page.locator('#voice-selected').getAttribute('data-decision-id'),null)
  assert.equal(listAttempts,0)
@@ -81,7 +83,7 @@ try{
  assert.equal(update.delegation_id,'chart-question')
  assert.match(update.content,/supplied chart snapshot/)
  await page.evaluate(answer=>window.__remoteDc.send(JSON.stringify({type:'session.output_transcript.delta',item_id:'chart-reply',delta:answer})),chartAnswer)
- await page.locator('#voice-transcript summary').click()
+ await page.getByRole('button',{name:/^Transcript/,expanded:false}).click()
  assert(await page.getByText(chartQuestion,{exact:true}).isVisible())
  assert(await page.getByText(chartAnswer,{exact:true}).isVisible())
  await button('End voice').click();await until(async()=>(await page.locator('#voice-status').textContent()).includes('Voice ended'));await released()

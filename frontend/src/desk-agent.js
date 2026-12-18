@@ -3,8 +3,11 @@ import { formatEastern } from './chart-data.js'
 export function decisionDetails(decision) {
   const context = decision.context
   const chart = context && `${context.ticker} · ${context.interval} · ${formatEastern(Date.parse(context.candle_timestamp) / 1000)}`
-  const choice = decision.choice?.toUpperCase()
-  const probability = decision.answer?.probabilities?.find(item => item.value === decision.choice)?.probability
+  const plan = decision.investor_context?.investor
+  const choice = plan?.position ? (plan.position.source === 'paper' ? 'Paper ' : 'Simulated ') +
+    plan.position.action.toUpperCase() + ' · If flat ' + plan.entry.choice.toUpperCase() : decision.choice?.toUpperCase()
+  const probability = plan || decision.model_agrees === false ? null :
+    decision.answer?.probabilities?.find(item => item.value === decision.choice)?.probability
   return { chart, choice, probability: Number.isFinite(probability)
     ? new Intl.NumberFormat('en-US', { style: 'percent', maximumFractionDigits: 4 }).format(probability)
     : null }

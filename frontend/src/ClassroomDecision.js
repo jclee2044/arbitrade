@@ -50,6 +50,8 @@ export default {
           result.value.strategy_facts ? h('p', strategyReading(result.value.strategy_facts)) : null,
           result.value.agrees_with_strategy === false ? h('strong', 'Model disagrees with the measured rule') : null,
           h('h3', facts.choice ? `Chart choice · ${facts.choice}` : 'Chart decision unavailable'),
+          result.value.investor_context && h('p', result.value.investor_context.investor.summary),
+          result.value.model_agrees === false && h('p', 'Chart model · ' + result.value.answer.choice + '. The entry uses the investor rules.'),
           h('p', { id: id('status') }, `Status: ${result.value.status}${result.value.error_code ? ' · ' + result.value.error_code : ''}`),
           h('p', { id: id('capture-context') }, `${facts.chart} · ${freshness}${context.volume_status === 'visible' ? ' · Volume visible' : ''}`),
           facts.probability ? h('p', { id: id('probability') }, `Returned probability · ${facts.probability}`) : null,

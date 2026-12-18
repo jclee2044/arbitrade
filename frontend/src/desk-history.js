@@ -93,6 +93,11 @@ export function useDeskHistory(agents, enabled) {
         if (existing && !existing.interrupted) continue
         const restored = { ...row.message, id: row.id, createdAt: row.createdAt, detached: true, pending: false,
           interrupted: Boolean(row.message.pending) }
+        if (restored.kind === 'voice') {
+          restored.captions = restored.captions
+            .map(caption => ({ ...caption, text: caption.text.trimStart() }))
+            .filter(caption => caption.text)
+        }
         if (existing) Object.assign(existing, restored)
         else chat.messages.push(restored)
       }

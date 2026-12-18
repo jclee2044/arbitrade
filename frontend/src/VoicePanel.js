@@ -3,6 +3,7 @@ import ChatBubble from './ChatBubble.js'
 import { controlIcon } from './control-icon.js'
 import { VoiceConnection } from './voice-connection.js'
 import { microphoneUse } from './microphone.js'
+import { formatVoiceCaption } from './voice-caption.js'
 import { formatEastern, formatEasternTimestamp } from './chart-data.js'
 import { API_LIMIT_REACHED, apiErrorText } from './api-billing.js'
 
@@ -56,6 +57,63 @@ export default {
     const audio = ref(null)
     const callButton = ref(null)
     const panel = ref(null), transcript = ref(null)
+    const phoneWidth = window.matchMedia('(max-width: 700px)')
+    const mobile = ref(phoneWidth.matches)
+    const syncWidth = () => { mobile.value = phoneWidth.matches }
+    phoneWidth.addEventListener('change', syncWidth)
+    const transcriptOpen = ref(false)
+    const viewport = ref(null)
+    const paused = ref(false)
+    let lastScrollTop = 0
+    let readingPosition = null
+
+    async function toggleTranscript() {
+      if (transcriptOpen.value) {
+        readingPosition = paused.value ? viewport.value.scrollTop : null
+        transcriptOpen.value = false
+        return
+      }
+      transcriptOpen.value = true
+      await nextTick()
+      if (readingPosition !== null && viewport.value) {
+        const el = viewport.value
+        el.scrollTop = readingPosition
+        lastScrollTop = el.scrollTop
+        paused.value = el.scrollHeight - el.clientHeight - el.scrollTop > 1
+        readingPosition = null
+      }
+    }
+
+    function trackScroll() {
+      const el = viewport.value
+      if (!el) return
+      if (el.scrollHeight - el.clientHeight - el.scrollTop <= 1) paused.value = false
+      else if (el.scrollTop < lastScrollTop) paused.value = true
+      lastScrollTop = el.scrollTop
+    }
+
+    function jumpToLatest() {
+      const el = viewport.value
+      if (!el) return
+      paused.value = false
+      el.scrollTop = el.scrollHeight
+      lastScrollTop = el.scrollTop
+    }
+
+    watch(viewport, (el, previous, onCleanup) => {
+      paused.value = false
+      lastScrollTop = 0
+      readingPosition = null
+      if (!el) return
+      // Follow both streaming text and viewport resizes while the reader is at the end.
+      const observer = new ResizeObserver(() => {
+        trackScroll()
+        if (!paused.value) jumpToLatest()
+      })
+      observer.observe(el)
+      observer.observe(el.firstElementChild)
+      onCleanup(() => observer.disconnect())
+    }, { flush: 'post' })
     const captions = ref([])
     const mode = ref('')
     const error = ref('')
@@ -125,6 +183,9 @@ export default {
 
     async function start() {
       finishVoice()
+      transcriptOpen.value = false
+      paused.value = false
+      readingPosition = null
       chooser.value = false
       playbackBlocked.value = false
       error.value = ''
@@ -160,13 +221,13 @@ export default {
         if (state.researchEvidence) researchEvidence.value.push(state.researchEvidence)
       }, fragment => {
         if (disposed || !fragment.delta) return
-        const desktop = !window.matchMedia('(max-width: 700px)').matches
+        const desktop = !mobile.value
         const last = captions.value.at(-1)
         const matches = item => item.call === call && item.itemId === fragment.itemId && item.speaker === fragment.speaker
         const turn = fragment.itemId
           ? captions.value.find(matches)
           : last?.call === call && last.speaker === fragment.speaker ? last : null
-        const text = desktop && !turn ? fragment.delta.trimStart() : fragment.delta
+        const text = turn ? fragment.delta : fragment.delta.trimStart()
         if (!text) return
         const scroller = panel.value
         // Check the old bottom before the new text can make the transcript taller.
@@ -177,7 +238,7 @@ export default {
           emit('transcript', captions.value.slice(-12)
             .map(({ speaker, text }) => ({ speaker, text: text.trim().slice(0, 2000) })).filter(turn => turn.text))
         }
-        if (follow || (!desktop && conversation)) nextTick(() => {
+        if (follow) nextTick(() => {
           if (transcript.value?.open && scroller && !scroller.hidden) scroller.scrollTop = scroller.scrollHeight
         })
       })
@@ -233,6 +294,7 @@ export default {
       error.value = ''
     })
     onBeforeUnmount(() => {
+      phoneWidth.removeEventListener('change', syncWidth)
       finishVoice()
       disposed = true
       clearTimeout(retry)
@@ -246,11 +308,24 @@ export default {
       const scoped = Boolean(props.conversationContext)
       const prefix = props.idPrefix
       const specialist = Boolean(props.orchestrator || props.research || props.strategist)
-      const status = phase.value === 'active' ? 'Voice connected' : message.value
+      const status = phase.value === 'active' ? (mobile.value ? 'Connected' : 'Voice connected') : message.value
       const chart = snapshot.value
       const contextLabel = record.value ? record.value.symbol + ' · ' + formatEasternTimestamp(record.value.cutoff)
         : selected.value ? 'Saved decision' : chart ? `${chart.ticker} · ${chart.interval} · Chart snapshot` : 'Current chart'
-      const details = h('div', { ref: panel, class: 'voice-panel', 'data-research-voice': specialist || undefined,
+      const historyInPanel = mobile.value && visible.value && busy.value && !!slots.history
+      const micState = h('span', { id: prefix + '-microphone',
+        class: mic.value ? 'mic-active' : 'sr-only' }, mic.value ? 'Mic on' : 'Mic off')
+      const statusLine = h(mobile.value ? 'span' : 'p', { id: prefix + '-status', role: status === API_LIMIT_REACHED ? 'alert' : 'status',
+        class: !mobile.value && !scoped && !specialist && phase.value === 'active' ? 'sr-only' : undefined }, apiErrorText(status))
+      const bubbles = captions.value.map((turn, index) => h(ChatBubble, {
+        key: index, speaker: turn.speaker, text: formatVoiceCaption(turn.text, turn.speaker,
+          index < captions.value.length - 1 || !busy.value || turn.call !== callCount),
+      }))
+      const evidence = (specialist || scoped || props.voiceDesk) && researchEvidence.value.length
+        ? slots.evidence?.({ tools: researchEvidence.value }) : null
+      const transcriptLabel = mode.value === 'mocked' ? 'Transcript · Demo' : 'Transcript'
+      const transcriptId = prefix + '-transcript'
+      const details = h('div', { ref: panel, class: ['voice-panel', historyInPanel && 'voice-with-history'], 'data-research-voice': specialist || undefined,
         hidden: !visible.value }, [
         h('div', { class: 'voice-context' }, [
           props.orchestrator ? null
@@ -270,8 +345,7 @@ export default {
             contextLabel,
             controlIcon('chevron'),
           ]),
-          h('span', { id: prefix + '-microphone',
-            class: mic.value ? 'mic-active' : 'sr-only' }, mic.value ? 'Mic on' : 'Mic off'),
+          mobile.value ? null : micState,
         ]),
         scoped || specialist ? null : h('div', { id: 'voice-chooser', hidden: !chooser.value }, [
           h('div', { class: 'decision-list-heading' }, [
@@ -290,22 +364,44 @@ export default {
           ]),
           loading.value ? h('p', { role: 'status' }, 'Loading saved decisions…') : null,
         ]),
-        h('p', { id: prefix + '-status', role: status === API_LIMIT_REACHED ? 'alert' : 'status',
-          class: !scoped && !specialist && phase.value === 'active' ? 'sr-only' : undefined }, apiErrorText(status)),
+        mobile.value ? h('div', { class: 'voice-toolbar' }, [
+          h('div', { class: 'voice-indicators' }, [
+            statusLine, status && mic.value ? h('span', { 'aria-hidden': 'true' }, '•') : null, micState,
+          ]),
+          busy.value || captions.value.length ? h('button', {
+            class: 'voice-transcript-toggle', type: 'button', 'aria-expanded': transcriptOpen.value,
+            'aria-controls': transcriptId, onClick: toggleTranscript,
+          }, [transcriptLabel, controlIcon('chevron')]) : null,
+        ]) : statusLine,
         researchEvidence.value.some(item => (item.result ?? item).error_code === API_LIMIT_REACHED)
           && status !== API_LIMIT_REACHED ? h('p', { role: 'alert' }, apiErrorText(API_LIMIT_REACHED)) : null,
         error.value ? h('p', { role: 'alert' }, error.value) : null,
         h('audio', { ref: audio, autoplay: true, controls: playbackBlocked.value, hidden: !playbackBlocked.value || !busy.value,
           onPlaying: () => { playbackBlocked.value = false }, 'aria-label': 'Voice assistant audio' }),
-        h('details', { ref: transcript, id: prefix + '-transcript',
+        mobile.value ? h('div', { class: 'voice-reading-area' }, [
+          h('div', { class: 'voice-scroll', ref: viewport, tabindex: 0, role: 'region',
+            'aria-label': 'Voice conversation', onScroll: trackScroll }, [
+            h('div', { class: 'voice-scroll-content' }, [
+              historyInPanel ? slots.history() : null,
+              h('div', { id: transcriptId, hidden: !transcriptOpen.value }, bubbles),
+              evidence,
+            ]),
+          ]),
+          paused.value ? h('button', { class: 'voice-jump', type: 'button',
+            'aria-label': 'Jump to latest message', title: 'Jump to latest message', onClick: () => {
+              readingPosition = null
+              jumpToLatest()
+              viewport.value.focus({ preventScroll: true })
+            },
+          }, controlIcon('chevron')) : null,
+        ]) : h('details', { ref: transcript, id: transcriptId,
           key: props.research ? 'research' : props.strategist ? 'strategist' : selected.value,
           open: scoped || specialist || undefined,
           hidden: !captions.value.length }, [
-          h('summary', mode.value === 'mocked' ? 'Transcript · Demo' : 'Transcript'),
-          ...captions.value.map((turn, index) => h(ChatBubble, { key: index, speaker: turn.speaker, text: turn.text })),
+          h('summary', transcriptLabel),
+          ...bubbles,
         ]),
-        (specialist || scoped || props.voiceDesk) && researchEvidence.value.length
-          ? slots.evidence?.({ tools: researchEvidence.value }) : null,
+        mobile.value ? null : evidence,
       ])
       const call = h('button', { ref: callButton, type: 'button',
         class: ['composer-icon', 'voice-call', busy.value && 'in-call'],
@@ -313,7 +409,7 @@ export default {
         disabled: phase.value === 'ending' || (!busy.value && (props.disabled || microphoneUse.value === 'dictation')),
         onClick: toggleCall,
       }, controlIcon(busy.value ? 'stop' : 'voice'))
-      return slots.default({ details, call, active: busy.value && phase.value !== 'ending' })
+      return slots.default({ details, call, active: busy.value && phase.value !== 'ending', historyInPanel })
     }
   },
 }

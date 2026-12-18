@@ -1,7 +1,9 @@
+import { RetestAction } from './chart-alerts.js'
 import ChatBubble, { ChatTypingIndicator } from './ChatBubble.js'
 import ChatComposer from './ChatComposer.js'
 import { microphoneUse } from './microphone.js'
 import VoicePanel from './VoicePanel.js'
+import { formatVoiceCaption } from './voice-caption.js'
 import { aiDiamond } from './ai-diamond.js'
 import { controlIcon } from './control-icon.js'
 import { computed, h, nextTick, reactive, ref } from 'vue'
@@ -263,6 +265,7 @@ export default {
           message.stockResearch = response.contributors.length === 1 && response.contributors[0].specialist === 'Company Reporter'
           message.tradeStrategist = response.contributors.length === 1 && response.contributors[0].specialist === 'Trade Strategist'
         }
+        message.retest = response.retest
         message.citations = response.citations
         message.coverage = response.coverage
         message.tools = response.tool_results
@@ -337,7 +340,7 @@ export default {
       if (message.kind === 'voice') return h('details', { key: message.id, class: 'desk-saved-voice', open: message.id === finishedVoice.value }, [
         h('summary', 'Voice conversation'),
         message.status ? h('p', { class: 'fine-print' }, apiErrorText(message.status)) : null,
-        ...message.captions.map(part => h(ChatBubble, { speaker: part.speaker, text: part.text })),
+        ...message.captions.map(part => h(ChatBubble, { speaker: part.speaker, text: formatVoiceCaption(part.text, part.speaker) })),
         ...voiceEvidence(message.tools),
       ])
 
@@ -380,6 +383,7 @@ export default {
         text ? h(ChatBubble, { class: 'desk-chat-answer',
           speaker: contributors ? owners.join(' · ') || 'Orchestrator' : message.tradeStrategist ? 'Trade Strategist' : message.stockResearch ? 'Company Reporter' : 'Assistant',
           text, markdown: true }) : null,
+        message.retest ? h(RetestAction, { proposal: message.retest }) : null,
         message.error ? h('p', { role: 'alert' }, apiErrorText(message.error, message.error === 'routing_unavailable'
           ? 'The assistant couldn’t route this message.'
           : `Assistant request failed · ${message.error}`)) : null,
@@ -443,6 +447,7 @@ export default {
         ...tools.filter(tool => tool.name === 'ask_trade_strategist').map(tool => strategyEvidence(tool.result)),
         ...tools.filter(tool => tool.name === 'ask_desk').map(({ result }) => h('div', [
           activityDetails(result.activity, null, true),
+          result.retest ? h(RetestAction, { proposal: result.retest }) : null,
           strategyEvidence(result), researchEvidence({ tools: result.tool_results }),
         ])),
       ]
@@ -494,6 +499,11 @@ export default {
       ]) : label
     }
 
+    function messageLog() {
+      return h('div', { class: 'desk-chat-log', ref: transcript, role: 'log', 'aria-label': 'Desk Assistant messages' },
+        current.value.messages.map(turn))
+    }
+
     return () => h('section', { ref: frame, class: ['desk-chat', props.showVoice && 'chart-chat', props.decisionId && 'paper-chat'],
       'data-expanded': expanded.value || undefined, 'data-decision-id': props.decisionId, 'aria-label': 'Desk Assistant' }, [
       h('div', { class: 'desk-chat-heading' }, [
@@ -506,14 +516,16 @@ export default {
       expanded.value && canResearch.value ? pastChats() : null,
       expanded.value && canResearch.value && history.warning.value ? h('p', { role: 'status' }, history.warning.value) : null,
       props.sessionLabel ? h('p', { class: 'desk-session' }, props.sessionLabel) : null,
-      props.showVoice || current.value.messages.length ? h('div', { class: 'desk-chat-log', ref: transcript, role: 'log', 'aria-label': 'Desk Assistant messages' },
-        current.value.messages.map(turn)) : null,
+      !props.showVoice && current.value.messages.length ? messageLog() : null,
       props.showVoice ? h(VoicePanel, {
         key: voiceVersion.value, ref: voice, market: props.market, research: research.value, strategist: strategist.value,
         orchestrator: agent.value === 'orchestrator', voiceDesk: canResearch.value ? voiceDesk : undefined, onSession: voiceSession,
       }, {
+        history: messageLog,
         evidence: ({ tools }) => voiceEvidence(tools),
-        default: ({ details, call, active }) => [details, liveComposer(call, active)],
+        default: ({ details, call, active, historyInPanel }) => [
+          historyInPanel ? null : messageLog(), details, liveComposer(call, active),
+        ],
       }) : composer(),
     ])
   },

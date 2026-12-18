@@ -44,7 +44,7 @@ await page.route('**/api/voice/sessions', async route => {
 
 const chat = page.getByRole('region', { name: 'Desk Assistant', exact: true })
 const voice = chat.locator('.voice-panel')
-const bubbles = voice.locator('.chat-bubble')
+const bubbles = voice.locator('#voice-transcript .chat-bubble')
 const scroll = () => voice.evaluate(panel => ({ top: panel.scrollTop, bottom: panel.scrollHeight - panel.clientHeight }))
 
 async function send(speaker, id, delta, expected) {
@@ -76,13 +76,22 @@ async function returnToBottom() {
   })
 }
 
-try {
-  await page.goto(origin)
-  await page.getByRole('tab', { name: 'AI', exact: true }).click()
+async function startCall() {
   await chat.getByRole('button', { name: 'Start voice', exact: true }).click()
   await page.waitForFunction(() => window.captionClientChannel?.readyState === 'open' && window.captionChannel?.readyState === 'open')
   await page.evaluate(() => window.captionChannel.send(JSON.stringify({ type: 'session.started' })))
-  await voice.getByText('Voice connected', { exact: true }).waitFor()
+  await voice.getByText(/^(Voice connected|Connected)$/).waitFor()
+}
+
+async function openPhoneChat() {
+  await page.goto(origin)
+  await page.getByRole('navigation', { name: 'Mobile workspace' }).getByRole('button', { name: 'AI', exact: true }).click()
+}
+
+try {
+  await page.goto(origin)
+  await page.getByRole('tab', { name: 'AI', exact: true }).click()
+  await startCall()
 
   await send('input', 'question', ' \n\t ')
   await send('input', 'question', '  Alright,', 'Alright,')
@@ -125,11 +134,58 @@ try {
   const saved = chat.locator('.desk-saved-voice')
   await saved.getByText(question, { exact: true }).waitFor()
   assert.equal(await saved.locator('.chat-bubble').first().textContent(), question)
+
+  await page.setViewportSize({ width: 390, height: 844 })
+  await openPhoneChat()
+  await startCall()
+  const transcriptToggle = voice.getByRole('button', { name: /Transcript/, expanded: false })
+  if (await transcriptToggle.count()) await transcriptToggle.click()
+  await send('input', 'silent', ' \t')
+  await send('input', 'q', ' \n')
+  await send('input', 'q', '  Which')
+  await send('output', 'a', '\u00a0 Volume')
+  await send('input', 'q', ' chart?')
+  await send('output', 'a', ' ')
+  await send('output', 'a', 'bars.\nNext line.')
+  await bubbles.filter({ hasText: 'Next line.' }).waitFor()
+  const phoneText = ['Which chart?', 'Volume bars.\nNext line.']
+  assert.deepEqual(await bubbles.allTextContents(), phoneText, 'Phone transcript, including interleaved fragments')
+  await chat.getByRole('button', { name: 'End voice', exact: true }).click()
+  await saved.last().getByText('Which chart?', { exact: true }).waitFor()
+  assert.deepEqual(await saved.last().locator('.chat-bubble').allTextContents(), phoneText)
+
+  // Check the new saved row, then give it the spacing of an older phone recording in this disposable profile.
+  const stored = await page.evaluate(() => new Promise((resolve, reject) => {
+    const request = indexedDB.open('arbitrade-desk-chats')
+    request.onerror = () => reject(request.error)
+    request.onsuccess = () => {
+      const db = request.result
+      const tx = db.transaction('turns', 'readwrite')
+      const store = tx.objectStore('turns')
+      const latest = store.index('time').openCursor(null, 'prev')
+      let texts
+      latest.onsuccess = () => {
+        const row = latest.result.value
+        texts = row.message.captions.map(caption => caption.text)
+        row.message.captions.unshift({ speaker: 'You', text: '\t ' })
+        row.message.captions.forEach(caption => { caption.text = ' ' + caption.text })
+        latest.result.update(row)
+      }
+      tx.oncomplete = () => { db.close(); resolve(texts) }
+      tx.onabort = () => { db.close(); reject(tx.error) }
+    }
+  }))
+  assert.deepEqual(stored, phoneText, 'IndexedDB saves clean text')
+  await openPhoneChat()
+  if (await chat.getAttribute('data-expanded') === null) await chat.locator('.desk-agent-gem').click()
+  await saved.last().locator('summary').click()
+  assert.deepEqual(await saved.last().locator('.chat-bubble').allTextContents(), phoneText, 'Reopened older recording')
   assert.deepEqual(errors, [])
   console.log(JSON.stringify({ checks: ['Leading whitespace removed for both speakers and word spacing preserved',
     'Scrolling follows new turns and in-place growth, pauses on wheel-up, and resumes at the bottom',
     'Voice captions also follow at the bottom when Desk Assistant is collapsed',
-    'Ending voice retains the cleaned captions in the conversation'] }))
+    'Phone turns retain internal spacing, skip initial whitespace and save clean text in IndexedDB',
+    'Reopening an older voice conversation removes leading whitespace and skips empty captions'] }))
 } catch (error) {
   console.error('Voice status', await page.evaluate(() => ({ status: document.querySelector('#voice-status')?.textContent,
     peer: window.captionPeer?.connectionState, ice: window.captionPeer?.iceGatheringState,
