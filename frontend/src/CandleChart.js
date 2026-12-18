@@ -126,7 +126,9 @@ export default {
           h('div', { ref: props.chartHost, class: 'chart', role: 'img',
             'aria-describedby': description || undefined,
             'aria-label': `${m.symbol} candlesticks with ${m.relativeStrengthEnabled ? 'relative strength and ' : ''}aligned volume below. ${props.mobile
-              ? 'Drag to pan. Hold for half a second to see a candle’s open, high, low and close. For exact crosshair time and price, double-tap and keep your finger down on the second tap.'
+              ? 'Drag to pan. Hold for half a second to see a candle’s open, high, low and close. ' +
+                (m.mode === 'live' ? 'Double-tap the candlesticks to select the ticker for replacement. ' : '') +
+                'For exact crosshair time and price, double-tap and keep your finger down on the second tap.'
               : 'Hover for values or click a candle to select it.'}` }),
           h(RelativeStrengthLayer, { market: m }),
           h(MarketStructureLayer, { market: m }),

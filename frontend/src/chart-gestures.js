@@ -2,9 +2,11 @@ import { touchCrosshair } from './touch-crosshair.js'
 
 const holdDelay = 500
 const touchSlop = 5
+const quickTapDuration = 250
+const doubleTapSlop = 32
 
 // Wheel/pinch input and its release tail share the same horizontal transform.
-export function chartGestures(chart, host, volumeSeries, latestCandleTime, relativeStrength, prices, selectCandle) {
+export function chartGestures(chart, host, volumeSeries, latestCandleTime, relativeStrength, prices, selectCandle, focusTicker) {
   let frame, release, lastInput = 0, timeDrag, priceDrag, pinch, studyTouch, ownsStudyTouch = false
   let wheelAnchor, safariAnchor, panTouchId
   let plotTouch, holdTimer, lastPlotTap
@@ -213,7 +215,9 @@ export function chartGestures(chart, host, volumeSeries, latestCandleTime, relat
       const point = crosshair.plotPoint(first)
       const visible = point?.scale.getVisibleLogicalRange()
       if (visible) {
-        const free = lastPlotTap != null && event.timeStamp - lastPlotTap <= 450
+        const free = lastPlotTap && event.timeStamp - lastPlotTap.time <= 450
+        const doubleTap = free && lastPlotTap.quick &&
+          Math.hypot(first.clientX - lastPlotTap.x, first.clientY - lastPlotTap.y) <= doubleTapSlop
         stop()
         const { scale } = point
         const position = scale.scrollPosition()
@@ -225,7 +229,7 @@ export function chartGestures(chart, host, volumeSeries, latestCandleTime, relat
         const nextPrice = range && prices.coordinateToPrice(point.y + 1)
         const pricePerPixel = price != null && nextPrice != null ? price - nextPrice : 0
         plotTouch = { id: first.identifier, x: first.clientX, y: first.clientY, contact: first,
-          started: event.timeStamp, free, scale, position, spacing: scale.options().barSpacing,
+          started: event.timeStamp, free, doubleTap, scale, position, spacing: scale.options().barSpacing,
           priceScale, range, pricePerPixel, mode: free ? 'inspect' : 'pending' }
         if (free) {
           crosshair.show(first, true)
@@ -292,9 +296,11 @@ export function chartGestures(chart, host, volumeSeries, latestCandleTime, relat
       const touch = event.touches[0]
       if (event.touches.length === 1 && touch.identifier === plotTouch.id) {
         const dx = touch.clientX - plotTouch.x, dy = touch.clientY - plotTouch.y
+        const moved = Math.hypot(dx, dy) > touchSlop
+        if (moved) plotTouch.doubleTap = false
         if (plotTouch.mode === 'pending') {
           plotTouch.contact = touch
-          if (Math.hypot(dx, dy) > touchSlop) {
+          if (moved) {
             clearTimeout(holdTimer)
             plotTouch.mode = 'pan'
           }
@@ -367,15 +373,20 @@ export function chartGestures(chart, host, volumeSeries, latestCandleTime, relat
       const touch = Array.from(event.changedTouches).find(t => t.identifier === plotTouch.id)
       if (!touch) return
       const point = crosshair.plotPoint(touch)
-      const tap = event.type === 'touchend' && plotTouch.mode === 'pending' && event.timeStamp - plotTouch.started < holdDelay &&
-        Math.hypot(touch.clientX - plotTouch.x, touch.clientY - plotTouch.y) <= touchSlop
+      const duration = event.timeStamp - plotTouch.started
+      const released = event.type === 'touchend'
+      const stationary = Math.hypot(touch.clientX - plotTouch.x, touch.clientY - plotTouch.y) <= touchSlop
+      const tap = released && stationary && plotTouch.mode === 'pending' && duration < holdDelay
+      const doubleTap = released && !event.touches.length && point && plotTouch.doubleTap && stationary && duration <= quickTapDuration
       const select = tap || (plotTouch.mode === 'inspect' && !plotTouch.free)
-      const time = event.type === 'touchend' && select && point?.scale.coordinateToTime(point.x)
+      const time = released && select && point?.scale.coordinateToTime(point.x)
       endPlotTouch()
       if (event.cancelable) event.preventDefault()
       event.stopImmediatePropagation()
       if (time) selectCandle(time)
-      if (tap && point) lastPlotTap = event.timeStamp
+      if (tap && point) lastPlotTap = { time: event.timeStamp, x: touch.clientX, y: touch.clientY, quick: duration <= quickTapDuration }
+      // Focus during the touch release so the phone can open its keyboard.
+      if (doubleTap) focusTicker?.()
       return
     }
     studyTouch = null

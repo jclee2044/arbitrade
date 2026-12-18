@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { indexAtTime } from '../frontend/src/chart-time-index.js'
 import { groupExecutions, executionMarkers } from '../frontend/src/execution-markers.js'
 
 const start = Date.UTC(2026, 10, 10, 15) / 1000
@@ -17,6 +18,17 @@ function ledger(account, orders, fills) {
       ({ id, order_id, quantity, executed_at: stamp(seconds), source_time_utc: stamp(0), receipt_id })) }
 }
 const counts = groups => groups.map(g => [g.time - start, g.buy, g.sell])
+
+test('exact chart lookup keeps missing timestamps unselected across gaps and page updates', () => {
+  const rows = []
+  assert.equal(indexAtTime(rows, undefined), -1)
+  rows.push({ time: 120 }, { time: 240 })
+  rows.unshift({ time: 60 })
+  rows.push({ time: 300 })
+  for (const time of [0, 60, 120, 180, 240, 300, 360, null, undefined]) {
+    assert.equal(indexAtTime(rows, time), rows.findIndex(row => row.time === time))
+  }
+})
 
 test('groups each completed fill once across all origins; close counts as sell', () => {
   const state = ledger('live', [[1, 'buy'], [2, 'buy', 'automated'], [3, 'sell', 'protective'], [4, 'close'],

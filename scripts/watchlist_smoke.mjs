@@ -4,7 +4,6 @@ import { chromium } from '../frontend/node_modules/playwright-core/index.mjs'
 
 const output = process.argv[2]
 const stage = process.env.ARBITRADE_WATCHLIST_SMOKE_STAGE
-const servedRowActions = process.env.ARBITRADE_WATCHLIST_SERVED_ROW_ACTIONS === '1'
 const checks = []
 const errors = []
 const browser = await chromium.launch({ executablePath: '/usr/bin/chromium', chromiumSandbox: true })
@@ -197,10 +196,10 @@ async function checkStarred() {
     await desktop.getByRole('button', { name: 'Star AMD', pressed: true }).waitFor()
     const rowActions = desktop.getByRole('group', { name: 'Starred actions' })
     await openAMD.click({ button: 'right' })
-    assert.equal(await rowActions.count(), Number(servedRowActions), 'Right-click should preserve the release’s row actions')
+    assert.equal(await rowActions.count(), 0, 'Right-click must not open a Starred actions menu')
     await desktop.keyboard.press('Escape')
     await openAMD.press('Shift+F10')
-    assert.equal(await rowActions.count(), Number(servedRowActions), 'Shift+F10 should preserve the release’s row actions')
+    assert.equal(await rowActions.count(), 0, 'Shift+F10 must not open a Starred actions menu')
     await desktop.keyboard.press('Escape')
     await openAMD.press('Enter')
     assert.deepEqual(await saved(desktop), ['AMD'])
@@ -258,9 +257,13 @@ async function checkStarred() {
     assert.deepEqual(await saved(phone), ['LAES', '^GSPC', 'IBM'])
     await openAMD.waitFor({ state: 'hidden' })
     await region(observer).getByRole('button', { name: 'Open IBM chart' }).waitFor()
-    const box = await openLAES.boundingBox()
-    const x = box.x + 94
+    const starredRow = starred.locator('tr[data-symbol="LAES"]')
+    const box = await starredRow.boundingBox()
+    // Start on the right of the row, just inside the workspace navigation gesture.
+    const x = Math.min(box.x + box.width - 32, phone.viewportSize().width - 32)
     const y = box.y + box.height / 2
+    assert(await starredRow.evaluate((row, [x, y]) => row.contains(document.elementFromPoint(x, y)), [x, y]),
+      'The swipe must start on the starred ticker')
     const session = await phone.context().newCDPSession(phone)
     for (const [type, touchPoints] of [
       ['touchStart', [{ x, y }]],
@@ -269,12 +272,12 @@ async function checkStarred() {
       ['touchEnd', []],
     ]) await session.send('Input.dispatchTouchEvent', { type, touchPoints })
     const swipeRemove = starred.getByRole('button', { name: 'Remove', exact: true })
-    assert.equal(await swipeRemove.count(), Number(servedRowActions), 'A left swipe should preserve the release’s row actions')
+    assert.equal(await swipeRemove.count(), 0, 'A left swipe must not reveal a Remove button')
     assert.equal(await nav('Watchlist').getAttribute('aria-current'), 'page')
+    assert.deepEqual(await saved(phone), ['LAES', '^GSPC', 'IBM'])
     assert.equal(await phone.evaluate(key => localStorage.getItem(key), key), null)
 
-    if (servedRowActions) await openLAES.press('Enter')
-    else await openLAES.tap()
+    await openLAES.tap()
     const star = phone.getByRole('button', { name: 'Star LAES', exact: true })
     assert(await phone.getByRole('button', { name: 'Chart alerts for LAES' }).isEnabled())
     await confirmRemoval(phone, () => star.tap(), 'LAES', false)
@@ -294,12 +297,6 @@ async function checkStarred() {
     await openLAES.waitFor()
     await region(observer).getByRole('button', { name: 'Open LAES chart' }).waitFor()
     assert.deepEqual(new Set(await saved(phone)), new Set(['LAES', '^GSPC', 'IBM']))
-    if (servedRowActions) {
-      await region(observer).getByRole('button', { name: 'Open LAES chart' }).click({ button: 'right' })
-      await confirmRemoval(observer, () => observer.getByRole('button', { name: 'Delete', exact: true }).click(), 'LAES', true)
-      await openLAES.waitFor({ state: 'hidden' })
-      assert.deepEqual(await saved(phone), ['^GSPC', 'IBM'])
-    }
     checks.push('Independent desktop and phone profiles merge legacy tickers without restoring removals and sync phone edits to the open desktop')
     checks.push('Phone Starred survives a left swipe, opens the chart on tap, and supports removing and re-adding via the chart star')
     checks.push('Phone chart star fills without changing the button background')

@@ -104,6 +104,7 @@ export async function checkTouchCrosshair(page, touch, screenshot) {
   assert.match(held.price, /^Price \$[\d,]+\.\d{2}$/)
   assert(Math.abs(held.x - holdPoint[0]) < .1 && Math.abs(held.y - holdPoint[1]) < .1,
     'A stationary second touch should show the crosshair at the contact')
+  await page.waitForTimeout(300)
   await touch('touchEnd', [])
   await crosshair.waitFor({ state: 'hidden' })
   assert.equal(await selectedTime(), selectedBeforeHold, 'Releasing a free hold should preserve candle selection')

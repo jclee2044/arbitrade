@@ -1,5 +1,6 @@
 import { formatDay, formatEasternTimestamp, inlineDate } from './display-time.js'
 import { computed, h, ref, shallowRef, watch } from 'vue'
+import { usd as dollars } from './signal-review.js'
 import { readBacktest } from './backtest-data.js'
 import './backtest.css'
 
@@ -9,7 +10,6 @@ const explanations = ['', 'Price cleared its prior 12-week high above a flat or 
   'Also requires a close within 5% of the pivot and clearance from overhead supply.']
 const dailyNames = ['20/50 baseline', 'Close above SMA 200', 'Close above EMA 200']
 const percent = n => (n < 0 ? '−' : '+') + Math.abs(n).toFixed(1) + '%'
-const dollars = n => n.toLocaleString('en-US', { style: 'currency', currency: 'USD' })
 const value = n => h('b', { class: n < 0 ? 'bt-loss' : 'bt-gain' }, percent(n))
 const fact = (label, result) => h('div', [h('dt', label), h('dd', result)])
 const button = (label, click, attrs={}) => h('button', { type:'button', onClick:click, ...attrs }, label)

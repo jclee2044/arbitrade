@@ -1,15 +1,7 @@
+import { lowerBound } from './chart-time-index.js'
+
 // Candle timestamps are UTC seconds. Coverage supplies each real interval's end,
 // including shortened sessions, calendar periods and gaps in displayed history.
-function lowerBound(rows, time) {
-  let left = 0, right = rows.length
-  while (left < right) {
-    const mid = left + Math.floor((right - left) / 2)
-    if (rows[mid].time < time) left = mid + 1
-    else right = mid
-  }
-  return left
-}
-
 export function groupExecutions(snapshot, accountId, symbol, candles, coverage, receiptCutoff = null) {
   if (!snapshot || !accountId || snapshot.account?.id !== accountId || !candles.length) return []
   const replay = snapshot.account.mode === 'replay' || accountId.startsWith('replay-')

@@ -1,8 +1,10 @@
+import { weeklyCapture } from './weekly-capture.js'
 import { compositeChartOverlays } from './DrawingLayer.js'
 import { reactive, ref, shallowRef, triggerRef, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import { createChart, CandlestickSeries, HistogramSeries, LineSeries, TrackingModeExitMode, createSeriesMarkers } from 'lightweight-charts'
 import { currentEasternDay } from './display-time.js'
 import { adaptCandles, easternTick, easternTimestamp, formatEastern } from './chart-data.js'
+import { indexAtTime } from './chart-time-index.js'
 import { crossoverStyles, studyStyle } from './chart-studies.js'
 import { RecentCharts } from './recent-charts.js'
 import roster from './watchlist-roster.json'
@@ -30,7 +32,7 @@ function initialLiveSymbol() {
   return 'AAPL'
 }
 
-export function useMarketChart(container, paperSnapshot, automationLedger, automationCandle, comparison) {
+export function useMarketChart(container, paperSnapshot, automationLedger, automationCandle, comparison, focusTicker) {
   const phoneViewport = window.matchMedia('(max-width: 700px)')
   const mobileStudies = ref(phoneViewport.matches)
   const presetParams = () => ({ matrix: true, mobile_presets: mobileStudies.value })
@@ -156,7 +158,7 @@ export function useMarketChart(container, paperSnapshot, automationLedger, autom
   const source = ref('Yahoo Finance · stored observations')
   const failure = ref('')
   const clock = ref(Date.now())
-  const selected = computed(() => candles.value.find((c) => c.time === selectedTime.value))
+  const selected = computed(() => candles.value[indexAtTime(candles.value, selectedTime.value)])
   watch([candles, selectedTime, pinned, crossoversOpen, configured, presets, structureEnabled, structureOverlays],
     changeChartSnapshot, { flush: 'sync' })
   const age = computed(() => feed.value.source_time_utc
@@ -243,7 +245,7 @@ export function useMarketChart(container, paperSnapshot, automationLedger, autom
     coverage.value = cached?.coverage ?? Object.fromEntries(statuses.map((s) => [Date.parse(s.timestamp) / 1000, s]))
     prices.setData(data.prices)
     volume.setData(data.volumes)
-    if (following || !data.candles.some((c) => c.time === selectedTime.value)) {
+    if (following || indexAtTime(data.candles, selectedTime.value) < 0) {
       pinned.value = false
       selectedTime.value = data.candles.at(-1)?.time
     }
@@ -253,7 +255,7 @@ export function useMarketChart(container, paperSnapshot, automationLedger, autom
       scale.setVisibleLogicalRange(cached.range)
     } else if (!wasEmpty && visible && (!showingTail || data.candles[0]?.time < previousFirst)) {
       // A live revision or rollover must not pull a reader out of history.
-      const offset = Math.max(0, data.candles.findIndex(c => c.time === previousFirst))
+      const offset = Math.max(0, indexAtTime(data.candles, previousFirst))
       scale.setVisibleLogicalRange({ from: visible.from + offset, to: visible.to + offset })
     } else if (wasEmpty && count && sectorWeek.value) {
       scale.fitContent()
@@ -770,7 +772,7 @@ export function useMarketChart(container, paperSnapshot, automationLedger, autom
 
   function pin(time) {
     gestures?.stop()
-    const index = candles.value.findIndex(c => c.time === time)
+    const index = indexAtTime(candles.value, time)
     if (index < 0) return
     selectedTime.value = time
     pinned.value = true
@@ -882,7 +884,7 @@ export function useMarketChart(container, paperSnapshot, automationLedger, autom
     fitChartLabels()
     phoneViewport.addEventListener('change', changeViewport)
     gestures = chartGestures(chart, container.value, volume, () => candles.value.at(-1)?.time,
-      () => ({ pane: strengthPane, scale: strengthScale }), prices, pin)
+      () => ({ pane: strengthPane, scale: strengthScale }), prices, pin, focusTicker)
     timer = setInterval(() => { clock.value = Date.now() }, 1000)
     connect()
     if (!comparison) loadSelections()
@@ -931,6 +933,10 @@ export function useMarketChart(container, paperSnapshot, automationLedger, autom
     }
     await compositeChartOverlays(screenshot, container.value)
     if (!chartVerified.value || revision !== chartRevision.value) throw Error('The chart changed during capture. Try again.')
+    if (timeframe.value === '1w') {
+      const { chart: reviewed, readings } = weeklyCapture(screenshot, visible, coverage.value)
+      return { ...capture, weekly_readings: readings, image: reviewed.toDataURL('image/png') }
+    }
     return { ...capture, image: screenshot.toDataURL('image/png') }
   }
 
@@ -943,7 +949,7 @@ export function useMarketChart(container, paperSnapshot, automationLedger, autom
     latest: computed(() => candles.value.at(-1)),
     lastEnded: computed(() => candles.value.findLast(c => coverage.value[c.time]?.ended)),
     completed: computed(() => chartVerified.value ? Object.values(coverage.value).filter(c => c.ended) : []),
-    hoveredCandle: computed(() => hover.value && candles.value.find(c => c.time === hover.value.time)),
+    hoveredCandle: computed(() => hover.value && candles.value[indexAtTime(candles.value, hover.value.time)]),
     captureVisibleChart, chartVerified, chartPreviewAt, chartSession, chartRevision, changeChartSnapshot,
     askDeskAgent: (question, { includeChart = false, capture = includeChart ? captureVisibleChart : undefined, conversationId, strategy } = {}) =>
       requestDeskAgent(question, capture, conversationId, mode.value, strategy),

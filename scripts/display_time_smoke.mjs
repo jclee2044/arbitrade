@@ -54,9 +54,16 @@ try {
     const ai = width < 700 ? page.getByRole('navigation', { name: 'Mobile workspace' }).getByRole('button', { name: 'AI', exact: true })
       : page.getByRole('tab', { name: 'AI', exact: true })
     await ai.click()
-    const list = page.locator('.watchlist-news-list')
-    const asOf = page.locator('.watchlist-news-frame h2 + time')
-    await list.locator('time').first().waitFor()
+    const preview = page.locator('section.watchlist-news-frame')
+    const previewDate = preview.locator('header time')
+    await previewDate.waitFor()
+    assert.equal(await previewDate.innerText(), 'As of today at 4:02 p.m.')
+    assert.deepEqual(await preview.locator('li time').allTextContents(), rows.slice(0, 5).map(row => row[1]))
+    await preview.getByRole('button', { name: 'Watchlist news', exact: true }).click()
+    const headlines = page.locator('.watchlist-news-headlines')
+    const list = headlines.locator('.watchlist-news-list')
+    const asOf = headlines.locator('header time')
+    await asOf.waitFor()
     assert.equal(await asOf.innerText(), 'As of today at 4:02 p.m.')
     assert.deepEqual(await list.locator('time').allTextContents(), rows.map(row => row[1]))
     assert.deepEqual(await list.locator('time').evaluateAll(nodes => nodes.map(el => el.dateTime)), rows.map(row => row[0]))
@@ -91,7 +98,7 @@ try {
     }
     assert.deepEqual(errors, [])
     await page.close()
-    console.log(width + 'px: preview, story, source and midnight rollover passed in a Tokyo browser.')
+    console.log(width + 'px: preview, expanded banner, story, source and midnight rollover passed in a Tokyo browser.')
   }
 } finally {
   await browser.close()

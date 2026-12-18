@@ -53,7 +53,7 @@ const Workspace = {
     const paperSnapshot = shallowRef(null)
     const automationLedger = shallowRef(null)
     const automationCandle = ref(null)
-    const m = useMarketChart(chartHost, paperSnapshot, automationLedger, automationCandle)
+    const m = useMarketChart(chartHost, paperSnapshot, automationLedger, automationCandle, undefined, selectTicker)
     // Give the first chart priority over the two ledger reads. A disconnected
     // chart must still allow the user to inspect their account and automation.
     const paperReady = ref(false)
@@ -239,6 +239,10 @@ const Workspace = {
       if (mobile.value) desk.value?.scrollTo({ top: scrollTop })
       else window.scrollTo({ top: 0 })
     }
+    function selectTicker(field = tickerField.value) {
+      field?.focus()
+      field?.select()
+    }
     async function focusTickerShortcut(event) {
       if (event.key === 'Escape' && mobile.value && sheetOpen.value) {
         sheets.close()
@@ -252,9 +256,33 @@ const Workspace = {
 
       event.preventDefault()
       if (tool.value !== 'chart' || mobile.value || reportOpen.value) await navigate('chart')
-      const field = chartWorkspace.value?.activeTicker() ?? tickerField.value
-      field?.focus()
-      field?.select()
+      selectTicker(chartWorkspace.value?.activeTicker())
+    }
+    const tickerTouchEvents = ['touchstart', 'touchmove', 'touchend', 'touchcancel']
+    let tickerTouch
+    function dismissTickerOnTouch(event) {
+      const field = tickerField.value
+      if (event.type === 'touchstart') {
+        tickerTouch = mobile.value && field && document.activeElement === field &&
+          !field.contains(event.target) && event.touches.length === 1
+          ? { field, contact: event.touches[0], time: event.timeStamp } : null
+        return
+      }
+      if (!tickerTouch) return
+      const start = tickerTouch
+      const touch = event.changedTouches[0]
+      if (event.type === 'touchcancel' || touch?.identifier !== start.contact.identifier ||
+          Math.hypot(touch.clientX - start.contact.clientX, touch.clientY - start.contact.clientY) > 12) {
+        tickerTouch = null
+        return
+      }
+      if (event.type !== 'touchend') return
+      tickerTouch = null
+      if (event.touches.length || event.timeStamp - start.time > 450 || field !== start.field) return
+      // Let the chart and the tapped control finish handling the touch first.
+      setTimeout(() => {
+        if (document.activeElement === field) field.blur()
+      }, 0)
     }
     // Cancel browser magnification while letting the plot handle the same input.
     const pinchEvents = ['wheel', 'gesturestart', 'gesturechange', 'gestureend']
@@ -264,6 +292,9 @@ const Workspace = {
     onMounted(() => {
       phoneWidth.addEventListener('change', resizeWorkspace)
       window.addEventListener('keydown', focusTickerShortcut)
+      for (const type of tickerTouchEvents) {
+        document.addEventListener(type, dismissTickerOnTouch, { capture: true, passive: true })
+      }
       for (const type of pinchEvents) {
         window.addEventListener(type, preventPagePinch, { capture: true, passive: false })
       }
@@ -271,6 +302,7 @@ const Workspace = {
     onBeforeUnmount(() => {
       phoneWidth.removeEventListener('change', resizeWorkspace)
       window.removeEventListener('keydown', focusTickerShortcut)
+      for (const type of tickerTouchEvents) document.removeEventListener(type, dismissTickerOnTouch, true)
       for (const type of pinchEvents) window.removeEventListener(type, preventPagePinch, true)
     })
     async function openVoice(id) {
