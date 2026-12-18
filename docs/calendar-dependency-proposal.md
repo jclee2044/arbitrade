@@ -5,7 +5,7 @@ offset changes. `exchange_calendars` 4.13.2 is now installed in backend/.package
 The integration imports successfully and passes real session/calendar tests.
 A missing package in a future environment yields HTTP 503 rather than guessed sessions.
 
-Proposed project-local additions:
+Proposed locally installed additions:
 
 | Package | Version | Purpose |
 | --- | --- | --- |
@@ -16,12 +16,12 @@ Proposed project-local additions:
 
 Official PyPI metadata confirms these versions support Python 3.14. The
 calendar package requires Python >=3.10,<4 and advertises Python 3.14 support.
-Existing project-local numpy 2.5.4, pandas 3.1.1, and tzdata 2026.6 satisfy its
+Existing locally installed numpy 2.5.4, pandas 3.1.1, and tzdata 2026.6 satisfy its
 remaining requirements. The three added dependencies have no extra runtime
 requirements. Use --no-deps to preserve the existing numpy/pandas packages.
 
 After approval create backend/requirements-calendar.txt with the four pins
-above, then run from the project root:
+above, then run from the repository root:
 
 ```bash
 PYTHONPATH=/tmp/arbitrade-pip-26.3.whl /usr/bin/python -m pip install --only-binary=:all: --no-deps --target backend/.packages --cache-dir /tmp/arbitrade-pip-cache --report /tmp/arbitrade-calendar-install.json -r backend/requirements-calendar.txt

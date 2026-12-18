@@ -89,7 +89,7 @@ PYTHONPATH=backend/.packages /usr/bin/python -m scripts.sma_smoke --output /tmp/
 ```
 
 It starts feed-off FastAPI/Vite on 18000/15173, opens system Chromium using the
-existing project Playwright, applies 2/3 through the UI, checks invalid windows,
+existing repository Playwright, applies 2/3 through the UI, checks invalid windows,
 live transport against the same frozen constructed history, HTTP batch output,
 every replay prefix and inspector, the forming candle, final markers, mobile
 layout and a fresh 5m selection. It verifies the separate test database remains

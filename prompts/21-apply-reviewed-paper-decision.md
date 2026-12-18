@@ -23,7 +23,7 @@ strategy, symbol, interval, and candle, including after restart. Stop must
 disable new executions, including any pending model reply. A manual chart
 question by itself creates no order.
 
-In Vue, let the student follow one decision ID from the crossover through the
+In Vue, let the owner follow one decision ID from the crossover through the
 proposal and review to the paper fill or skip and resulting account state.
 Verify against a disposable account with a known starting balance. Use the
 same approved decision twice and compare the expected and observed fill count,

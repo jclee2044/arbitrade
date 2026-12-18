@@ -36,7 +36,7 @@ def verify(output):
             result = subprocess.run(['node','scripts/classroom_smoke.mjs',str(output)], cwd=ROOT, capture_output=True, text=True, timeout=90)
             (output/'browser.log').write_text(result.stderr)
             if result.returncode: raise AssertionError(result.stderr)
-            assert paper_records(state) == before, 'Classroom decisions changed paper ledger'
+            assert paper_records(state) == before, 'Chart image decisions changed paper ledger'
             with closing(sqlite3.connect(state)) as c:
                 rows = c.execute('SELECT id,result_json,png FROM classroom_decisions').fetchall()
                 receipts = [json.loads(r[0]) for r in c.execute('SELECT body FROM classroom_receipts')]

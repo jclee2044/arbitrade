@@ -1,7 +1,7 @@
 # Ask about a frozen chart
 
 
-> This document describes the paper decision API and **Trade → Automation**. Chart Evaluator’s `/assess-chart` skill uses [image-only chart reading](classroom-decisions.md) with long/short/wait. Keys now load from process settings, project-root `.env`, then legacy `backend/.env`.
+> This document describes the paper decision API and **Trade → Automation**. Chart Evaluator’s `/assess-chart` skill uses [image-only chart reading](chart-image-decisions.md) with long/short/wait. Keys now load from process settings, repository-root `.env`, then legacy `backend/.env`.
 Explicit Start/Stop paper automation can now apply approved decisions through a
 separate guarded path; manual questions remain read-only. See
 [paper-automation.md](paper-automation.md) for current execution/dedup rules.
@@ -50,7 +50,7 @@ rationale. A matching answer is not an execution instruction.
 PNG validation bounds bytes/pixels, verifies signature/chunk CRCs, fully inflates
 and decodes RGB/RGBA scanlines, rejects blank images and verifies embedded snapshot
 ID/hash/symbol/interval/cutoff/range against SQLite and the request manifest.
-Errors instruct the student to recapture the matching/readable chart. This binding
+Errors instruct the owner to recapture the matching/readable chart. This binding
 detects accidental swaps; it does not prove arbitrary client-provided pixels are
 a faithful rendering. This is a local application, without capture attestation.
 

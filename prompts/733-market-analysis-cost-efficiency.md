@@ -1,0 +1,1 @@
+I need you to see how you can improve the cost efficiency of the market analysis. Reduce the cost by 60% without sacrificing any of the quality of the results. The summaries can be concise and should be very practical and scannable. Keep the most important information.

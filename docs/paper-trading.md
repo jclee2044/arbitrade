@@ -199,7 +199,7 @@ Use `stop_loss` for a fixed protective price. Omit inactive fields. A paired fix
 
 ## Repeatable browser SmokeTest
 
-Run these modes from the project root to capture the advanced controls and execution-marker fixtures separately. Each mode starts local services, operates the Vue UI in Chromium, reads the disposable ledger, saves evidence and cleans up.
+Run these modes from the repository root to capture the advanced controls and execution-marker fixtures separately. Each mode starts local services, operates the Vue UI in Chromium, reads the disposable ledger, saves evidence and cleans up.
 
 ```bash
 PYTHONPATH=backend/.packages /usr/bin/python -m scripts.multi_ticker_paper_smoke --advanced --output /tmp/arbitrade-advanced-controls

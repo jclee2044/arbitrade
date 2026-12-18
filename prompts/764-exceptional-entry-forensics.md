@@ -1,0 +1,1 @@
+Yeah let's focus on entry quality. Can you look at the 16 exceptional setups and see why 14 of them lost? Compare them against Weinstein’s actual examples and iterate on the entry criteria while keeping his exit strategy the same.

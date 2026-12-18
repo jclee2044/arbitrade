@@ -1,7 +1,7 @@
 # Candle-close decision proposals
 
 
-> This document describes the paper decision API and **Trade → Automation**. The assignment’s main **Decision API** control uses [image-only chart reading](classroom-decisions.md) with long/short/wait. Keys now load from process settings, project-root `.env`, then legacy `backend/.env`.
+> This document describes the paper decision API and **Trade → Automation**. The standalone **Decision API** control uses [image-only chart reading](chart-image-decisions.md) with long/short/wait. Keys now load from process settings, repository-root `.env`, then legacy `backend/.env`.
 Explicit Start/Stop paper automation can now apply approved decisions through a
 separate guarded path; manual questions remain read-only. See
 [paper-automation.md](paper-automation.md) for current execution/dedup rules.
@@ -16,7 +16,7 @@ Review the saved candle/SMA chart, cash, position, decision time and snapshot ID
 or receiving another quote does not change it. Each click creates a new decision.
 The panel never sends a paper order.
 
-The backend loads the project-root `.env`, then legacy `backend/.env`, on startup using
+The backend loads the repository-root `.env`, then legacy `backend/.env`, on startup using
 existing python-dotenv. Set `OPENAI_API_KEY=your_actual_key` in the root `.env`; see
 `.env.example` for placeholders. Restart the backend after saving. Process
 environment variables take precedence. Keep the file private and out of Git;

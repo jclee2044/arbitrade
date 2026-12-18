@@ -141,7 +141,7 @@ trail and deduplicate the original candle. SQLite verifies order and fill
 counts, balance and P&L links, the capture bytes and the other account's
 unchanged balances. The test cleans up its services and disposable storage.
 
-The [wait-policy verification](verification.md#part-43-wait-policy) records
+The [wait-policy verification](verification.md#paper-automation-opening-review-and-timeouts-on-omarchy) records
 the controlled browser and unit tests. Earlier tests and a separate live chat
 observation are in [verification.md](verification.md)
 and screenshots/automation-2026-11-11/report.json. **Provider responses for this

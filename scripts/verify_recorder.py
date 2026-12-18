@@ -17,7 +17,7 @@ def main():
     parser.add_argument('--database', type=Path)
     args = parser.parse_args()
     if args.phase:
-        # Imports follow the normal backend module path from the project root.
+        # Imports follow the normal backend module path from the repository root.
         from backend.observations import ObservationStore
         from backend.yahoo_stream import check_subscription
         if args.database is None:

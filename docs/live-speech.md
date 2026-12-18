@@ -129,7 +129,7 @@ wait decision: analyst wait/reviewer accept/valid;1000cash/zero shares/no record
 trade. End released tracks/peer. This verifies live negotiation/output, **not a
 human microphone/speaker conversation**. Captured provider output and captions
 are in screenshots/voice-live-provider-2026-11-11. The physical Mac check remains
-pending until the student reports what was heard and microphone release.
+pending until the owner reports what was heard and microphone release.
 
 For that hardware check, select valid wait decision ending3332c9, Start voice,
 ask “What did the agents decide for this symbol?” then “What happened to the

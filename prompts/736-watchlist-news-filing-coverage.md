@@ -1,0 +1,1 @@
+Can you improve how it reads filings and finds the missing sources, then rerun those same four scans? I want over 80% of the headlines on each one, including all the most important ones, for under 5% of the full scan cost. Show me what it still misses and what each refresh costs.

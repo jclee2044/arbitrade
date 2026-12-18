@@ -71,7 +71,7 @@ def prepare(scratch, loops):
         shutil.copy(ROOT / 'scripts' / name, drivers / name)
     shutil.copy(Path(__file__).with_name('watch.mjs'), drivers / 'watch.mjs')
 
-    # Project credentials and proxy settings are unnecessary for these local fixtures.
+    # Arbitrade credentials and proxy settings are unnecessary for these local fixtures.
     env = {k: os.environ[k] for k in ('PATH', 'HOME', 'LANG', 'LC_ALL', 'TZ', 'XDG_RUNTIME_DIR') if k in os.environ}
     env.update(PYTHONDONTWRITEBYTECODE='1', PYTHON_DOTENV_DISABLED='1', ARBITRADE_LIVE_FEED='off',
                PYTHONPATH=os.pathsep.join((str(ROOT), str(ROOT / 'backend/.packages'))),

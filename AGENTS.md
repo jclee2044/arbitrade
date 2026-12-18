@@ -6,7 +6,7 @@
 - Preserve existing work and inspect Git status before making changes. If Git
   reports that this is not a repository, record that fact; do not initialize
   or repair Git without authorization.
-- Show changes for student review before a commit. Do not commit without review.
+- Show changes to the owner for review before committing.
 - Build toward a Python backend, Vue frontend, and FastAPI transport layer.
 - Reuse the confirmed existing Python environment: `/usr/bin/python`.
   Do not create or recreate a virtual environment by default.
@@ -22,8 +22,7 @@
 - Deploy every application change to the existing private Arbitrade dashboard
   on Omarchy. Verify the served release before marking the task complete.
 - Scope each release to the requested changes and preserve unrelated work.
-  Deployment and Git submission are separate. Student review is required before
-  committing.
+  Review and deployment are separate. Obtain the owner’s approval before committing.
 
 ## Prompt and result records
 
@@ -46,7 +45,7 @@ and packages are already available. Reuse the existing Python environment.
 
 For each missing dependency needed for the current task, explain its purpose,
 compatible version, exact command, installation target, and files it will
-change. Obtain student approval before installing software or changing a
+change. Obtain the owner’s approval before installing software or changing a
 dependency manifest or lockfile. Verify compatibility before proposing a
 version. Do not install dependencies merely to finish documentation.
 
@@ -84,8 +83,3 @@ further permission is needed. Record the outcome and any remaining failure.
   Never add the two. Use `scripts.recorded_volume_smoke` for the saved-Yahoo
   SQL/HTTP/WebSocket/chart check; it uses disposable storage and a frozen capture.
   A saved-data pass is not a new live-feed observation or a DB Browser screenshot.
-
-## Handoff
-
-Follow `handoffs/create-handoff.md` to update `handoffs/current.md` at session
-end and to verify the recorded state on resumption.

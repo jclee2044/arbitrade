@@ -1,4 +1,4 @@
-# Class watchlist columns and technology roster
+# Watchlist columns and technology roster
 
 > these should be the ones for "Technology/AI" unless there are ones you would question or recommend moving elsewhere.
 >
@@ -12,7 +12,7 @@
 >
 > we also need to put spy and sgov on there, at the bottom in a dedicated category.
 >
-> here are the columns professor uses for the watchlist: ticker (just the code NOT the name), P ($), delta open, delta prev, Vt/Vt\*, ???
+> here are the columns in the reference watchlist: ticker (just the code NOT the name), P ($), delta open, delta prev, Vt/Vt\*, ???
 > - P means price of one share
 > - avg volume for last 10 days
 >

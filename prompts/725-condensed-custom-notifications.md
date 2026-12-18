@@ -1,0 +1,1 @@
+On the notifications panel, maybe it’s a “Custom” collapsed area with one row per custom notification. Clicking one can expand it to show the exact criteria, but it should be ultra concise and condensed.

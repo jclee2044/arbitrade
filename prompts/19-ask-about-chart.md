@@ -2,13 +2,13 @@
 
 ~~~text
 Read AGENTS.md and find the Vue chart and POST /api/decisions. Add an
-"Ask about chart" button to the dashboard. It should let a student inspect a
+"Ask about chart" button to the dashboard. It should let a owner inspect a
 specific chart, see what the model was asked, and read its answers.
 
 On click, freeze the selected symbol, interval, chart range, and decision
 snapshot at the selected completed candle. Render the candles, volume, and
 indicator lines through that cutoff and capture the chart as a PNG. Show the
-captured chart with its symbol, interval, and cutoff so the student can check
+captured chart with its symbol, interval, and cutoff so the owner can check
 what the model saw even as live updates continue. Use the chart's image export
 when available. Keep the capture limited to the chart.
 

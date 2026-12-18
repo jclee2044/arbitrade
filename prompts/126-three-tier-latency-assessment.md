@@ -1,7 +1,5 @@
 # Three-tier latency assessment
 
-Attachment supplied by the student: November 19 final lecture transcript.
-
 Are you able to implement the architecture that he described for reduced latency?
 
 it would be

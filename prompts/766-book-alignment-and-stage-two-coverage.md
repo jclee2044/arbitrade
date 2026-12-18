@@ -1,0 +1,1 @@
+Why are we still negative for so much of this? I need you to go through Weinstein's strategy again and see if it's actually aligned. We should be getting a much higher win rate. And should be capturing most if not the entirety of the stage two breakouts

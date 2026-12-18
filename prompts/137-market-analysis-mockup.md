@@ -5,6 +5,6 @@
 > Don’t actually code anything, just show me a visual mockup. Weinstein style of how he says about sector analysis Stan Weinstein's Secrets For Profiting in Bull and Bear -- Stan Weinstein -- 1987 -- McGraw-Hill -- 7688210d9429b740556bd8ee8a4e80d3 -- Anna’s Archive
 > Stan Weinstein
 
-The student supplied two references. Photo 1 specifies a dedicated Market
+The owner supplied two references. Photo 1 specifies a dedicated Market
 Analysis page and the market, technology, industry/theme and stock levels.
 Photo 2 shows the book excerpt on the “Forest to the Trees” approach.

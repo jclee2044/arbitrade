@@ -1,0 +1,4 @@
+It's more likely that I wouldn't open a lot of the summaries. So I do want this approach.
+Is the news check really tied to a browser tab? I was thinking it was running separately on the server, although I could also see that not being the best model. Maybe we should have it only eligible to check when a tab is active, such as when my arbitrade PWA is open on my phone, or when I have a tab open on my MacBook. If it's on Omachi, it's very unlikely that I would actually be using that tab. And maybe instead of 15 minutes we can make it two hours with the option to manually refresh. That would be a synchronization icon button in the top right corner of the Watchlist News panel and the top right corner of the blue banner in the Watchlist News page.
+
+Actually, make it every 3 hours. And show me the before and after

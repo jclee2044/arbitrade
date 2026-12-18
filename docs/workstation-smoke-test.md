@@ -1,6 +1,6 @@
 # Offline workstation SmokeTest
 
-From the project root run:
+From the repository root run:
 
 ```bash
 ./scripts/smoke-test
@@ -65,7 +65,7 @@ manual dispatch, then uploads evidence even on failure. Each invocation creates
 a clean account/database. No Yahoo/OpenAI secrets are configured. Local results are recorded in [verification](verification.md). Hosted runs correspond to the versions pushed to GitHub.
 
 Bootstrap steps are reviewable in the workflow. They have **not been executed**
-in this session. Per AGENTS.md, student review/approval of these installation
+in this session. Per AGENTS.md, owner review/approval of these installation
 steps is required before enabling/running the first hosted push workflow:
 
 - Python3.14/Node26.13.0 through setup actions, in ephemeral hosted tool caches.
@@ -91,4 +91,4 @@ voice. Keep `scripts.verify_live`/docs/live-updates.md and earlier live evidence
 in docs/verification.md separate. See docs/chart-questions.md for the recorded
 live model discrepancy and docs/agent-review.md for the later real two-agent
 example. See docs/live-speech.md for synthetic-input provider audio evidence;
-the student's physical Mac microphone/speaker check remains explicitly deferred.
+the owner's physical Mac microphone/speaker check remains explicitly deferred.

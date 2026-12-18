@@ -5,13 +5,13 @@ Read README.md and AGENTS.md. Connect the Python backend to the Yahoo Finance
 stream for one ticker. Use the ticker I specify, or AAPL for the first check.
 
 CHECK
-Inspect the project instructions, dependency files, lockfiles, OS, and active
+Inspect the repository instructions, dependency files, lockfiles, OS, and active
 Python interpreter. In that interpreter, check whether yfinance and its
 WebSocket client are available. Reuse the existing Python environment.
 
 TAKE ACTION
 If a dependency is missing, explain why it is needed, its compatible version,
-the exact installation command and target, and which project files would
+the exact installation command and target, and which repository files would
 change. Wait for my approval before installing or changing dependencies.
 Use the yfinance WebSocket client to subscribe from Python. The subscription
 does not need a Yahoo login. If I choose to create a personal watchlist, I can

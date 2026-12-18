@@ -16,7 +16,7 @@ setup subsequently moved the shared backend to WebSockets 16.1.1 and added
 
 yfinance 1.8.0 and websockets 17.4 are installed in backend/.packages and
 import successfully with PYTHONPATH=backend/.packages. System pip remains absent. The package database has no python-yfinance. Python is
-externally managed. Reuse /usr/bin/python and install into project-local
+externally managed. Reuse /usr/bin/python and install into locally installed
 backend/.packages; no virtual environment or system Python changes are proposed.
 
 | Package/tool | Version | Purpose and compatibility |
@@ -76,5 +76,5 @@ and official PyPI metadata for yfinance, websockets, and pip.
 ## Calendar dependency update
 
 The user approved exchange-calendars 4.13.2 and its three missing dependencies.
-They are installed project-locally; see docs/calendar-dependency-proposal.md
+They are installed locally installed; see docs/calendar-dependency-proposal.md
 and backend/requirements-calendar.txt. No dependency proposal is pending.

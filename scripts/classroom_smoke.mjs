@@ -90,7 +90,7 @@ try {
  assert.equal((await noEntry.json()).leader,null)
  assert.equal((await page.request.post(base+'/api/decisions/compare',{data:{tickers:['AAPL','aapl']}})).status(),422)
  assert.equal((await page.request.post(base+'/api/decisions/screenshot-tickers',{data:{image:'invalid'}})).status(),422)
- checks.push('Classroom research endpoints extract ticker labels with local OCR and rank qualifying entries using completed fixture history')
+ checks.push('Chart research endpoints extract ticker labels with local OCR and rank qualifying entries using completed fixture history')
 
  const phone = await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true,reducedMotion:'reduce'})
  await phone.bringToFront()
@@ -110,7 +110,7 @@ try {
  assert.equal(benchmarks.status,'broadly higher')
  assert.equal(benchmarks.benchmarks.length,4)
  assert.equal(Math.round(benchmarks.benchmarks.find(row=>row.label==='RUT').change_pct),-1)
- checks.push('Classroom market endpoint returns four dated benchmark moves')
+ checks.push('Chart research market endpoint returns four dated benchmark moves')
  assert.deepEqual(errors,[])
  console.log(JSON.stringify({ids,checks}))
 } catch(error){await page.screenshot({path:resolve(output,'failure.png'),fullPage:true}).catch(()=>{});throw error}

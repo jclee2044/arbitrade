@@ -1,6 +1,6 @@
 # Install DB Browser and verify minute volume · November 16, 2026
 
-Student: “yes install it, and look into why the minute volume isn't showing so
+Owner: “yes install it, and look into why the minute volume isn't showing so
 we can verify it for the report.”
 
 Approval covers the previously proposed Omarchy package sqlitebrowser3.13.1-3

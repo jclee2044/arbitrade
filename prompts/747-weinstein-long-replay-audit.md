@@ -1,0 +1,3 @@
+Can you use computer use to use the app, and find at least 15 past instances where the market analysis and chatbot(s) definitely should have recommended to go long according to Weinstein, and see what a market analysis at that time would have actually recommended and what its explanation/rationalization was? Also report the actual outcome after that point, such as “3.8x over the next 42 days.” Take advantage of bullish areas where multiple tickers met the criteria so as not to needlessly run an excess of market analyses. Also examine the chatbot recommendations as well to ensure faithfulness to the strategy and consistency among different parts of the app.
+
+Use Playwright and Chromium

@@ -1,0 +1,1 @@
+it's not just about the win rate, but also capturing the largest possible profit as well. getting as much of the best trades (like that MU one) as possible, but using weinstein's (actual) strategy for entry and exit to reduce risk and systematize it

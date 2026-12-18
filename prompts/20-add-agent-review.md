@@ -2,7 +2,7 @@
 
 ~~~text
 Read AGENTS.md and trace one request through POST /api/decisions. Extend that
-endpoint so a student can inspect how a proposal passed or failed review.
+endpoint so a owner can inspect how a proposal passed or failed review.
 Reuse its provider client, response format, and SQLite decision record.
 
 Give the analyst and reviewer separate instructions and separate model calls.

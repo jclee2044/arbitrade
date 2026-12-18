@@ -8,7 +8,7 @@ same one-minute data on request. Keep the chosen timeframe in the request
 and the same six fields in each returned candle.
 
 Group minutes by their timestamps. For stocks, use the exchange's regular
-trading session unless the project specifies another session. Align intraday
+trading session unless the repository specifies another session. Align intraday
 groups to the session open. A daily candle covers one trading session and is
 timestamped at its open in UTC. Follow the exchange calendar for early closes
 and time changes. Keep each session's minutes together, including when a gap

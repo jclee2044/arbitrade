@@ -1,6 +1,6 @@
 # Swing trading chart-review knowledge base
 
-Search 33 attributed lessons from 20 distinct TheOneLanceB videos. The full [source index](#video-index) identifies each video and the material used. From the project root, run:
+Search 33 attributed lessons from 20 distinct TheOneLanceB videos. The full [source index](#video-index) identifies each video and the material used. From the repository root, run:
 
 ```sh
 /usr/bin/python -m scripts.swing_knowledge "short breakdown"
@@ -34,7 +34,7 @@ This corpus uses public video descriptions, chapter headings, creator articles a
 
 ## Chart review contract
 
-The read-only desk agent’s rule lookup calls topic search. The fuller review packet is available through the CLI and Python function. The controlled SDK test exercises the topic lookup path. The existing classroom Decision API still receives the chart PNG and identifying context only. Its last bar may be forming. It cannot determine an exact ATR, account risk, point-in-time borrow or prior-session history from an unlabeled image. A human-drawn line is evidence of an annotation. Verify the underlying reactions independently. [Existing capture contract](classroom-decisions.md)
+The read-only desk agent’s rule lookup calls topic search. The fuller review packet is available through the CLI and Python function. The controlled SDK test exercises the topic lookup path. The existing classroom Decision API still receives the chart PNG and identifying context only. Its last bar may be forming. It cannot determine an exact ATR, account risk, point-in-time borrow or prior-session history from an unlabeled image. A human-drawn line is evidence of an annotation. Verify the underlying reactions independently. [Existing capture contract](chart-image-decisions.md)
 
 For each review, retain the capture ID, symbol, exchange session, interval, as-of time, last confirmed close, source freshness and the IDs of records retrieved. Describe what is visible and what is obscured. For each candidate, record direction, holding horizon, trigger, contrary evidence, invalidation, and missing inputs. Label numerical measurements by source. Require deterministic OHLCV for comparisons near a threshold. Treat an unverified caption, a creator case study or an unlabeled overlay as insufficient evidence for a precise trading parameter.
 

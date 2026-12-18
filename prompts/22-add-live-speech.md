@@ -2,7 +2,7 @@
 
 ~~~text
 Read README.md and AGENTS.md. Add a two-way voice conversation about one
-selected paper-trading decision. A student should be able to ask what the
+selected paper-trading decision. A owner should be able to ask what the
 agents proposed, hear an answer, and ask a follow-up in the same session.
 
 In Vue, show the selected decision and a Start voice control. On start,

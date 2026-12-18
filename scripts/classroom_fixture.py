@@ -1,4 +1,4 @@
-"""Disposable classroom provider: captures actual outgoing body; never loads keys."""
+"""Disposable chart decision provider: captures actual outgoing body; never loads keys."""
 from contextlib import asynccontextmanager
 from datetime import timedelta
 import json

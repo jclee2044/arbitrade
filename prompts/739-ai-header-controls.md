@@ -1,0 +1,1 @@
+I need you to update the UI of the AI tab. So market analysis and watchlist news have the same arrow in the top right corner, and both of them have a settings gear and a refresh icon button in the top right corner once clicked into the expanded view. Give me a few options of what the refresh button and animation could look like.

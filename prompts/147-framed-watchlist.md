@@ -8,4 +8,4 @@
 >
 > industrials, energy, financials, healthcare (should be written "Healthcare") — these should each have no more than 10 tickers. and they should be ones i have likely heard of.
 >
-> also show me what it would look like to have subtle visible frames behond each section. and for the table you can take more visual inspiration from my professor's app
+> also show me what it would look like to have subtle visible frames behond each section. and for the table you can take more visual inspiration from the reference app

@@ -74,7 +74,7 @@ separate disposable database labeled CONSTRUCTED test_data=true in the UI and
 report. It verifies known volume, a late correction and an exact repeat.
 
 Both commands start new feed-off FastAPI/Vite services on **18000/15173**, launch
-system Chromium with the existing project Playwright dependency, perform two
+system Chromium with the existing repository Playwright dependency, perform two
 replays and compare visible values, test automatic playback and a timeframe
 change, test an empty selection, check unchanged observation/receipt counts,
 write screenshots/report.json and clean up their services/browser. Existing

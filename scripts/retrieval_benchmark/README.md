@@ -1,6 +1,6 @@
 # Retrieval latency benchmark
 
-From the project root, run the same command against each revision with a fresh output directory.
+From the repository root, run the same command against each revision with a fresh output directory.
 
 ```sh
 /usr/bin/python -B -m scripts.retrieval_benchmark.run --output /tmp/arbitrade-retrieval-before
@@ -8,7 +8,7 @@ From the project root, run the same command against each revision with a fresh o
 
 The default runs all three stages with 30 chart iterations. Use `--stages watch`, `--stages chart` or `--stages recorded` for a narrower run. Summaries are written to the output root. Stage directories hold individual samples. The recorded stage also saves its two existing verification screenshots.
 
-The benchmark uses disposable SQLite databases, new Chromium contexts and ephemeral loopback ports. It copies the current frontend source and installed Node dependencies to scratch space, including a separate Vite cache. Yahoo input is constructed or frozen, project dotenv loading is disabled, and the runner discards child service logs. Services stop and temporary storage is removed at exit. Keep machine load and software versions comparable between runs.
+The benchmark uses disposable SQLite databases, new Chromium contexts and ephemeral loopback ports. It copies the current frontend source and installed Node dependencies to scratch space, including a separate Vite cache. Yahoo input is constructed or frozen, repository dotenv loading is disabled, and the runner discards child service logs. Services stop and temporary storage is removed at exit. Keep machine load and software versions comparable between runs.
 
 | Stage | Timed boundary and independent checks |
 | --- | --- |
@@ -24,7 +24,7 @@ The runner writes `fingerprint.json` with Git HEAD and separate SHA-256 digests 
 
 The November 27 driver times first correct paint and server-confirmed chart paint separately. A cached return may already contain the requested older page. The chart samples retain the logical workload, revision acknowledgements, frame boundaries and bytes. Across versions, use the same driver on both source copies. The watchlist driver also records first available and all available prices, update bytes, and waits for the correct price, returns, volume and RVOL.
 
-Additional checks run from the project root with the existing dependencies.
+Additional checks run from the repository root with the existing dependencies.
 
 ```sh
 /usr/bin/python -B -m scripts.retrieval_benchmark.cold --output /tmp/arbitrade-cold-new

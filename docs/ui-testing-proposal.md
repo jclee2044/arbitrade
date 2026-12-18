@@ -12,11 +12,11 @@ plugin's diagnostics found system Chromium but missing OpenAI native messaging
 host and extension on that remote host. This confirms missing extension setup;
 it does not prove the underlying cause of local integrated-browser routing.
 Neither the desktop settings nor the extension/native-host setup was changed.
-The project now uses the separately approved automated testing path below.
+The repository now uses the separately approved automated testing path below.
 
 ## Installed dependency
 
-The student explicitly approved project-scoped test dependencies and browser
+The owner explicitly approved repository-local test dependencies and browser
 binaries, with separate approval required for sudo/system packages. Registry
 metadata confirmed playwright-core 1.65.0 requires Node >=20. Current Node is
 26.13.0, npm 11.20.0 and /usr/bin/python 3.14.8. Installed with:
@@ -40,7 +40,7 @@ PYTHONPATH=backend/.packages /usr/bin/python -m scripts.ui_smoke --output /tmp/a
 ```
 
 The Python launcher starts FastAPI and Vite with a temporary SQLite database.
-The JavaScript driver imports the project-scoped playwright-core, launches a
+The JavaScript driver imports the repository-local playwright-core, launches a
 separate headless Chromium, clicks Check connection, selects all five
 intervals, inspects candles and compares visible time/OHLCV/completion to backend
 snapshots derived from stored observations. It exercises same-minute replacement,

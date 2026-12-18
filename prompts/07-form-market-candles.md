@@ -23,5 +23,5 @@ close 101, and volume 11. Check it before the minute ends and after it ends.
 Deliver the middle observation late and check the final values again. When a
 cumulative volume baseline is unavailable or a session total resets, report
 any volume that cannot be determined as unknown. Record the aggregation rules
-and the expected and observed results in the project documentation.
+and the expected and observed results in the repository documentation.
 ~~~

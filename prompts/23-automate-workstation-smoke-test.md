@@ -1,10 +1,10 @@
 # Prompt 14 · Run the workstation smoke test from one command
 
 ~~~text
-Implement the SmokeTest defined in AGENTS.md. Give the project one documented
+Implement the SmokeTest defined in AGENTS.md. Give the repository one documented
 command that starts FastAPI and Vue, waits until both are ready, opens a real
 browser, performs the checks below, and exits with a failing status when any
-expected result is missing. Use the project's existing browser test tools.
+expected result is missing. Use the repository’s existing browser test tools.
 
 CHECK
 Inspect the test commands, browser tooling, lockfiles, and local runtimes.

@@ -12,7 +12,7 @@ timestamp,open,high,low,close,volume
 2026-11-09T14:30:00Z,100,103,99,102,1200
 2026-11-09T14:31:00Z,102,104,100,101,850
 
-Inspect the project instructions, operating system, frontend manifest,
+Inspect the repository instructions, operating system, frontend manifest,
 lockfile, package manager, and installed packages for lightweight-charts.
 
 TAKE ACTION

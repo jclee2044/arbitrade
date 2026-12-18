@@ -2,7 +2,7 @@
 
 ~~~text
 Read AGENTS.md and inspect the SQLite paper account. Add a profit-and-loss
-(P&L) history that a student can read as a table in Vue. Record a row after
+(P&L) history that a owner can read as a table in Vue. Record a row after
 each fill and when a completed candle supplies a new valuation price for an
 open position. Link each row to the paper account, symbol, event, timestamp,
 and price used. Reprocessing the same event must preserve a single entry.

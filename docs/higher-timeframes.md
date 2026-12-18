@@ -5,7 +5,7 @@ on every request. Supported values are `1m` (default), `5m`, `15m`, `30m`, `1h`,
 It never treats already aggregated bars as minute inputs. No higher-timeframe
 candles are cached or written to SQLite.
 
-Start the backend from the project root with its approved local dependencies:
+Start the backend from the repository root with its approved local dependencies:
 
 ```bash
 PYTHONPATH=backend/.packages /usr/bin/python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
