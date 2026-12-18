@@ -37,10 +37,10 @@ export function pushUnavailable() {
   return ''
 }
 
-export async function alertRequest(url, device, data, signal) {
+export async function alertRequest(url, device, data, signal, method) {
   const headers = { 'X-Alert-Device': device }
   if (data) headers['Content-Type'] = 'application/json'
-  const response = await fetch(url, { method: data ? 'PUT' : 'GET', headers, body: data && JSON.stringify(data),
+  const response = await fetch(url, { method: method ?? (data ? 'PUT' : 'GET'), headers, body: data && JSON.stringify(data),
     cache: 'no-store', signal })
   if (!response.ok) {
     const result = await response.json().catch(() => null)
@@ -69,6 +69,126 @@ function fromRules(rules) {
   return draft
 }
 
+const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 8 })
+const retestEvent = 'arbitrade-retest-changed'
+const phaseLabels = { watching: 'Watching', reclaim: 'Awaiting reclaim', confirmed: 'Confirmed', invalidated: 'Invalidated' }
+const sameRule = (a, b) => ['lower', 'upper', 'floor'].every(key => Number(a[key]) === Number(b[key]))
+  && (a.trigger ?? 'reclaim') === (b.trigger ?? 'reclaim')
+  && (a.volume_policy ?? 'lighter_prior') === (b.volume_policy ?? 'lighter_prior')
+
+export const RetestAction = {
+  props: { proposal: { type: Object, required: true } },
+  setup(props) {
+    const { ticker, frame, rule } = props.proposal
+    const base = '/api/chart-alerts/' + encodeURIComponent(ticker) + '/' + frame
+    const link = '/?' + new URLSearchParams({ 'chart-alert': ticker, interval: frame, 'show-alerts': '1' })
+    const current = ref(null)
+    const error = ref('')
+    const ready = ref(false)
+    const busy = ref(false)
+    let worker, key, device
+    async function prepare() {
+      ready.value = false
+      error.value = ''
+      try {
+        if (!window.isSecureContext) throw Error(pushUnavailable())
+        device = installation()
+        const result = await alertRequest(base, device)
+        current.value = result.custom_rules?.find(item => sameRule(item.rule, rule))
+        key = applicationKey(result.public_key)
+        if (!pushUnavailable()) worker = await registerAlertWorker()
+        ready.value = true
+      } catch (problem) {
+        error.value = problem.message || 'Could not load notification settings.'
+      }
+    }
+    async function enable() {
+      if (busy.value) return
+      error.value = pushUnavailable()
+      if (error.value) return
+      if (!ready.value || !worker) return prepare()
+      busy.value = true
+      try {
+        // subscribe() reuses a matching subscription and retains the iOS tap gesture.
+        const subscription = await worker.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key })
+        const result = await alertRequest(base + '/retest', device, { rule, subscription: subscription.toJSON() })
+        current.value = result.custom_rules?.find(item => sameRule(item.rule, rule))
+        window.dispatchEvent(new CustomEvent(retestEvent, { detail: { ticker, frame } }))
+      } catch (problem) {
+        error.value = pushUnavailable() || problem.message || 'Could not enable this alert.'
+      } finally {
+        busy.value = false
+      }
+    }
+    async function removeSaved() {
+      if (busy.value || !current.value) return
+      busy.value = true
+      error.value = ''
+      try {
+        const result = await alertRequest(base + '/retest/' + current.value.id, device, null, undefined, 'DELETE')
+        current.value = result.custom_rules?.find(item => sameRule(item.rule, rule))
+        window.dispatchEvent(new CustomEvent(retestEvent, { detail: { ticker, frame } }))
+      } catch (problem) {
+        error.value = problem.message || 'Could not remove the saved alert.'
+      } finally {
+        busy.value = false
+      }
+    }
+    function changed(event) {
+      if (!busy.value && event.detail.ticker === ticker && event.detail.frame === frame) prepare()
+    }
+    onMounted(() => {
+      prepare()
+      window.addEventListener(retestEvent, changed)
+    })
+    onBeforeUnmount(() => window.removeEventListener(retestEvent, changed))
+    return () => {
+      const saved = current.value
+      return h('div', { class: 'desk-retest-action' }, [
+        saved && (saved.connected || ['confirmed', 'invalidated'].includes(saved.phase))
+          ? h('span', { role: 'status' }, phaseLabels[saved.phase] + ' · ' + ticker + ' ' + frames[frame])
+          : h('button', { type: 'button', class: 'primary', disabled: busy.value || (!ready.value && !error.value), onClick: enable },
+            busy.value ? 'Enabling…' : !ready.value && error.value ? 'Retry alert setup' : 'Enable retest alert'),
+        saved ? h('button', { type: 'button', class: 'retest-desktop-remove', disabled: busy.value, onClick: removeSaved }, 'Remove saved alert') : null,
+        saved ? h('a', { href: link, class: 'retest-menu-link' }, 'View chart alerts') : null,
+        error.value ? h('p', { role: 'alert' }, error.value) : null,
+      ])
+    }
+  },
+}
+
+function customSection(rules, frame, remove, busy) {
+  return h('details', { class: 'custom-alerts', key: frame }, [
+    h('summary', [h('strong', 'Custom'), h('span', { class: 'custom-count' }, String(rules.length))]),
+    rules.length ? rules.map(({ id, rule, phase, high, connected, comparison, breakout_end }) => {
+      const status = !connected && ['watching', 'reclaim'].includes(phase) ? 'Push expired' : phaseLabels[phase]
+      const zone = money.format(rule.lower) + '–' + money.format(rule.upper)
+      const hold = rule.trigger === 'zone_hold'
+      const label = hold ? 'Zone hold' : rule.trigger === 'next_reclaim' ? 'Next-bar retest' : 'Retest'
+      const timing = rule.trigger === 'next_reclaim' ? 'Next close' : 'Later close'
+      const volume = { lighter_prior: 'Volume < prior bar.', lighter_breakout: 'Volume < breakout bar.' }[rule.volume_policy ?? 'lighter_prior']
+      const target = high ? money.format(Math.max(high, rule.upper)) : 'zone & pullback high'
+      return h('details', { class: 'custom-alert', key: id }, [
+        h('summary', [
+          h('span', { class: 'custom-alert-title' }, [label + ' ', h('b', zone)]),
+          h('span', { class: ['custom-status', phase] }, status),
+        ]),
+        h('dl', [
+          h('dt', 'Pullback'), h('dd', [hold ? 'Touch zone.' : 'Touch zone from above.', volume].filter(Boolean).join(' ')),
+          h('dt', 'Confirm'), h('dd', hold ? 'Same close ≥ ' + money.format(rule.lower) + '.'
+            : timing + ' > ' + target + '. Volume > pullback.'),
+          rule.volume_policy === 'record_breakout' || comparison ? [
+            h('dt', 'Volume'), h('dd', comparison ? 'Vs. breakout: ' + comparison + (breakout_end ? ' (' + breakout_end.slice(0, 10) + ').' : '.')
+              : 'Report vs. breakout, even if unavailable.'),
+          ] : null,
+          h('dt', 'Cancel'), h('dd', 'Close < ' + money.format(rule.floor) + '.'),
+        ]),
+        h('button', { type: 'button', class: 'custom-remove', disabled: busy, onClick: () => remove(id) }, 'Remove alert'),
+      ])
+    }) : h('p', { class: 'custom-empty' }, 'Ask the Orchestrator to create an alert.'),
+  ])
+}
+
 export function useChartAlerts(market, mobile) {
   const open = ref(false)
   const saving = ref(false)
@@ -80,6 +200,7 @@ export function useChartAlerts(market, mobile) {
   const chartFrame = () => Object.hasOwn(alertFrames, market.timeframe) ? market.timeframe : '1d'
   const selectedFrame = ref(chartFrame())
   const activeFrames = ref([])
+  const customRules = ref([])
   const savedRules = new Map()
   const drafts = new Map()
   let edited = new Set()
@@ -109,7 +230,7 @@ export function useChartAlerts(market, mobile) {
   }
 
   function refreshDraft() {
-    const next = fromRules(savedRules.get(selectedFrame.value) ?? [])
+    const next = fromRules(savedRules.get(selectedFrame.value)?.rules ?? [])
     for (const edit of edited) {
       const [kind, field] = edit.split('.')
       next[kind][field] = draft.value[kind][field]
@@ -144,7 +265,8 @@ export function useChartAlerts(market, mobile) {
   }
 
   function rememberRules(result) {
-    savedRules.set(selectedFrame.value, result.rules)
+    customRules.value = result.custom_rules ?? []
+    savedRules.set(selectedFrame.value, result)
     activeFrames.value = (result.active_frames ?? []).filter(frame => Object.hasOwn(alertFrames, frame))
   }
 
@@ -155,6 +277,7 @@ export function useChartAlerts(market, mobile) {
 
   function showFrame(frame) {
     if (selectedFrame.value !== frame) stopReading()
+    customRules.value = savedRules.get(frame)?.custom_rules ?? []
     selectedFrame.value = frame
     const cached = drafts.get(frame)
     edited = cached?.edited ?? new Set()
@@ -273,6 +396,37 @@ export function useChartAlerts(market, mobile) {
     }
   }
 
+  async function removeRetest(id) {
+    if (saving.value) return
+    const url = address()
+    const detail = { ticker: market.symbol, frame: selectedFrame.value }
+    saving.value = true
+    error.value = ''
+    stopReading()
+    try {
+      const result = await alertRequest(url + '/retest/' + id, device, null, undefined, 'DELETE')
+      if (address() === url) rememberRules(result)
+      window.dispatchEvent(new CustomEvent(retestEvent, { detail }))
+    } catch (problem) {
+      if (address() === url) error.value = problem.message
+    } finally {
+      saving.value = false
+    }
+  }
+  function updated(event) {
+    if (event.detail.ticker === market.symbol) {
+      stopReading()
+      readRules()
+    }
+  }
+  let poll
+  watch(open, shown => {
+    clearInterval(poll)
+    if (shown) poll = setInterval(() => {
+      if (!document.hidden && !saving.value && customRules.value.some(rule => ['watching', 'reclaim'].includes(rule.phase))) readRules()
+    }, 20000)
+  })
+
   function outside(event) {
     if (open.value && !root.value?.contains(event.target)) close()
   }
@@ -293,17 +447,22 @@ export function useChartAlerts(market, mobile) {
   })
   watch(() => market.chartVerified, ready => { if (ready) preload() })
   onMounted(() => {
+    window.addEventListener(retestEvent, updated)
     document.addEventListener('pointerdown', outside, true)
     document.addEventListener('keydown', escape, true)
     preload()
     if (readAlertLink()) {
       const url = new URL(location.href)
+      if (mobile.value && url.searchParams.get('show-alerts') === '1') toggle()
+      url.searchParams.delete('show-alerts')
       url.searchParams.delete('chart-alert')
       url.searchParams.delete('interval')
       history.replaceState(history.state, '', url)
     }
   })
   onBeforeUnmount(() => {
+    clearInterval(poll)
+    window.removeEventListener(retestEvent, updated)
     controller?.abort()
     abort?.abort()
     document.removeEventListener('pointerdown', outside, true)
@@ -351,7 +510,7 @@ export function useChartAlerts(market, mobile) {
     h('button', { ref: bell, type: 'button', 'aria-label': 'Chart alerts for ' + market.symbol,
       'aria-expanded': open.value, 'aria-controls': 'chart-alerts-popover',
       class: ['chart-alert-bell', activeFrames.value.length > 0 && 'armed'], onClick: toggle }, icon),
-    open.value ? h('div', { id: 'chart-alerts-popover', class: 'chart-alert-popover', ref: panel, tabindex: -1,
+    open.value ? h('div', { id: 'chart-alerts-popover', class: ['chart-alert-popover', customRules.value.length > 0 && 'has-custom'], ref: panel, tabindex: -1,
       role: 'dialog', 'aria-label': 'Chart alerts' }, [
       h('form', { class: 'chart-alert-form', onSubmit: save }, [
         h('div', { class: 'chart-alert-frames', role: 'group', 'aria-label': 'Alert timeframe' }, [
@@ -366,6 +525,7 @@ export function useChartAlerts(market, mobile) {
         h('fieldset', { disabled: saving.value, 'aria-label': 'Alert rules' }, [
           price('above', 'Closes above'), price('below', 'Closes below'), average(),
         ]),
+        customSection(customRules.value, selectedFrame.value, removeRetest, saving.value),
         error.value ? h('p', { class: 'chart-alert-error', role: 'alert' }, error.value) : null,
         h('button', { class: 'primary chart-alert-save', type: 'submit',
           disabled: saving.value }, saving.value ? 'Saving…' : 'Save alerts'),

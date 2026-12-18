@@ -98,3 +98,41 @@
     }
   }
 }
+.desk-retest-action { display: flex; align-items: center; flex-wrap: wrap; gap: 9px; padding: 5px 2px; font-size: 13px; }
+.desk-retest-action p { flex-basis: 100%; margin: 0; }
+.retest-menu-link { display: none; }
+@media (max-width: 700px) {
+  .desk-retest-action .retest-desktop-remove { display: none; }
+  .retest-menu-link { display: inline; color: #23684e; }
+  .chart-alert-popover.has-custom { width: min(310px, calc(100vw - 28px)); }
+  .custom-alerts { border-top: 1px solid #383a40; }
+  .chart-alert-form .custom-alerts summary {
+    box-sizing: border-box; width: 100%; margin: 0; color: var(--alert-text); -webkit-tap-highlight-color: transparent;
+    display: flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 3px;
+    cursor: pointer; list-style: none; font-size: 13px;
+  }
+  .custom-alerts summary::-webkit-details-marker { display: none; }
+  .custom-alerts summary::after {
+    content: ''; flex: none; width: 6px; height: 6px; margin: 0 4px 0 auto;
+    border-right: 1.5px solid #bdc6c1; border-bottom: 1.5px solid #bdc6c1; transform: rotate(-45deg);
+  }
+  .custom-alerts[open] > summary::after, .custom-alert[open] > summary::after { transform: translateY(-2px) rotate(45deg); }
+  .custom-count { color: var(--alert-muted); font-size: 12px; }
+  .custom-alert { margin: 0 0 3px; padding: 0 6px; border-radius: 4px; background: #292d2c; }
+  .custom-alert[open] { background: #25332e; }
+  .chart-alert-form .custom-alert > summary { font-size: 12px; gap: 4px; font-variant-numeric: tabular-nums; }
+  .custom-alert > summary::after { margin-left: 3px; width: 5px; height: 5px; }
+  .custom-alert-title { min-width: 0; overflow-wrap: anywhere; }
+  .custom-alert-title b { font-weight: 600; }
+  .custom-status { margin-left: auto; white-space: nowrap; font-size: 10px; color: #c4cec8; }
+  .custom-status.reclaim, .custom-status.confirmed { color: #bfe9cf; }
+  .custom-alert dl {
+    display: grid; grid-template-columns: auto 1fr; gap: 4px 9px; margin: 0; padding: 4px 3px;
+    border-top: 1px solid #405247; font-size: 12px; line-height: 1.35;
+  }
+  .custom-alert dt { font-weight: 600; color: #c9d7cf; }
+  .custom-alert dd { margin: 0; }
+  #app .custom-remove { color: #c9d7cf; width: auto; height: 30px; min-height: 30px; padding: 0 3px; font-size: 11px;
+    background: transparent; border: 0; text-decoration: underline; }
+  .custom-empty { margin: 0 3px 8px; font-size: 12px; color: var(--alert-muted); }
+}

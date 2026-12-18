@@ -18,8 +18,9 @@ from pydantic import BaseModel, Field, model_validator
 from typing import Annotated, Literal
 
 from backend.candles import utc_datetime
-from backend.indicators import indicator_rows
+from backend.indicators import prepare_candles, validate_settings
 from backend.market_analysis_models import session_moves
+from backend.retest_alerts import Retest, advance, notice_body
 from backend.timeframes import EASTERN, Frame, TIMEFRAMES, sessions_for_chart
 from backend.watchlist_symbols import ROSTER, valid_chart_symbol
 
@@ -58,6 +59,11 @@ class Rule(BaseModel):
 
 class SaveAlerts(BaseModel):
     rules: list[Rule] = Field(max_length=3)
+    subscription: dict | None = None
+
+
+class ArmRetest(BaseModel):
+    rule: Retest
     subscription: dict | None = None
 
 
@@ -133,26 +139,32 @@ class AlertMarket:
         self.now = now
         self.snapshots = {}
         self.averages = {}
+        self.average_sources = {}
 
     def snapshot(self, frame):
         if frame not in self.snapshots:
             self.snapshots[frame] = self.feed.snapshot(frame, as_of=self.now)
         return self.snapshots[frame]
 
+    def average_source(self, frame):
+        if frame not in self.average_sources:
+            snapshot = self.snapshot(frame)
+            completed = [pair for pair in regular_bars(snapshot) if pair[1]['complete']]
+            bars, statuses = zip(*completed) if completed else ((), ())
+            history = getattr(self.feed, 'history', None)
+            if frame == '1d' and history:
+                calculate = history.daily_averages(dict(snapshot, candles=bars, coverage=statuses))
+            else:
+                calculate = prepare_candles(bars, statuses).rows
+            self.average_sources[frame] = [status['interval_end'] for status in statuses], calculate
+        return self.average_sources[frame]
+
     def average(self, rule):
         frame = rule.average_frame
         key = frame, rule.average, rule.window
         if key not in self.averages:
-            snapshot = self.snapshot(frame)
-            completed = [pair for pair in regular_bars(snapshot) if pair[1]['complete']]
-            bars, statuses = zip(*completed) if completed else ((), ())
-            settings = {'window': rule.window}
-            history = getattr(self.feed, 'history', None)
-            if frame == '1d' and history:
-                rows = history.daily_average(dict(snapshot, candles=bars, coverage=statuses), rule.average, settings)
-            else:
-                rows = indicator_rows(rule.average, bars, statuses, settings)
-            ends = [status['interval_end'] for status in statuses]
+            ends, calculate = self.average_source(frame)
+            rows = calculate(rule.average, validate_settings(rule.average, {'window': rule.window}))
             values = [row['value'] for row in rows]
             self.averages[key] = ends, values
         return self.averages[key]
@@ -234,6 +246,8 @@ class ChartAlerts:
                 );
             """)
             connection.execute('BEGIN IMMEDIATE')
+            if 'progress' not in {row['name'] for row in connection.execute('PRAGMA table_info(chart_alerts)')}:
+                connection.execute('ALTER TABLE chart_alerts ADD COLUMN progress TEXT')
             row = connection.execute('SELECT private FROM push_identity WHERE id=1').fetchone()
             if row is None:
                 private = ec.generate_private_key(ec.SECP256R1())
@@ -251,13 +265,17 @@ class ChartAlerts:
 
     def read(self, device, symbol, frame):
         with self.connection() as connection:
-            rows = connection.execute(f'SELECT id, frame, settings, fired FROM {SUPPORTED_ALERTS} WHERE device=? AND symbol=?',
+            rows = connection.execute(f'SELECT id, frame, kind, settings, fired, progress, d.subscription IS NOT NULL AS connected '
+                                      f'FROM {SUPPORTED_ALERTS} JOIN alert_devices d USING(device) WHERE device=? AND symbol=? ORDER BY id',
                                       (device, symbol)).fetchall()
-        active = {row['frame'] for row in rows if row['fired'] is None}
-        return dict(public_key=self.push.public_key,
+        active = {row['frame'] for row in rows if row['fired'] is None and row['connected']}
+        custom = [dict(id=row['id'], kind='retest', rule=json.loads(row['settings']),
+                       connected=bool(row['connected']), **json.loads(row['progress']))
+                  for row in rows if row['frame'] == frame and row['progress'] is not None]
+        return dict(public_key=self.push.public_key, custom_rules=custom,
                     active_frames=[interval for interval in TIMEFRAMES if interval in active],
                     rules=[dict(json.loads(row['settings']), id=row['id'], fired=bool(row['fired']))
-                           for row in rows if row['frame'] == frame])
+                           for row in rows if row['frame'] == frame and row['progress'] is None])
 
     def save(self, device, symbol, frame, request, now):
         subscription = validate_subscription(request.subscription) if request.subscription is not None else None
@@ -271,8 +289,8 @@ class ChartAlerts:
             existing = connection.execute('SELECT subscription FROM alert_devices WHERE device=?', (device,)).fetchone()
             if request.rules and (not existing or existing['subscription'] is None):
                 raise ValueError('Enable notifications on this device to save alerts')
-            rows = connection.execute('SELECT id, kind, settings, fired FROM chart_alerts WHERE device=? AND symbol=? AND frame=?',
-                                      (device, symbol, frame))
+            rows = connection.execute("""SELECT id, kind, settings, fired FROM chart_alerts
+                WHERE device=? AND symbol=? AND frame=? AND progress IS NULL""", (device, symbol, frame))
             old = {row['kind']: row for row in rows}
             for kind in old.keys() - kinds:
                 connection.execute('DELETE FROM chart_alerts WHERE id=?', (old[kind]['id'],))
@@ -285,9 +303,40 @@ class ChartAlerts:
                     connection.execute('DELETE FROM chart_alerts WHERE id=?', (row['id'],))
                 connection.execute('INSERT INTO chart_alerts (device,symbol,frame,kind,settings,armed) VALUES (?,?,?,?,?,?)',
                                    (device, symbol, frame, rule.kind, settings, now.timestamp()))
-            count = connection.execute(f'SELECT COUNT(DISTINCT symbol) FROM {SUPPORTED_ALERTS} WHERE fired IS NULL').fetchone()[0]
-            if count > 24:
-                raise ValueError('The server is already monitoring 24 tickers')
+            self.check_capacity(connection)
+        return self.read(device, symbol, frame)
+
+    @staticmethod
+    def check_capacity(connection):
+        count = connection.execute(f'SELECT COUNT(DISTINCT symbol) FROM {SUPPORTED_ALERTS} WHERE fired IS NULL').fetchone()[0]
+        if count > 24:
+            raise ValueError('The server is already monitoring 24 tickers')
+
+    def arm_retest(self, device, symbol, frame, request, now):
+        rule = request.rule
+        with self.connection() as db, db:
+            db.execute('BEGIN IMMEDIATE')
+            if request.subscription is not None:
+                self.save_device(db, device, validate_subscription(request.subscription))
+            if not db.execute('SELECT 1 FROM alert_devices WHERE device=? AND subscription IS NOT NULL',
+                              (device,)).fetchone():
+                raise ValueError('Enable notifications on this device to start watching')
+            # The original schema has a unique slot per device, symbol, frame and kind.
+            # Canonical decimal levels give each distinct custom rule an idempotent slot.
+            slot = 'retest:' + ':'.join(format(level.normalize(), 'f') for level in (rule.lower, rule.upper, rule.floor))
+            if (rule.trigger, rule.volume_policy) != ('reclaim', 'lighter_prior'):
+                slot += ':' + rule.trigger + ':' + rule.volume_policy
+            db.execute("""INSERT INTO chart_alerts(device,symbol,frame,kind,settings,armed,progress)
+                VALUES (?,?,?,?,?,?,?) ON CONFLICT(device,symbol,frame,kind) DO NOTHING""",
+                       (device, symbol, frame, slot, rule.model_dump_json(exclude_defaults=True), now.timestamp(),
+                        json.dumps(dict(phase='watching'))))
+            self.check_capacity(db)
+        return self.read(device, symbol, frame)
+
+    def remove_retest(self, device, symbol, frame, identifier):
+        with self.connection() as db, db:
+            db.execute("""DELETE FROM chart_alerts WHERE device=? AND symbol=? AND frame=?
+                AND id=? AND progress IS NOT NULL""", (device, symbol, frame, identifier))
         return self.read(device, symbol, frame)
 
     @staticmethod
@@ -363,6 +412,9 @@ class ChartAlerts:
     def evaluate(self, feed, rows, now):
         market = AlertMarket(feed, now)
         for row in rows:
+            if row['progress'] is not None:
+                self.evaluate_retest(market, row, now)
+                continue
             rule = Rule.model_validate_json(row['settings'])
             trigger = market.trigger(row['frame'], rule, row['armed'])
             if trigger is None:
@@ -372,6 +424,26 @@ class ChartAlerts:
             with self.connection() as connection, connection:
                 connection.execute('UPDATE chart_alerts SET fired=?, payload=?, retry=? WHERE id=? AND fired IS NULL',
                                    (ended, json.dumps(payload), now.timestamp(), row['id']))
+
+    def evaluate_retest(self, market, row, now):
+        rule = Retest.model_validate_json(row['settings'])
+        frame = row['frame']
+        state = json.loads(row['progress'])
+        updated = advance(rule, state, regular_bars(market.snapshot(frame)), frame, row['armed'], adjacent)
+        if updated == state:
+            return
+        phase = updated['phase']
+        ended = updated['last'] if phase in ('invalidated', 'confirmed') else None
+        payload = None
+        if phase == 'confirmed':
+            label = 'Retest zone held' if rule.trigger == 'zone_hold' else 'Retest confirmed'
+            payload = json.dumps(dict(title=f"{row['symbol']} · {label}", body=notice_body(rule, updated, frame),
+                tag=f"chart-alert-{row['id']}", url='/?' + urlencode({'chart-alert': row['symbol'], 'interval': frame})))
+        with self.connection() as db, db:
+            db.execute("""UPDATE chart_alerts SET fired=?, progress=?, payload=?, retry=?
+                WHERE id=? AND progress=? AND fired IS NULL""",
+                       (ended, json.dumps(updated), payload, now.timestamp() if payload else None,
+                        row['id'], row['progress']))
 
     def deliver(self, now):
         with self.connection() as connection:
@@ -522,3 +594,18 @@ def save_alerts(request: Request, response: Response, device: Device, symbol: st
         return alerts.save(device, symbol, frame, settings, datetime.now(UTC))
     except ValueError as error:
         raise HTTPException(422, str(error)) from error
+
+
+@router.put('/{symbol}/{frame}/retest')
+def arm_retest(request: Request, response: Response, device: Device, symbol: str, frame: str, settings: ArmRetest):
+    response.headers['Cache-Control'] = 'no-store'
+    try:
+        return alert_route(request, device, symbol, frame).arm_retest(device, symbol, frame, settings, datetime.now(UTC))
+    except ValueError as error:
+        raise HTTPException(422, str(error)) from error
+
+
+@router.delete('/{symbol}/{frame}/retest/{identifier}')
+def remove_retest(request: Request, response: Response, device: Device, symbol: str, frame: str, identifier: int):
+    response.headers['Cache-Control'] = 'no-store'
+    return alert_route(request, device, symbol, frame).remove_retest(device, symbol, frame, identifier)
