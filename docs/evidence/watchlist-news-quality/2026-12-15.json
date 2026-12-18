@@ -1,0 +1,130 @@
+{
+  "as_of": "2026-12-15T11:32:51+00:00",
+  "broad_usd": 0.4225528,
+  "events": [
+    {
+      "event": "Skydive in ChatGPT for Mac",
+      "urls": [
+        "https://openai.com/index/meet-skydive"
+      ],
+      "terms": [
+        "skydive"
+      ],
+      "broad": true
+    },
+    {
+      "event": "Chat and Work are now in one place",
+      "urls": [
+        "https://help.openai.com/en/articles/6825453-chatgpt-release-notes#:~:text=Chat%20and%20Work%20are%20now%20in%20one%20place"
+      ],
+      "terms": [
+        "chat",
+        "work"
+      ],
+      "broad": true
+    },
+    {
+      "event": "Apple reportedly delays two AI-powered Apple Watch features over privacy concerns",
+      "urls": [
+        "https://www.axios.com/newsletters/axios-closer-51742b3c-86f0-49ec-b431-7d8b18d32288"
+      ],
+      "terms": [],
+      "broad": false
+    },
+    {
+      "event": "CoreWeave files 8-K disclosing a material agreement and new financial obligation",
+      "urls": [
+        "https://www.sec.gov/Archives/edgar/data/1769628/000176962826000496/crwv-20261211.htm"
+      ],
+      "terms": [],
+      "broad": true
+    },
+    {
+      "event": "Anthropic moves the Plugins API out of beta",
+      "urls": [
+        "https://platform.claude.com/docs/en/release-notes/overview#december-14-2026"
+      ],
+      "terms": [],
+      "broad": false
+    },
+    {
+      "event": "Johnson & Johnson reports early clinical activity for investigational CALR-targeted therapy in essential thrombocythemia",
+      "urls": [
+        "https://www.jnj.com/media-center/press-releases/johnson-johnson-reports-promising-first-data-for-novel-investigational-calrmut-cd3-t-cell-engaging-antibody-in-essential-thrombocythemia"
+      ],
+      "terms": [],
+      "broad": true
+    },
+    {
+      "event": "Johnson & Johnson announces executive retirements and appoints Joe Wolk vice chairman",
+      "urls": [
+        "https://www.jnj.com/media-center/press-releases/johnson-johnson-announces-executive-committee-retirements-and-appointments"
+      ],
+      "terms": [],
+      "broad": true
+    },
+    {
+      "event": "Johnson & Johnson reports remission data for investigational bleximenib in relapsed or refractory AML",
+      "urls": [
+        "https://www.jnj.com/media-center/press-releases/johnson-johnson-reports-strong-remission-rates-in-relapsed-or-refractory-acute-myeloid-leukemia-with-bleximenib-an-investigational-menin-inhibitor"
+      ],
+      "terms": [],
+      "broad": true
+    },
+    {
+      "event": "Johnson & Johnson reports sustained IMAAVY hemoglobin improvements and steroid reduction in wAIHA",
+      "urls": [
+        "https://www.jnj.com/media-center/press-releases/johnson-johnson-announces-imaavy-nipocalimab-aahu-achieved-and-maintained-hemoglobin-improvements-with-a-60-steroid-reduction-through-nearly-one-year-in-warm-autoimmune-hemolytic-anemia"
+      ],
+      "terms": [],
+      "broad": true
+    },
+    {
+      "event": "Johnson & Johnson reports Phase 3 results for TECVAYLI plus TALVEY in multiple myeloma",
+      "urls": [
+        "https://www.jnj.com/media-center/press-releases/johnson-johnson-reports-unprecedented-89-progression-free-survival-and-91-overall-survival-benefit-at-one-year-with-tecvayli-teclistamab-cqyv-plus-talvey-talquetamab-tgvs-versus-standard-of-care"
+      ],
+      "terms": [],
+      "broad": true
+    },
+    {
+      "event": "Johnson & Johnson reports early results for investigational ramantamig combination in multiple myeloma",
+      "urls": [
+        "https://www.jnj.com/media-center/press-releases/johnson-johnson-reports-100-overall-response-rate-with-investigational-trispecific-antibody-ramantamig-in-combination-with-daratumumab-and-lenalidomide-in-newly-diagnosed-multiple-myeloma"
+      ],
+      "terms": [],
+      "broad": true
+    },
+    {
+      "event": "Figma releases enterprise outbound IP support and connector discovery",
+      "urls": [
+        "https://www.figma.com/release-notes/"
+      ],
+      "terms": [
+        "outbound ip",
+        "connector"
+      ],
+      "broad": true
+    },
+    {
+      "event": "Supermicro proxy on increasing authorized shares",
+      "urls": [
+        "https://www.sec.gov/Archives/edgar/data/1375365/000137536526000028/smci-20261214.htm"
+      ],
+      "terms": [
+        "authoriz",
+        "shares",
+        "increas"
+      ],
+      "broad": true
+    },
+    {
+      "event": "Johnson & Johnson reports deep and durable responses with DARZALEX FASPRO",
+      "urls": [
+        "https://www.jnj.com/media-center/press-releases/johnson-johnson-reports-deep-durable-responses-with-darzalex-faspro-daratumumab-and-hyaluronidase-fihj-based-quadruplet-regimen-in-newly-diagnosed-multiple-myeloma-after-nearly-seven-years-of-follow-up"
+      ],
+      "terms": [],
+      "broad": true
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "cold": {
+    "as_of": "2026-12-15T11:32:51+00:00",
+    "score": {
+      "broad_found": 12,
+      "broad_total": 12,
+      "pooled_found": 14,
+      "pooled_total": 14,
+      "shown": 14,
+      "missing": []
+    },
+    "openai_receipts": 0,
+    "estimated_usd": 0.0
+  },
+  "deployed": {
+    "as_of": "2026-12-15T12:10:59.953720+00:00",
+    "score": {
+      "broad_found": 12,
+      "broad_total": 12,
+      "pooled_found": 14,
+      "pooled_total": 14,
+      "shown": 14,
+      "missing": []
+    },
+    "openai_receipts": 0,
+    "estimated_usd": 0.0,
+    "editor_skip_logged": true
+  },
+  "reference": "2026-12-15.json"
+}

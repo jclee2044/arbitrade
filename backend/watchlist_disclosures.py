@@ -7,6 +7,7 @@ from threading import Lock
 from time import monotonic, sleep
 
 from backend.company_news import in_window
+from backend.watchlist_public_sources import PROXIES
 from backend.stock_filings import KNOWN_ISSUERS, SEC, stock_filings
 from backend.stock_research_data import ResearchUnavailable, short_text, timestamp
 
@@ -25,7 +26,7 @@ ITEMS = {'1.01': 'material agreement', '1.02': 'termination of a material agreem
          '2.03': 'a new material financial obligation', '2.04': 'a debt acceleration or increase',
          '2.05': 'restructuring or exit costs', '2.06': 'a material impairment', '3.01': 'a listing issue',
          '3.02': 'an unregistered equity sale', '4.01': 'an auditor change', '4.02': 'non-reliance on prior statements or audit reports',
-         '5.02': 'a director or executive change', '8.01': 'another disclosed event'}
+         '5.02': 'a director or executive change', '7.01': 'Regulation FD disclosure', '8.01': 'another disclosed event'}
 
 
 def disclosures(recent, symbol, name, cik, now):
@@ -54,12 +55,16 @@ def disclosures(recent, symbol, name, cik, now):
         resolved = form in REPORTS and any(row[0] == 'NT ' + form and row[2] < accepted for row in entries)
         if form.startswith('NT ') and completed.get(form[3:], accepted) > accepted:
             continue
-        if not (base_form in REPORTS | {'6-K'} or codes or form.startswith('NT ')):
+        if not (base_form in REPORTS | PROXIES | {'6-K'} or codes or form.startswith('NT ')):
             continue
+        material_items = [code for code in codes if code in {'1.01', '1.02', '2.01', '2.03', '2.04'}]
+        material_filing = form in {'8-K', '8-K/A'} and bool(material_items) and not results
         if results:
             title = f'{name} filed financial results with the SEC'
         elif resolved:
             title = f'{name} filed its {form} following a late-filing notice'
+        elif material_filing:
+            title = f"{name} filed {form} disclosing " + ' and '.join(ITEMS[code] for code in material_items[:2])
         else:
             title = f'{name} filed Form {form} with the SEC'
         detail = f'EDGAR accepted Form {form} for {name} at {stamp}.'
@@ -75,6 +80,8 @@ def disclosures(recent, symbol, name, cik, now):
                           publisher='SEC EDGAR', issuer_name=name, tickers=[symbol], trust='primary',
                           filing_form=form, filing_items=codes, mandatory=results or resolved,
                           resolves_delay=resolved))
+        if material_filing:
+            found[-1].update(event_kind='filing_update', issuer_catalyst=True)
     return found
 
 

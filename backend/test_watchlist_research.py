@@ -2,12 +2,14 @@
 
 from datetime import datetime, UTC
 from unittest import TestCase
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from backend.watchlist_disclosures import DisclosureScan, disclosures
-from backend.watchlist_issuer_news import issuer_news, wire_earnings
+from backend.watchlist_issuer_news import cards, issuer_news, wire_earnings
 from backend.watchlist_news import selected_stories
-from backend.watchlist_research import WatchlistResearch, evidence_excerpt, same_filing, source_link, verified_results
+from backend.watchlist_research import WatchlistResearch, evidence_excerpt, quarterly_results_dated, same_filing
+from backend.watchlist_digest import CLOSER, digest_reports
+from backend.watchlist_public_sources import PUBLISHERS, filing_evidence, reporting
 
 NOW = datetime(2026, 12, 10, 2, tzinfo=UTC)
 
@@ -33,19 +35,60 @@ class WatchlistResearchTests(TestCase):
         out = selected_stories(ranked, [report, opinion, *nvidia, *broadcom], NOW)
         self.assertEqual([row['headline'] for row in out], [nvidia[0]['title'], broadcom[0]['title']])
 
-    def test_source_must_be_consulted_trusted_and_recent(self):
-        candidate = dict(tickers=['LAES'], title='SEALSQ signed a development agreement', kind='transaction',
-                         url='https://www.sealsq.com/investors/news/story?utm_source=feed',
-                         event_at='2026-12-09', published_at='2026-12-09', evidence='The agreement was signed on December 9.')
-        consulted = {source_link(candidate['url']), 'https://www.fool.com/story', 'https://www.apple.com/not-sealsq'}
-        invented = dict(candidate, url='https://www.sealsq.com/inventors/a-guess')
-        old = dict(candidate, event_at='2026-11-25')
-        unrelated = dict(candidate, url='https://www.apple.com/not-sealsq')
-        opinion = dict(candidate, url='https://www.fool.com/story')
-        actual = verified_results([invented, old, unrelated, opinion, candidate], consulted, {'LAES'}, NOW)
-        self.assertEqual(len(actual), 1)
-        self.assertEqual(actual[0]['trust'], 'primary')
-        self.assertEqual(actual[0]['url'], 'https://www.sealsq.com/investors/news/story')
+    def test_public_reporting_requires_a_current_publisher_link_and_names_the_stock(self):
+        def item(host, path, title, day):
+            return (f'<item><link>https://{host}/{path}</link><title>{title}</title>'
+                    f'<pubDate>{day} Dec 2026 12:00:00 GMT</pubDate></item>')
+
+        body = '<rss><channel>' + ''.join([item('www.axios.com', 'story', 'Apple announces a launch', 9),
+            item('example.net', 'foreign', 'Apple rose', 9), item('www.axios.com', 'stale', 'Apple agrees', 1),
+            item('www.axios.com', 'unrelated', 'Nintendo shares', 9)]) + '</channel></rss>'
+        rows, tickers = reporting(('AAPL', 'AMD'), NOW, read=lambda url: body if url == PUBLISHERS[0][2] else '<rss/>')
+        self.assertEqual(tickers, {'AAPL'})
+        self.assertEqual([r['url'] for r in rows], ['https://www.axios.com/story'])
+        self.assertNotIn('confirmed_event_at', rows[0])
+        self.assertIsNone(reporting(('AAPL',), NOW, read=lambda _: '<!DOCTYPE rss><rss/>'))
+
+    def test_digest_requires_matching_original_date_url_and_article_text(self):
+        link = 'https://www.axios.com/2026/12/09/acme-launch'
+        issue = CLOSER + '-12345678-1234-1234-1234-123456789abc'
+        lead = 'Acme is launching a satellite.'
+        page = ('"publishedDate":"2026-12-09T22:00:00Z","permalink":"' + issue
+                + f'"<p>{lead} (<a href="{link}">Axios</a>)</p>')
+        source = ('<script type="application/ld+json">{"@type":"NewsArticle","headline":"Acme launch",'
+                  '"datePublished":"2026-12-09T21:00:00Z","url":"' + link + '"}</script><p>' + lead + '</p>')
+        def run(digest, article):
+            return digest_reports({'ACME': {'acme'}}, NOW, {CLOSER: digest, link: article}.__getitem__)
+        row, = run(page, source)
+        self.assertEqual((row['url'], row['corroboration']['url']), (link, issue))
+        self.assertEqual(row['confirmed_event_at'], '2026-12-09T21:00:00Z')
+        for wrong in (source.replace(lead, 'Different event'), source.replace(link, link + 's'),
+                      source.replace('21:00', '23:00'), source.replace('12-09', '11-01')):
+            self.assertEqual(run(page, wrong), [])
+        self.assertEqual(run(page.replace('22:00:00Z', 'bad'), source), [])
+        self.assertEqual(run(page.replace('www.axios.com/2026/', 'example.com/2026/'), source), [])
+
+    def test_capital_evidence_matches_the_exact_primary_document_and_form(self):
+        folder = 'https://www.sec.gov/Archives/edgar/data/123/000000012326000045/'
+        filing = dict(tickers=['AMD'], url=folder + 'proxy.htm', filing_form='PRE 14A', confirmed_event_at=NOW.isoformat())
+        hit = {'_id': '0000000123-26-000045:proxy.htm', '_source': {'form': 'PRE 14A'}}
+        request = Mock(return_value={'hits': {'hits': [hit]}})
+        filings = [filing, dict(filing, url=folder + 'exhibit.htm'), dict(filing, filing_form='DEF 14A'),
+                   dict(filing, tickers=['NVDA'])]
+        rows, tickers = filing_evidence({'AMD'}, NOW, filings, request=request)
+        self.assertEqual([r['url'] for r in rows], [filing['url']])
+        self.assertEqual(tickers, {'AMD'})
+        self.assertIn('increasing authorized common shares', rows[0]['title'])
+        self.assertIn('ciks=0000000123', request.call_args.args[0])
+
+    def test_figma_groups_releases_using_the_per_article_publication_date(self):
+        def article(tag, title, date):
+            return f'<article><time dateTime="{date}"></time><span>{tag}</span><h2>{title}</h2><p>Details</p></article>'
+        page = (article('New release', 'Canvas tools', 'Dec 9, 2026') + article('New release', 'Mobile tools', 'Dec 9, 2026')
+                + article('Webinar', 'Tips and tricks', 'Dec 9, 2026') + article('New release', 'Old tools', 'Nov 5, 2026'))
+        first, old = cards('FIG', 'https://www.figma.com/release-notes/', page)
+        self.assertEqual((first[0], first[3]), ('Figma releases Canvas tools and Mobile tools', '2026-12-09'))
+        self.assertEqual(old[3], '2026-11-05')
 
     def test_verified_exhibit_must_share_original_sec_accession(self):
         filing = 'https://www.sec.gov/Archives/edgar/data/1730168/000173016826000089/avgo-20261209.htm'
@@ -53,6 +96,17 @@ class WatchlistResearchTests(TestCase):
         self.assertTrue(same_filing(filing, exhibit))
         self.assertFalse(same_filing(filing, exhibit.replace('000089', '000090')))
         self.assertFalse(same_filing(filing, exhibit.replace('www.sec.gov', 'example.com')))
+
+    def test_research_quarterly_pdf_requires_a_same_day_issuer_earnings_filing(self):
+        source = dict(url='https://www.cvshealth.com/earnings.pdf', tickers=['CVS'], event_kind='guidance',
+                      title='CVS raises adjusted EPS guidance', description='The third quarter results included an updated outlook.',
+                      confirmed_event_at='2026-12-11')
+        filing = dict(tickers=['CVS'], filing_items=['2.02'], confirmed_event_at='2026-11-04T12:00:00Z')
+        self.assertFalse(quarterly_results_dated(source, [filing]))
+        current = dict(filing, confirmed_event_at='2026-12-11T12:00:00Z')
+        self.assertFalse(quarterly_results_dated(source, [dict(current, tickers=['GE'])]))
+        self.assertFalse(quarterly_results_dated(source, [dict(current, filing_items=['8.01'])]))
+        self.assertTrue(quarterly_results_dated(source, [current]))
 
     def test_evidence_size_limit_preserves_complete_sentences(self):
         text = 'Revenue was $35.4 billion. The detailed outlook followed the quarter end.'
@@ -99,13 +153,13 @@ class WatchlistResearchTests(TestCase):
         service = WatchlistResearch(broad=lambda _: ([], False), filings=lambda _symbols, _now: ([], {'AVGO'}),
                                     issuer=lambda _symbols, _now: ([], set()), search=search,
                                     clock=lambda: clock[0], now=lambda: NOW)
-        self.assertEqual(service.candidates({'AVGO', 'NTDOY'})[1:],
+        self.assertEqual(service.candidates({'AVGO', 'NTDOY'}, starred={'NTDOY'})[1:],
                          (True, dict(watched=2, filings_checked=1, researched=0, issuer_checked=0, unchecked=['NTDOY'])))
-        service.candidates({'AVGO', 'NTDOY'})
+        service.candidates({'AVGO', 'NTDOY'}, starred={'NTDOY'})
         self.assertEqual(len(attempts), 1)
         clock[0] += 181
-        self.assertEqual(service.candidates({'AVGO', 'NTDOY'})[1:],
-                         (False, dict(watched=2, filings_checked=1, researched=1, issuer_checked=0, unchecked=[])))
+        self.assertEqual(service.candidates({'AVGO', 'NTDOY'}, starred={'NTDOY'})[1:],
+                         (True, dict(watched=2, filings_checked=1, researched=1, issuer_checked=0, unchecked=[])))
 
     def test_disclosure_scan_retries_only_missing_issuers_once(self):
         class Filings:

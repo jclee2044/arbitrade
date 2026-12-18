@@ -1,18 +1,21 @@
 """Direct investor-relations checks for watchlist issuers with public feeds."""
 
 from concurrent.futures import ThreadPoolExecutor
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 import re
 from urllib.parse import urljoin, urlsplit
 from urllib.request import Request, build_opener
 from xml.etree import ElementTree
 
 from backend.company_news import in_window
+from backend.watchlist_issuer_archives import archive_news
 from backend.official_ai_news import Publication, download, parse_rss, plain
 from backend.stock_research_data import NoRedirects, ResearchUnavailable, https_link, timestamp
 
-PAGES = {'LAES': ('SEALSQ Investor Relations', 'https://www.sealsq.com/investors/news-releases'),
+PAGES = {'FIG': ('Figma', 'https://www.figma.com/release-notes/'),
+         'LAES': ('SEALSQ Investor Relations', 'https://www.sealsq.com/investors/news-releases'),
          'NTDOY': ('Nintendo Investor Relations', 'https://www.nintendo.co.jp/corporate/common/data/news_en.xml'),
+         'JNJ': ('Johnson & Johnson', 'https://www.jnj.com/rss-feed/all.rss'),
          'TTWO': ('Take-Two Investor Relations', 'https://ir.take2games.com/rss/news-releases.xml')}
 ROUTINE = re.compile(r'\b(?:earnings release schedule|to report financial results|to announce .*results|'
                      r'to participate|will present|conference reminder)\b', re.I)
@@ -77,15 +80,35 @@ def wire_earnings(symbol, name, consulted, now, read=download):
             facts.append(f'GAAP diluted earnings per share were {eps[1]}.')
         if guidance:
             facts.append(f'The company guided to about {guidance[1]} in revenue for the next quarter.')
-        return dict(title=f'{byline[1]} quarterly earnings release', description=' '.join(facts),
+        headline = f'{byline[1]} reports quarterly revenue of {revenue[1]}{change}'
+        if guidance:
+            headline += f' and guides to about {guidance[1]} next quarter'
+        return dict(title=headline, description=' '.join(facts),
                     publisher=f'{byline[1]} via PR Newswire', url=url, tickers=[symbol], trust='primary',
                     published_at=stamp.isoformat(), confirmed_event_at=stamp.isoformat(), issuer_wire=True)
     return None
 
 
 def cards(symbol, url, content):
-    if symbol == 'TTWO':
-        for row in parse_rss(Publication('Take-Two', PAGES[symbol][0], url, 'rss'), content):
+    if symbol == 'FIG':
+        by_day = {}
+        for article in re.findall(r'<article\b[^>]*>.*?</article>', content, re.I | re.S):
+            if not re.search(r'>New release<', article, re.I):
+                continue
+            stamp = re.search(r'<time\b[^>]*datetime="([^"]+)"', article, re.I)
+            title = re.search(r'<h2\b[^>]*>(.*?)</h2>', article, re.I | re.S)
+            detail = re.search(r'<p\b[^>]*>(.*?)</p>', article, re.I | re.S)
+            if stamp and title and detail:
+                try:
+                    day = datetime.strptime(stamp[1], '%b %d, %Y').date().isoformat()
+                except ValueError:
+                    continue
+                by_day.setdefault(day, []).append((plain(title[1], 140), plain(detail[1], 260)))
+        for day, changes in sorted(by_day.items(), reverse=True):
+            yield ('Figma releases ' + ' and '.join(title for title, _ in changes[:2]),
+                   ' '.join(f'{title}. {detail}' for title, detail in changes[:4]), url, day)
+    elif symbol in {'JNJ', 'TTWO'}:
+        for row in parse_rss(Publication(symbol, PAGES[symbol][0], url, 'rss'), content):
             if row:
                 yield row['title'], row['description'], row['url'], row['published_at']
     elif symbol == 'NTDOY':
@@ -105,7 +128,38 @@ def cards(symbol, url, content):
                 yield title[2], detail[1] if detail else '', title[1], released[1]
 
 
-def issuer_news(symbols, now, read=download):
+def read_feed(url):
+    if url == PAGES['FIG'][1]:
+        return download(url, max_bytes=4_000_000)
+    if url == PAGES['JNJ'][1]:
+        # The issuer returns a browser challenge to the default Arbitrade user agent.
+        return download(url, user_agent=None)
+    return download(url)
+
+
+def jnj_event(title, detail):
+    if re.search(r'\b(?:FDA|European Commission)\b.*\bapprov\w+', title, re.I):
+        return 'regulatory'
+    if re.search(r'\bPhase 3\b', detail, re.I) and re.search(r'\b(?:results|reports|meet[st])\b', title, re.I):
+        return 'clinical_results'
+    if (re.search(r'\b(?:reports?|announces?)\b', title, re.I)
+            and re.search(r'\b(?:response rate|hemoglobin improvements?|remission|first data)\b', title, re.I)
+            and re.search(r'\b(?:investigational|Phase [1-4]|patients|clinical|treatment)\b', title + ' ' + detail, re.I)):
+        return 'clinical_results'
+    if (re.search(r'\b(?:executive|chief|chairman|CEO)\b', title, re.I)
+            and re.search(r'\b(?:retirements?|appointments?|resignations?)\b', title, re.I)):
+        return 'leadership'
+    return None
+
+
+def clinical_headline(title):
+    regimen = re.search(r'\bwith ([A-Z][A-Z]+) \([^)]*\) plus ([A-Z][A-Z]+)\b', title)
+    if regimen:
+        return f'Johnson & Johnson reports Phase 3 results for {regimen[1]} plus {regimen[2]}'
+    return title
+
+
+def issuer_news(symbols, now, read=read_feed):
     def read_issuer(symbol):
         name, url = PAGES[symbol]
         try:
@@ -126,15 +180,36 @@ def issuer_news(symbols, now, read=download):
                             detail = plain(meta[1], 450) if meta else ''
                         except ResearchUnavailable:
                             detail = ''
-                    results.append(dict(title=title, description=detail or title,
-                                        url=full, published_at=stamp, confirmed_event_at=stamp,
-                                        publisher=name, tickers=[symbol], trust='primary',
-                                        issuer_deal=bool(DEAL.search(title))))
+                    result = dict(title=title, description=detail or title,
+                                  url=full, published_at=stamp, confirmed_event_at=stamp,
+                                  publisher=name, tickers=[symbol], trust='primary',
+                                  issuer_deal=bool(DEAL.search(title)))
+                    if (re.search(r'\bnamed to .{2,75} for 20\d\d\b', title, re.I)
+                            and re.search(r'\b(?:recognized in|honored by|awards? list)\b', detail, re.I)
+                            and not re.search(r'\b(?:index|board|committee|CEO|officer)\b', title, re.I)):
+                        result['recognition_list'] = True
+                    # A dated, first-party product release or quantified outlook can stand on its own.
+                    if re.search(r'\b(?:to be released on|will be released on) [A-Z][a-z]+ \d{1,2}, 20\d\d\b', title):
+                        result.update(event_kind='product', issuer_catalyst=True)
+                    elif re.search(r'\b(?:expects?|forecasts?|guides? to)\b.{0,45}\brevenue\b.{0,25}\$[\d,.]+', title, re.I):
+                        result.update(event_kind='guidance', issuer_catalyst=True)
+                    if symbol == 'FIG':
+                        result.update(event_kind='product', issuer_catalyst=True)
+                    if symbol == 'JNJ':
+                        if kind := jnj_event(title, detail):
+                            result['event_kind'] = kind
+                            result['issuer_catalyst'] = True
+                            if kind == 'clinical_results':
+                                result['briefing_headline'] = clinical_headline(title)
+                    results.append(result)
             return symbol, results
         except (ResearchUnavailable, ValueError, ElementTree.ParseError):
             return symbol, None
 
     tracked = sorted(symbols & PAGES.keys())
-    with ThreadPoolExecutor(max_workers=3) as pool:
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        additional = pool.submit(archive_news, symbols, now, read)
         results = list(pool.map(read_issuer, tracked))
-    return [row for _, rows in results if rows is not None for row in rows], {symbol for symbol, rows in results if rows is not None}
+        other, checked = additional.result()
+    return ([row for _, rows in results if rows is not None for row in rows] + other,
+            {symbol for symbol, rows in results if rows is not None} | checked)

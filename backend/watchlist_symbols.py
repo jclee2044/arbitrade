@@ -7,6 +7,7 @@ import re
 from backend.listing_names import listing_names
 
 ROSTER = json.loads((Path(__file__).resolve().parents[1] / 'frontend/src/watchlist-roster.json').read_text())
+TECH_AI = frozenset(stock['symbol'] for group in ROSTER['sectors'] if group['label'] == 'Tech/AI' for stock in group['stocks'])
 INDEX_SYMBOLS = frozenset(item['symbol'] for item in ROSTER['market'])
 SECTOR_SYMBOLS = frozenset(item['symbol'] for item in ROSTER['sectors'])
 ROSTER_NAMES = {

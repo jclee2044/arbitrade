@@ -1,0 +1,108 @@
+{
+  "items": [
+    {
+      "headline": "Skydive in ChatGPT for Mac",
+      "sources": [
+        {
+          "url": "https://openai.com/index/meet-skydive"
+        },
+        {
+          "url": "https://help.openai.com/en/articles/6825453-chatgpt-release-notes#:~:text=Skydive%20in%20ChatGPT%20for%20Mac"
+        }
+      ]
+    },
+    {
+      "headline": "Chat and Work are now in one place",
+      "sources": [
+        {
+          "url": "https://help.openai.com/en/articles/6825453-chatgpt-release-notes#:~:text=Chat%20and%20Work%20are%20now%20in%20one%20place"
+        }
+      ]
+    },
+    {
+      "headline": "Super Micro proxy discusses increasing authorized common shares",
+      "sources": [
+        {
+          "url": "https://www.sec.gov/Archives/edgar/data/1375365/000137536526000028/smci-20261214.htm"
+        }
+      ]
+    },
+    {
+      "headline": "CoreWeave files 8-K covering a material agreement and new financial obligation",
+      "sources": [
+        {
+          "url": "https://www.sec.gov/Archives/edgar/data/1769628/000176962826000496/crwv-20261211.htm"
+        }
+      ]
+    },
+    {
+      "headline": "Figma releases Allow Figma's Outbound IP Addresses and Discover connectors in the Community",
+      "sources": [
+        {
+          "url": "https://www.figma.com/release-notes/"
+        }
+      ]
+    },
+    {
+      "headline": "J&J reports first data for investigational CALR-targeting antibody in essential thrombocythemia",
+      "sources": [
+        {
+          "url": "https://www.jnj.com/media-center/press-releases/johnson-johnson-reports-promising-first-data-for-novel-investigational-calrmut-cd3-t-cell-engaging-antibody-in-essential-thrombocythemia"
+        }
+      ]
+    }
+  ],
+  "more_items": [
+    {
+      "headline": "J&J reports Phase 3 TECVAYLI-TALVEY results versus standard of care",
+      "sources": [
+        {
+          "url": "https://www.jnj.com/media-center/press-releases/johnson-johnson-reports-unprecedented-89-progression-free-survival-and-91-overall-survival-benefit-at-one-year-with-tecvayli-teclistamab-cqyv-plus-talvey-talquetamab-tgvs-versus-standard-of-care"
+        }
+      ]
+    },
+    {
+      "headline": "J&J reports remission data for investigational bleximenib in relapsed or refractory AML",
+      "sources": [
+        {
+          "url": "https://www.jnj.com/media-center/press-releases/johnson-johnson-reports-strong-remission-rates-in-relapsed-or-refractory-acute-myeloid-leukemia-with-bleximenib-an-investigational-menin-inhibitor"
+        }
+      ]
+    },
+    {
+      "headline": "J&J reports durable IMAAVY hemoglobin improvements and steroid reduction in warm autoimmune hemolytic anemia",
+      "sources": [
+        {
+          "url": "https://www.jnj.com/media-center/press-releases/johnson-johnson-announces-imaavy-nipocalimab-aahu-achieved-and-maintained-hemoglobin-improvements-with-a-60-steroid-reduction-through-nearly-one-year-in-warm-autoimmune-hemolytic-anemia"
+        }
+      ]
+    },
+    {
+      "headline": "J&J reports durable DARZALEX FASPRO-based quadruplet results in newly diagnosed multiple myeloma",
+      "sources": [
+        {
+          "url": "https://www.jnj.com/media-center/press-releases/johnson-johnson-reports-deep-durable-responses-with-darzalex-faspro-daratumumab-and-hyaluronidase-fihj-based-quadruplet-regimen-in-newly-diagnosed-multiple-myeloma-after-nearly-seven-years-of-follow-up"
+        }
+      ]
+    },
+    {
+      "headline": "J&J reports early results for investigational trispecific antibody ramantamig in multiple myeloma",
+      "sources": [
+        {
+          "url": "https://www.jnj.com/media-center/press-releases/johnson-johnson-reports-100-overall-response-rate-with-investigational-trispecific-antibody-ramantamig-in-combination-with-daratumumab-and-lenalidomide-in-newly-diagnosed-multiple-myeloma"
+        }
+      ]
+    },
+    {
+      "headline": "J&J announces executive committee retirements and appointments",
+      "sources": [
+        {
+          "url": "https://www.jnj.com/media-center/press-releases/johnson-johnson-announces-executive-committee-retirements-and-appointments"
+        },
+        {
+          "url": "https://www.sec.gov/Archives/edgar/data/200406/000020040626000221/jnj-20261214.htm"
+        }
+      ]
+    }
+  ]
+}

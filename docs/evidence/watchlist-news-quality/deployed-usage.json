@@ -1,0 +1,12 @@
+[
+  {
+    "stage": "editor",
+    "outcome": "completed",
+    "model": "gpt-5.6-luna",
+    "service_tier": "default",
+    "input_tokens": 3440,
+    "cached_input_tokens": 0,
+    "output_tokens": 1393,
+    "billable_web_searches": 0
+  }
+]

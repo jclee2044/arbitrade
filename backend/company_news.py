@@ -15,7 +15,7 @@ LABS = {
     'Anthropic': ('anthropic', 'claude'),
 }
 LAB_TICKERS = {'GOOG': 'Google', 'GOOGL': 'Google'}
-WATCHLIST_LABS = {**LAB_TICKERS, 'ANT': 'Anthropic'}
+WATCHLIST_LABS = {**LAB_TICKERS, 'ANT': 'Anthropic', 'AMZN': 'Amazon'}
 WATCHED_CONNECTIONS = {
     'AMZN': ('amazon', 'aws', 'bedrock'), 'MSFT': ('microsoft', 'azure'),
     'GOOG': ('google cloud',), 'GOOGL': ('google cloud',), 'NVDA': ('nvidia',),
@@ -100,7 +100,10 @@ class CompanyNews:
 
     def watchlist_candidates(self, symbols):
         now = self.now()
-        rows, failures = self.official.snapshot(LABS)
+        labs = set(LABS)
+        if 'AMZN' in symbols:
+            labs.add('Amazon')
+        rows, failures = self.official.snapshot(labs, recheck=True)
         official = []
         for row in rows:
             if not in_window(row['published_at'], now - timedelta(hours=72), now):
@@ -110,12 +113,16 @@ class CompanyNews:
                 linked = {ticker for ticker, names in WATCHED_CONNECTIONS.items() if ticker in symbols
                           and any(mentions(row, name) for name in names)}
             linked.update(ticker for ticker in symbols if WATCHLIST_LABS.get(ticker) == row['lab'])
-            if linked:
+            if row['lab'] == 'OpenAI' and row.get('official') and row.get('product_release'):
+                official.append(dict(row, subject='OpenAI', tickers=sorted(linked), confirmed_event_at=row['published_at']))
+            elif linked and row.get('official') and (row.get('model_release') or row.get('platform_release')):
+                official.append(dict(row, tickers=sorted(linked), confirmed_event_at=row['published_at']))
+            elif linked:
                 official.append(dict(row, tickers=sorted(linked)))
         try:
             market, partial = self.massive.watchlist_candidates(symbols)
         except ResearchUnavailable:
-            if failures == len(PUBLICATIONS) and not official:
+            if failures == sum(source.lab in labs for source in PUBLICATIONS) and not official:
                 raise
             market, partial = [], True
         # Official entries retain input space even when syndicated coverage fills the candidate limit.

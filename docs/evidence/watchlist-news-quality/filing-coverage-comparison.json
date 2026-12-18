@@ -1,0 +1,804 @@
+{
+  "method": "Four independent empty databases; original UTC cutoffs and stars. Current public archives, 72-hour event windows. Original source and event wording must both match a displayed headline one-to-one. Original lead-card events and all originally displayed starred-company events are priority. Original journal search charges are estimates. No summaries opened.",
+  "exceptions": {
+    "2026-12-10": "Original itemized OpenAI receipt unavailable. Historical six headlines and detailed citations survive.",
+    "2026-12-13-0654": "Twelve original headlines included the same SEALSQ FY2026 guidance twice. Eleven distinct events.",
+    "2026-12-13-noon": "The original journal recorded twelve shown and eleven distinct identifiable cited events. The remaining slot is unscored. The WM filing was logged twice, and its two source rows alone do not establish two distinct stories.",
+    "2026-12-14": "Seven original displayed citations were reconstructed from the journal. The event for the SEALSQ filing and the Moderna meeting page was cross-checked with the earlier saved details."
+  },
+  "original_reference": "historical-comparison.json",
+  "reference_sha256": "2133b32387d0b432d0396fe9c3e6e496bfeef3e62d0c15cbd571444071f7e93a",
+  "runs": [
+    {
+      "cutoff": "2026-12-10T12:29:24.083662+00:00",
+      "previous_replay_hits": 4,
+      "original_slots": 6,
+      "identifiable": 6,
+      "matched": 6,
+      "priority": 5,
+      "priority_matched": 5,
+      "shown": 14,
+      "broad_usd": null,
+      "refresh_usd": 0.0,
+      "percent_of_broad": null,
+      "receipts": [],
+      "scan_log": [
+        "Watchlist News editor skipped: 14 independently verified headlines",
+        "Watchlist News scan 2026-12-10T12:29:24.083662+00:00 partial=True {\"retrieved\": 300, \"editor\": 0, \"nominated\": 0, \"shown\": 14}"
+      ],
+      "events": [
+        {
+          "event": "SEALSQ signs multiyear semiconductor and technology agreements with Texas Instruments",
+          "source_urls": [
+            "https://www.sealsq.com/investors/news-releases/sealsq-signs-long-term-purchase-license-and-development-agreements-with-texas-instruments",
+            "https://www.sec.gov/Archives/edgar/data/1951222/000121390026128070/ea0314731-6k_sealsq.htm"
+          ],
+          "priority": true,
+          "replay_headline": "SEALSQ Signs Long-Term Purchase, License and Development Agreements with Texas Instruments"
+        },
+        {
+          "event": "Nintendo Switch and Switch 2 launch through Indonesian retailers",
+          "source_urls": [
+            "https://www.nintendo.com/id/release/2026/261210.html"
+          ],
+          "priority": true,
+          "replay_headline": "Nintendo Switch and Nintendo Switch 2 now available at major retailers across Indonesia"
+        },
+        {
+          "event": "Broadcom reports 97% revenue growth and guides to approximately $38.7 billion",
+          "source_urls": [
+            "https://www.sec.gov/Archives/edgar/data/1730168/000173016826000089/avgo-20261209.htm",
+            "https://www.prnewswire.com/news-releases/broadcom-inc-announces-fourth-quarter-and-fiscal-year-2026-financial-results-and-quarterly-dividend-302962491.html",
+            "https://www.sec.gov/Archives/edgar/data/1730168/000173016826000089/avgo-11012026x8kxex99.htm"
+          ],
+          "priority": true,
+          "replay_headline": "Broadcom Inc. reports quarterly revenue of $35.4 billion, up 97% year over year and guides to about $38.7 billion next quarter"
+        },
+        {
+          "event": "Google makes Nano Banana 3 generally available on paid Gemini API tiers",
+          "source_urls": [
+            "https://aistudio.google.com/docs/changelog#12-08-2026",
+            "https://blog.google/innovation-and-ai/models-and-research/google-labs/google-flow-nano-banana-3/",
+            "https://blog.google/innovation-and-ai/models-and-research/gemini-models/nano-banana-3/"
+          ],
+          "priority": true,
+          "replay_headline": "Nano Banana 3 reaches general availability"
+        },
+        {
+          "event": "NVIDIA CORP filed its 10-Q following a late-filing notice",
+          "source_urls": [
+            "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000101/nvda-20261025.htm"
+          ],
+          "priority": true,
+          "replay_headline": "NVIDIA CORP filed its 10-Q following a late-filing notice"
+        },
+        {
+          "event": "Johnson & Johnson issues 2027 guidance and longer-term growth targets",
+          "source_urls": [
+            "https://www.sec.gov/Archives/edgar/data/200406/000020040626000207/a2026ebrpressrelease1282.htm"
+          ],
+          "priority": false,
+          "replay_headline": "Johnson & Johnson issues 2027 guidance for operational sales growth in the range of 5%-6%"
+        }
+      ],
+      "headlines": [
+        {
+          "headline": "SEALSQ Signs Long-Term Purchase, License and Development Agreements with Texas Instruments",
+          "sources": [
+            "https://www.sealsq.com/investors/news-releases/sealsq-signs-long-term-purchase-license-and-development-agreements-with-texas-instruments",
+            "https://www.sec.gov/Archives/edgar/data/1951222/000121390026128070/ea0314731-6k_sealsq.htm"
+          ]
+        },
+        {
+          "headline": "Nintendo Switch and Nintendo Switch 2 now available at major retailers across Indonesia",
+          "sources": [
+            "https://www.nintendo.com/id/release/2026/261210.html"
+          ]
+        },
+        {
+          "headline": "Nano Banana 3 reaches general availability",
+          "sources": [
+            "https://blog.google/innovation-and-ai/models-and-research/gemini-models/nano-banana-3/",
+            "https://aistudio.google.com/docs/changelog#12-08-2026"
+          ]
+        },
+        {
+          "headline": "Shop your ChatGPT Images Designs and Merchandise",
+          "sources": [
+            "https://help.openai.com/en/articles/6825453-chatgpt-release-notes#:~:text=Shop%20your%20ChatGPT%20Images%20Designs%20and%20Merchandise"
+          ]
+        },
+        {
+          "headline": "Connect your lab results and find healthcare appointments in ChatGPT",
+          "sources": [
+            "https://help.openai.com/en/articles/6825453-chatgpt-release-notes#:~:text=Connect%20your%20lab%20results%20and%20find%20healthcare%20appointments%20in%20ChatGPT"
+          ]
+        },
+        {
+          "headline": "Anthropic reports Security center is out of beta",
+          "sources": [
+            "https://platform.claude.com/docs/en/release-notes/overview#december-9-2026:~:text=Security%20center%20is%20out%20of%20beta"
+          ]
+        },
+        {
+          "headline": "Email your dot",
+          "sources": [
+            "https://help.openai.com/en/articles/6825453-chatgpt-release-notes#:~:text=Email%20your%20dot"
+          ]
+        },
+        {
+          "headline": "Broadcom Inc. reports quarterly revenue of $35.4 billion, up 97% year over year and guides to about $38.7 billion next quarter",
+          "sources": [
+            "https://www.sec.gov/Archives/edgar/data/1730168/000173016826000089/avgo-20261209.htm",
+            "https://www.prnewswire.com/news-releases/broadcom-inc-announces-fourth-quarter-and-fiscal-year-2026-financial-results-and-quarterly-dividend-302962491.html"
+          ]
+        },
+        {
+          "headline": "NVIDIA CORP filed its 10-Q following a late-filing notice",
+          "sources": [
+            "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000101/nvda-20261025.htm"
+          ]
+        },
+        {
+          "headline": "Figma releases Prototype with more creative control",
+          "sources": [
+            "https://www.figma.com/release-notes/"
+          ]
+        },
+        {
+          "headline": "Johnson & Johnson issues 2027 guidance for operational sales growth in the range of 5%-6%",
+          "sources": [
+            "https://www.sec.gov/Archives/edgar/data/200406/000020040626000207/jnj-20261208.htm",
+            "https://www.sec.gov/Archives/edgar/data/200406/000020040626000207/a2026ebrpressrelease1282.htm"
+          ]
+        },
+        {
+          "headline": "American Express Introduces AI-Powered Experiences that Make Travel and Dining Discovery More Personal",
+          "sources": [
+            "https://www.americanexpress.com/en-us/newsroom/technology-innovation/amex-app-ai-discovery-tools-travel-dining-resy/"
+          ]
+        },
+        {
+          "headline": "Google introduces Gemini Transcribe 1",
+          "sources": [
+            "https://aistudio.google.com/docs/changelog#12-10-2026:~:text=Gemini%20Transcribe%201%20%28gemini-transcribe-1%29"
+          ]
+        },
+        {
+          "headline": "Google introduces Gemini Transcribe Live 1",
+          "sources": [
+            "https://aistudio.google.com/docs/changelog#12-10-2026:~:text=Gemini%20Transcribe%20Live%201%20%28gemini-transcribe-live-1%29"
+          ]
+        }
+      ],
+      "recall_percent": 100.0,
+      "refresh_usd_without_provider_cache_discount": 0.0,
+      "percent_without_provider_cache_discount": null,
+      "priority_complete": true,
+      "under_five_percent": null,
+      "minimum_original_cost_for_target_usd": 0.0,
+      "source_dates": "Date-only releases can lack an intraday publication time."
+    },
+    {
+      "cutoff": "2026-12-13T11:54:06.693166+00:00",
+      "previous_replay_hits": 7,
+      "original_slots": 12,
+      "identifiable": 11,
+      "matched": 11,
+      "priority": 6,
+      "priority_matched": 6,
+      "shown": 14,
+      "broad_usd": 0.49986616,
+      "refresh_usd": 0.0026274,
+      "percent_of_broad": 0.5256,
+      "receipts": [
+        {
+          "feature": "watchlist_news",
+          "trigger": "watchlist_manual_refresh",
+          "stage": "editor",
+          "model": "gpt-5.6-luna",
+          "outcome": "completed",
+          "http_status": 200,
+          "service_tier": "default",
+          "input_tokens": 3693,
+          "cached_input_tokens": 0,
+          "output_tokens": 1574,
+          "billable_web_searches": 0,
+          "web_search_calls": 0
+        }
+      ],
+      "scan_log": [
+        "Watchlist News scan 2026-12-13T11:54:06.693166+00:00 partial=True {\"retrieved\": 295, \"editor\": 15, \"nominated\": 12, \"shown\": 14}"
+      ],
+      "events": [
+        {
+          "event": "SEALSQ receives 1.07 million additional WISeSat.Space shares under price protection",
+          "source_urls": [
+            "https://www.sec.gov/Archives/edgar/data/1951222/000121390026128952/ea0315190-6k_sealsq.htm"
+          ],
+          "priority": true,
+          "replay_headline": "SEALSQ Corp receives 1,073,216 additional WISeSat.Space Holdings Corp. Ordinary Shares"
+        },
+        {
+          "event": "SEALSQ forecasts at least $28.5 million in FY2026 revenue",
+          "source_urls": [
+            "https://www.sealsq.com/investors/news-releases/sealsq-expects-fy2026-revenue-of-at-least-28.5-million-increasing-by-56-as-compared-to-fy2025"
+          ],
+          "priority": true,
+          "replay_headline": "SEALSQ Expects FY2026 Revenue of At Least $28.5 Million Increasing by 56% as Compared to FY2025"
+        },
+        {
+          "event": "Nintendo announces the Duskbloods limited-edition Switch 2",
+          "source_urls": [
+            "https://www.nintendo.co.jp/corporate/release/en/2026/261211.html"
+          ],
+          "priority": true,
+          "replay_headline": "Nintendo Switch 2 The Duskbloods Limited Edition, featuring a special design inspired by The Duskbloods, to be released on March 18, 2027"
+        },
+        {
+          "event": "Nvidia proposes ownership and tracking controls for AI systems supplied to regional clouds",
+          "source_urls": [
+            "https://www.axios.com/2026/12/10/nvidia-jensen-huang-congress-chip-diversion"
+          ],
+          "priority": true,
+          "replay_headline": "Nvidia plans to retain ownership of and track its newest AI systems supplied to regional cloud providers"
+        },
+        {
+          "event": "Google updates SynthID Detector and launches Verify AI API",
+          "source_urls": [
+            "https://blog.google/innovation-and-ai/technology/ai/new-updates-to-synthid-detector/"
+          ],
+          "priority": true,
+          "replay_headline": "Google updates SynthID Detector to check C2PA Content Credentials and launches the Verify AI API"
+        },
+        {
+          "event": "J&J reports durable DARZALEX FASPRO results for newly diagnosed myeloma",
+          "source_urls": [
+            "https://www.jnj.com/media-center/press-releases/johnson-johnson-reports-deep-durable-responses-with-darzalex-faspro-daratumumab-and-hyaluronidase-fihj-based-quadruplet-regimen-in-newly-diagnosed-multiple-myeloma-after-nearly-seven-years-of-follow-up"
+          ],
+          "priority": true,
+          "replay_headline": "Johnson & Johnson reports deep, durable responses with DARZALEX FASPRO (daratumumab and hyaluronidase-fihj)-based quadruplet regimen in newly diagnosed multiple myeloma after nearly seven years of follow up"
+        },
+        {
+          "event": "J&J reports Phase 3 TECVAYLI plus TALVEY results",
+          "source_urls": [
+            "https://www.jnj.com/media-center/press-releases/johnson-johnson-reports-unprecedented-89-progression-free-survival-and-91-overall-survival-benefit-at-one-year-with-tecvayli-teclistamab-cqyv-plus-talvey-talquetamab-tgvs-versus-standard-of-care"
+          ],
+          "priority": false,
+          "replay_headline": "Johnson & Johnson reports Phase 3 results for TECVAYLI plus TALVEY"
+        },
+        {
+          "event": "FDA approves J&J’s TALVEY plus DARZALEX FASPRO for earlier-line myeloma",
+          "source_urls": [
+            "https://www.jnj.com/media-center/press-releases/johnson-johnson-receives-fda-approval-for-talvey-talquetamab-tgvs-plus-darzalex-faspro-daratumumab-and-hyaluronidase-fihj-the-first-and-only-gprc5d-targeted-regimen-as-early-as-second-line-relapsed-or-refractory-multiple-myeloma"
+          ],
+          "priority": false,
+          "replay_headline": "Johnson & Johnson receives FDA approval for TALVEY (talquetamab-tgvs) plus DARZALEX FASPRO (daratumumab and hyaluronidase-fihj), the first and only GPRC5D-targeted regimen, as early as second-line relapsed or refractory multiple myeloma"
+        },
+        {
+          "event": "American Express launches its Amex Offers plugin in ChatGPT",
+          "source_urls": [
+            "https://www.americanexpress.com/en-us/newsroom/technology-innovation/amex-offers-chatgpt-integration"
+          ],
+          "priority": false,
+          "replay_headline": "American Express® Launches Amex Offers® Plugin in ChatGPT"
+        },
+        {
+          "event": "Merck receives a positive EU CHMP opinion on LIPFENDRA",
+          "source_urls": [
+            "https://www.merck.com/news/merck-receives-positive-eu-chmp-opinion-for-lipfendra-enlicitide-to-reduce-ldl-c-in-adults-with-primary-hypercholesterolemia-or-mixed-dyslipidemia"
+          ],
+          "priority": false,
+          "replay_headline": "Merck Receives Positive EU CHMP Opinion for LIPFENDRA® (enlicitide) to Reduce LDL-C in Adults With Primary Hypercholesterolemia or Mixed Dyslipidemia"
+        },
+        {
+          "event": "Moderna presents early mRNA-2808 multiple-myeloma trial results",
+          "source_urls": [
+            "https://investors.modernatx.com/scientific-medical-meetings"
+          ],
+          "priority": false,
+          "replay_headline": "Moderna reports initial Phase 1/2 results for mRNA-2808 in relapsed multiple myeloma"
+        }
+      ],
+      "headlines": [
+        {
+          "headline": "SEALSQ Expects FY2026 Revenue of At Least $28.5 Million Increasing by 56% as Compared to FY2025",
+          "sources": [
+            "https://www.sealsq.com/investors/news-releases/sealsq-expects-fy2026-revenue-of-at-least-28.5-million-increasing-by-56-as-compared-to-fy2025"
+          ]
+        },
+        {
+          "headline": "Nintendo Switch 2 The Duskbloods Limited Edition, featuring a special design inspired by The Duskbloods, to be released on March 18, 2027",
+          "sources": [
+            "https://www.nintendo.co.jp/corporate/release/en/2026/261211.html"
+          ]
+        },
+        {
+          "headline": "OpenAI introduces GPT‑6.3 Astra",
+          "sources": [
+            "https://openai.com/index/introducing-gpt-6-3-astra",
+            "https://developers.openai.com/api/docs/changelog#:~:text=GPT-6.3%20Astra%20is%20available%20in%20the%20Responses%20API%20and%20Chat%20Completions%20for%20complex%20coding%2C%20visual%20desi",
+            "https://help.openai.com/en/articles/6825453-chatgpt-release-notes#:~:text=GPT-6.3%20Astra%20in%20ChatGPT"
+          ]
+        },
+        {
+          "headline": "Analyze uploaded audio with GPT-6.3 Astra",
+          "sources": [
+            "https://help.openai.com/en/articles/6825453-chatgpt-release-notes#:~:text=Analyze%20uploaded%20audio%20with%20GPT-6.3%20Astra"
+          ]
+        },
+        {
+          "headline": "Google updates SynthID Detector to check C2PA Content Credentials and launches the Verify AI API",
+          "sources": [
+            "https://blog.google/innovation-and-ai/technology/ai/new-updates-to-synthid-detector/"
+          ]
+        },
+        {
+          "headline": "Nvidia plans to retain ownership of and track its newest AI systems supplied to regional cloud providers",
+          "sources": [
+            "https://www.axios.com/2026/12/10/nvidia-jensen-huang-congress-chip-diversion"
+          ]
+        },
+        {
+          "headline": "Johnson & Johnson receives FDA approval for TALVEY (talquetamab-tgvs) plus DARZALEX FASPRO (daratumumab and hyaluronidase-fihj), the first and only GPRC5D-targeted regimen, as early as second-line relapsed or refractory multiple myeloma",
+          "sources": [
+            "https://www.jnj.com/media-center/press-releases/johnson-johnson-receives-fda-approval-for-talvey-talquetamab-tgvs-plus-darzalex-faspro-daratumumab-and-hyaluronidase-fihj-the-first-and-only-gprc5d-targeted-regimen-as-early-as-second-line-relapsed-or-refractory-multiple-myeloma"
+          ]
+        },
+        {
+          "headline": "Moderna reports initial Phase 1/2 results for mRNA-2808 in relapsed multiple myeloma",
+          "sources": [
+            "https://irp.cdn-website.com/89dd0539/files/uploaded/mRNA-2808-P101+ASH+Oral+Presentation+Final.pdf",
+            "https://investors.modernatx.com/scientific-medical-meetings"
+          ]
+        },
+        {
+          "headline": "Waste Management, Inc. discloses incoming CEO John J. Morris’s annual base salary of $1.375 million",
+          "sources": [
+            "https://www.sec.gov/Archives/edgar/data/823768/000110465926136545/tm2631738d1_8ka.htm"
+          ]
+        },
+        {
+          "headline": "American Express® Launches Amex Offers® Plugin in ChatGPT",
+          "sources": [
+            "https://www.americanexpress.com/en-us/newsroom/technology-innovation/amex-offers-chatgpt-integration/"
+          ]
+        },
+        {
+          "headline": "Merck Receives Positive EU CHMP Opinion for LIPFENDRA® (enlicitide) to Reduce LDL-C in Adults With Primary Hypercholesterolemia or Mixed Dyslipidemia",
+          "sources": [
+            "https://www.merck.com/news/merck-receives-positive-eu-chmp-opinion-for-lipfendra-enlicitide-to-reduce-ldl-c-in-adults-with-primary-hypercholesterolemia-or-mixed-dyslipidemia/"
+          ]
+        },
+        {
+          "headline": "SEALSQ Corp receives 1,073,216 additional WISeSat.Space Holdings Corp. Ordinary Shares",
+          "sources": [
+            "https://www.sec.gov/Archives/edgar/data/1951222/000121390026128952/ea0315190-6k_sealsq.htm"
+          ]
+        },
+        {
+          "headline": "Johnson & Johnson reports deep, durable responses with DARZALEX FASPRO (daratumumab and hyaluronidase-fihj)-based quadruplet regimen in newly diagnosed multiple myeloma after nearly seven years of follow up",
+          "sources": [
+            "https://www.jnj.com/media-center/press-releases/johnson-johnson-reports-deep-durable-responses-with-darzalex-faspro-daratumumab-and-hyaluronidase-fihj-based-quadruplet-regimen-in-newly-diagnosed-multiple-myeloma-after-nearly-seven-years-of-follow-up"
+          ]
+        },
+        {
+          "headline": "Johnson & Johnson reports Phase 3 results for TECVAYLI plus TALVEY",
+          "sources": [
+            "https://www.jnj.com/media-center/press-releases/johnson-johnson-reports-unprecedented-89-progression-free-survival-and-91-overall-survival-benefit-at-one-year-with-tecvayli-teclistamab-cqyv-plus-talvey-talquetamab-tgvs-versus-standard-of-care"
+          ]
+        }
+      ],
+      "recall_percent": 100.0,
+      "refresh_usd_without_provider_cache_discount": 0.0026274,
+      "percent_without_provider_cache_discount": 0.5256,
+      "priority_complete": true,
+      "under_five_percent": true,
+      "minimum_original_cost_for_target_usd": 0.052548,
+      "source_dates": "Date-only releases can lack an intraday publication time."
+    },
+    {
+      "cutoff": "2026-12-13T17:22:35.172144+00:00",
+      "previous_replay_hits": 7,
+      "original_slots": 12,
+      "identifiable": 11,
+      "matched": 11,
+      "priority": 6,
+      "priority_matched": 6,
+      "shown": 14,
+      "broad_usd": 0.55522976,
+      "refresh_usd": 0.0028564,
+      "percent_of_broad": 0.5145,
+      "receipts": [
+        {
+          "feature": "watchlist_news",
+          "trigger": "watchlist_manual_refresh",
+          "stage": "editor",
+          "model": "gpt-5.6-luna",
+          "outcome": "completed",
+          "http_status": 200,
+          "service_tier": "default",
+          "input_tokens": 3968,
+          "cached_input_tokens": 0,
+          "output_tokens": 1719,
+          "billable_web_searches": 0,
+          "web_search_calls": 0
+        }
+      ],
+      "scan_log": [
+        "Watchlist News scan 2026-12-13T17:22:35.172144+00:00 partial=True {\"retrieved\": 272, \"editor\": 16, \"nominated\": 13, \"shown\": 14}"
+      ],
+      "events": [
+        {
+          "event": "SEALSQ receives 1.07 million additional WISeSat.Space shares under price protection",
+          "source_urls": [
+            "https://www.sec.gov/Archives/edgar/data/1951222/000121390026128952/ea0315190-6k_sealsq.htm"
+          ],
+          "priority": true,
+          "replay_headline": "SEALSQ Corp receives 1,073,216 additional WISeSat.Space Holdings Corp. Ordinary Shares"
+        },
+        {
+          "event": "SEALSQ forecasts at least $28.5 million in FY2026 revenue",
+          "source_urls": [
+            "https://www.sealsq.com/investors/news-releases/sealsq-expects-fy2026-revenue-of-at-least-28.5-million-increasing-by-56-as-compared-to-fy2025"
+          ],
+          "priority": true,
+          "replay_headline": "SEALSQ Expects FY2026 Revenue of At Least $28.5 Million Increasing by 56% as Compared to FY2025"
+        },
+        {
+          "event": "Nintendo announces the Duskbloods limited-edition Switch 2",
+          "source_urls": [
+            "https://www.nintendo.co.jp/corporate/release/en/2026/261211.html"
+          ],
+          "priority": true,
+          "replay_headline": "Nintendo to release The Duskbloods Limited Edition for Switch 2 on March 18, 2027"
+        },
+        {
+          "event": "Nvidia proposes ownership and tracking controls for AI systems supplied to regional clouds",
+          "source_urls": [
+            "https://www.axios.com/2026/12/10/nvidia-jensen-huang-congress-chip-diversion"
+          ],
+          "priority": true,
+          "replay_headline": "Nvidia plans to retain ownership of and track its newest AI systems supplied to regional cloud providers"
+        },
+        {
+          "event": "J&J reports durable DARZALEX FASPRO results for newly diagnosed myeloma",
+          "source_urls": [
+            "https://www.jnj.com/media-center/press-releases/johnson-johnson-reports-deep-durable-responses-with-darzalex-faspro-daratumumab-and-hyaluronidase-fihj-based-quadruplet-regimen-in-newly-diagnosed-multiple-myeloma-after-nearly-seven-years-of-follow-up"
+          ],
+          "priority": false,
+          "replay_headline": "Johnson & Johnson reports deep, durable responses with DARZALEX FASPRO (daratumumab and hyaluronidase-fihj)-based quadruplet regimen in newly diagnosed multiple myeloma after nearly seven years of follow up"
+        },
+        {
+          "event": "J&J reports Phase 3 TECVAYLI plus TALVEY results",
+          "source_urls": [
+            "https://www.jnj.com/media-center/press-releases/johnson-johnson-reports-unprecedented-89-progression-free-survival-and-91-overall-survival-benefit-at-one-year-with-tecvayli-teclistamab-cqyv-plus-talvey-talquetamab-tgvs-versus-standard-of-care"
+          ],
+          "priority": false,
+          "replay_headline": "J&J reports Phase 3 results for TECVAYLI plus TALVEY in relapsed multiple myeloma"
+        },
+        {
+          "event": "FDA approves J&J’s TALVEY plus DARZALEX FASPRO for earlier-line myeloma",
+          "source_urls": [
+            "https://www.jnj.com/media-center/press-releases/johnson-johnson-receives-fda-approval-for-talvey-talquetamab-tgvs-plus-darzalex-faspro-daratumumab-and-hyaluronidase-fihj-the-first-and-only-gprc5d-targeted-regimen-as-early-as-second-line-relapsed-or-refractory-multiple-myeloma"
+          ],
+          "priority": true,
+          "replay_headline": "Johnson & Johnson receives FDA approval for TALVEY (talquetamab-tgvs) plus DARZALEX FASPRO (daratumumab and hyaluronidase-fihj), the first and only GPRC5D-targeted regimen, as early as second-line relapsed or refractory multiple myeloma"
+        },
+        {
+          "event": "Merck receives a positive EU CHMP opinion on LIPFENDRA",
+          "source_urls": [
+            "https://www.merck.com/news/merck-receives-positive-eu-chmp-opinion-for-lipfendra-enlicitide-to-reduce-ldl-c-in-adults-with-primary-hypercholesterolemia-or-mixed-dyslipidemia"
+          ],
+          "priority": true,
+          "replay_headline": "Merck receives positive EU CHMP opinion for LIPFENDRA in hypercholesterolemia"
+        },
+        {
+          "event": "Moderna presents early mRNA-2808 multiple-myeloma trial results",
+          "source_urls": [
+            "https://investors.modernatx.com/scientific-medical-meetings"
+          ],
+          "priority": false,
+          "replay_headline": "Moderna reports initial Phase 1/2 results for mRNA-2808 in relapsed multiple myeloma"
+        },
+        {
+          "event": "Waste Management discloses pay for incoming CEO John Morris",
+          "source_urls": [
+            "https://www.sec.gov/Archives/edgar/data/823768/000110465926136545/tm2631738d1_8ka.htm"
+          ],
+          "priority": false,
+          "replay_headline": "Waste Management, Inc. discloses incoming CEO John J. Morris’s annual base salary of $1.375 million"
+        },
+        {
+          "event": "J&J reports sustained IMAAVY hemoglobin improvements and reduced steroid use",
+          "source_urls": [
+            "https://www.jnj.com/media-center/press-releases/johnson-johnson-announces-imaavy-nipocalimab-aahu-achieved-and-maintained-hemoglobin-improvements-with-a-60-steroid-reduction-through-nearly-one-year-in-warm-autoimmune-hemolytic-anemia"
+          ],
+          "priority": false,
+          "replay_headline": "J&J reports sustained hemoglobin improvement and 60% steroid reduction with IMAAVY in wAIHA"
+        }
+      ],
+      "headlines": [
+        {
+          "headline": "SEALSQ Expects FY2026 Revenue of At Least $28.5 Million Increasing by 56% as Compared to FY2025",
+          "sources": [
+            "https://www.sealsq.com/investors/news-releases/sealsq-expects-fy2026-revenue-of-at-least-28.5-million-increasing-by-56-as-compared-to-fy2025"
+          ]
+        },
+        {
+          "headline": "Nintendo to release The Duskbloods Limited Edition for Switch 2 on March 18, 2027",
+          "sources": [
+            "https://www.nintendo.co.jp/corporate/release/en/2026/261211.html"
+          ]
+        },
+        {
+          "headline": "OpenAI introduces GPT‑6.3 Astra",
+          "sources": [
+            "https://openai.com/index/introducing-gpt-6-3-astra",
+            "https://developers.openai.com/api/docs/changelog#:~:text=GPT-6.3%20Astra%20is%20available%20in%20the%20Responses%20API%20and%20Chat%20Completions%20for%20complex%20coding%2C%20visual%20desi",
+            "https://help.openai.com/en/articles/6825453-chatgpt-release-notes#:~:text=GPT-6.3%20Astra%20in%20ChatGPT"
+          ]
+        },
+        {
+          "headline": "Analyze uploaded audio with GPT-6.3 Astra",
+          "sources": [
+            "https://help.openai.com/en/articles/6825453-chatgpt-release-notes#:~:text=Analyze%20uploaded%20audio%20with%20GPT-6.3%20Astra"
+          ]
+        },
+        {
+          "headline": "Nvidia plans to retain ownership of and track its newest AI systems supplied to regional cloud providers",
+          "sources": [
+            "https://www.axios.com/2026/12/10/nvidia-jensen-huang-congress-chip-diversion"
+          ]
+        },
+        {
+          "headline": "Johnson & Johnson receives FDA approval for TALVEY (talquetamab-tgvs) plus DARZALEX FASPRO (daratumumab and hyaluronidase-fihj), the first and only GPRC5D-targeted regimen, as early as second-line relapsed or refractory multiple myeloma",
+          "sources": [
+            "https://www.jnj.com/media-center/press-releases/johnson-johnson-receives-fda-approval-for-talvey-talquetamab-tgvs-plus-darzalex-faspro-daratumumab-and-hyaluronidase-fihj-the-first-and-only-gprc5d-targeted-regimen-as-early-as-second-line-relapsed-or-refractory-multiple-myeloma"
+          ]
+        },
+        {
+          "headline": "Merck receives positive EU CHMP opinion for LIPFENDRA in hypercholesterolemia",
+          "sources": [
+            "https://www.merck.com/news/merck-receives-positive-eu-chmp-opinion-for-lipfendra-enlicitide-to-reduce-ldl-c-in-adults-with-primary-hypercholesterolemia-or-mixed-dyslipidemia/"
+          ]
+        },
+        {
+          "headline": "Moderna reports initial Phase 1/2 results for mRNA-2808 in relapsed multiple myeloma",
+          "sources": [
+            "https://irp.cdn-website.com/89dd0539/files/uploaded/mRNA-2808-P101+ASH+Oral+Presentation+Final.pdf",
+            "https://investors.modernatx.com/scientific-medical-meetings"
+          ]
+        },
+        {
+          "headline": "Waste Management, Inc. discloses incoming CEO John J. Morris’s annual base salary of $1.375 million",
+          "sources": [
+            "https://www.sec.gov/Archives/edgar/data/823768/000110465926136545/tm2631738d1_8ka.htm"
+          ]
+        },
+        {
+          "headline": "American Express® Launches Amex Offers® Plugin in ChatGPT",
+          "sources": [
+            "https://www.americanexpress.com/en-us/newsroom/technology-innovation/amex-offers-chatgpt-integration/"
+          ]
+        },
+        {
+          "headline": "SEALSQ Corp receives 1,073,216 additional WISeSat.Space Holdings Corp. Ordinary Shares",
+          "sources": [
+            "https://www.sec.gov/Archives/edgar/data/1951222/000121390026128952/ea0315190-6k_sealsq.htm"
+          ]
+        },
+        {
+          "headline": "J&J reports Phase 3 results for TECVAYLI plus TALVEY in relapsed multiple myeloma",
+          "sources": [
+            "https://www.jnj.com/media-center/press-releases/johnson-johnson-reports-unprecedented-89-progression-free-survival-and-91-overall-survival-benefit-at-one-year-with-tecvayli-teclistamab-cqyv-plus-talvey-talquetamab-tgvs-versus-standard-of-care"
+          ]
+        },
+        {
+          "headline": "Johnson & Johnson reports deep, durable responses with DARZALEX FASPRO (daratumumab and hyaluronidase-fihj)-based quadruplet regimen in newly diagnosed multiple myeloma after nearly seven years of follow up",
+          "sources": [
+            "https://www.jnj.com/media-center/press-releases/johnson-johnson-reports-deep-durable-responses-with-darzalex-faspro-daratumumab-and-hyaluronidase-fihj-based-quadruplet-regimen-in-newly-diagnosed-multiple-myeloma-after-nearly-seven-years-of-follow-up"
+          ]
+        },
+        {
+          "headline": "J&J reports sustained hemoglobin improvement and 60% steroid reduction with IMAAVY in wAIHA",
+          "sources": [
+            "https://www.jnj.com/media-center/press-releases/johnson-johnson-announces-imaavy-nipocalimab-aahu-achieved-and-maintained-hemoglobin-improvements-with-a-60-steroid-reduction-through-nearly-one-year-in-warm-autoimmune-hemolytic-anemia"
+          ]
+        }
+      ],
+      "recall_percent": 100.0,
+      "refresh_usd_without_provider_cache_discount": 0.0028564,
+      "percent_without_provider_cache_discount": 0.5145,
+      "priority_complete": true,
+      "under_five_percent": true,
+      "minimum_original_cost_for_target_usd": 0.057128,
+      "source_dates": "Date-only releases can lack an intraday publication time."
+    },
+    {
+      "cutoff": "2026-12-14T13:03:09.154970+00:00",
+      "previous_replay_hits": 5,
+      "original_slots": 7,
+      "identifiable": 7,
+      "matched": 7,
+      "priority": 6,
+      "priority_matched": 6,
+      "shown": 14,
+      "broad_usd": 0.53723856,
+      "refresh_usd": 0.0026962,
+      "percent_of_broad": 0.5019,
+      "receipts": [
+        {
+          "feature": "watchlist_news",
+          "trigger": "watchlist_manual_refresh",
+          "stage": "editor",
+          "model": "gpt-5.6-luna",
+          "outcome": "completed",
+          "http_status": 200,
+          "service_tier": "default",
+          "input_tokens": 3353,
+          "cached_input_tokens": 0,
+          "output_tokens": 1688,
+          "billable_web_searches": 0,
+          "web_search_calls": 0
+        }
+      ],
+      "scan_log": [
+        "Watchlist News scan 2026-12-14T13:03:09.154970+00:00 partial=True {\"retrieved\": 246, \"editor\": 12, \"nominated\": 7, \"shown\": 14}"
+      ],
+      "events": [
+        {
+          "event": "SEALSQ receives 1.07 million additional WISeSat.Space shares under price protection",
+          "source_urls": [
+            "https://www.sec.gov/Archives/edgar/data/1951222/000121390026128952/ea0315190-6k_sealsq.htm"
+          ],
+          "priority": true,
+          "replay_headline": "SEALSQ Corp receives 1,073,216 additional WISeSat.Space Holdings Corp. Ordinary Shares"
+        },
+        {
+          "event": "J&J reports durable DARZALEX FASPRO results for newly diagnosed myeloma",
+          "source_urls": [
+            "https://www.jnj.com/media-center/press-releases/johnson-johnson-reports-deep-durable-responses-with-darzalex-faspro-daratumumab-and-hyaluronidase-fihj-based-quadruplet-regimen-in-newly-diagnosed-multiple-myeloma-after-nearly-seven-years-of-follow-up"
+          ],
+          "priority": true,
+          "replay_headline": "J&J reports durable DARZALEX FASPRO-based multiple myeloma responses"
+        },
+        {
+          "event": "J&J reports Phase 3 TECVAYLI plus TALVEY results",
+          "source_urls": [
+            "https://www.jnj.com/media-center/press-releases/johnson-johnson-reports-unprecedented-89-progression-free-survival-and-91-overall-survival-benefit-at-one-year-with-tecvayli-teclistamab-cqyv-plus-talvey-talquetamab-tgvs-versus-standard-of-care"
+          ],
+          "priority": true,
+          "replay_headline": "J&J reports one-year TECVAYLI-TALVEY results versus standard of care"
+        },
+        {
+          "event": "Moderna presents early mRNA-2808 multiple-myeloma trial results",
+          "source_urls": [
+            "https://investors.modernatx.com/scientific-medical-meetings"
+          ],
+          "priority": true,
+          "replay_headline": "Moderna presents Initial Results From a First-In-Human Phase 1/2 Trial of mRNA-2808, a Multiplexed mRNA Therapeutic Encoding BCMA, GPRC5D, and FcRH5-Targeted T-cell Engagers, in Relapsed/Refractory Multiple Myeloma"
+        },
+        {
+          "event": "J&J reports sustained IMAAVY hemoglobin improvements and reduced steroid use",
+          "source_urls": [
+            "https://www.jnj.com/media-center/press-releases/johnson-johnson-announces-imaavy-nipocalimab-aahu-achieved-and-maintained-hemoglobin-improvements-with-a-60-steroid-reduction-through-nearly-one-year-in-warm-autoimmune-hemolytic-anemia"
+          ],
+          "priority": false,
+          "replay_headline": "J&J reports sustained IMAAVY hemoglobin improvements with 60% steroid reduction in wAIHA"
+        },
+        {
+          "event": "J&J reports bleximenib remission data in relapsed or refractory AML",
+          "source_urls": [
+            "https://www.jnj.com/media-center/press-releases/johnson-johnson-reports-strong-remission-rates-in-relapsed-or-refractory-acute-myeloid-leukemia-with-bleximenib-an-investigational-menin-inhibitor"
+          ],
+          "priority": true,
+          "replay_headline": "J&J reports remission results for investigational bleximenib in relapsed/refractory AML"
+        },
+        {
+          "event": "J&J reports early results for the investigational ramantamig combination",
+          "source_urls": [
+            "https://www.jnj.com/media-center/press-releases/johnson-johnson-reports-100-overall-response-rate-with-investigational-trispecific-antibody-ramantamig-in-combination-with-daratumumab-and-lenalidomide-in-newly-diagnosed-multiple-myeloma"
+          ],
+          "priority": true,
+          "replay_headline": "J&J reports 100% response rate for investigational ramantamig combination in newly diagnosed multiple myeloma"
+        }
+      ],
+      "headlines": [
+        {
+          "headline": "SEALSQ Corp receives 1,073,216 additional WISeSat.Space Holdings Corp. Ordinary Shares",
+          "sources": [
+            "https://www.sec.gov/Archives/edgar/data/1951222/000121390026128952/ea0315190-6k_sealsq.htm",
+            "https://www.sec.gov/Archives/edgar/data/1951222/000121390026128714/ea0315207-6k_sealsq.htm"
+          ]
+        },
+        {
+          "headline": "Chat and Work are now in one place",
+          "sources": [
+            "https://help.openai.com/en/articles/6825453-chatgpt-release-notes#:~:text=Chat%20and%20Work%20are%20now%20in%20one%20place"
+          ]
+        },
+        {
+          "headline": "Skydive in ChatGPT for Mac",
+          "sources": [
+            "https://help.openai.com/en/articles/6825453-chatgpt-release-notes#:~:text=Skydive%20in%20ChatGPT%20for%20Mac"
+          ]
+        },
+        {
+          "headline": "Anthropic reports the Plugins API is out of beta",
+          "sources": [
+            "https://platform.claude.com/docs/en/release-notes/overview#december-14-2026:~:text=The%20Plugins%20API%20is%20out%20of%20beta"
+          ]
+        },
+        {
+          "headline": "OpenAI introduces GPT‑6.3 Astra",
+          "sources": [
+            "https://openai.com/index/introducing-gpt-6-3-astra"
+          ]
+        },
+        {
+          "headline": "Figma adds outbound IP allowlisting and Community connector discovery",
+          "sources": [
+            "https://www.figma.com/release-notes/"
+          ]
+        },
+        {
+          "headline": "J&J reports one-year TECVAYLI-TALVEY results versus standard of care",
+          "sources": [
+            "https://www.jnj.com/media-center/press-releases/johnson-johnson-reports-unprecedented-89-progression-free-survival-and-91-overall-survival-benefit-at-one-year-with-tecvayli-teclistamab-cqyv-plus-talvey-talquetamab-tgvs-versus-standard-of-care"
+          ]
+        },
+        {
+          "headline": "Waste Management, Inc. discloses incoming CEO John J. Morris’s annual base salary of $1.375 million",
+          "sources": [
+            "https://www.sec.gov/Archives/edgar/data/823768/000110465926136545/tm2631738d1_8ka.htm"
+          ]
+        },
+        {
+          "headline": "Moderna presents Initial Results From a First-In-Human Phase 1/2 Trial of mRNA-2808, a Multiplexed mRNA Therapeutic Encoding BCMA, GPRC5D, and FcRH5-Targeted T-cell Engagers, in Relapsed/Refractory Multiple Myeloma",
+          "sources": [
+            "https://irp.cdn-website.com/89dd0539/files/uploaded/mRNA-2808-P101+ASH+Oral+Presentation+Final.pdf",
+            "https://investors.modernatx.com/scientific-medical-meetings"
+          ]
+        },
+        {
+          "headline": "J&J reports durable DARZALEX FASPRO-based multiple myeloma responses",
+          "sources": [
+            "https://www.jnj.com/media-center/press-releases/johnson-johnson-reports-deep-durable-responses-with-darzalex-faspro-daratumumab-and-hyaluronidase-fihj-based-quadruplet-regimen-in-newly-diagnosed-multiple-myeloma-after-nearly-seven-years-of-follow-up"
+          ]
+        },
+        {
+          "headline": "J&J reports remission results for investigational bleximenib in relapsed/refractory AML",
+          "sources": [
+            "https://www.jnj.com/media-center/press-releases/johnson-johnson-reports-strong-remission-rates-in-relapsed-or-refractory-acute-myeloid-leukemia-with-bleximenib-an-investigational-menin-inhibitor"
+          ]
+        },
+        {
+          "headline": "J&J reports sustained IMAAVY hemoglobin improvements with 60% steroid reduction in wAIHA",
+          "sources": [
+            "https://www.jnj.com/media-center/press-releases/johnson-johnson-announces-imaavy-nipocalimab-aahu-achieved-and-maintained-hemoglobin-improvements-with-a-60-steroid-reduction-through-nearly-one-year-in-warm-autoimmune-hemolytic-anemia"
+          ]
+        },
+        {
+          "headline": "J&J reports 100% response rate for investigational ramantamig combination in newly diagnosed multiple myeloma",
+          "sources": [
+            "https://www.jnj.com/media-center/press-releases/johnson-johnson-reports-100-overall-response-rate-with-investigational-trispecific-antibody-ramantamig-in-combination-with-daratumumab-and-lenalidomide-in-newly-diagnosed-multiple-myeloma"
+          ]
+        },
+        {
+          "headline": "Johnson & Johnson Announces Executive Committee Retirements and Appointments",
+          "sources": [
+            "https://www.jnj.com/media-center/press-releases/johnson-johnson-announces-executive-committee-retirements-and-appointments"
+          ]
+        }
+      ],
+      "recall_percent": 100.0,
+      "refresh_usd_without_provider_cache_discount": 0.0026962,
+      "percent_without_provider_cache_discount": 0.5019,
+      "priority_complete": true,
+      "under_five_percent": true,
+      "minimum_original_cost_for_target_usd": 0.053924,
+      "source_dates": "Date-only releases can lack an intraday publication time."
+    }
+  ]
+}
