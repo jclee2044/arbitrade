@@ -15,7 +15,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 from backend.decision_research import schedule
 from backend.indicators import INDICATOR_TYPES
 from backend.provider_history import MARKET_ZONE
-from backend.relative_strength import BENCHMARK, BENCHMARK_NAME, prior_weekly_sums_by_label, week
+from backend.relative_strength import BENCHMARK, BENCHMARK_NAME, mansfield_value, prior_weekly_sums_by_label, week
 from backend.timeframes import Frame, TIMEFRAMES
 from backend.watchlist_symbols import valid_chart_symbol
 
@@ -221,8 +221,7 @@ def make_view(request, stock, benchmark, calendar, cutoff):
             for end, bar in displayed:
                 divisor = other.get(end)
                 prior = sums.get(week(datetime.fromtimestamp(end, MARKET_ZONE).date().isoformat()))
-                ratio = bar['close'] / divisor['close'] if divisor and divisor['close'] > 0 else None
-                values.append(100 * (52 * ratio / (prior + ratio) - 1) if ratio and prior else None)
+                values.append(mansfield_value(bar['close'], divisor and divisor['close'], prior))
             pane = 'separate'
         else:
             label = f'{spec.kind.upper().replace("_", " ")} {spec.window} ({frame})'

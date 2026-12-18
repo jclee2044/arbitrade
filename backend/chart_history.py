@@ -17,13 +17,13 @@ def weekly_bars(days, receipt, weeks):
     return rows
 
 
-def weekly_preview(days, receipt, sessions, weeks):
-    if not weeks:
+def candle_preview(days, receipt, sessions, candles):
+    if not candles:
         return []
-    chart_dates = {bar['date'] for bar in weeks}
-    first = next(index for index, session in enumerate(sessions) if session[0] == weeks[0]['date'])
+    chart_dates = {bar['date'] for bar in candles}
+    first = next(index for index, session in enumerate(sessions) if session[0] == candles[0]['date'])
     # Start with enough daily history to calculate the 200-session average at
-    # the first visible weekly close. A missing close restarts both windows.
+    # the first visible close. A missing close restarts both windows.
     usable = (days.get(label) if receipt and receipt >= closed else None
               for label, _, closed in sessions[max(0, first - 199):])
     averages = {}
@@ -39,7 +39,7 @@ def weekly_preview(days, receipt, sessions, weeks):
                                          float(long) if long is not None else None)
 
     preview = []
-    for bar in weeks:
+    for bar in candles:
         short, long = averages.get(bar['date'], (None, None))
         preview.append(dict(time=bar['date'], open=bar['open'], high=bar['high'], low=bar['low'], close=bar['close'],
                             sma50=short, sma200=long, volume=bar.get('volume')))

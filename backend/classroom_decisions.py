@@ -15,6 +15,8 @@ from backend.chart_freshness import CLOSED_CHART_GUIDANCE, closed_chart_status
 from backend.daily_strategy import RULES, VERSION, capture_facts
 from backend.decision_provider import MODEL, OpenAIDecisions, ProviderFailure
 from backend.market_analysis_guidance import CHART_INSTRUCTIONS, directional_wait_reason
+from backend.report_image_retention import CAPTURE_STAMP, image_deadline
+from backend.weekly_capture import WeeklyReadings
 from backend.timeframes import Frame
 from backend.trading_guidance import TRADING_GUIDANCE
 
@@ -35,6 +37,7 @@ class ChartCapture(BaseModel):
     is_stale: bool
     data_mode: Literal['live', 'replay'] | None = None
     volume_status: Literal['visible', 'loading', 'unavailable']
+    weekly_readings: WeeklyReadings | None = None
 
     @field_validator('captured_at', 'candle_timestamp', 'last_quote_at', 'last_source_at', mode='before')
     @classmethod
@@ -48,11 +51,27 @@ class ChartCapture(BaseModel):
     def chronological(self):
         if self.candle_timestamp > self.captured_at:
             raise ValueError('Candle timestamp must not follow capture time')
+        if self.weekly_readings:
+            latest, prior = self.weekly_readings.latest, self.weekly_readings.previous
+            if self.interval != '1w' or latest.timestamp != self.candle_timestamp:
+                raise ValueError('Weekly readings must match the captured interval and candle')
+            if self.weekly_readings.bars and len(self.weekly_readings.bars) > self.visible_candles:
+                raise ValueError('Dated weeks exceed the visible chart')
+            if (prior and (prior.timestamp >= latest.timestamp or self.visible_candles < 2)
+                    or latest.prior_high is not None and self.visible_candles < 13
+                    or prior and prior.prior_high is not None and self.visible_candles < 14):
+                raise ValueError('Weekly readings must fit the visible history')
         return self
 
 
 def chart_context(capture, *, data_mode=None, exclude_none=False):
     context = capture.model_dump(mode='json', exclude={'image', 'data_mode'}, exclude_none=exclude_none)
+    if capture.weekly_readings:
+        # Dated comparisons read the bounded history locally only when requested.
+        context['weekly_readings'].pop('bars', None)
+        context['visible_price_volume'] = capture.weekly_readings.structure()
+    else:
+        context.pop('weekly_readings', None)
     if data_mode == 'live':
         status = closed_chart_status(capture.captured_at, capture.candle_timestamp, capture.interval)
         if status:
@@ -61,7 +80,7 @@ def chart_context(capture, *, data_mode=None, exclude_none=False):
 
 
 def payload(capture, *, data_mode=None, market_evidence=None, chart_views=None):
-    context = chart_context(capture, data_mode=data_mode if market_evidence is None else None, exclude_none=True)
+    context = chart_context(capture, data_mode=data_mode if not chart_views else None, exclude_none=True)
     if chart_views:
         # The saved thumbnail's volume status belongs to the user-facing image.
         # Each model chart carries its own measured volume coverage.
@@ -69,7 +88,7 @@ def payload(capture, *, data_mode=None, market_evidence=None, chart_views=None):
     description = ('Assess the weekly setup at the report cutoff. The weekly chart uses completed regular-session weeks. '
                    'Use the timeframe, close and volume measurements provided with each chart, along with the daily '
                    'studies and comparative strength in the report evidence.'
-                   if market_evidence is not None else
+                   if chart_views else
                    'The chart may include a forming candle. Provider volume can lag or be unavailable. '
                    'If present, last_source_at is inferred from the provider time field and is not independently verified.')
     body = dict(model=MODEL, input=[dict(role='user', content=[
@@ -78,16 +97,54 @@ def payload(capture, *, data_mode=None, market_evidence=None, chart_views=None):
         *(chart_views or [dict(type='input_image', image_url=capture.image)]),
     ])], questions=[dict(type='choice', name=QUESTION,
         instructions='Assess the actual trade setup for this ticker and timeframe as of the chart capture. '
-        'Choose long or short only when the supplied chart and context clearly support that entry. '
+        'Classify the technical setup visible at the right edge. Long and short describe evidence already '
+        'on the chart. Neither requires a forecast, an order, exact axis measurements, a second confirmation '
+        'after a completed break, or another instrument absent from a stock-only image. Compare the close '
+        'with the preceding shelf, the distance from its boundary, trend direction and the volume bars '
+        'vertically aligned with those candles. When a visible weekly-bar legend is present, use the printed '
+        'high, low, close, prior range and comparable volume readings in preference to pixel estimates. '
+        'Use the weekly participation rule: latest volume at least twice the preceding four-week mean OR '
+        'the prior three-week mean at least twice the earlier eight-week mean with latest volume higher '
+        'than the previous week. For upside breaks, also accept the prior four-week mean at least twice '
+        'its own preceding eight-week mean with the same further increase. '
+        'For a retest compare the latest low and close with the range ceiling preceding the breakout bar. '
+        'Use the price axis to estimate the shelf high or low before '
+        'the break and the last CLOSE (edge of the candle body). Entry extension is the percentage distance '
+        'from the broken shelf, not the distance from a moving average or the size of the candle on screen. '
+        'For weekly setups a break within about 5% of the pivot qualifies on confirming volume; a move well beyond 5% is late '
+        'even on exceptional volume. Read the caption: a chart explicitly labeled completed bars already '
+        'supplies closing confirmation. For a pullback use the original ceiling before the breakout, '
+        'not the high of the breakout candle. A blank volume slot is unknown even when earlier bars are '
+        'visible. Test for two separate long entries: the original breakout, and the later retest. '
+        'On a retest, a red candle may touch or dip through the old ceiling and CLOSE back above it on '
+        'lighter volume than the breakout week. That close confirms the hold. It need not exceed the '
+        'breakout candle high or be followed by another green candle. '
         'Choose wait when evidence is insufficient, unclear, or stale. Use only the supplied evidence; '
         'the assessment is read-only. ' + TRADING_GUIDANCE,
-        choices=[dict(value='long', description='The captured setup supports a long entry.'),
-                 dict(value='short', description='The captured setup supports a short entry.'),
-                 dict(value='wait', description='Wait for fresh, clear evidence that supports an entry.')])])
+        choices=[dict(value='long', description='A completed upside break near the prior ceiling in an uptrend '
+                     'on a volume surge or sustained buildup, or a quieter pullback that holds the breakout pivot on the close.'),
+                 dict(value='short', description='A completed downside break near the prior floor in a downtrend '
+                     'with selling participation, or a failed rally back to broken support.'),
+                 dict(value='wait', description='No supported entry now: range, wick-only probe, overextended entry, '
+                     'conflicting trend, missing confirmation, forming signal or stale evidence.')])])
     if market_evidence is not None:
         body['input'][0]['content'].insert(2, dict(type='input_json', data=market_evidence))
-        body['questions'][0]['instructions'] = CHART_INSTRUCTIONS
-    elif 'market_status' in context:
+        question = body['questions'][0]
+        question['instructions'] = CHART_INSTRUCTIONS
+        if reading := market_evidence.get('entry_reading'):
+            parts = body['input'][0]['content']
+            parts[0]['text'] += (' The measured entry classification is ' + reading['side'] + '. ' + reading['reason']
+                                 + ' A qualifying retest is an independent entry even when the fresh-break screen says wait.')
+        question['choices'] = [
+            dict(value='long', description='A qualifying daily or weekly breakout or a quiet long retest within the entry limits.'),
+            dict(value='wait', description='No long qualifies at the cutoff, or a specific chart conflict invalidates it.'),
+        ]
+    elif capture.weekly_readings:
+        body['input'][0]['content'][0]['text'] += (
+            ' The visible weekly-bar measurements are also printed under the screenshot. '
+            + context['visible_price_volume'] + ' Use the visible trend to check the measured setup. '
+            'The absence of market and sector data in a stock-only assessment limits scope, not entry classification.')
+    if 'market_status' in context:
         body['questions'][0]['instructions'] += ' ' + CLOSED_CHART_GUIDANCE
     return body
 
@@ -155,8 +212,9 @@ def normalize(response, question=QUESTION, choices=CHOICES):
 
 
 class ClassroomDecisions:
-    def __init__(self, path, provider=None):
+    def __init__(self, path, provider=None, *, clock=None):
         self.path = path
+        self.clock = clock or (lambda: datetime.now(UTC))
         self.provider = provider or OpenAIDecisions()
         with closing(sqlite3.connect(path)) as c, c:
             c.execute('BEGIN IMMEDIATE')
@@ -215,12 +273,14 @@ class ClassroomDecisions:
 
     def image(self, identifier):
         with closing(sqlite3.connect(self.path)) as c:
-            row = c.execute('SELECT png FROM classroom_decisions WHERE id=?', (identifier,)).fetchone()
-        if row is None:
-            raise ValueError('Decision does not exist')
+            row = c.execute(f'''SELECT png, CASE WHEN json_type(result_json, '$.market_evidence') = 'object'
+                THEN {CAPTURE_STAMP} END FROM classroom_decisions WHERE id=?''', (identifier,)).fetchone()
+        if not row or not row[0] or (row[1] and self.clock() >= image_deadline(row[1])):
+            raise ValueError('Decision image unavailable')
         return row[0]
 
-    async def decide(self, capture, *, conversation_id=None, data_mode=None, strategy=None, market_evidence=None, chart_views=None):
+    async def decide(self, capture, *, conversation_id=None, data_mode=None, strategy=None, market_evidence=None,
+                     chart_views=None, investor_context=None):
         # Validate pixels before any outbound request; never accept embedded snapshot data.
         raw, binding, metadata = await asyncio.to_thread(decode_png, capture.image)
         if binding is not None and not (strategy and data_mode == 'backtest'):
@@ -228,9 +288,26 @@ class ClassroomDecisions:
         facts = await asyncio.to_thread(capture_facts, capture, strategy, data_mode) if strategy else None
         if strategy and data_mode == 'backtest':
             validate_historical_image(facts, binding)
+        # A live chart and a report can share a timestamped strategy reading. Keep their
+        # image retention, provenance and provider answers distinct.
+        evidence = market_evidence or investor_context
         body = strategy_payload(capture, facts) if strategy else await asyncio.to_thread(
             payload, capture, data_mode=data_mode or capture.data_mode,
-            market_evidence=market_evidence, chart_views=chart_views)
+            market_evidence=evidence, chart_views=chart_views)
+        if not strategy and evidence is None and capture.interval == '1w' and not capture.weekly_readings:
+            from backend.weekly_image import weekly_image_reading
+            measured = await asyncio.to_thread(weekly_image_reading, raw, capture)
+            if measured:
+                parts = body['input'][0]['content']
+                parts[1]['data']['weekly_pixel_estimate'] = measured
+                parts[0]['text'] += ' ' + measured
+                body['questions'][0]['instructions'] += (
+                    ' The calibrated pixel comparisons already allow for rounding and image uncertainty. '
+                    'When they establish a qualifying entry and the visible trend aligns, choose its direction. '
+                    'Either participation test qualifies independently. Classify both longs and shorts using the '
+                    'stock alone. Other market, sector, relative-strength or borrow data are outside the scope of '
+                    'this stock-only technical setup and cannot veto an otherwise qualifying short. '
+                    'Quote approximate levels as estimates.')
         identifier = str(uuid.uuid4())
         result = dict(id=identifier, kind='classroom_chart', created_at=datetime.now(UTC).isoformat(),
             provider=self.provider.name, model=self.provider.model, model_call_kind=self.provider.mode,
@@ -241,23 +318,47 @@ class ClassroomDecisions:
             result.update(kind='daily_strategy', strategy_facts=facts, agrees_with_strategy=None)
         if market_evidence is not None:
             result.update(market_evidence=market_evidence, wait_reason=None)
-        try:
-            response = await asyncio.wait_for(asyncio.to_thread(self.provider.post, body), self.provider.timeout + 1)
-            result['answer'] = normalize(response, STRATEGY_QUESTION, STRATEGY_CHOICES) if strategy else normalize(response)
-            result.update(status='valid', choice=result['answer']['choice'])
-            if strategy:
-                result['agrees_with_strategy'] = result['choice'] == facts['verdict']
-            if market_evidence is not None:
-                reason = directional_wait_reason(result['choice'], market_evidence)
-                if reason:
-                    result.update(choice='wait', wait_reason=reason)
-        except ProviderFailure as error:
-            result.update(status=error.status, error_code=error.code)
-        except TimeoutError:
-            result.update(status='timeout', error_code='provider_timeout')
-        except Exception:
-            result.update(status='provider_error', error_code='provider_failed')
+            if chart_views:
+                result['chart_readings'] = [json.loads(part['text']) for part in chart_views if part['type'] == 'input_text']
+            if reading := market_evidence.get('entry_reading'):
+                result['entry_reading'] = reading
+        if investor_context:
+            result.update(investor_context=investor_context, entry_reading=investor_context['entry_reading'])
+        # Reuse post-review validation to resolve unsupported setups locally.
+        if market_evidence is not None and directional_wait_reason('long', market_evidence):
+            result.update(status='valid', choice='wait', provider='arbitrade', model=None,
+                          model_call_kind='entry_rules', questions=[])
+        else:
+            try:
+                response = await asyncio.wait_for(asyncio.to_thread(self.provider.post, body), self.provider.timeout + 1)
+                result['answer'] = normalize(response, STRATEGY_QUESTION, STRATEGY_CHOICES) if strategy else normalize(response)
+                result.update(status='valid', choice=result['answer']['choice'])
+                if strategy:
+                    result['agrees_with_strategy'] = result['choice'] == facts['verdict']
+                if market_evidence is not None:
+                    reason = directional_wait_reason(result['choice'], market_evidence)
+                    if reason:
+                        result.update(choice='wait', wait_reason=reason)
+            except ProviderFailure as error:
+                result.update(status=error.status, error_code=error.code)
+            except TimeoutError:
+                result.update(status='timeout', error_code='provider_timeout')
+            except Exception:
+                result.update(status='provider_error', error_code='provider_failed')
+        if evidence and (plan := evidence.get('investor')):
+            # Preserve the unmodified answer and probabilities. A model vote cannot change
+            # measured price/volume, the risk budget or the protective stop.
+            result['decision_source'] = plan['version']
+            if result['status'] == 'valid':
+                result['choice'] = plan['entry']['choice']
+                result['wait_reason'] = None
+                if result['answer']:
+                    result['model_agrees'] = result['answer']['choice'] == result['choice']
         with closing(sqlite3.connect(self.path)) as c, c:
+            c.execute('BEGIN IMMEDIATE')
+            if market_evidence is not None and self.clock() >= image_deadline(
+                    market_evidence.get('cutoff') or capture.captured_at.isoformat()):
+                raw = b''
             c.execute('INSERT INTO classroom_decisions VALUES (?,?,?)', (identifier, json.dumps(result), raw))
             if conversation_id and data_mode and result['status'] == 'valid':
                 c.execute('INSERT INTO desk_assessments VALUES (?,?,?,?)',

@@ -41,6 +41,13 @@ def closed_daily(provider, now):
     return {row['date']: row['close'] for row in rows}, min(fetched_at, now) if fetched_at else None, error
 
 
+def mansfield_value(close, benchmark_close, prior_sum):
+    if not benchmark_close or benchmark_close <= 0 or not prior_sum or close <= 0:
+        return None
+    ratio = close / benchmark_close
+    return 100 * (52 * ratio / (prior_sum + ratio) - 1)
+
+
 def prior_weekly_sums(sessions, instrument, benchmark):
     """Sum 51 prior weeks using the last shared close in each week."""
     return prior_weekly_sums_by_label((s.label for s in sessions), instrument, benchmark)

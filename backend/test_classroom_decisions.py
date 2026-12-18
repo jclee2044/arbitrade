@@ -1,4 +1,4 @@
-"""Assignment contract: pixels/context only, typed choices, no ledger access."""
+"""Chart image contract: pixels/context only, typed choices, no ledger access."""
 import base64
 from datetime import datetime
 import json
@@ -51,6 +51,28 @@ class ClassroomTests(unittest.IsolatedAsyncioTestCase):
         self.service = ClassroomDecisions(self.path, self.provider)
         with closing(sqlite3.connect(self.path)) as c, c:
             c.execute('CREATE TABLE paper_sentinel (cash TEXT)'); c.execute("INSERT INTO paper_sentinel VALUES ('1000')")
+
+    async def test_report_skips_only_decisions_with_one_possible_final_choice(self):
+        chart = ChartCapture.model_validate(capture())
+        screen = dict(status='wait', checks={}, breakout_level=100)
+        evidence = dict(weekly_screen=screen, stock_weekly=None, relative_strength={'vs_benchmark_pct': None},
+                        cutoff_quote={'price': 102}, entry_reading={'side': 'wait', 'reason': 'No weekly confirmation.'})
+        result = await self.service.decide(chart, market_evidence=evidence)
+        self.assertEqual(self.provider.received, [])
+        self.assertEqual((result['choice'], result['model_call_kind'], result['answer']), ('wait', 'entry_rules', None))
+        self.assertIsNone(result['model'])
+        self.assertEqual(self.service.get(result['id'])['market_evidence'], evidence)
+
+        # A descriptive Wait or a model disagreement alone cannot bypass review.
+        screen['status'] = 'candidate'
+        self.provider.response = answer('wait')
+        reviewed = await self.service.decide(chart, market_evidence=evidence)
+        self.assertEqual(len(self.provider.received), 1)
+        self.assertEqual((reviewed['choice'], reviewed['model_call_kind']), ('wait', 'controlled'))
+        self.provider.failure = ProviderFailure('provider_error', 'provider_connection_failed')
+        failed = await self.service.decide(chart, market_evidence=evidence)
+        self.assertEqual(failed['status'], 'provider_error')
+        self.assertIsNone(failed['choice'])
 
     async def test_closed_chart_is_used_without_a_live_quote(self):
         fields = dict(capture(), captured_at='2026-11-29T20:00:00Z',
@@ -150,7 +172,7 @@ class ClassroomTests(unittest.IsolatedAsyncioTestCase):
             response = await client.post('/api/decisions', json=dict(capture=capture()))
             self.assertEqual(response.status_code, 200); record = response.json()
             self.assertEqual((await client.get('/api/decisions/'+record['id'])).json(), record)
-            # Image route also checks the legacy table before the classroom table.
+            # Image route also checks the legacy table before the chart decisions table.
             with closing(sqlite3.connect(self.path)) as c, c: c.execute('CREATE TABLE decision_images (decision_id TEXT, png BLOB)')
             old = getattr(app.state, 'decisions', None)
             app.state.decisions = SimpleNamespace(path=self.path)

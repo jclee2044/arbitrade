@@ -11,6 +11,8 @@ from backend.command_chart_image import render_chart
 from backend.chart_images import chart_url
 from backend.provider_history import MARKET_ZONE
 from backend.timeframes import TIMEFRAMES
+from backend.weekly_comparisons import volume_window
+from backend.report_chart_studies import chart_study_readings
 
 
 def inspect_tool():
@@ -40,7 +42,11 @@ INSPECT_GUIDANCE = (
     'requests exactly. Indicator timeframe is independent of candle timeframe: for a 30-minute chart with a '
     '200-day SMA and relative strength request timeframe 30m with sma/1d/200 and relative_strength/chart/null. '
     'Relative strength means the Mansfield comparison with the S&P 100 Equal Weight index. '
-    'Report gaps in a requested study and use the labeled date and volume baseline.'
+    'Report gaps in a requested study and use the labeled date and volume baseline. '
+    'When asked whether a pivot held, compare the completed close to the original pivot. A low below resistance '
+    'followed by a close back above it can be a successful breakout retest, with lighter pullback volume supportive. '
+    'For a proposed ordinary impulse, compare the wave-two extreme with the wave-one origin first. A full retracement '
+    'invalidates that labeling. Lead with the verdict implied by those measurements, even if a different count is possible.'
 )
 
 
@@ -80,6 +86,12 @@ def chart_parts(ticker, timeframe, cutoff, bars, *, baseline=None, history=False
                  volume_coverage=sum(bool(bar.get('volume')) for bar in bars),
                  price_overlays='sma50 and sma200, when present, are 50- and 200-session DAILY SMAs, sampled at each bar close.',
                  source='Completed Yahoo regular-session bars. Lower pane shows downloaded shares per bar. Gaps are unknown.')
+    if 'mansfield_rs' in last:
+        facts['studies'] = chart_study_readings(bars)
+        facts['study_legend'] = ('Solid blue 50-day SMA and thicker dark blue 200-day SMA. Between price and volume, '
+            'the green line is 52-week Mansfield relative strength vs the S&P 100 Equal Weight index, '
+            'in percent around the zero guide. Gaps are unavailable. The separate 13-week comparisons '
+            'against SPY and sector are in the report evidence.')
     if history:
         # Yahoo can encode absent bar volume as zero. Preserve the source rows and
         # give the analyst the same missing values used by the pane and baseline.
@@ -168,6 +180,8 @@ async def inspect_chart(request, *, report=None, research=None, cutoff=None):
             descriptions = [dict(label=s['label'], pane=s['pane'], latest=s['values'][-1],
                                  available_points=sum(v is not None for v in s['values'])) for s in studies]
             shares = last.get('volume') or None
+            if request.timeframe == '1w' and (window := volume_window(bars)):
+                result['weekly_volume_window'] = window
             if request.start_date or request.end_date or request.bar_count:
                 partial = (expected > len(bars) or (request.bar_count or 0) > len(bars)
                            or (request.start_date and request.start_date.isoformat() < calendar[0][0])

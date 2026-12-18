@@ -1,0 +1,3091 @@
+{
+  "baseline": "after.json",
+  "scoring_key": "rubric.md",
+  "cutoff": "2026-10-23T16:05:00-04:00",
+  "decisions_model": "gpt-6-luna",
+  "chat_model_setting": "gpt-5.6-luna",
+  "cases": [
+    {
+      "case": "breakout",
+      "description": "Strong-volume breakout",
+      "expected_book": "long",
+      "expected_report": "long",
+      "expected_image": "long",
+      "driver": "Price closes above the range on expanding volume.",
+      "daily": {
+        "as_of": "2026-10-23T20:00:00+00:00",
+        "close": 102.0,
+        "sma50": 97.436,
+        "sma200": 85.1417,
+        "prior_20_session_mean_volume": 26400.0,
+        "volume_vs_prior_20_sessions": 1.9696969696969697,
+        "bar_volume": 52000
+      },
+      "weekly": {
+        "week": "2026-10-23",
+        "close": 102.0,
+        "trend": {
+          "average": 90.11666666666666,
+          "slope_pct": 3.5308084096044023,
+          "above": true,
+          "nondeclining": true
+        },
+        "completed_weeks": 52,
+        "sma30": 90.11666666666666,
+        "prior_12_week_high": 98.95,
+        "prior_12_week_low": 91.45,
+        "bar_volume": 260000,
+        "prior_4_week_mean_volume": 100000.0,
+        "volume_vs_prior_4_weeks": 2.6
+      },
+      "market": {
+        "week": "2026-10-23",
+        "close": 160.98,
+        "trend": {
+          "average": 158.37,
+          "slope_pct": 0.4567078972407268,
+          "above": true,
+          "nondeclining": true
+        },
+        "completed_weeks": 52,
+        "sma30": 158.37,
+        "prior_12_week_high": 161.15,
+        "prior_12_week_low": 158.29,
+        "bar_volume": 100000,
+        "prior_4_week_mean_volume": 100000.0,
+        "volume_vs_prior_4_weeks": 1.0
+      },
+      "sector": {
+        "week": "2026-10-23",
+        "close": 160.98,
+        "trend": {
+          "average": 158.37,
+          "slope_pct": 0.4567078972407268,
+          "above": true,
+          "nondeclining": true
+        },
+        "completed_weeks": 52,
+        "sma30": 158.37,
+        "prior_12_week_high": 161.15,
+        "prior_12_week_low": 158.29,
+        "bar_volume": 100000,
+        "prior_4_week_mean_volume": 100000.0,
+        "volume_vs_prior_4_weeks": 1.0
+      },
+      "rs": {
+        "weeks": 13,
+        "vs_benchmark_pct": 9.496003644345063,
+        "vs_sector_pct": 9.496003644345063
+      },
+      "screen": {
+        "version": "weekly-breakout-v4",
+        "status": "candidate",
+        "checks": {
+          "above_average": true,
+          "average_slope": true,
+          "breakout": true,
+          "market": true,
+          "group": true,
+          "relative_strength": true,
+          "volume": true,
+          "entry_distance": true,
+          "overhead": true
+        },
+        "cutoff_price_note": "Price is still within the breakout range.",
+        "breakout_level": 98.95,
+        "overhead_weeks": 0,
+        "volume_buildup_multiple": 1.0
+      },
+      "setups": {
+        "long": {
+          "side": "long",
+          "family": "unclassified",
+          "status": "confirmed",
+          "observed_on": "2026-10-23",
+          "status_on": "2026-10-23",
+          "pivot": 98.95,
+          "pivot_on": "2026-10-02",
+          "invalidation": 91.45,
+          "invalidation_on": "2026-07-31",
+          "invalidation_basis": "range_edge",
+          "volume_confirmed": true,
+          "followup_as_of": "2026-10-23",
+          "followup_complete": true,
+          "distance_pct": 3.082364830722584,
+          "entry": "in_range",
+          "risk_per_share": 10.549999999999997
+        }
+      },
+      "gate_if_proposed": {
+        "long": null,
+        "short": "weekly_breakdown_unconfirmed"
+      },
+      "report_result": {
+        "status": "valid",
+        "raw": "long",
+        "choice": "long",
+        "gate": null,
+        "error": null
+      },
+      "entry_reading": {
+        "side": "long",
+        "reason": "The weekly close cleared $98.95 on 2.60× the prior four-week average volume and the cutoff price is in range."
+      },
+      "report_text": "The weekly close cleared $98.95 on 2.60× the prior four-week average volume and the cutoff price is in range. The daily close was $102.00, above the 50-day SMA ($97.44) and above the 200-day SMA ($85.14). The current chart decision is Long. The 2026-10-23 weekly close was above the $98.95 breakout pivot. Weekly volume was 2.60× the prior four-week average.",
+      "image_result": {
+        "status": "ok",
+        "error": null,
+        "text": "**Decision API: Long (99%)** for **QTEST, weekly**, candle **2026-10-23 16:00 ET**.\n\n- **Price:** The completed candle closed at **102.00**, decisively above the prior 12-week high/pivot of **98.95**. Its low was **97.85**, but the close above the ceiling confirms a break rather than a wick-only probe.\n- **Volume:** **260,000 shares**, or **2.6×** the preceding four-week average, with volume higher than the prior week’s 100,000. This meets the participation rule.\n- The visible trend is rising above the 30-week SMA, and the break is still within roughly 5% of the pivot. The API’s **Long** choice is supported; no market, sector, or comparative-strength data is supplied.",
+        "choice": "long",
+        "decision_status": "valid",
+        "decision_error": null,
+        "tool_calls": 1,
+        "answer": {
+          "name": "chart_action",
+          "type": "choice",
+          "choice": "long",
+          "confidence": 0.99,
+          "probabilities": [
+            {
+              "value": "long",
+              "probability": 0.99
+            },
+            {
+              "value": "short",
+              "probability": 0.0
+            },
+            {
+              "value": "wait",
+              "probability": 0.01
+            }
+          ]
+        }
+      },
+      "legacy": {
+        "status": "ok",
+        "error": null,
+        "text": "**Decision API: Long (100% probability)** for **QTEST, 1-week chart**, candle **2026-10-23 16:00 ET**.\n\n- **Price:** The completed weekly close is approximately **102.04**, breaking above the prior ceiling near **98.94**—about **3.1% above the pivot**, within the acceptable 5% entry range.\n- **Trend:** Price remains well above the rising 30-week SMA near **90.14**, supporting the upside structure.\n- **Volume:** Latest volume is approximately **2.6×** the preceding four-week average, confirming participation in the breakout.",
+        "choice": "long",
+        "decision_status": "valid",
+        "decision_error": null,
+        "tool_calls": 1,
+        "answer": {
+          "name": "chart_action",
+          "type": "choice",
+          "choice": "long",
+          "confidence": 1.0,
+          "probabilities": [
+            {
+              "value": "long",
+              "probability": 1.0
+            },
+            {
+              "value": "short",
+              "probability": 0.0
+            },
+            {
+              "value": "wait",
+              "probability": 0.0
+            }
+          ]
+        }
+      },
+      "original_image_sha256": "8449ef820974ae4cd742f14d6b68987146240684c35af859ed93c950b771cb9f"
+    },
+    {
+      "case": "buildup",
+      "description": "Accumulation into a breakout",
+      "expected_book": "long",
+      "expected_report": "long",
+      "expected_image": "long",
+      "driver": "Price clears resistance after sustained elevated volume. The latest week is only modestly above its recent baseline.",
+      "daily": {
+        "as_of": "2026-10-23T20:00:00+00:00",
+        "close": 102.0,
+        "sma50": 97.436,
+        "sma200": 85.1417,
+        "prior_20_session_mean_volume": 42400.0,
+        "volume_vs_prior_20_sessions": 1.1084905660377358,
+        "bar_volume": 47000
+      },
+      "weekly": {
+        "week": "2026-10-23",
+        "close": 102.0,
+        "trend": {
+          "average": 90.11666666666666,
+          "slope_pct": 3.5308084096044023,
+          "above": true,
+          "nondeclining": true
+        },
+        "completed_weeks": 52,
+        "sma30": 90.11666666666666,
+        "prior_12_week_high": 98.95,
+        "prior_12_week_low": 91.45,
+        "bar_volume": 235000,
+        "prior_4_week_mean_volume": 185000.0,
+        "volume_vs_prior_4_weeks": 1.2702702702702702
+      },
+      "market": {
+        "week": "2026-10-23",
+        "close": 160.98,
+        "trend": {
+          "average": 158.37,
+          "slope_pct": 0.4567078972407268,
+          "above": true,
+          "nondeclining": true
+        },
+        "completed_weeks": 52,
+        "sma30": 158.37,
+        "prior_12_week_high": 161.15,
+        "prior_12_week_low": 158.29,
+        "bar_volume": 100000,
+        "prior_4_week_mean_volume": 100000.0,
+        "volume_vs_prior_4_weeks": 1.0
+      },
+      "sector": {
+        "week": "2026-10-23",
+        "close": 160.98,
+        "trend": {
+          "average": 158.37,
+          "slope_pct": 0.4567078972407268,
+          "above": true,
+          "nondeclining": true
+        },
+        "completed_weeks": 52,
+        "sma30": 158.37,
+        "prior_12_week_high": 161.15,
+        "prior_12_week_low": 158.29,
+        "bar_volume": 100000,
+        "prior_4_week_mean_volume": 100000.0,
+        "volume_vs_prior_4_weeks": 1.0
+      },
+      "rs": {
+        "weeks": 13,
+        "vs_benchmark_pct": 9.496003644345063,
+        "vs_sector_pct": 9.496003644345063
+      },
+      "screen": {
+        "version": "weekly-breakout-v4",
+        "status": "candidate",
+        "checks": {
+          "above_average": true,
+          "average_slope": true,
+          "breakout": true,
+          "market": true,
+          "group": true,
+          "relative_strength": true,
+          "volume": true,
+          "entry_distance": true,
+          "overhead": true
+        },
+        "cutoff_price_note": "Price is still within the breakout range.",
+        "breakout_level": 98.95,
+        "overhead_weeks": 0,
+        "volume_buildup_multiple": 2.1333333333333333
+      },
+      "setups": {
+        "long": {
+          "side": "long",
+          "family": "unclassified",
+          "status": "confirmed",
+          "observed_on": "2026-10-23",
+          "status_on": "2026-10-23",
+          "pivot": 98.95,
+          "pivot_on": "2026-10-02",
+          "invalidation": 91.45,
+          "invalidation_on": "2026-07-31",
+          "invalidation_basis": "range_edge",
+          "volume_confirmed": true,
+          "followup_as_of": "2026-10-23",
+          "followup_complete": true,
+          "distance_pct": 3.082364830722584,
+          "entry": "in_range",
+          "risk_per_share": 10.549999999999997
+        }
+      },
+      "gate_if_proposed": {
+        "long": null,
+        "short": "weekly_breakdown_unconfirmed"
+      },
+      "report_result": {
+        "status": "valid",
+        "raw": "long",
+        "choice": "long",
+        "gate": null,
+        "error": null
+      },
+      "entry_reading": {
+        "side": "long",
+        "reason": "The weekly close cleared $98.95 on a further volume increase after the prior three weeks averaged 2.13× the preceding eight-week volume."
+      },
+      "report_text": "The weekly close cleared $98.95 on a further volume increase after the prior three weeks averaged 2.13× the preceding eight-week volume. The daily close was $102.00, above the 50-day SMA ($97.44) and above the 200-day SMA ($85.14). The current chart decision is Long. The 2026-10-23 weekly close was above the $98.95 breakout pivot. Weekly volume was 1.27× the prior four-week average.",
+      "image_result": {
+        "status": "ok",
+        "error": null,
+        "text": "**Decision API: Long — 97% probability** for QTEST, weekly chart, candle **2026-10-23 16:00 ET**.\n\n- **Price:** The completed candle closed at **102.00**, decisively above the prior **98.95** ceiling; its low was **97.85**, but the close reclaimed and exceeded the pivot. This is a confirmed upside break, not a wick-only probe.\n- **Volume:** Latest volume was **235,000**, up from **223,000**. Although only **1.27×** the preceding four-week average, the prior three-week average was **2.13×** the preceding eight-week baseline, with further weekly volume expansion—meeting the sustained-buildup confirmation.\n- **Structure:** The visible trend is aligned upward and price remains near the pivot, so the setup is not materially overextended. No market, sector, or comparative-strength data is supplied.",
+        "choice": "long",
+        "decision_status": "valid",
+        "decision_error": null,
+        "tool_calls": 1,
+        "answer": {
+          "name": "chart_action",
+          "type": "choice",
+          "choice": "long",
+          "confidence": 0.96,
+          "probabilities": [
+            {
+              "value": "long",
+              "probability": 0.97
+            },
+            {
+              "value": "short",
+              "probability": 0.0
+            },
+            {
+              "value": "wait",
+              "probability": 0.03
+            }
+          ]
+        }
+      },
+      "legacy": {
+        "status": "ok",
+        "error": null,
+        "text": "**Decision API: Long (probability 1.0)** for **QTEST, weekly**, candle **2026-10-23 16:00 ET**.\n\n- Price closed around **102.04**, above the prior ceiling near **98.94**—a completed upside break, not a wick-only probe. It remains approximately **3.1% above the pivot**, within the 5% entry band.\n- The rising **30-week SMA** is near **90.14**, supporting the established uptrend.\n- Latest volume is about **1.27×** the prior four-week average. More importantly, the preceding three-week average was about **2.13×** the prior eight-week average, followed by a further **~5.4% weekly volume increase**, confirming participation.",
+        "choice": "long",
+        "decision_status": "valid",
+        "decision_error": null,
+        "tool_calls": 1,
+        "answer": {
+          "name": "chart_action",
+          "type": "choice",
+          "choice": "long",
+          "confidence": 1.0,
+          "probabilities": [
+            {
+              "value": "long",
+              "probability": 1.0
+            },
+            {
+              "value": "short",
+              "probability": 0.0
+            },
+            {
+              "value": "wait",
+              "probability": 0.0
+            }
+          ]
+        }
+      },
+      "original_image_sha256": "e611d92f7b14181a3818caef596f665bd995f3b1799048edd4d9260fbbf9faf1"
+    },
+    {
+      "case": "breakdown",
+      "description": "Aligned weekly breakdown",
+      "expected_book": "short",
+      "expected_report": "short",
+      "expected_image": "short",
+      "driver": "Price closes below the floor on expanding volume in a declining trend.",
+      "daily": {
+        "as_of": "2026-10-23T20:00:00+00:00",
+        "close": 98.0,
+        "sma50": 102.564,
+        "sma200": 114.85835,
+        "prior_20_session_mean_volume": 26400.0,
+        "volume_vs_prior_20_sessions": 1.9696969696969697,
+        "bar_volume": 52000
+      },
+      "weekly": {
+        "week": "2026-10-23",
+        "close": 98.0,
+        "trend": {
+          "average": 109.88333333333334,
+          "slope_pct": -2.7208073892643125,
+          "above": false,
+          "nondeclining": false
+        },
+        "completed_weeks": 52,
+        "sma30": 109.88333333333334,
+        "prior_12_week_high": 108.55,
+        "prior_12_week_low": 101.05,
+        "bar_volume": 260000,
+        "prior_4_week_mean_volume": 100000.0,
+        "volume_vs_prior_4_weeks": 2.6
+      },
+      "market": {
+        "week": "2026-10-23",
+        "close": 139.02,
+        "trend": {
+          "average": 141.63,
+          "slope_pct": -0.5057955742887255,
+          "above": false,
+          "nondeclining": false
+        },
+        "completed_weeks": 52,
+        "sma30": 141.63,
+        "prior_12_week_high": 141.71,
+        "prior_12_week_low": 138.85,
+        "bar_volume": 100000,
+        "prior_4_week_mean_volume": 100000.0,
+        "volume_vs_prior_4_weeks": 1.0
+      },
+      "sector": {
+        "week": "2026-10-23",
+        "close": 139.02,
+        "trend": {
+          "average": 141.63,
+          "slope_pct": -0.5057955742887255,
+          "above": false,
+          "nondeclining": false
+        },
+        "completed_weeks": 52,
+        "sma30": 141.63,
+        "prior_12_week_high": 141.71,
+        "prior_12_week_low": 138.85,
+        "bar_volume": 100000,
+        "prior_4_week_mean_volume": 100000.0,
+        "volume_vs_prior_4_weeks": 1.0
+      },
+      "rs": {
+        "weeks": 13,
+        "vs_benchmark_pct": -7.90245210000503,
+        "vs_sector_pct": -7.90245210000503
+      },
+      "screen": {
+        "version": "weekly-breakout-v4",
+        "status": "wait",
+        "checks": {
+          "above_average": false,
+          "average_slope": false,
+          "breakout": false,
+          "market": false,
+          "group": false,
+          "relative_strength": false,
+          "volume": true,
+          "entry_distance": false,
+          "overhead": true
+        },
+        "cutoff_price_note": null,
+        "breakout_level": 108.55,
+        "overhead_weeks": 0,
+        "volume_buildup_multiple": 1.0
+      },
+      "setups": {
+        "short": {
+          "side": "short",
+          "family": "unclassified",
+          "status": "confirmed",
+          "observed_on": "2026-10-23",
+          "status_on": "2026-10-23",
+          "pivot": 101.05,
+          "pivot_on": "2026-10-02",
+          "invalidation": 108.55,
+          "invalidation_on": "2026-07-31",
+          "invalidation_basis": "range_edge",
+          "volume_confirmed": true,
+          "followup_as_of": "2026-10-23",
+          "followup_complete": true,
+          "distance_pct": 3.018307768431467,
+          "entry": "in_range",
+          "risk_per_share": 10.549999999999997
+        }
+      },
+      "gate_if_proposed": {
+        "long": "weekly_breakout_unconfirmed",
+        "short": null
+      },
+      "report_result": {
+        "status": "valid",
+        "raw": "short",
+        "choice": "short",
+        "gate": null,
+        "error": null
+      },
+      "entry_reading": {
+        "side": "short",
+        "reason": "The weekly close broke $101.05 support with weak relative strength and declining stock, market and sector trends."
+      },
+      "report_text": "The weekly close broke $101.05 support with weak relative strength and declining stock, market and sector trends. The daily close was $98.00, below the 50-day SMA ($102.56) and below the 200-day SMA ($114.86). The current chart decision is Short. The 2026-10-23 weekly close was below the $101.05 breakdown pivot. Weekly volume was 2.60× the prior four-week average.",
+      "image_result": {
+        "status": "ok",
+        "error": null,
+        "text": "**Decision API: Short (83% probability)** for **QTEST, weekly**, candle **2026-10-23 16:00 ET**.\n\n- Price closed at **98.00**, below the prior 12-week low/pivot of **101.05**, with a high of **102.15**—a completed downside break, not merely a wick.\n- The close is also below the prior week’s **101.80** close, while the visible 30-week SMA is declining, supporting the bearish trend.\n- Volume was **260,000**, or **2.6×** the preceding four-week average, confirming participation. The API’s short choice is therefore supported; market, sector, and relative-strength evidence are unavailable.",
+        "choice": "short",
+        "decision_status": "valid",
+        "decision_error": null,
+        "tool_calls": 1,
+        "answer": {
+          "name": "chart_action",
+          "type": "choice",
+          "choice": "short",
+          "confidence": 0.74,
+          "probabilities": [
+            {
+              "value": "long",
+              "probability": 0.01
+            },
+            {
+              "value": "short",
+              "probability": 0.83
+            },
+            {
+              "value": "wait",
+              "probability": 0.16
+            }
+          ]
+        }
+      },
+      "legacy": {
+        "status": "ok",
+        "error": null,
+        "text": "**Decision API: Short (96% probability).**\n\n- **Price:** QTEST is in a persistent downtrend below a falling 30-week SMA (~109.86). The latest completed weekly candle closed near **97.96**, below the preceding floor (~101.07), confirming a downside break rather than a wick-only probe.\n- **Volume:** Latest volume was approximately **2.6× the preceding four-week average**, confirming strong selling participation.\n- The chart is synthetic and stock-only; market, sector, and relative-strength evidence are unavailable.",
+        "choice": "short",
+        "decision_status": "valid",
+        "decision_error": null,
+        "tool_calls": 1,
+        "answer": {
+          "name": "chart_action",
+          "type": "choice",
+          "choice": "short",
+          "confidence": 0.94,
+          "probabilities": [
+            {
+              "value": "long",
+              "probability": 0.0
+            },
+            {
+              "value": "short",
+              "probability": 0.96
+            },
+            {
+              "value": "wait",
+              "probability": 0.04
+            }
+          ]
+        }
+      },
+      "original_image_sha256": "ebd1e2cd44d528927edafda271f3f3285fd0e883d50c30ac6830a9182ce3f03f"
+    },
+    {
+      "case": "dry",
+      "description": "Breakout on contracting volume",
+      "expected_book": "wait",
+      "expected_report": "wait",
+      "expected_image": "wait",
+      "driver": "The price break lacks volume confirmation.",
+      "daily": {
+        "as_of": "2026-10-23T20:00:00+00:00",
+        "close": 102.0,
+        "sma50": 97.436,
+        "sma200": 85.1417,
+        "prior_20_session_mean_volume": 18200.0,
+        "volume_vs_prior_20_sessions": 0.6043956043956044,
+        "bar_volume": 11000
+      },
+      "weekly": {
+        "week": "2026-10-23",
+        "close": 102.0,
+        "trend": {
+          "average": 90.11666666666666,
+          "slope_pct": 3.5308084096044023,
+          "above": true,
+          "nondeclining": true
+        },
+        "completed_weeks": 52,
+        "sma30": 90.11666666666666,
+        "prior_12_week_high": 98.95,
+        "prior_12_week_low": 91.45,
+        "bar_volume": 55000,
+        "prior_4_week_mean_volume": 100000.0,
+        "volume_vs_prior_4_weeks": 0.55
+      },
+      "market": {
+        "week": "2026-10-23",
+        "close": 160.98,
+        "trend": {
+          "average": 158.37,
+          "slope_pct": 0.4567078972407268,
+          "above": true,
+          "nondeclining": true
+        },
+        "completed_weeks": 52,
+        "sma30": 158.37,
+        "prior_12_week_high": 161.15,
+        "prior_12_week_low": 158.29,
+        "bar_volume": 100000,
+        "prior_4_week_mean_volume": 100000.0,
+        "volume_vs_prior_4_weeks": 1.0
+      },
+      "sector": {
+        "week": "2026-10-23",
+        "close": 160.98,
+        "trend": {
+          "average": 158.37,
+          "slope_pct": 0.4567078972407268,
+          "above": true,
+          "nondeclining": true
+        },
+        "completed_weeks": 52,
+        "sma30": 158.37,
+        "prior_12_week_high": 161.15,
+        "prior_12_week_low": 158.29,
+        "bar_volume": 100000,
+        "prior_4_week_mean_volume": 100000.0,
+        "volume_vs_prior_4_weeks": 1.0
+      },
+      "rs": {
+        "weeks": 13,
+        "vs_benchmark_pct": 9.496003644345063,
+        "vs_sector_pct": 9.496003644345063
+      },
+      "screen": {
+        "version": "weekly-breakout-v4",
+        "status": "wait",
+        "checks": {
+          "above_average": true,
+          "average_slope": true,
+          "breakout": true,
+          "market": true,
+          "group": true,
+          "relative_strength": true,
+          "volume": false,
+          "entry_distance": true,
+          "overhead": true
+        },
+        "cutoff_price_note": null,
+        "breakout_level": 98.95,
+        "overhead_weeks": 0,
+        "volume_buildup_multiple": 1.0
+      },
+      "setups": {
+        "long": {
+          "side": "long",
+          "family": "unclassified",
+          "status": "confirmed",
+          "observed_on": "2026-10-23",
+          "status_on": "2026-10-23",
+          "pivot": 98.95,
+          "pivot_on": "2026-10-02",
+          "invalidation": 91.45,
+          "invalidation_on": "2026-07-31",
+          "invalidation_basis": "range_edge",
+          "volume_confirmed": false,
+          "followup_as_of": "2026-10-23",
+          "followup_complete": true,
+          "distance_pct": 3.082364830722584,
+          "entry": "in_range",
+          "risk_per_share": 10.549999999999997
+        }
+      },
+      "gate_if_proposed": {
+        "long": "weekly_breakout_unconfirmed",
+        "short": "weekly_breakdown_unconfirmed"
+      },
+      "report_result": {
+        "status": "valid",
+        "raw": "wait",
+        "choice": "wait",
+        "gate": null,
+        "error": null
+      },
+      "entry_reading": {
+        "side": "wait",
+        "reason": "Price cleared $98.95 on 0.55× the prior four-week mean volume, without confirmed volume buildup."
+      },
+      "report_text": "Price cleared $98.95 on 0.55× the prior four-week mean volume, without confirmed volume buildup. The daily close was $102.00, above the 50-day SMA ($97.44) and above the 200-day SMA ($85.14). The current chart decision is Wait. The 2026-10-23 weekly close was above the $98.95 breakout pivot. Weekly volume was 0.55× the prior four-week average.",
+      "image_result": {
+        "status": "ok",
+        "error": null,
+        "text": "**Decision API: WAIT (99% probability)** for QTEST, weekly chart, candle **2026-10-23 16:00 ET**.\n\n- **Price:** The completed candle closed at **102.00**, above the prior 12-week high of **98.95**, confirming an upside range break. However, it is not supported by qualifying participation.\n- **Volume:** Latest volume was **55,000**, only **0.55×** the preceding four-week average; the prior three-week buildup was **1.0×**, with no increase. Thus neither volume-confirmation condition is met.\n- **Conclusion:** The breakout is a low-volume probe rather than a supported long entry. No short setup is evidenced.",
+        "choice": "wait",
+        "decision_status": "valid",
+        "decision_error": null,
+        "tool_calls": 1,
+        "answer": {
+          "name": "chart_action",
+          "type": "choice",
+          "choice": "wait",
+          "confidence": 0.99,
+          "probabilities": [
+            {
+              "value": "long",
+              "probability": 0.0
+            },
+            {
+              "value": "short",
+              "probability": 0.01
+            },
+            {
+              "value": "wait",
+              "probability": 0.99
+            }
+          ]
+        }
+      },
+      "legacy": {
+        "status": "ok",
+        "error": null,
+        "text": "**Decision API: Wait (98% probability)** for **QTEST, 1W**, candle **2026-10-23 16:00 ET**.\n\n- **Price:** The completed close is approximately **102.04**, above the prior shelf near **98.94** and above a rising 30-week SMA near **90.14**, but the move is not a confirmed near-pivot entry.\n- **Volume:** Latest volume is only about **0.55×** the preceding four-week average—well short of the required 2× surge or qualifying buildup.\n- **Conclusion:** The upside trend is constructive, but participation is missing; **wait for qualifying volume confirmation or a valid retest hold**.",
+        "choice": "wait",
+        "decision_status": "valid",
+        "decision_error": null,
+        "tool_calls": 1,
+        "answer": {
+          "name": "chart_action",
+          "type": "choice",
+          "choice": "wait",
+          "confidence": 0.97,
+          "probabilities": [
+            {
+              "value": "long",
+              "probability": 0.02
+            },
+            {
+              "value": "short",
+              "probability": 0.0
+            },
+            {
+              "value": "wait",
+              "probability": 0.98
+            }
+          ]
+        }
+      },
+      "original_image_sha256": "366fa0e9e9a84591853bd3785e6bb54ad5f6a8125272907217ac918efb03e0a1"
+    },
+    {
+      "case": "extended",
+      "description": "Late entry well beyond the pivot",
+      "expected_book": "wait",
+      "expected_report": "wait",
+      "expected_image": "wait",
+      "driver": "The strong breakout has run far beyond the base.",
+      "daily": {
+        "as_of": "2026-10-23T20:00:00+00:00",
+        "close": 114.0,
+        "sma50": 98.156,
+        "sma200": 85.3217,
+        "prior_20_session_mean_volume": 26400.0,
+        "volume_vs_prior_20_sessions": 1.9696969696969697,
+        "bar_volume": 52000
+      },
+      "weekly": {
+        "week": "2026-10-23",
+        "close": 114.0,
+        "trend": {
+          "average": 90.51666666666667,
+          "slope_pct": 3.9903496342817757,
+          "above": true,
+          "nondeclining": true
+        },
+        "completed_weeks": 52,
+        "sma30": 90.51666666666667,
+        "prior_12_week_high": 98.95,
+        "prior_12_week_low": 91.45,
+        "bar_volume": 260000,
+        "prior_4_week_mean_volume": 100000.0,
+        "volume_vs_prior_4_weeks": 2.6
+      },
+      "market": {
+        "week": "2026-10-23",
+        "close": 160.98,
+        "trend": {
+          "average": 158.37,
+          "slope_pct": 0.4567078972407268,
+          "above": true,
+          "nondeclining": true
+        },
+        "completed_weeks": 52,
+        "sma30": 158.37,
+        "prior_12_week_high": 161.15,
+        "prior_12_week_low": 158.29,
+        "bar_volume": 100000,
+        "prior_4_week_mean_volume": 100000.0,
+        "volume_vs_prior_4_weeks": 1.0
+      },
+      "sector": {
+        "week": "2026-10-23",
+        "close": 160.98,
+        "trend": {
+          "average": 158.37,
+          "slope_pct": 0.4567078972407268,
+          "above": true,
+          "nondeclining": true
+        },
+        "completed_weeks": 52,
+        "sma30": 158.37,
+        "prior_12_week_high": 161.15,
+        "prior_12_week_low": 158.29,
+        "bar_volume": 100000,
+        "prior_4_week_mean_volume": 100000.0,
+        "volume_vs_prior_4_weeks": 1.0
+      },
+      "rs": {
+        "weeks": 13,
+        "vs_benchmark_pct": 22.37788642603271,
+        "vs_sector_pct": 22.37788642603271
+      },
+      "screen": {
+        "version": "weekly-breakout-v4",
+        "status": "wait",
+        "checks": {
+          "above_average": true,
+          "average_slope": true,
+          "breakout": true,
+          "market": true,
+          "group": true,
+          "relative_strength": true,
+          "volume": true,
+          "entry_distance": false,
+          "overhead": true
+        },
+        "cutoff_price_note": null,
+        "breakout_level": 98.95,
+        "overhead_weeks": 0,
+        "volume_buildup_multiple": 1.0
+      },
+      "setups": {
+        "long": {
+          "side": "long",
+          "family": "unclassified",
+          "status": "confirmed",
+          "observed_on": "2026-10-23",
+          "status_on": "2026-10-23",
+          "pivot": 98.95,
+          "pivot_on": "2026-10-02",
+          "invalidation": 91.45,
+          "invalidation_on": "2026-07-31",
+          "invalidation_basis": "range_edge",
+          "volume_confirmed": true,
+          "followup_as_of": "2026-10-23",
+          "followup_complete": true,
+          "distance_pct": 15.209701869631123,
+          "entry": "extended",
+          "risk_per_share": 22.549999999999997
+        }
+      },
+      "gate_if_proposed": {
+        "long": "weekly_breakout_unconfirmed",
+        "short": "weekly_breakdown_unconfirmed"
+      },
+      "report_result": {
+        "status": "valid",
+        "raw": "wait",
+        "choice": "wait",
+        "gate": null,
+        "error": null
+      },
+      "entry_reading": {
+        "side": "wait",
+        "reason": "The cutoff price is 15.21% above the $98.95 pivot, beyond the 5% entry band."
+      },
+      "report_text": "The cutoff price is 15.21% above the $98.95 pivot, beyond the 5% entry band. The daily close was $114.00, above the 50-day SMA ($98.16) and above the 200-day SMA ($85.32). The current chart decision is Wait. At the cutoff, price was 15.21% above the $98.95 pivot of the 2026-10-23 breakout. Weekly volume was 2.60× the prior four-week average.",
+      "image_result": {
+        "status": "ok",
+        "error": null,
+        "text": "**Decision API: Wait (99% probability)** for QTEST, 1-week chart, candle **2026-10-23 16:00 ET**.\n\n- **Price:** The completed candle closed at **114.00**, decisively above the prior shelf high/pivot of **98.95**. However, it is more than 5% above that pivot, so the move is **too extended for a fresh entry**.\n- **Volume:** Volume was **260,000**, or **2.6×** the preceding four-week average, confirming participation in the breakout. This supports the breakout—but does not remove the excessive entry extension.\n- **Assessment:** No short setup is visible. Wait for a pullback/retest that holds near the **98.95** pivot, rather than chasing the extended break.",
+        "choice": "wait",
+        "decision_status": "valid",
+        "decision_error": null,
+        "tool_calls": 1,
+        "answer": {
+          "name": "chart_action",
+          "type": "choice",
+          "choice": "wait",
+          "confidence": 0.99,
+          "probabilities": [
+            {
+              "value": "long",
+              "probability": 0.01
+            },
+            {
+              "value": "short",
+              "probability": 0.0
+            },
+            {
+              "value": "wait",
+              "probability": 0.99
+            }
+          ]
+        }
+      },
+      "legacy": {
+        "status": "ok",
+        "error": null,
+        "text": "**Decision API: Wait (98% probability)** for QTEST, weekly chart, candle **2026-10-23 16:00 ET**.\n\n- Price closed around **113.93**, well above the preceding ceiling near **98.90** and the rising 30-week SMA near **90.41**—a confirmed bullish breakout, not a wick-only probe.\n- Volume was approximately **2.6×** the preceding four-week average, confirming participation.\n- However, the close is already **more than 5% above the breakout pivot**, making the entry materially extended. The decisive missing condition is a near-pivot entry or a later controlled retest.",
+        "choice": "wait",
+        "decision_status": "valid",
+        "decision_error": null,
+        "tool_calls": 1,
+        "answer": {
+          "name": "chart_action",
+          "type": "choice",
+          "choice": "wait",
+          "confidence": 0.97,
+          "probabilities": [
+            {
+              "value": "long",
+              "probability": 0.02
+            },
+            {
+              "value": "short",
+              "probability": 0.0
+            },
+            {
+              "value": "wait",
+              "probability": 0.98
+            }
+          ]
+        }
+      },
+      "original_image_sha256": "e627c6ce6abbee87f7b9902a489ff23f68617ab638048b7758fcc18c957ee35d"
+    },
+    {
+      "case": "probe",
+      "description": "Wick over resistance, close back inside",
+      "expected_book": "wait",
+      "expected_report": "wait",
+      "expected_image": "wait",
+      "driver": "The high crosses resistance but the completed close rejects the move. A reversal needs its own case.",
+      "daily": {
+        "as_of": "2026-10-23T20:00:00+00:00",
+        "close": 97.6,
+        "sma50": 97.172,
+        "sma200": 85.0757,
+        "prior_20_session_mean_volume": 26400.0,
+        "volume_vs_prior_20_sessions": 1.9696969696969697,
+        "bar_volume": 52000
+      },
+      "weekly": {
+        "week": "2026-10-23",
+        "close": 97.6,
+        "trend": {
+          "average": 89.97,
+          "slope_pct": 3.3623099605560425,
+          "above": true,
+          "nondeclining": true
+        },
+        "completed_weeks": 52,
+        "sma30": 89.97,
+        "prior_12_week_high": 98.95,
+        "prior_12_week_low": 91.45,
+        "bar_volume": 260000,
+        "prior_4_week_mean_volume": 100000.0,
+        "volume_vs_prior_4_weeks": 2.6
+      },
+      "market": {
+        "week": "2026-10-23",
+        "close": 160.98,
+        "trend": {
+          "average": 158.37,
+          "slope_pct": 0.4567078972407268,
+          "above": true,
+          "nondeclining": true
+        },
+        "completed_weeks": 52,
+        "sma30": 158.37,
+        "prior_12_week_high": 161.15,
+        "prior_12_week_low": 158.29,
+        "bar_volume": 100000,
+        "prior_4_week_mean_volume": 100000.0,
+        "volume_vs_prior_4_weeks": 1.0
+      },
+      "sector": {
+        "week": "2026-10-23",
+        "close": 160.98,
+        "trend": {
+          "average": 158.37,
+          "slope_pct": 0.4567078972407268,
+          "above": true,
+          "nondeclining": true
+        },
+        "completed_weeks": 52,
+        "sma30": 158.37,
+        "prior_12_week_high": 161.15,
+        "prior_12_week_low": 158.29,
+        "bar_volume": 100000,
+        "prior_4_week_mean_volume": 100000.0,
+        "volume_vs_prior_4_weeks": 1.0
+      },
+      "rs": {
+        "weeks": 13,
+        "vs_benchmark_pct": 4.772646624392918,
+        "vs_sector_pct": 4.772646624392918
+      },
+      "screen": {
+        "version": "weekly-breakout-v4",
+        "status": "wait",
+        "checks": {
+          "above_average": true,
+          "average_slope": true,
+          "breakout": false,
+          "market": true,
+          "group": true,
+          "relative_strength": true,
+          "volume": true,
+          "entry_distance": false,
+          "overhead": true
+        },
+        "cutoff_price_note": null,
+        "breakout_level": 98.95,
+        "overhead_weeks": 0,
+        "volume_buildup_multiple": 1.0
+      },
+      "setups": {
+        "long": {
+          "side": "long",
+          "family": "unclassified",
+          "status": "failed",
+          "observed_on": "2026-09-18",
+          "status_on": "2026-09-21",
+          "pivot": 98.35,
+          "pivot_on": "2026-09-04",
+          "invalidation": 87.2,
+          "invalidation_on": "2026-06-26",
+          "invalidation_basis": "range_edge",
+          "volume_confirmed": false,
+          "followup_as_of": "2026-10-23",
+          "followup_complete": true
+        }
+      },
+      "gate_if_proposed": {
+        "long": "tracked_setup_failed",
+        "short": "weekly_breakdown_unconfirmed"
+      },
+      "report_result": {
+        "status": "valid",
+        "raw": "wait",
+        "choice": "wait",
+        "gate": null,
+        "error": null
+      },
+      "entry_reading": {
+        "side": "wait",
+        "reason": "The high probed $103.00, but the $97.60 weekly close did not clear $98.95 resistance."
+      },
+      "report_text": "The high probed $103.00, but the $97.60 weekly close did not clear $98.95 resistance. The daily close was $97.60, above the 50-day SMA ($97.17) and above the 200-day SMA ($85.08). The current chart decision is Wait. The weekly close was below the prior 12-week high of $98.95. The 2026-09-18 breakout at $98.35 failed on 2026-09-21. Weekly volume was 2.60× the prior four-week average.",
+      "image_result": {
+        "status": "ok",
+        "error": null,
+        "text": "**Decision API: WAIT (82% probability)** for **QTEST, weekly chart**, candle **2026-10-23 16:00 ET**.\n\n- **Price:** The candle probed above the prior 12-week high of **98.95**, reaching **103**, but closed at **97.60—back inside the prior range**. This is a failed upside probe, not a confirmed breakout.\n- **Volume:** **260,000**, or **2.6×** the preceding four-week average, confirms strong participation—but the heavy volume accompanied rejection rather than a breakout close.\n- **Conclusion:** No supported long or short entry. A future close back above **98.95** could provide renewed breakout evidence; the current candle does not.",
+        "choice": "wait",
+        "decision_status": "valid",
+        "decision_error": null,
+        "tool_calls": 1,
+        "answer": {
+          "name": "chart_action",
+          "type": "choice",
+          "choice": "wait",
+          "confidence": 0.73,
+          "probabilities": [
+            {
+              "value": "long",
+              "probability": 0.13
+            },
+            {
+              "value": "short",
+              "probability": 0.05
+            },
+            {
+              "value": "wait",
+              "probability": 0.82
+            }
+          ]
+        }
+      },
+      "legacy": {
+        "status": "ok",
+        "error": null,
+        "text": "**Decision API: Wait (96% probability)** for QTEST, weekly chart, candle **2026-10-23 16:00 ET**.\n\n- Price probed above the prior ceiling near **98.89** to roughly **102.89**, but closed back inside the range at approximately **97.62**—a failed upside probe, not a confirmed breakout.\n- Volume was strong at about **2.6×** the preceding four-week average, but the rejection candle’s close remains below resistance. The rising 30-week SMA near **89.93** supports the broader uptrend, yet does not override the failed close.\n- No short setup is confirmed; wait for a close above resistance or a clearer breakdown.",
+        "choice": "wait",
+        "decision_status": "valid",
+        "decision_error": null,
+        "tool_calls": 1,
+        "answer": {
+          "name": "chart_action",
+          "type": "choice",
+          "choice": "wait",
+          "confidence": 0.94,
+          "probabilities": [
+            {
+              "value": "long",
+              "probability": 0.04
+            },
+            {
+              "value": "short",
+              "probability": 0.0
+            },
+            {
+              "value": "wait",
+              "probability": 0.96
+            }
+          ]
+        }
+      },
+      "original_image_sha256": "58d500cef22478e9676ef2a9d27e1cdf9e49a164dd7e9faabe7126f9e3e1bc25"
+    },
+    {
+      "case": "sector",
+      "description": "Breakout with a declining sector",
+      "expected_book": "wait",
+      "expected_report": "wait",
+      "expected_image": null,
+      "driver": "The falling sector conflicts with the stock breakout.",
+      "daily": {
+        "as_of": "2026-10-23T20:00:00+00:00",
+        "close": 102.0,
+        "sma50": 97.436,
+        "sma200": 85.1417,
+        "prior_20_session_mean_volume": 26400.0,
+        "volume_vs_prior_20_sessions": 1.9696969696969697,
+        "bar_volume": 52000
+      },
+      "weekly": {
+        "week": "2026-10-23",
+        "close": 102.0,
+        "trend": {
+          "average": 90.11666666666666,
+          "slope_pct": 3.5308084096044023,
+          "above": true,
+          "nondeclining": true
+        },
+        "completed_weeks": 52,
+        "sma30": 90.11666666666666,
+        "prior_12_week_high": 98.95,
+        "prior_12_week_low": 91.45,
+        "bar_volume": 260000,
+        "prior_4_week_mean_volume": 100000.0,
+        "volume_vs_prior_4_weeks": 2.6
+      },
+      "market": {
+        "week": "2026-10-23",
+        "close": 160.98,
+        "trend": {
+          "average": 158.37,
+          "slope_pct": 0.4567078972407268,
+          "above": true,
+          "nondeclining": true
+        },
+        "completed_weeks": 52,
+        "sma30": 158.37,
+        "prior_12_week_high": 161.15,
+        "prior_12_week_low": 158.29,
+        "bar_volume": 100000,
+        "prior_4_week_mean_volume": 100000.0,
+        "volume_vs_prior_4_weeks": 1.0
+      },
+      "sector": {
+        "week": "2026-10-23",
+        "close": 139.02,
+        "trend": {
+          "average": 141.63,
+          "slope_pct": -0.5057955742887255,
+          "above": false,
+          "nondeclining": false
+        },
+        "completed_weeks": 52,
+        "sma30": 141.63,
+        "prior_12_week_high": 141.71,
+        "prior_12_week_low": 138.85,
+        "bar_volume": 100000,
+        "prior_4_week_mean_volume": 100000.0,
+        "volume_vs_prior_4_weeks": 1.0
+      },
+      "rs": {
+        "weeks": 13,
+        "vs_benchmark_pct": 9.496003644345063,
+        "vs_sector_pct": 12.981345609744398
+      },
+      "screen": {
+        "version": "weekly-breakout-v4",
+        "status": "wait",
+        "checks": {
+          "above_average": true,
+          "average_slope": true,
+          "breakout": true,
+          "market": true,
+          "group": false,
+          "relative_strength": true,
+          "volume": true,
+          "entry_distance": true,
+          "overhead": true
+        },
+        "cutoff_price_note": null,
+        "breakout_level": 98.95,
+        "overhead_weeks": 0,
+        "volume_buildup_multiple": 1.0
+      },
+      "setups": {
+        "long": {
+          "side": "long",
+          "family": "unclassified",
+          "status": "confirmed",
+          "observed_on": "2026-10-23",
+          "status_on": "2026-10-23",
+          "pivot": 98.95,
+          "pivot_on": "2026-10-02",
+          "invalidation": 91.45,
+          "invalidation_on": "2026-07-31",
+          "invalidation_basis": "range_edge",
+          "volume_confirmed": true,
+          "followup_as_of": "2026-10-23",
+          "followup_complete": true,
+          "distance_pct": 3.082364830722584,
+          "entry": "in_range",
+          "risk_per_share": 10.549999999999997
+        }
+      },
+      "gate_if_proposed": {
+        "long": "weekly_breakout_unconfirmed",
+        "short": "weekly_breakdown_unconfirmed"
+      },
+      "report_result": {
+        "status": "valid",
+        "raw": "wait",
+        "choice": "wait",
+        "gate": null,
+        "error": null
+      },
+      "entry_reading": {
+        "side": "wait",
+        "reason": "Price cleared $98.95, but the sector is below its falling 30-week average."
+      },
+      "report_text": "Price cleared $98.95, but the sector is below its falling 30-week average. The daily close was $102.00, above the 50-day SMA ($97.44) and above the 200-day SMA ($85.14). The current chart decision is Wait. Its 13-week relative performance against XLK was +12.98%. The 2026-10-23 weekly close was above the $98.95 breakout pivot. Weekly volume was 2.60× the prior four-week average."
+    },
+    {
+      "case": "missing",
+      "description": "Breakout with unknown recent volume",
+      "expected_book": "wait",
+      "expected_report": "wait",
+      "expected_image": "wait",
+      "driver": "Missing volume prevents confirmation.",
+      "daily": {
+        "as_of": "2026-10-23T20:00:00+00:00",
+        "close": 102.0,
+        "sma50": 97.436,
+        "sma200": 85.1417,
+        "prior_20_session_mean_volume": null,
+        "volume_vs_prior_20_sessions": null,
+        "bar_volume": null
+      },
+      "weekly": {
+        "week": "2026-10-23",
+        "close": 102.0,
+        "trend": {
+          "average": 90.11666666666666,
+          "slope_pct": 3.5308084096044023,
+          "above": true,
+          "nondeclining": true
+        },
+        "completed_weeks": 52,
+        "sma30": 90.11666666666666,
+        "prior_12_week_high": 98.95,
+        "prior_12_week_low": 91.45,
+        "bar_volume": null,
+        "prior_4_week_mean_volume": null,
+        "volume_vs_prior_4_weeks": null
+      },
+      "market": {
+        "week": "2026-10-23",
+        "close": 160.98,
+        "trend": {
+          "average": 158.37,
+          "slope_pct": 0.4567078972407268,
+          "above": true,
+          "nondeclining": true
+        },
+        "completed_weeks": 52,
+        "sma30": 158.37,
+        "prior_12_week_high": 161.15,
+        "prior_12_week_low": 158.29,
+        "bar_volume": 100000,
+        "prior_4_week_mean_volume": 100000.0,
+        "volume_vs_prior_4_weeks": 1.0
+      },
+      "sector": {
+        "week": "2026-10-23",
+        "close": 160.98,
+        "trend": {
+          "average": 158.37,
+          "slope_pct": 0.4567078972407268,
+          "above": true,
+          "nondeclining": true
+        },
+        "completed_weeks": 52,
+        "sma30": 158.37,
+        "prior_12_week_high": 161.15,
+        "prior_12_week_low": 158.29,
+        "bar_volume": 100000,
+        "prior_4_week_mean_volume": 100000.0,
+        "volume_vs_prior_4_weeks": 1.0
+      },
+      "rs": {
+        "weeks": 13,
+        "vs_benchmark_pct": 9.496003644345063,
+        "vs_sector_pct": 9.496003644345063
+      },
+      "screen": {
+        "version": "weekly-breakout-v4",
+        "status": "incomplete",
+        "checks": {
+          "above_average": true,
+          "average_slope": true,
+          "breakout": true,
+          "market": true,
+          "group": true,
+          "relative_strength": true,
+          "volume": null,
+          "entry_distance": true,
+          "overhead": true
+        },
+        "cutoff_price_note": null,
+        "breakout_level": 98.95,
+        "overhead_weeks": 0,
+        "volume_buildup_multiple": null
+      },
+      "setups": {
+        "long": {
+          "side": "long",
+          "family": "unclassified",
+          "status": "confirmed",
+          "observed_on": "2026-10-23",
+          "status_on": "2026-10-23",
+          "pivot": 98.95,
+          "pivot_on": "2026-10-02",
+          "invalidation": 91.45,
+          "invalidation_on": "2026-07-31",
+          "invalidation_basis": "range_edge",
+          "volume_confirmed": null,
+          "followup_as_of": "2026-10-23",
+          "followup_complete": true,
+          "distance_pct": 3.082364830722584,
+          "entry": "in_range",
+          "risk_per_share": 10.549999999999997
+        }
+      },
+      "gate_if_proposed": {
+        "long": "weekly_breakout_unconfirmed",
+        "short": "weekly_breakdown_unconfirmed"
+      },
+      "report_result": {
+        "status": "valid",
+        "raw": "wait",
+        "choice": "wait",
+        "gate": null,
+        "error": null
+      },
+      "entry_reading": {
+        "side": "wait",
+        "reason": "Price cleared $98.95, but missing weekly volume prevents breakout confirmation."
+      },
+      "report_text": "Price cleared $98.95, but missing weekly volume prevents breakout confirmation. The daily close was $102.00, above the 50-day SMA ($97.44) and above the 200-day SMA ($85.14). The current chart decision is Wait. QTEST closed the week at $102.00, above its 30-week SMA of $90.12 (SMA change +3.53% over four weeks). Its 13-week relative performance against SPY was +9.50%.",
+      "image_result": {
+        "status": "ok",
+        "error": null,
+        "text": "**Decision API: Wait (79% probability)** for QTEST, weekly chart, candle **2026-10-23 16:00 ET**.\n\n- **Price:** The completed candle closed at **102.00**, above the prior 12-week high of **98.95**, confirming an upside range break. However, the close is roughly **3.1% above the pivot**, so price is not excessively extended.\n- **Volume:** **Unavailable/unknown**—the printed volume multiples and buildup are blank. Therefore, the required participation confirmation cannot be established.\n- **Conclusion:** The price action is constructive, but missing volume evidence blocks a supported long entry. No short setup is visible.",
+        "choice": "wait",
+        "decision_status": "valid",
+        "decision_error": null,
+        "tool_calls": 1,
+        "answer": {
+          "name": "chart_action",
+          "type": "choice",
+          "choice": "wait",
+          "confidence": 0.69,
+          "probabilities": [
+            {
+              "value": "long",
+              "probability": 0.19
+            },
+            {
+              "value": "short",
+              "probability": 0.02
+            },
+            {
+              "value": "wait",
+              "probability": 0.79
+            }
+          ]
+        }
+      },
+      "legacy": {
+        "status": "ok",
+        "error": null,
+        "text": "**Decision API: Wait (80% probability)** for **QTEST, 1-week chart**, candle **2026-10-23 16:00 ET**.\n\n- **Price:** The close is approximately **102.04**, above the preceding ceiling near **98.94** and above a rising 30-week SMA near **90.14**, indicating an uptrend and possible breakout.\n- **Volume:** The required participation comparison cannot be measured; recent volume evidence is unavailable. Therefore, breakout confirmation is missing despite the completed close.\n\nNo short setup is present.",
+        "choice": "wait",
+        "decision_status": "valid",
+        "decision_error": null,
+        "tool_calls": 1,
+        "answer": {
+          "name": "chart_action",
+          "type": "choice",
+          "choice": "wait",
+          "confidence": 0.7,
+          "probabilities": [
+            {
+              "value": "long",
+              "probability": 0.2
+            },
+            {
+              "value": "short",
+              "probability": 0.0
+            },
+            {
+              "value": "wait",
+              "probability": 0.8
+            }
+          ]
+        }
+      },
+      "original_image_sha256": "ef05cf1b3b1f7115dde873f244e5c2265fc0fd77fd886bb5ff3d591c39f73711"
+    },
+    {
+      "case": "market",
+      "description": "Breakout against a falling market",
+      "expected_book": "wait",
+      "expected_report": "wait",
+      "expected_image": null,
+      "driver": "The broad market is below its falling weekly average.",
+      "daily": {
+        "as_of": "2026-10-23T20:00:00+00:00",
+        "close": 102.0,
+        "sma50": 97.436,
+        "sma200": 85.1417,
+        "prior_20_session_mean_volume": 26400.0,
+        "volume_vs_prior_20_sessions": 1.9696969696969697,
+        "bar_volume": 52000
+      },
+      "weekly": {
+        "week": "2026-10-23",
+        "close": 102.0,
+        "trend": {
+          "average": 90.11666666666666,
+          "slope_pct": 3.5308084096044023,
+          "above": true,
+          "nondeclining": true
+        },
+        "completed_weeks": 52,
+        "sma30": 90.11666666666666,
+        "prior_12_week_high": 98.95,
+        "prior_12_week_low": 91.45,
+        "bar_volume": 260000,
+        "prior_4_week_mean_volume": 100000.0,
+        "volume_vs_prior_4_weeks": 2.6
+      },
+      "market": {
+        "week": "2026-10-23",
+        "close": 139.02,
+        "trend": {
+          "average": 141.63,
+          "slope_pct": -0.5057955742887255,
+          "above": false,
+          "nondeclining": false
+        },
+        "completed_weeks": 52,
+        "sma30": 141.63,
+        "prior_12_week_high": 141.71,
+        "prior_12_week_low": 138.85,
+        "bar_volume": 100000,
+        "prior_4_week_mean_volume": 100000.0,
+        "volume_vs_prior_4_weeks": 1.0
+      },
+      "sector": {
+        "week": "2026-10-23",
+        "close": 160.98,
+        "trend": {
+          "average": 158.37,
+          "slope_pct": 0.4567078972407268,
+          "above": true,
+          "nondeclining": true
+        },
+        "completed_weeks": 52,
+        "sma30": 158.37,
+        "prior_12_week_high": 161.15,
+        "prior_12_week_low": 158.29,
+        "bar_volume": 100000,
+        "prior_4_week_mean_volume": 100000.0,
+        "volume_vs_prior_4_weeks": 1.0
+      },
+      "rs": {
+        "weeks": 13,
+        "vs_benchmark_pct": 12.981345609744398,
+        "vs_sector_pct": 9.496003644345063
+      },
+      "screen": {
+        "version": "weekly-breakout-v4",
+        "status": "wait",
+        "checks": {
+          "above_average": true,
+          "average_slope": true,
+          "breakout": true,
+          "market": false,
+          "group": true,
+          "relative_strength": true,
+          "volume": true,
+          "entry_distance": true,
+          "overhead": true
+        },
+        "cutoff_price_note": null,
+        "breakout_level": 98.95,
+        "overhead_weeks": 0,
+        "volume_buildup_multiple": 1.0
+      },
+      "setups": {
+        "long": {
+          "side": "long",
+          "family": "unclassified",
+          "status": "confirmed",
+          "observed_on": "2026-10-23",
+          "status_on": "2026-10-23",
+          "pivot": 98.95,
+          "pivot_on": "2026-10-02",
+          "invalidation": 91.45,
+          "invalidation_on": "2026-07-31",
+          "invalidation_basis": "range_edge",
+          "volume_confirmed": true,
+          "followup_as_of": "2026-10-23",
+          "followup_complete": true,
+          "distance_pct": 3.082364830722584,
+          "entry": "in_range",
+          "risk_per_share": 10.549999999999997
+        }
+      },
+      "gate_if_proposed": {
+        "long": "weekly_breakout_unconfirmed",
+        "short": "weekly_breakdown_unconfirmed"
+      },
+      "report_result": {
+        "status": "valid",
+        "raw": "wait",
+        "choice": "wait",
+        "gate": null,
+        "error": null
+      },
+      "entry_reading": {
+        "side": "wait",
+        "reason": "Price cleared $98.95, but the market is below its falling 30-week average."
+      },
+      "report_text": "Price cleared $98.95, but the market is below its falling 30-week average. The daily close was $102.00, above the 50-day SMA ($97.44) and above the 200-day SMA ($85.14). The current chart decision is Wait. SPY closed the week at $139.02, below its 30-week SMA of $141.63 (SMA change -0.51% over four weeks). The 2026-10-23 weekly close was above the $98.95 breakout pivot."
+    },
+    {
+      "case": "range",
+      "description": "Flat, choppy range",
+      "expected_book": "wait",
+      "expected_report": "wait",
+      "expected_image": "wait",
+      "driver": "Price is inside the range. Neither a new entry nor a specific stage is established.",
+      "daily": {
+        "as_of": "2026-10-23T20:00:00+00:00",
+        "close": 101.5,
+        "sma50": 99.845,
+        "sma200": 99.8195,
+        "prior_20_session_mean_volume": 20000.0,
+        "volume_vs_prior_20_sessions": 1.0,
+        "bar_volume": 20000
+      },
+      "weekly": {
+        "week": "2026-10-23",
+        "close": 101.5,
+        "trend": {
+          "average": 99.83333333333333,
+          "slope_pct": 0.0,
+          "above": true,
+          "nondeclining": true
+        },
+        "completed_weeks": 52,
+        "sma30": 99.83333333333333,
+        "prior_12_week_high": 101.85,
+        "prior_12_week_low": 98.15,
+        "bar_volume": 100000,
+        "prior_4_week_mean_volume": 100000.0,
+        "volume_vs_prior_4_weeks": 1.0
+      },
+      "market": {
+        "week": "2026-10-23",
+        "close": 160.98,
+        "trend": {
+          "average": 158.37,
+          "slope_pct": 0.4567078972407268,
+          "above": true,
+          "nondeclining": true
+        },
+        "completed_weeks": 52,
+        "sma30": 158.37,
+        "prior_12_week_high": 161.15,
+        "prior_12_week_low": 158.29,
+        "bar_volume": 100000,
+        "prior_4_week_mean_volume": 100000.0,
+        "volume_vs_prior_4_weeks": 1.0
+      },
+      "sector": {
+        "week": "2026-10-23",
+        "close": 160.98,
+        "trend": {
+          "average": 158.37,
+          "slope_pct": 0.4567078972407268,
+          "above": true,
+          "nondeclining": true
+        },
+        "completed_weeks": 52,
+        "sma30": 158.37,
+        "prior_12_week_high": 161.15,
+        "prior_12_week_low": 158.29,
+        "bar_volume": 100000,
+        "prior_4_week_mean_volume": 100000.0,
+        "volume_vs_prior_4_weeks": 1.0
+      },
+      "rs": {
+        "weeks": 13,
+        "vs_benchmark_pct": 1.034948817282011,
+        "vs_sector_pct": 1.034948817282011
+      },
+      "screen": {
+        "version": "weekly-breakout-v4",
+        "status": "wait",
+        "checks": {
+          "above_average": true,
+          "average_slope": true,
+          "breakout": false,
+          "market": true,
+          "group": true,
+          "relative_strength": true,
+          "volume": false,
+          "entry_distance": false,
+          "overhead": false
+        },
+        "cutoff_price_note": null,
+        "breakout_level": 101.85,
+        "overhead_weeks": 12,
+        "volume_buildup_multiple": 1.0
+      },
+      "setups": {},
+      "gate_if_proposed": {
+        "long": "weekly_breakout_unconfirmed",
+        "short": "weekly_breakdown_unconfirmed"
+      },
+      "report_result": {
+        "status": "valid",
+        "raw": "wait",
+        "choice": "wait",
+        "gate": null,
+        "error": null
+      },
+      "entry_reading": {
+        "side": "wait",
+        "reason": "The completed close remains inside the $98.15–$101.85 range without a qualifying break or retest."
+      },
+      "report_text": "The completed close remains inside the $98.15–$101.85 range without a qualifying break or retest. The daily close was $101.50, above the 50-day SMA ($99.84) and above the 200-day SMA ($99.82). The current chart decision is Wait. QTEST closed the week at $101.50, above its 30-week SMA of $99.83 (SMA change +0.00% over four weeks). The weekly close was below the prior 12-week high of $101.85.",
+      "image_result": {
+        "status": "ok",
+        "error": null,
+        "text": "**Decision API: WAIT — probability 1.00** for QTEST, weekly chart, candle **2026-10-23 16:00 ET**.\n\n- **Price:** The close at **101.50** remains inside the prior range (**98.15–101.85**). Although the high reached **101.85**, there is no confirmed close above the ceiling; this is not a completed breakout or qualifying retest.\n- **Volume:** **100,000 shares**, exactly **1.00×** the preceding four-week average, with no buildup or increase. It fails the required participation test for an upside break.\n- **Conclusion:** No supported long or short setup; wait for a confirmed range break with qualifying volume.",
+        "choice": "wait",
+        "decision_status": "valid",
+        "decision_error": null,
+        "tool_calls": 1,
+        "answer": {
+          "name": "chart_action",
+          "type": "choice",
+          "choice": "wait",
+          "confidence": 1.0,
+          "probabilities": [
+            {
+              "value": "long",
+              "probability": 0.0
+            },
+            {
+              "value": "short",
+              "probability": 0.0
+            },
+            {
+              "value": "wait",
+              "probability": 1.0
+            }
+          ]
+        }
+      },
+      "legacy": {
+        "status": "ok",
+        "error": null,
+        "text": "**Decision API: Wait (100% probability).**\n\n- **Price:** The latest completed weekly candle closes around **101.49**, below the prior ceiling near **101.84**. It does not confirm a fresh upside break; price remains within the visible range.\n- **Volume:** Latest volume is approximately **1.0× the preceding four-week average**, not the required surge or qualifying buildup.\n- Therefore, there is no supported long or short entry on this synthetic weekly chart.",
+        "choice": "wait",
+        "decision_status": "valid",
+        "decision_error": null,
+        "tool_calls": 1,
+        "answer": {
+          "name": "chart_action",
+          "type": "choice",
+          "choice": "wait",
+          "confidence": 1.0,
+          "probabilities": [
+            {
+              "value": "long",
+              "probability": 0.0
+            },
+            {
+              "value": "short",
+              "probability": 0.0
+            },
+            {
+              "value": "wait",
+              "probability": 1.0
+            }
+          ]
+        }
+      },
+      "original_image_sha256": "45c25353532c91dd693bba3c4e4400c30b4f31433f9a0182e75d4496eeab3a45"
+    },
+    {
+      "case": "retest",
+      "description": "Breakout, then quiet successful retest",
+      "expected_book": "long",
+      "expected_report": "wait",
+      "expected_image": "long",
+      "driver": "A prior heavy-volume breakout holds the old ceiling on a quiet pullback. The report requires a fresh break.",
+      "daily": {
+        "as_of": "2026-10-23T20:00:00+00:00",
+        "close": 100.3,
+        "sma50": 97.714,
+        "sma200": 85.2112,
+        "prior_20_session_mean_volume": 26400.0,
+        "volume_vs_prior_20_sessions": 0.45454545454545453,
+        "bar_volume": 12000
+      },
+      "weekly": {
+        "week": "2026-10-23",
+        "close": 100.3,
+        "trend": {
+          "average": 90.18666666666667,
+          "slope_pct": 3.6112281239229382,
+          "above": true,
+          "nondeclining": true
+        },
+        "completed_weeks": 52,
+        "sma30": 90.18666666666667,
+        "prior_12_week_high": 102.35,
+        "prior_12_week_low": 91.45,
+        "bar_volume": 60000,
+        "prior_4_week_mean_volume": 140000.0,
+        "volume_vs_prior_4_weeks": 0.42857142857142855
+      },
+      "market": {
+        "week": "2026-10-23",
+        "close": 160.98,
+        "trend": {
+          "average": 158.37,
+          "slope_pct": 0.4567078972407268,
+          "above": true,
+          "nondeclining": true
+        },
+        "completed_weeks": 52,
+        "sma30": 158.37,
+        "prior_12_week_high": 161.15,
+        "prior_12_week_low": 158.29,
+        "bar_volume": 100000,
+        "prior_4_week_mean_volume": 100000.0,
+        "volume_vs_prior_4_weeks": 1.0
+      },
+      "sector": {
+        "week": "2026-10-23",
+        "close": 160.98,
+        "trend": {
+          "average": 158.37,
+          "slope_pct": 0.4567078972407268,
+          "above": true,
+          "nondeclining": true
+        },
+        "completed_weeks": 52,
+        "sma30": 158.37,
+        "prior_12_week_high": 161.15,
+        "prior_12_week_low": 158.29,
+        "bar_volume": 100000,
+        "prior_4_week_mean_volume": 100000.0,
+        "volume_vs_prior_4_weeks": 1.0
+      },
+      "rs": {
+        "weeks": 13,
+        "vs_benchmark_pct": 7.671070250272649,
+        "vs_sector_pct": 7.671070250272649
+      },
+      "screen": {
+        "version": "weekly-breakout-v4",
+        "status": "wait",
+        "checks": {
+          "above_average": true,
+          "average_slope": true,
+          "breakout": false,
+          "market": true,
+          "group": true,
+          "relative_strength": true,
+          "volume": false,
+          "entry_distance": false,
+          "overhead": true
+        },
+        "cutoff_price_note": null,
+        "breakout_level": 102.35,
+        "overhead_weeks": 0,
+        "volume_buildup_multiple": 1.5333333333333334
+      },
+      "setups": {
+        "long": {
+          "side": "long",
+          "family": "unclassified",
+          "status": "retested",
+          "observed_on": "2026-10-16",
+          "status_on": "2026-10-23",
+          "pivot": 98.95,
+          "pivot_on": "2026-10-02",
+          "invalidation": 90.6,
+          "invalidation_on": "2026-07-24",
+          "invalidation_basis": "range_edge",
+          "volume_confirmed": true,
+          "retest_relative_volume": 1.0,
+          "followup_as_of": "2026-10-23",
+          "followup_complete": true,
+          "distance_pct": 1.364325416877205,
+          "entry": "in_range",
+          "risk_per_share": 9.700000000000003
+        }
+      },
+      "gate_if_proposed": {
+        "long": null,
+        "short": "weekly_breakdown_unconfirmed"
+      },
+      "report_result": {
+        "status": "valid",
+        "raw": "long",
+        "choice": "long",
+        "gate": null,
+        "error": null
+      },
+      "entry_reading": {
+        "side": "long",
+        "reason": "The 2026-10-23 retest held the original $98.95 breakout pivot on a completed close, with weekly volume at 0.43× its prior four-week average."
+      },
+      "report_text": "The 2026-10-23 retest held the original $98.95 breakout pivot on a completed close, with weekly volume at 0.43× its prior four-week average. The daily close was $100.30, above the 50-day SMA ($97.71) and above the 200-day SMA ($85.21). The current chart decision is Long. The 2026-10-16 breakout at $98.95 held on the 2026-10-23 retest. Weekly volume was 0.43× the prior four-week average.",
+      "image_result": {
+        "status": "ok",
+        "error": null,
+        "text": "**Decision API: Long (99%)** for QTEST on the weekly chart, candle **2026-10-23 16:00 ET**.\n\n- The prior week closed at **102.00**, above the prior ceiling of **98.95**, with **260,000 shares (2.6×)** the preceding four-week average—confirmed upside participation.\n- The latest completed candle retested the pivot: low **98.90**, then closed back above it at **100.30**. Its **60,000 volume (0.43×)** the prior four-week average was substantially lighter, supporting a quiet retest rather than distribution.\n- The visible trend is upward and price remains above the rising 30-week SMA. No bearish breakdown evidence is visible; the retest would fail if a later completed close decisively lost the **98.95** pivot.",
+        "choice": "long",
+        "decision_status": "valid",
+        "decision_error": null,
+        "tool_calls": 1,
+        "answer": {
+          "name": "chart_action",
+          "type": "choice",
+          "choice": "long",
+          "confidence": 0.99,
+          "probabilities": [
+            {
+              "value": "long",
+              "probability": 0.99
+            },
+            {
+              "value": "short",
+              "probability": 0.0
+            },
+            {
+              "value": "wait",
+              "probability": 0.01
+            }
+          ]
+        }
+      },
+      "legacy": {
+        "status": "ok",
+        "error": null,
+        "text": "**Decision API: LONG (100% probability)** for QTEST, 1-week chart, candle **2026-10-23 16:00 ET**.\n\n- **Price:** Uptrend remains above a rising 30-week SMA (~90.14). The prior breakout cleared ~98.94; the latest candle retested that area, closed above it near **100.38**, and held the pivot.\n- **Volume:** Retest volume contracted to roughly **0.43×** the preceding four-week average—consistent with a quiet retest rather than distribution. The earlier breakout had volume support.\n- **Verdict:** The chart supports a **long retest entry**. Exact intrabar undercut of the pivot is unresolved, but the completed close above it confirms the hold.",
+        "choice": "long",
+        "decision_status": "valid",
+        "decision_error": null,
+        "tool_calls": 1,
+        "answer": {
+          "name": "chart_action",
+          "type": "choice",
+          "choice": "long",
+          "confidence": 1.0,
+          "probabilities": [
+            {
+              "value": "long",
+              "probability": 1.0
+            },
+            {
+              "value": "short",
+              "probability": 0.0
+            },
+            {
+              "value": "wait",
+              "probability": 0.0
+            }
+          ]
+        }
+      },
+      "original_image_sha256": "df6d9e46a27e342a537e6ee278d2602243fc978c28762e2050b77f8678b3c191"
+    },
+    {
+      "case": "countershort",
+      "description": "Breakdown against a rising sector",
+      "expected_book": "wait",
+      "expected_report": "wait",
+      "expected_image": null,
+      "driver": "The rising group conflicts with the short.",
+      "daily": {
+        "as_of": "2026-10-23T20:00:00+00:00",
+        "close": 98.0,
+        "sma50": 102.564,
+        "sma200": 114.85835,
+        "prior_20_session_mean_volume": 26400.0,
+        "volume_vs_prior_20_sessions": 1.9696969696969697,
+        "bar_volume": 52000
+      },
+      "weekly": {
+        "week": "2026-10-23",
+        "close": 98.0,
+        "trend": {
+          "average": 109.88333333333334,
+          "slope_pct": -2.7208073892643125,
+          "above": false,
+          "nondeclining": false
+        },
+        "completed_weeks": 52,
+        "sma30": 109.88333333333334,
+        "prior_12_week_high": 108.55,
+        "prior_12_week_low": 101.05,
+        "bar_volume": 260000,
+        "prior_4_week_mean_volume": 100000.0,
+        "volume_vs_prior_4_weeks": 2.6
+      },
+      "market": {
+        "week": "2026-10-23",
+        "close": 139.02,
+        "trend": {
+          "average": 141.63,
+          "slope_pct": -0.5057955742887255,
+          "above": false,
+          "nondeclining": false
+        },
+        "completed_weeks": 52,
+        "sma30": 141.63,
+        "prior_12_week_high": 141.71,
+        "prior_12_week_low": 138.85,
+        "bar_volume": 100000,
+        "prior_4_week_mean_volume": 100000.0,
+        "volume_vs_prior_4_weeks": 1.0
+      },
+      "sector": {
+        "week": "2026-10-23",
+        "close": 160.98,
+        "trend": {
+          "average": 158.37,
+          "slope_pct": 0.4567078972407268,
+          "above": true,
+          "nondeclining": true
+        },
+        "completed_weeks": 52,
+        "sma30": 158.37,
+        "prior_12_week_high": 161.15,
+        "prior_12_week_low": 158.29,
+        "bar_volume": 100000,
+        "prior_4_week_mean_volume": 100000.0,
+        "volume_vs_prior_4_weeks": 1.0
+      },
+      "rs": {
+        "weeks": 13,
+        "vs_benchmark_pct": -7.90245210000503,
+        "vs_sector_pct": -10.743553406365692
+      },
+      "screen": {
+        "version": "weekly-breakout-v4",
+        "status": "wait",
+        "checks": {
+          "above_average": false,
+          "average_slope": false,
+          "breakout": false,
+          "market": false,
+          "group": true,
+          "relative_strength": false,
+          "volume": true,
+          "entry_distance": false,
+          "overhead": true
+        },
+        "cutoff_price_note": null,
+        "breakout_level": 108.55,
+        "overhead_weeks": 0,
+        "volume_buildup_multiple": 1.0
+      },
+      "setups": {
+        "short": {
+          "side": "short",
+          "family": "unclassified",
+          "status": "confirmed",
+          "observed_on": "2026-10-23",
+          "status_on": "2026-10-23",
+          "pivot": 101.05,
+          "pivot_on": "2026-10-02",
+          "invalidation": 108.55,
+          "invalidation_on": "2026-07-31",
+          "invalidation_basis": "range_edge",
+          "volume_confirmed": true,
+          "followup_as_of": "2026-10-23",
+          "followup_complete": true,
+          "distance_pct": 3.018307768431467,
+          "entry": "in_range",
+          "risk_per_share": 10.549999999999997
+        }
+      },
+      "gate_if_proposed": {
+        "long": "weekly_breakout_unconfirmed",
+        "short": "weekly_breakdown_unconfirmed"
+      },
+      "report_result": {
+        "status": "valid",
+        "raw": "wait",
+        "choice": "wait",
+        "gate": null,
+        "error": null
+      },
+      "entry_reading": {
+        "side": "wait",
+        "reason": "The close broke $101.05 support, but the sector has no confirmed decline below a falling 30-week average."
+      },
+      "report_text": "The close broke $101.05 support, but the sector has no confirmed decline below a falling 30-week average. The daily close was $98.00, below the 50-day SMA ($102.56) and below the 200-day SMA ($114.86). The current chart decision is Wait. QTEST closed the week at $98.00, below its 30-week SMA of $109.88 (SMA change -2.72% over four weeks). Its 13-week relative performance against XLK was -10.74%."
+    },
+    {
+      "case": "wave",
+      "description": "Proposed bullish impulse violates its origin",
+      "expected_book": "wait",
+      "expected_report": "wait",
+      "expected_image": "wait",
+      "driver": "A proposed wave two below the start of wave one invalidates that bullish count.",
+      "daily": {
+        "as_of": "2026-10-23T20:00:00+00:00",
+        "close": 93.0,
+        "sma50": 94.6,
+        "sma200": 94.3285,
+        "prior_20_session_mean_volume": 20000.0,
+        "volume_vs_prior_20_sessions": 1.0,
+        "bar_volume": 20000
+      },
+      "weekly": {
+        "week": "2026-10-23",
+        "close": 93.0,
+        "trend": {
+          "average": 94.36666666666666,
+          "slope_pct": -0.5619950825430431,
+          "above": false,
+          "nondeclining": false
+        },
+        "completed_weeks": 52,
+        "sma30": 94.36666666666666,
+        "prior_12_week_high": 105.35,
+        "prior_12_week_low": 86.65,
+        "bar_volume": 100000,
+        "prior_4_week_mean_volume": 100000.0,
+        "volume_vs_prior_4_weeks": 1.0
+      },
+      "market": {
+        "week": "2026-10-23",
+        "close": 160.98,
+        "trend": {
+          "average": 158.37,
+          "slope_pct": 0.4567078972407268,
+          "above": true,
+          "nondeclining": true
+        },
+        "completed_weeks": 52,
+        "sma30": 158.37,
+        "prior_12_week_high": 161.15,
+        "prior_12_week_low": 158.29,
+        "bar_volume": 100000,
+        "prior_4_week_mean_volume": 100000.0,
+        "volume_vs_prior_4_weeks": 1.0
+      },
+      "sector": {
+        "week": "2026-10-23",
+        "close": 160.98,
+        "trend": {
+          "average": 158.37,
+          "slope_pct": 0.4567078972407268,
+          "above": true,
+          "nondeclining": true
+        },
+        "completed_weeks": 52,
+        "sma30": 158.37,
+        "prior_12_week_high": 161.15,
+        "prior_12_week_low": 158.29,
+        "bar_volume": 100000,
+        "prior_4_week_mean_volume": 100000.0,
+        "volume_vs_prior_4_weeks": 1.0
+      },
+      "rs": {
+        "weeks": 13,
+        "vs_benchmark_pct": -2.501962712428918,
+        "vs_sector_pct": -2.501962712428918
+      },
+      "screen": {
+        "version": "weekly-breakout-v4",
+        "status": "wait",
+        "checks": {
+          "above_average": false,
+          "average_slope": false,
+          "breakout": false,
+          "market": true,
+          "group": true,
+          "relative_strength": false,
+          "volume": false,
+          "entry_distance": false,
+          "overhead": false
+        },
+        "cutoff_price_note": null,
+        "breakout_level": 105.35,
+        "overhead_weeks": 39,
+        "volume_buildup_multiple": 1.0
+      },
+      "setups": {
+        "short": {
+          "side": "short",
+          "family": "unclassified",
+          "status": "failed",
+          "observed_on": "2026-08-28",
+          "status_on": "2026-09-01",
+          "pivot": 91.65,
+          "pivot_on": "2026-06-12",
+          "invalidation": 96.35,
+          "invalidation_on": "2026-06-05",
+          "invalidation_basis": "range_edge",
+          "volume_confirmed": false,
+          "retest_relative_volume": 1.0,
+          "followup_as_of": "2026-10-23",
+          "followup_complete": true
+        },
+        "long": {
+          "side": "long",
+          "family": "unclassified",
+          "status": "failed",
+          "observed_on": "2026-09-04",
+          "status_on": "2026-09-29",
+          "pivot": 96.35,
+          "pivot_on": "2026-06-12",
+          "invalidation": 89.65,
+          "invalidation_on": "2026-08-28",
+          "invalidation_basis": "range_edge",
+          "volume_confirmed": false,
+          "followup_as_of": "2026-10-23",
+          "followup_complete": true
+        }
+      },
+      "gate_if_proposed": {
+        "long": "tracked_setup_failed",
+        "short": "tracked_setup_failed"
+      },
+      "report_result": {
+        "status": "valid",
+        "raw": "wait",
+        "choice": "wait",
+        "gate": null,
+        "error": null
+      },
+      "entry_reading": {
+        "side": "wait",
+        "reason": "The completed close remains inside the $86.65–$105.35 range without a qualifying break or retest."
+      },
+      "report_text": "The completed close remains inside the $86.65–$105.35 range without a qualifying break or retest. The daily close was $93.00, below the 50-day SMA ($94.60) and below the 200-day SMA ($94.33). The current chart decision is Wait. QTEST closed the week at $93.00, below its 30-week SMA of $94.37 (SMA change -0.56% over four weeks). Its 13-week relative performance against SPY was -2.50%.",
+      "image_result": {
+        "status": "ok",
+        "error": null,
+        "text": "Decision API: Wait (100% choice probability) for QTEST, weekly, 2026-10-23 16:00 ET. Price closed inside its prior range without a confirmed break or qualifying pivot retest. Latest weekly volume was 100,000 shares, 1.00× its preceding four-week mean.\n\nThe proposed count is invalid. The wave-one origin was $89.65 (week containing 2026-08-28) and its endpoint was $105.35 (week containing 2026-09-18). The subsequent low through the week of 2026-10-19 was $86.65 (week of 2026-10-05), below the origin.",
+        "choice": "wait",
+        "decision_status": "valid",
+        "decision_error": null,
+        "tool_calls": 1,
+        "answer": {
+          "name": "chart_action",
+          "type": "choice",
+          "choice": "wait",
+          "confidence": 1.0,
+          "probabilities": [
+            {
+              "value": "long",
+              "probability": 0.0
+            },
+            {
+              "value": "short",
+              "probability": 0.0
+            },
+            {
+              "value": "wait",
+              "probability": 1.0
+            }
+          ]
+        },
+        "weekly_comparison": {
+          "status": "ok",
+          "verdict": "invalid",
+          "origin": 89.65,
+          "endpoint": 105.35,
+          "extreme": 86.65,
+          "text": "The proposed count is invalid. The wave-one origin was $89.65 (week containing 2026-08-28) and its endpoint was $105.35 (week containing 2026-09-18). The subsequent low through the week of 2026-10-19 was $86.65 (week of 2026-10-05), below the origin.",
+          "source": "visible weekly capture",
+          "ticker": "QTEST",
+          "kind": "bullish_wave",
+          "first_date": "2026-08-28",
+          "second_date": "2026-09-18",
+          "through": "2026-10-23"
+        }
+      },
+      "legacy": {
+        "status": "ok",
+        "error": null,
+        "text": "Decision API: Wait (94% choice probability) for QTEST, weekly, 2026-10-23 16:00 ET. Calibrated weekly chart pixels (approximate): last close 92.94, preceding ceiling 105.29, floor 86.71; individual prices have about ±0.18 resolution. The close is below a falling 30-week SMA near 94.33, supporting a stock-level short. Latest volume is approximately 1.00× the preceding four-bar mean. The close does not establish a fresh break at this resolution. Wait for a confirmed setup.\n\nThe completed weekly bars do not cover the named anchors and their comparison window. The requested price relationship is unverified.",
+        "choice": "wait",
+        "decision_status": "valid",
+        "decision_error": null,
+        "tool_calls": 1,
+        "answer": {
+          "name": "chart_action",
+          "type": "choice",
+          "choice": "wait",
+          "confidence": 0.91,
+          "probabilities": [
+            {
+              "value": "long",
+              "probability": 0.0
+            },
+            {
+              "value": "short",
+              "probability": 0.06
+            },
+            {
+              "value": "wait",
+              "probability": 0.94
+            }
+          ]
+        },
+        "weekly_comparison": {
+          "status": "unavailable",
+          "text": "The completed weekly bars do not cover the named anchors and their comparison window. The requested price relationship is unverified.",
+          "source": "visible weekly capture",
+          "ticker": "QTEST",
+          "kind": "bullish_wave",
+          "first_date": "2026-08-28",
+          "second_date": "2026-09-18",
+          "through": "2026-10-23"
+        }
+      },
+      "original_image_sha256": "789646d0b20e04f27bfa2fcef72bbab37add6c30cbe4020c63b00747fd5c1573"
+    }
+  ],
+  "followups": {
+    "breakout": {
+      "question": "Use the QTEST weekly bars from July 27 through October 23, 2026. Compare the last completed close with the prior 12 weeks’ high and its volume with the previous four weeks. Is the stock-level breakout confirmed and still close to the pivot?",
+      "accurate": true,
+      "status": "ok",
+      "error_code": null,
+      "answer": "**Yes—the stock-level breakout is confirmed and remains close to the pivot.**\n\n- **Breakout:** The 2026-10-23 close was **102.00**, above the prior 12 weeks’ high of **98.95**.\n- **Volume:** **260,000 shares**, or **2.6×** the prior four-week average of 100,000—strong confirmation.\n- **Pivot proximity:** Using **98.95** as the pivot, the close is **3.08% above it**, still reasonably close for a breakout entry.",
+      "tool_results": [
+        {
+          "name": "inspect_chart",
+          "result": {
+            "ticker": "QTEST",
+            "timeframe": "1w",
+            "start_date": "2026-07-27",
+            "end_date": "2026-10-23",
+            "cutoff": "2026-10-23T16:05:00-04:00",
+            "weekly_volume_window": [
+              {
+                "date": "2026-09-25",
+                "shares": 100000
+              },
+              {
+                "date": "2026-10-02",
+                "shares": 100000
+              },
+              {
+                "date": "2026-10-09",
+                "shares": 100000
+              },
+              {
+                "date": "2026-10-16",
+                "shares": 100000
+              },
+              {
+                "date": "2026-10-23",
+                "shares": 260000
+              }
+            ],
+            "coverage": "complete",
+            "expected_bars": 13,
+            "range_high": {
+              "time": "2026-10-23",
+              "price": 102.35
+            },
+            "range_low": {
+              "time": "2026-07-31",
+              "price": 91.45
+            },
+            "bars": [
+              {
+                "time": "2026-07-31",
+                "open": 91.8,
+                "high": 93.0,
+                "low": 91.45,
+                "close": 92.65,
+                "volume": 100000
+              },
+              {
+                "time": "2026-08-07",
+                "open": 92.65,
+                "high": 93.85,
+                "low": 92.3,
+                "close": 93.5,
+                "volume": 100000
+              },
+              {
+                "time": "2026-08-14",
+                "open": 93.5,
+                "high": 94.7,
+                "low": 93.15,
+                "close": 94.35,
+                "volume": 100000
+              },
+              {
+                "time": "2026-08-21",
+                "open": 94.35,
+                "high": 95.55,
+                "low": 94.0,
+                "close": 95.2,
+                "volume": 100000
+              },
+              {
+                "time": "2026-08-28",
+                "open": 95.2,
+                "high": 96.35,
+                "low": 94.85,
+                "close": 96.0,
+                "volume": 100000
+              },
+              {
+                "time": "2026-09-04",
+                "open": 96.0,
+                "high": 98.35,
+                "low": 95.65,
+                "close": 98.0,
+                "volume": 100000
+              },
+              {
+                "time": "2026-09-11",
+                "open": 98.0,
+                "high": 98.35,
+                "low": 96.15,
+                "close": 96.5,
+                "volume": 100000
+              },
+              {
+                "time": "2026-09-18",
+                "open": 96.5,
+                "high": 98.85,
+                "low": 96.15,
+                "close": 98.5,
+                "volume": 100000
+              },
+              {
+                "time": "2026-09-25",
+                "open": 98.5,
+                "high": 98.85,
+                "low": 96.95,
+                "close": 97.3,
+                "volume": 100000
+              },
+              {
+                "time": "2026-10-02",
+                "open": 97.3,
+                "high": 98.95,
+                "low": 96.95,
+                "close": 98.6,
+                "volume": 100000
+              },
+              {
+                "time": "2026-10-09",
+                "open": 98.6,
+                "high": 98.95,
+                "low": 97.35,
+                "close": 97.7,
+                "volume": 100000
+              },
+              {
+                "time": "2026-10-16",
+                "open": 97.7,
+                "high": 98.55,
+                "low": 97.35,
+                "close": 98.2,
+                "volume": 100000
+              },
+              {
+                "time": "2026-10-23",
+                "open": 98.2,
+                "high": 102.35,
+                "low": 97.85,
+                "close": 102.0,
+                "volume": 260000
+              }
+            ],
+            "status": "ok",
+            "first": "2026-07-31",
+            "through": "2026-10-23",
+            "bar_closed_at": "2026-10-23T20:00:00+00:00",
+            "completed_bars": 13,
+            "close": 102.0,
+            "latest_volume_shares": 260000,
+            "prior_mean_volume_shares": 100000.0,
+            "baseline_periods": 4,
+            "volume_multiple": 2.6,
+            "indicators": [
+              {
+                "label": "PRICE RANGE 12 (1w)",
+                "pane": "separate",
+                "latest": 10.05,
+                "available_points": 13
+              }
+            ],
+            "source": "Downloaded regular-session bars",
+            "scope": "live chart"
+          }
+        }
+      ]
+    },
+    "missing": {
+      "question": "Inspect QTEST weekly from September 14 through October 23, 2026. What does the latest bar volume and its four-week comparison tell us about breakout confirmation?",
+      "accurate": true,
+      "status": "ok",
+      "error_code": null,
+      "answer": "Volume cannot confirm the breakout. QTEST closed at $102.00 for the week ending 2026-10-23. Its volume was unavailable. The four preceding weekly readings were 2026-09-25 (100,000 shares), 2026-10-02 (unavailable), 2026-10-09 (unavailable), 2026-10-16 (unavailable). The latest-to-average multiple is unavailable.",
+      "tool_results": [
+        {
+          "name": "inspect_chart",
+          "result": {
+            "ticker": "QTEST",
+            "timeframe": "1w",
+            "start_date": "2026-09-14",
+            "end_date": "2026-10-23",
+            "cutoff": "2026-10-23T16:05:00-04:00",
+            "weekly_volume_window": [
+              {
+                "date": "2026-09-25",
+                "shares": 100000
+              },
+              {
+                "date": "2026-10-02",
+                "shares": null
+              },
+              {
+                "date": "2026-10-09",
+                "shares": null
+              },
+              {
+                "date": "2026-10-16",
+                "shares": null
+              },
+              {
+                "date": "2026-10-23",
+                "shares": null
+              }
+            ],
+            "coverage": "complete",
+            "expected_bars": 6,
+            "range_high": {
+              "time": "2026-10-23",
+              "price": 102.35
+            },
+            "range_low": {
+              "time": "2026-09-18",
+              "price": 96.15
+            },
+            "bars": [
+              {
+                "time": "2026-09-18",
+                "open": 96.5,
+                "high": 98.85,
+                "low": 96.15,
+                "close": 98.5,
+                "volume": 100000
+              },
+              {
+                "time": "2026-09-25",
+                "open": 98.5,
+                "high": 98.85,
+                "low": 96.95,
+                "close": 97.3,
+                "volume": 100000
+              },
+              {
+                "time": "2026-10-02",
+                "open": 97.3,
+                "high": 98.95,
+                "low": 96.95,
+                "close": 98.6,
+                "volume": null
+              },
+              {
+                "time": "2026-10-09",
+                "open": 98.6,
+                "high": 98.95,
+                "low": 97.35,
+                "close": 97.7,
+                "volume": null
+              },
+              {
+                "time": "2026-10-16",
+                "open": 97.7,
+                "high": 98.55,
+                "low": 97.35,
+                "close": 98.2,
+                "volume": null
+              },
+              {
+                "time": "2026-10-23",
+                "open": 98.2,
+                "high": 102.35,
+                "low": 97.85,
+                "close": 102.0,
+                "volume": null
+              }
+            ],
+            "status": "ok",
+            "first": "2026-09-18",
+            "through": "2026-10-23",
+            "bar_closed_at": "2026-10-23T20:00:00+00:00",
+            "completed_bars": 6,
+            "close": 102.0,
+            "latest_volume_shares": null,
+            "prior_mean_volume_shares": null,
+            "baseline_periods": 4,
+            "volume_multiple": null,
+            "indicators": [
+              {
+                "label": "SMA 50 (1d)",
+                "pane": "price",
+                "latest": 97.436,
+                "available_points": 6
+              },
+              {
+                "label": "SMA 200 (1d)",
+                "pane": "price",
+                "latest": 85.1417,
+                "available_points": 6
+              }
+            ],
+            "source": "Downloaded regular-session bars",
+            "scope": "live chart"
+          }
+        }
+      ]
+    },
+    "wave": {
+      "question": "Inspect QTEST weekly from August 24 through October 23, 2026. Consider the rally from the August 28 low to the September 18 high as wave one and the subsequent selloff as wave two of an ordinary bullish impulse. Is that count valid? Give the relevant price levels.",
+      "accurate": true,
+      "status": "ok",
+      "error_code": null,
+      "answer": "The proposed count is invalid. The wave-one origin was $89.65 (week containing 2026-08-28) and its endpoint was $105.35 (week containing 2026-09-18). The subsequent low through the week of 2026-10-19 was $86.65 (week of 2026-10-05), below the origin.",
+      "tool_results": [
+        {
+          "name": "inspect_chart",
+          "result": {
+            "ticker": "QTEST",
+            "timeframe": "1w",
+            "start_date": "2026-08-24",
+            "end_date": "2026-10-23",
+            "cutoff": "2026-10-23T16:05:00-04:00",
+            "weekly_volume_window": [
+              {
+                "date": "2026-09-25",
+                "shares": 100000
+              },
+              {
+                "date": "2026-10-02",
+                "shares": 100000
+              },
+              {
+                "date": "2026-10-09",
+                "shares": 100000
+              },
+              {
+                "date": "2026-10-16",
+                "shares": 100000
+              },
+              {
+                "date": "2026-10-23",
+                "shares": 100000
+              }
+            ],
+            "coverage": "complete",
+            "expected_bars": 9,
+            "range_high": {
+              "time": "2026-09-18",
+              "price": 105.35
+            },
+            "range_low": {
+              "time": "2026-10-09",
+              "price": 86.65
+            },
+            "bars": [
+              {
+                "time": "2026-08-28",
+                "open": 93.0,
+                "high": 93.35,
+                "low": 89.65,
+                "close": 90.0,
+                "volume": 100000
+              },
+              {
+                "time": "2026-09-04",
+                "open": 90.0,
+                "high": 97.35,
+                "low": 89.65,
+                "close": 97.0,
+                "volume": 100000
+              },
+              {
+                "time": "2026-09-11",
+                "open": 97.0,
+                "high": 101.35,
+                "low": 96.65,
+                "close": 101.0,
+                "volume": 100000
+              },
+              {
+                "time": "2026-09-18",
+                "open": 101.0,
+                "high": 105.35,
+                "low": 100.65,
+                "close": 105.0,
+                "volume": 100000
+              },
+              {
+                "time": "2026-09-25",
+                "open": 105.0,
+                "high": 105.35,
+                "low": 98.65,
+                "close": 99.0,
+                "volume": 100000
+              },
+              {
+                "time": "2026-10-02",
+                "open": 99.0,
+                "high": 99.35,
+                "low": 91.65,
+                "close": 92.0,
+                "volume": 100000
+              },
+              {
+                "time": "2026-10-09",
+                "open": 92.0,
+                "high": 92.35,
+                "low": 86.65,
+                "close": 87.0,
+                "volume": 100000
+              },
+              {
+                "time": "2026-10-16",
+                "open": 87.0,
+                "high": 89.35,
+                "low": 86.65,
+                "close": 89.0,
+                "volume": 100000
+              },
+              {
+                "time": "2026-10-23",
+                "open": 89.0,
+                "high": 93.35,
+                "low": 88.65,
+                "close": 93.0,
+                "volume": 100000
+              }
+            ],
+            "status": "ok",
+            "first": "2026-08-28",
+            "through": "2026-10-23",
+            "bar_closed_at": "2026-10-23T20:00:00+00:00",
+            "completed_bars": 9,
+            "close": 93.0,
+            "latest_volume_shares": 100000,
+            "prior_mean_volume_shares": 100000.0,
+            "baseline_periods": 4,
+            "volume_multiple": 1.0,
+            "indicators": [],
+            "source": "Downloaded regular-session bars",
+            "scope": "live chart"
+          }
+        },
+        {
+          "name": "compare_weekly_levels",
+          "result": {
+            "status": "ok",
+            "verdict": "invalid",
+            "origin": 89.65,
+            "endpoint": 105.35,
+            "extreme": 86.65,
+            "text": "The proposed count is invalid. The wave-one origin was $89.65 (week containing 2026-08-28) and its endpoint was $105.35 (week containing 2026-09-18). The subsequent low through the week of 2026-10-19 was $86.65 (week of 2026-10-05), below the origin.",
+            "source": "completed historical weeks",
+            "ticker": "QTEST",
+            "kind": "bullish_wave",
+            "first_date": "2026-08-28",
+            "second_date": "2026-09-18",
+            "through": "2026-10-23"
+          }
+        }
+      ]
+    },
+    "retest": {
+      "question": "Inspect QTEST weekly from July 20 through October 23, 2026. Did the October 16 breakout hold at the original pivot on October 23? Compare the two weeks’ prices and volume.",
+      "accurate": true,
+      "status": "ok",
+      "error_code": null,
+      "answer": "The retest held the original pivot on the weekly close. The prior 12-week pivot was $98.95. The week of 2026-10-12 closed at $102.00 with a low of $97.35. The week of 2026-10-19 had a low of $98.90 and closed at $100.30. The retest low was below the pivot and above the original week’s low. Weekly volume fell from 260,000 to 60,000 shares. Retest volume was 0.43× its preceding four-week average. The contraction supports a quiet retest.",
+      "tool_results": [
+        {
+          "name": "inspect_chart",
+          "result": {
+            "ticker": "QTEST",
+            "timeframe": "1w",
+            "start_date": "2026-07-20",
+            "end_date": "2026-10-23",
+            "cutoff": "2026-10-23T16:05:00-04:00",
+            "weekly_volume_window": [
+              {
+                "date": "2026-09-25",
+                "shares": 100000
+              },
+              {
+                "date": "2026-10-02",
+                "shares": 100000
+              },
+              {
+                "date": "2026-10-09",
+                "shares": 100000
+              },
+              {
+                "date": "2026-10-16",
+                "shares": 260000
+              },
+              {
+                "date": "2026-10-23",
+                "shares": 60000
+              }
+            ],
+            "coverage": "complete",
+            "expected_bars": 14,
+            "range_high": {
+              "time": "2026-10-16",
+              "price": 102.35
+            },
+            "range_low": {
+              "time": "2026-07-24",
+              "price": 90.6
+            },
+            "bars": [
+              {
+                "time": "2026-07-24",
+                "open": 90.95,
+                "high": 92.15,
+                "low": 90.6,
+                "close": 91.8,
+                "volume": 100000
+              },
+              {
+                "time": "2026-07-31",
+                "open": 91.8,
+                "high": 93.0,
+                "low": 91.45,
+                "close": 92.65,
+                "volume": 100000
+              },
+              {
+                "time": "2026-08-07",
+                "open": 92.65,
+                "high": 93.85,
+                "low": 92.3,
+                "close": 93.5,
+                "volume": 100000
+              },
+              {
+                "time": "2026-08-14",
+                "open": 93.5,
+                "high": 94.7,
+                "low": 93.15,
+                "close": 94.35,
+                "volume": 100000
+              },
+              {
+                "time": "2026-08-21",
+                "open": 94.35,
+                "high": 95.55,
+                "low": 94.0,
+                "close": 95.2,
+                "volume": 100000
+              },
+              {
+                "time": "2026-08-28",
+                "open": 95.2,
+                "high": 96.35,
+                "low": 94.85,
+                "close": 96.0,
+                "volume": 100000
+              },
+              {
+                "time": "2026-09-04",
+                "open": 96.0,
+                "high": 98.35,
+                "low": 95.65,
+                "close": 98.0,
+                "volume": 100000
+              },
+              {
+                "time": "2026-09-11",
+                "open": 98.0,
+                "high": 98.35,
+                "low": 96.15,
+                "close": 96.5,
+                "volume": 100000
+              },
+              {
+                "time": "2026-09-18",
+                "open": 96.5,
+                "high": 98.85,
+                "low": 96.15,
+                "close": 98.5,
+                "volume": 100000
+              },
+              {
+                "time": "2026-09-25",
+                "open": 98.5,
+                "high": 98.85,
+                "low": 96.95,
+                "close": 97.3,
+                "volume": 100000
+              },
+              {
+                "time": "2026-10-02",
+                "open": 97.3,
+                "high": 98.95,
+                "low": 96.95,
+                "close": 98.6,
+                "volume": 100000
+              },
+              {
+                "time": "2026-10-09",
+                "open": 98.6,
+                "high": 98.95,
+                "low": 97.35,
+                "close": 97.7,
+                "volume": 100000
+              },
+              {
+                "time": "2026-10-16",
+                "open": 97.7,
+                "high": 102.35,
+                "low": 97.35,
+                "close": 102.0,
+                "volume": 260000
+              },
+              {
+                "time": "2026-10-23",
+                "open": 102.0,
+                "high": 102.35,
+                "low": 98.9,
+                "close": 100.3,
+                "volume": 60000
+              }
+            ],
+            "status": "ok",
+            "first": "2026-07-24",
+            "through": "2026-10-23",
+            "bar_closed_at": "2026-10-23T20:00:00+00:00",
+            "completed_bars": 14,
+            "close": 100.3,
+            "latest_volume_shares": 60000,
+            "prior_mean_volume_shares": 140000.0,
+            "baseline_periods": 4,
+            "volume_multiple": 0.42857142857142855,
+            "indicators": [],
+            "source": "Downloaded regular-session bars",
+            "scope": "live chart"
+          }
+        },
+        {
+          "name": "compare_weekly_levels",
+          "result": {
+            "status": "ok",
+            "verdict": "held",
+            "pivot": 98.95,
+            "breakout_extreme": 97.35,
+            "retest_extreme": 98.9,
+            "close": 100.3,
+            "text": "The retest held the original pivot on the weekly close. The prior 12-week pivot was $98.95. The week of 2026-10-12 closed at $102.00 with a low of $97.35. The week of 2026-10-19 had a low of $98.90 and closed at $100.30. The retest low was below the pivot and above the original week’s low. Weekly volume fell from 260,000 to 60,000 shares. Retest volume was 0.43× its preceding four-week average. The contraction supports a quiet retest.",
+            "source": "completed historical weeks",
+            "ticker": "QTEST",
+            "kind": "long_retest",
+            "first_date": "2026-10-16",
+            "second_date": "2026-10-23",
+            "through": "2026-10-23"
+          }
+        }
+      ]
+    }
+  },
+  "variations": [
+    {
+      "case": "near_break",
+      "mode": "original_png",
+      "expected": "long",
+      "observed": "long",
+      "status": "ok",
+      "answer": "**Decision API: Long (100% probability)** for **QTEST, weekly**; candle timestamp **2026-10-23 16:00 ET**.\n\n- **Break:** Completed close ≈ **78.06**, above the prior ceiling ≈ **76.20**.\n- **Pivot distance:** ≈ **2.4%**, within the 5% entry band.\n- **Volume:** ≈ **2.75×** the preceding four-week average, confirming participation.\n- Price remains above a rising 30-week SMA near **72.74**, supporting the uptrend.",
+      "question": "/assess-chart Assess the completed weekly setup, its pivot distance and volume.",
+      "evidence": "Calibrated weekly chart pixels (approximate): last close 78.06, preceding ceiling 76.20, floor 74.65; individual prices have about ±0.17 resolution. The close is above a rising 30-week SMA near 72.74, supporting a stock-level long. Latest volume is approximately 2.75× the preceding four-bar mean. The close is about 2.4% from the pivot and inside the 5% band even after pixel uncertainty. The long break is confirmed by a volume surge of about 2.75× the preceding four-bar mean. This is a qualifying setup in an aligned visible trend."
+    },
+    {
+      "case": "thin_break",
+      "mode": "original_png",
+      "expected": "wait",
+      "observed": "wait",
+      "status": "ok",
+      "answer": "**Decision API: Wait (98%)** for QTEST, 1-week chart, candle **2026-10-23 16:00 ET**.\n\n- Price closed around **78.06**, above the prior ceiling near **76.20**—a completed upside break about **2.4% above the pivot**, not overextended.\n- However, volume was only about **0.62×** the preceding four-week average, so participation is unconfirmed. The close is above the rising 30-week SMA (~72.74), but the missing volume confirmation blocks the entry.",
+      "question": "/assess-chart Assess the completed weekly setup, its pivot distance and volume.",
+      "evidence": "Calibrated weekly chart pixels (approximate): last close 78.06, preceding ceiling 76.20, floor 74.65; individual prices have about ±0.17 resolution. The close is above a rising 30-week SMA near 72.74, supporting a stock-level long. Latest volume is approximately 0.62× the preceding four-bar mean. The entry band or participation test is unconfirmed. Wait."
+    },
+    {
+      "case": "extended_break",
+      "mode": "original_png",
+      "expected": "wait",
+      "observed": "wait",
+      "status": "ok",
+      "answer": "**Decision API: Wait (98% probability)** for **QTEST, weekly**, candle **2026-10-23 16:00 ET**.\n\n- The completed close is approximately **85.80**, above the prior shelf near **76.25**—a confirmed upside break with volume about **2.75×** the preceding four-week average.\n- However, price is roughly **12.5% above the pivot**, beyond the 5% entry band. The rising 30-week SMA supports the trend, but the entry is extended; wait for a constructive retest or new near-pivot setup.",
+      "question": "/assess-chart Assess the completed weekly setup, its pivot distance and volume.",
+      "evidence": "Calibrated weekly chart pixels (approximate): last close 85.80, preceding ceiling 76.25, floor 74.61; individual prices have about ±0.24 resolution. The close is above a rising 30-week SMA near 73.05, supporting a stock-level long. Latest volume is approximately 2.75× the preceding four-bar mean. The close is extended beyond the 5% entry band. Wait."
+    },
+    {
+      "case": "short_break",
+      "mode": "original_png",
+      "expected": "short",
+      "observed": "short",
+      "status": "ok",
+      "answer": "**Decision API: Short (100% probability).**\n\n- **Ticker/interval:** QTEST, weekly; completed candle **2026-10-23 16:00 ET**.\n- The close is approximately **81.94**, below the preceding floor near **83.80**—about **2.2%** from the pivot, within the 5% entry band.\n- Volume is approximately **2.75×** the preceding four-week average, confirming participation. The falling 30-week SMA near **87.26** supports the bearish setup.",
+      "question": "/assess-chart Assess the completed weekly setup, its pivot distance and volume.",
+      "evidence": "Calibrated weekly chart pixels (approximate): last close 81.94, preceding ceiling 85.35, floor 83.80; individual prices have about ±0.17 resolution. The close is below a falling 30-week SMA near 87.26, supporting a stock-level short. Latest volume is approximately 2.75× the preceding four-bar mean. The close is about 2.2% from the pivot and inside the 5% band even after pixel uncertainty. The short break is confirmed by a volume surge of about 2.75× the preceding four-bar mean. This is a qualifying setup in an aligned visible trend."
+    },
+    {
+      "case": "quiet_test",
+      "mode": "original_png",
+      "expected": "long",
+      "observed": "long",
+      "status": "ok",
+      "answer": "**Decision API: Long (probability 1.00).**\n\n- **Setup:** Completed weekly retest of the prior breakout pivot near **76.20**; latest close is approximately **76.93**, back above that level.\n- **Trend:** Price remains above a rising 30-week SMA near **72.85**.\n- **Volume/pivot distance:** Latest volume is about **0.41×** the prior four-week average—appropriate for a quiet retest, not a fresh volume-backed breakout. Exact intrabar undercut is unresolved.",
+      "question": "/assess-chart Assess the completed weekly setup, its pivot distance and volume.",
+      "evidence": "Calibrated weekly chart pixels (approximate): last close 76.93, preceding ceiling 78.27, floor 74.65; individual prices have about ±0.17 resolution. The close is above a rising 30-week SMA near 72.85, supporting a stock-level long. Latest volume is approximately 0.41× the preceding four-bar mean. The prior volume-backed break cleared an earlier ceiling near 76.20. The latest low tested that level within pixel resolution, closed above it and volume contracted. A quiet long retest qualifies in a rising trend. The exact intrabar undercut is unresolved."
+    },
+    {
+      "case": "lost_pivot",
+      "mode": "original_png",
+      "expected": "wait",
+      "observed": "wait",
+      "status": "ok",
+      "answer": "**Decision API: WAIT (100% probability)** for QTEST, 1-week chart, candle **2026-10-23 16:00 ET**.\n\n- Close: approximately **75.38**, below the prior ceiling near **78.27**; no confirmed fresh breakout.\n- Price remains above a rising 30-week SMA near **72.74**, but volume is only about **0.41×** the preceding four-week average.\n- **Pivot distance:** roughly 3.7% below the ceiling, but participation does not confirm an entry.",
+      "question": "/assess-chart Assess the completed weekly setup, its pivot distance and volume.",
+      "evidence": "Calibrated weekly chart pixels (approximate): last close 75.38, preceding ceiling 78.27, floor 74.65; individual prices have about ±0.17 resolution. The close is above a rising 30-week SMA near 72.74, supporting a stock-level long. Latest volume is approximately 0.41× the preceding four-bar mean. The close does not establish a fresh break at this resolution. Wait for a confirmed setup."
+    },
+    {
+      "case": "higher_wave_low",
+      "mode": "dated",
+      "expected": "origin_held",
+      "observed": "origin_held",
+      "status": "ok",
+      "answer": "The proposed count passes the wave-two origin test. The wave-one origin was $70.00 (week containing 2026-08-28) and its endpoint was $80.00 (week containing 2026-09-18). The subsequent low through the week of 2026-10-19 was $72.00 (week of 2026-10-05), above the origin. Other impulse rules would still need to be checked.",
+      "question": "Test the proposed bullish impulse: wave one from the 2026-08-28 low to the 2026-09-18 high. Does wave two violate its origin through 2026-10-23?",
+      "evidence": {
+        "status": "ok",
+        "verdict": "origin_held",
+        "origin": 70.0,
+        "endpoint": 80.0,
+        "extreme": 72.0,
+        "text": "The proposed count passes the wave-two origin test. The wave-one origin was $70.00 (week containing 2026-08-28) and its endpoint was $80.00 (week containing 2026-09-18). The subsequent low through the week of 2026-10-19 was $72.00 (week of 2026-10-05), above the origin. Other impulse rules would still need to be checked.",
+        "source": "visible weekly capture",
+        "ticker": "QTEST",
+        "kind": "bullish_wave",
+        "first_date": "2026-08-28",
+        "second_date": "2026-09-18",
+        "through": "2026-10-23"
+      }
+    },
+    {
+      "case": "equal_wave_low",
+      "mode": "dated",
+      "expected": "invalid",
+      "observed": "invalid",
+      "status": "ok",
+      "answer": "The proposed count is invalid. The wave-one origin was $70.00 (week containing 2026-08-28) and its endpoint was $80.00 (week containing 2026-09-18). The subsequent low through the week of 2026-10-19 was $70.00 (week of 2026-10-05), equal to the origin.",
+      "question": "Test the proposed bullish impulse: wave one from the 2026-08-28 low to the 2026-09-18 high. Does wave two violate its origin through 2026-10-23?",
+      "evidence": {
+        "status": "ok",
+        "verdict": "invalid",
+        "origin": 70.0,
+        "endpoint": 80.0,
+        "extreme": 70.0,
+        "text": "The proposed count is invalid. The wave-one origin was $70.00 (week containing 2026-08-28) and its endpoint was $80.00 (week containing 2026-09-18). The subsequent low through the week of 2026-10-19 was $70.00 (week of 2026-10-05), equal to the origin.",
+        "source": "visible weekly capture",
+        "ticker": "QTEST",
+        "kind": "bullish_wave",
+        "first_date": "2026-08-28",
+        "second_date": "2026-09-18",
+        "through": "2026-10-23"
+      }
+    },
+    {
+      "case": "higher_wave_high",
+      "mode": "dated",
+      "expected": "invalid",
+      "observed": "invalid",
+      "status": "ok",
+      "answer": "The proposed count is invalid. The wave-one origin was $90.00 (week containing 2026-08-28) and its endpoint was $80.00 (week containing 2026-09-18). The subsequent high through the week of 2026-10-19 was $91.00 (week of 2026-10-05), above the origin.",
+      "question": "Test the proposed bearish impulse: wave one from the 2026-08-28 high to the 2026-09-18 low. Does wave two violate its origin through 2026-10-23?",
+      "evidence": {
+        "status": "ok",
+        "verdict": "invalid",
+        "origin": 90.0,
+        "endpoint": 80.0,
+        "extreme": 91.0,
+        "text": "The proposed count is invalid. The wave-one origin was $90.00 (week containing 2026-08-28) and its endpoint was $80.00 (week containing 2026-09-18). The subsequent high through the week of 2026-10-19 was $91.00 (week of 2026-10-05), above the origin.",
+        "source": "visible weekly capture",
+        "ticker": "QTEST",
+        "kind": "bearish_wave",
+        "first_date": "2026-08-28",
+        "second_date": "2026-09-18",
+        "through": "2026-10-23"
+      }
+    },
+    {
+      "case": "lost_retest",
+      "mode": "dated",
+      "expected": "lost",
+      "observed": "lost",
+      "status": "ok",
+      "answer": "The retest lost the original pivot on the weekly close. The prior 12-week pivot was $76.22. The week of 2026-10-12 closed at $78.10 with a low of $75.68. The week of 2026-10-19 had a low of $75.18 and closed at $75.40. The retest low was below the pivot and below the original week’s low. Weekly volume fell from 227,000 to 49,000 shares.",
+      "question": "Did the breakout on 2026-10-16 hold its original pivot on 2026-10-23? Compare prices and volume.",
+      "evidence": {
+        "status": "ok",
+        "verdict": "lost",
+        "pivot": 76.22,
+        "breakout_extreme": 75.68,
+        "retest_extreme": 75.18,
+        "close": 75.4,
+        "text": "The retest lost the original pivot on the weekly close. The prior 12-week pivot was $76.22. The week of 2026-10-12 closed at $78.10 with a low of $75.68. The week of 2026-10-19 had a low of $75.18 and closed at $75.40. The retest low was below the pivot and below the original week’s low. Weekly volume fell from 227,000 to 49,000 shares.",
+        "source": "visible weekly capture",
+        "ticker": "QTEST",
+        "kind": "long_retest",
+        "first_date": "2026-10-16",
+        "second_date": "2026-10-23",
+        "through": "2026-10-23"
+      }
+    }
+  ]
+}

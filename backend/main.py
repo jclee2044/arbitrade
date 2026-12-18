@@ -26,6 +26,7 @@ from backend.daily_history import daily_history
 from backend.chart_alerts import ChartAlerts, router as chart_alerts_router
 from backend.daily_strategy import Mode, Variant, StrategySelection, backtest
 from backend.classroom_decisions import ChartCapture
+from backend import report_image_retention
 from backend.decision_provider import ProviderFailure
 from backend.openai_billing import API_LIMIT_REACHED
 from backend.openai_usage import operation
@@ -95,8 +96,13 @@ async def lifespan(app):
     market_models = MarketAnalysisModels(app.state.classroom_decisions) if enabled and os.environ.get('OPENAI_API_KEY') else None
     alerts = app.state.chart_alerts
     reports = app.state.market_analysis = MarketAnalysis(app.state.indicator_store.path,
-        lambda tickers, slot: build_report(app.state.decision_research, tickers, slot), models=market_models,
+        lambda tickers, slot: build_report(app.state.decision_research, tickers, slot, paper_path=app.state.paper.path),
+        models=market_models,
         enabled=enabled, alerts=alerts)
+    await asyncio.to_thread(report_image_retention.prepare_cleanup, reports.path)
+    retention_clock = app.state.classroom_decisions.clock
+    next_expiry = await asyncio.to_thread(report_image_retention.cleanup, reports.path, retention_clock())
+    image_worker = asyncio.create_task(report_image_retention.maintain_images(reports.path, retention_clock, next_expiry))
     report_worker = asyncio.create_task(reports.run()) if enabled else None
     alert_worker = asyncio.create_task(alerts.run(app.state.subscriptions)) if enabled and alerts is not None else None
     backtest_worker = asyncio.create_task(update_backtests(app.state.feed.database, app.state.indicator_store.path)) if enabled else None
@@ -108,6 +114,9 @@ async def lifespan(app):
         yield
     finally:
         try:
+            image_worker.cancel()
+            with suppress(asyncio.CancelledError):
+                await image_worker
             if backtest_worker is not None:
                 backtest_worker.cancel()
                 with suppress(asyncio.CancelledError):
@@ -565,7 +574,7 @@ def setup_paper(application, *, background=False):
     broker.create_account('live')
     from backend.classroom_decisions import ClassroomDecisions
     application.state.classroom_decisions = ClassroomDecisions(broker.path,
-        provider=getattr(application.state, 'classroom_provider', None))
+        provider=getattr(application.state, 'classroom_provider', None), clock=getattr(application.state, 'report_image_clock', None))
     application.state.paper = broker
     application.state.paper_background = background
     application.state.subscriptions = LiveSubscriptions(application.state.feed)
@@ -712,7 +721,10 @@ async def create_decision(request: DecisionRequest):
         except ValidationError:
             raise HTTPException(status_code=422, detail='Invalid chart capture context') from None
         try:
-            return await app.state.classroom_decisions.decide(capture)
+            from backend.investor_context import chart_evidence
+            facts = (await chart_evidence(app.state.decision_research, app.state.classroom_decisions.path, capture)
+                     if capture.data_mode == 'live' else None)
+            return await app.state.classroom_decisions.decide(capture, investor_context=facts)
         except ProviderFailure as error:
             raise HTTPException(status_code=422, detail=error.code) from None
     if request.capture is not None:

@@ -1,4 +1,5 @@
 import asyncio
+import base64
 from contextlib import closing
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -10,8 +11,10 @@ import unittest
 from fastapi import HTTPException
 from pydantic import ValidationError
 
-from backend.market_analysis import MarketAnalysis, TickerSummaryRequest, daily_evidence, slots, weekly_bars, weekly_evidence, weekly_preview, price_reading
-from backend.market_analysis import structure_sessions
+from backend.market_analysis import MarketAnalysis, TickerSummaryRequest, daily_evidence, slots, weekly_bars, weekly_evidence, candle_preview, price_reading
+from backend.chart_commands import chart_calendar, pack_source
+from backend.chart_inspection import saved_parts
+from backend.market_analysis import evidence_progress, structure_sessions
 from backend.market_analysis_models import MarketAnalysisModels, MarketSummary, TickerSummary, display_market_summary
 from backend.market_analysis_guidance import directional_wait_reason
 from backend.provider_history import MARKET_ZONE
@@ -23,6 +26,40 @@ def et(day, hour, minute=0):
 
 
 class ScheduleTests(unittest.IsolatedAsyncioTestCase):
+    async def test_manual_progress_resets_on_retry_and_finishes_only_after_save(self):
+        now = et('2026-12-03', 13)
+        entered, release = asyncio.Event(), asyncio.Event()
+        use_failure = True
+
+        async def build(_tickers, slot):
+            evidence_progress.get()(1, 4)
+            entered.set()
+            await release.wait()
+            if use_failure:
+                raise RuntimeError('Controlled failure')
+            evidence_progress.get()(4, 4)
+            return dict(slot=slot.isoformat(), generated_at=slot.isoformat(), entries=[])
+
+        with TemporaryDirectory() as directory:
+            service = MarketAnalysis(Path(directory) / 'progress.sqlite3', build, clock=lambda: now)
+            self.assertEqual(service.request_run()['manual_progress'], dict(phase='queued', completed=0, total=None))
+            run = asyncio.create_task(service.run_manual())
+            await entered.wait()
+            self.assertEqual(service.request_run()['manual_progress'], dict(phase='loading_charts', completed=1, total=5))
+            self.assertIsNone(service.state()['report'])
+            release.set()
+            self.assertIsNone(await run)
+            self.assertEqual(service.state()['manual_status'], 'failed')
+            self.assertEqual(service.state()['manual_progress']['completed'], 1)
+
+            use_failure = False
+            self.assertEqual(service.request_run()['manual_progress'], dict(phase='queued', completed=0, total=None))
+            await service.run_manual()
+            state = service.state()
+            self.assertEqual(state['manual_status'], 'ready')
+            self.assertEqual(state['manual_progress'], dict(phase='ready', completed=5, total=5))
+            self.assertEqual(state['report']['trigger'], 'manual')
+
     def test_structure_uses_latest_received_close_without_crossing_a_gap(self):
         sessions = [(day, et(day, 9, 30), et(day, 16)) for day in ('2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04')]
         data = {day: dict(date=day) for day in ('2026-12-01', '2026-12-03')}
@@ -233,7 +270,7 @@ class ScheduleTests(unittest.IsolatedAsyncioTestCase):
                 facts = json.loads(parts[0]['text'])
                 calls.append(facts['ticker'])
                 self.cutoff = facts['cutoff']
-                self.overview = facts['market_summary']
+                assert 'market_summary' not in facts and 'market_trend' not in facts['available_highlights']
                 if facts['ticker'] == 'JNJ':
                     started.set()
                     await release.wait()
@@ -251,17 +288,19 @@ class ScheduleTests(unittest.IsolatedAsyncioTestCase):
             report = dict(slot=stamp, generated_at=stamp, trigger='manual', entries=rows,
                           analysis=dict(status='partial', summary='Original market overview.'))
             service.store_report(report, 1, stamp)
-            self.assertEqual(service.state()['report'], report)
+            displayed = service.state()['report']['entries']
+            self.assertEqual(displayed[0]['summary'], 'Wait on AAPL. Original paragraph.')
+            self.assertEqual(displayed[1]['entry_brief'], 'Wait on JNJ.')
             self.assertEqual(calls, [])
 
             def request(ticker, generation=stamp):
                 return TickerSummaryRequest(ticker=ticker, slot=stamp, revision=1, generated_at=generation)
 
-            self.assertEqual(await service.ticker_summary(request('AAPL')), 'Original paragraph.')
+            self.assertEqual(await service.ticker_summary(request('AAPL')), 'Wait on AAPL. Original paragraph.')
             with self.assertRaises(HTTPException) as stale:
                 await service.ticker_summary(request('JNJ', '2000-01-01'))
             self.assertEqual(stale.exception.status_code, 409)
-            expected = 'A completed daily close is unavailable. The sector comparison is unavailable. The current chart decision is Wait.'
+            expected = 'Wait on JNJ. A completed daily close is unavailable. The sector comparison is unavailable.'
             first = asyncio.create_task(service.ticker_summary(request('JNJ')))
             await asyncio.wait_for(started.wait(), timeout=2)
             second = asyncio.create_task(service.ticker_summary(request('JNJ')))
@@ -277,7 +316,6 @@ class ScheduleTests(unittest.IsolatedAsyncioTestCase):
             self.assertIsNone(await service.ticker_summary(request('CAT')))
             self.assertEqual(calls, ['JNJ', 'CAT'])
             self.assertEqual(model.cutoff, stamp)
-            self.assertEqual(model.overview, 'Original market overview.')
             stored = service.saved_report(1, stamp)
             self.assertEqual(stored['entries'][1].pop('summary'), expected)
             self.assertEqual(stored['entries'][2].pop('summary_status'), 'unavailable')
@@ -337,6 +375,62 @@ class ScheduleTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(evidence['bar_volume'], 300)
         self.assertIsNone(evidence['volume_vs_prior_4_weeks'])
 
+    def test_decision_view_uses_archived_attachment_or_original_report_renderer(self):
+        slot = et('2026-12-01', 16).isoformat()
+        day = dict(date='2026-12-01', open=10, high=12, low=9, close=11, volume=200)
+        week = dict(time='2026-11-27', open=10, high=16, low=8, close=12, volume=1000)
+        row = dict(ticker='IBM', daily_chart=[day], preview=[week], resistance=14)
+        report = dict(slot=slot, generated_at=slot, entries=[row])
+        with TemporaryDirectory() as directory:
+            service = MarketAnalysis(Path(directory)/'report.sqlite3', None, clock=lambda: datetime.fromisoformat(slot))
+            service.store_report(report, 1, slot)
+            for frame in ('1d', '1w'):
+                image = saved_parts(report, row, frame)[1]['image_url']
+                self.assertEqual(service.decision_chart(1, slot, slot, 'IBM', frame),
+                                 base64.b64decode(image.split(',')[1]))
+            # The archived attachment takes precedence if the renderer later changes.
+            row['chart_decision'] = dict(view_images={'1d': saved_parts(report, row, '1d')[1]['image_url']})
+            original = service.decision_chart(1, slot, slot, 'IBM', '1d')
+            day.update(high=100, close=25)
+            row['preview'] = []
+            service.store_report(report, 1, slot)
+            self.assertEqual(service.decision_chart(1, slot, slot, 'IBM', '1d'), original)
+            shown = service.state()['report']['entries'][0]
+            self.assertEqual(set(shown['chart_views']), {'1d'})
+            self.assertNotIn('view_images', shown['chart_decision'])
+            for stamp, ticker, frame in [(slot, 'IBM', '1w'), (slot, 'SPY', '1d'), ('stale', 'IBM', '1d')]:
+                with self.assertRaises(HTTPException) as missing:
+                    service.decision_chart(1, slot, stamp, ticker, frame)
+                self.assertEqual(missing.exception.status_code, 404)
+
+    def test_saved_daily_preview_ends_at_cutoff_and_keeps_full_sma_history(self):
+        # On the Friday after Thanksgiving the exchange closes at 1 p.m. Eastern.
+        cutoff = et('2026-11-27', 12, 59)
+        labels = [label for label, _, _ in chart_calendar(cutoff)][-260:]
+        bars = {day: dict(open=i, high=i+1, low=i-1, close=i, volume=100) for i, day in enumerate(labels, 10)}
+        archive = pack_source({'1d': bars})
+        prior = labels[-2]
+        self.assertEqual(prior, '2026-11-25')
+        slot = cutoff.isoformat()
+        legacy = [dict(bars[day], date=day) for day in labels[-3:]]
+        report = dict(slot=slot, generated_at=slot, chart_archive={'IBM': archive},
+                      entries=[dict(ticker='IBM'), dict(ticker='OLD', daily_chart=legacy),
+                               dict(ticker='EMPTY', preview=[dict(time=prior)])])
+        with TemporaryDirectory() as directory:
+            service = MarketAnalysis(Path(directory)/'report.sqlite3', None, clock=lambda: cutoff)
+            service.store_report(report, 1, slot)
+            ibm, old, empty = service.state()['report']['entries']
+            shown = ibm['daily_preview']
+            self.assertEqual([b['time'] for b in shown], labels[-51:-1])
+            self.assertEqual(shown[-1]['close'], bars[prior]['close'])
+            for point in (shown[0], shown[-1]):
+                for window in (50, 200):
+                    self.assertEqual(point[f'sma{window}'], point['close'] - (window-1)/2)
+            self.assertEqual([b['time'] for b in old['daily_preview']], labels[-3:-1])
+            self.assertIsNone(old['daily_preview'][-1]['sma50'])
+            self.assertEqual(empty['daily_preview'], [])
+            self.assertEqual(service.saved_report(1, slot), report)
+
     def test_weekly_preview_samples_daily_averages_at_each_close(self):
         start = et('2025-07-01', 16)
         sessions = [(day.date().isoformat(), day.replace(hour=9, minute=30), day)
@@ -345,7 +439,7 @@ class ScheduleTests(unittest.IsolatedAsyncioTestCase):
                 for i, (label, _, _) in enumerate(sessions)}
         days.pop(sessions[205][0])
         weeks = [days[sessions[i][0]] for i in (199, 204, 206, 255, 405)]
-        preview = weekly_preview(days, sessions[405][2], sessions, weeks)
+        preview = candle_preview(days, sessions[405][2], sessions, weeks)
         self.assertEqual([(bar['sma50'], bar['sma200']) for bar in preview], [
             (175.5, 100.5), (180.5, 105.5), (None, None), (231.5, None), (381.5, 306.5)])
 

@@ -1,0 +1,153 @@
+{
+  "slot": "2026-12-15T18:11:18.984702-05:00",
+  "top": 4,
+  "cutoff": {
+    "old": {
+      "order": [
+        "IBM",
+        "TTWO",
+        "META",
+        "NTDOY",
+        "AAPL",
+        "AMZN",
+        "AVGO",
+        "TSLA",
+        "MSFT",
+        "UBER",
+        "AMD",
+        "NFLX",
+        "GOOG",
+        "MU",
+        "FIG",
+        "NVDA",
+        "SMCI",
+        "CRWV",
+        "ANT",
+        "CBRS",
+        "SPCX"
+      ],
+      "leaders": 3
+    },
+    "new": {
+      "order": [
+        "IBM",
+        "META",
+        "AAPL",
+        "NTDOY",
+        "AVGO",
+        "AMZN",
+        "TTWO",
+        "MSFT",
+        "AMD",
+        "MU",
+        "TSLA",
+        "UBER",
+        "NFLX",
+        "GOOG",
+        "FIG",
+        "NVDA",
+        "SMCI",
+        "CRWV",
+        "ANT",
+        "CBRS",
+        "SPCX"
+      ],
+      "leaders": 4
+    }
+  },
+  "history": {
+    "all": {
+      "weeks": 100,
+      "first": "2024-12-20",
+      "last": "2026-11-13",
+      "old": {
+        "leaders_pct": 89.25,
+        "above_both_leaders_pct": 75.75,
+        "below_both_pct": 4.25,
+        "mean_four_week_return_pct": 1.936,
+        "beat_spy_pct": 49.75,
+        "offset_means_pct": [
+          1.132,
+          1.969,
+          2.552,
+          2.09
+        ]
+      },
+      "new": {
+        "leaders_pct": 94.5,
+        "above_both_leaders_pct": 84.5,
+        "below_both_pct": 0.0,
+        "mean_four_week_return_pct": 2.59,
+        "beat_spy_pct": 51.5,
+        "offset_means_pct": [
+          2.503,
+          3.397,
+          1.272,
+          3.186
+        ]
+      },
+      "wins_ties_losses": [
+        53,
+        10,
+        37
+      ]
+    },
+    "bullish": {
+      "weeks": 82,
+      "first": "2024-12-20",
+      "last": "2026-11-13",
+      "old": {
+        "leaders_pct": 92.073,
+        "above_both_leaders_pct": 80.183,
+        "below_both_pct": 3.354,
+        "mean_four_week_return_pct": 0.677,
+        "beat_spy_pct": 46.951
+      },
+      "new": {
+        "leaders_pct": 97.866,
+        "above_both_leaders_pct": 89.939,
+        "below_both_pct": 0.0,
+        "mean_four_week_return_pct": 1.249,
+        "beat_spy_pct": 47.866
+      }
+    },
+    "neutral": {
+      "weeks": 11,
+      "first": "2025-03-07",
+      "last": "2026-11-06",
+      "old": {
+        "leaders_pct": 65.909,
+        "above_both_leaders_pct": 43.182,
+        "below_both_pct": 11.364,
+        "mean_four_week_return_pct": 6.43,
+        "beat_spy_pct": 68.182
+      },
+      "new": {
+        "leaders_pct": 70.455,
+        "above_both_leaders_pct": 50.0,
+        "below_both_pct": 0.0,
+        "mean_four_week_return_pct": 8.068,
+        "beat_spy_pct": 75.0
+      }
+    },
+    "defensive": {
+      "weeks": 7,
+      "first": "2025-04-04",
+      "last": "2025-05-23",
+      "old": {
+        "leaders_pct": 92.857,
+        "above_both_leaders_pct": 75.0,
+        "below_both_pct": 3.571,
+        "mean_four_week_return_pct": 9.613,
+        "beat_spy_pct": 53.571
+      },
+      "new": {
+        "leaders_pct": 92.857,
+        "above_both_leaders_pct": 75.0,
+        "below_both_pct": 0.0,
+        "mean_four_week_return_pct": 9.685,
+        "beat_spy_pct": 57.143
+      }
+    }
+  }
+}

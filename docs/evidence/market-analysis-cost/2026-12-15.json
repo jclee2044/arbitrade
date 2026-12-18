@@ -1,0 +1,231 @@
+{
+  "currency": "USD",
+  "pricing_date": "2026-12-15",
+  "pricing_per_million_tokens": {
+    "gpt-6-luna Decisions": {
+      "input": 0.1,
+      "cached_input": 0.01,
+      "output": 0
+    },
+    "gpt-5.6-luna Responses": {
+      "input": 0.2,
+      "cached_input": 0.02,
+      "output": 1.2
+    }
+  },
+  "matched_reports": [
+    {
+      "slot": "2026-12-13T21:32:27.007753-05:00",
+      "previous": {
+        "chart_decision": {
+          "model": "gpt-6-luna",
+          "calls": 21,
+          "input_tokens": 94683,
+          "cached_input_tokens": 0,
+          "output_tokens": 0
+        },
+        "overview": {
+          "model": "gpt-5.6-luna",
+          "calls": 1,
+          "input_tokens": 14560,
+          "cached_input_tokens": 0,
+          "output_tokens": 281
+        },
+        "ticker_summary": {
+          "model": "gpt-5.6-luna",
+          "calls": 1,
+          "input_tokens": 5988,
+          "cached_input_tokens": 0,
+          "output_tokens": 224
+        }
+      },
+      "optimized": {
+        "chart_decision": {
+          "model": "gpt-6-luna",
+          "calls": 1,
+          "input_tokens": 4581,
+          "cached_input_tokens": 3603,
+          "output_tokens": 0
+        },
+        "overview": {
+          "model": "gpt-5.6-luna",
+          "calls": 1,
+          "input_tokens": 8256,
+          "cached_input_tokens": 1538,
+          "output_tokens": 378
+        },
+        "ticker_summary": {
+          "model": "gpt-5.6-luna",
+          "calls": 1,
+          "input_tokens": 2795,
+          "cached_input_tokens": 1496,
+          "output_tokens": 197
+        }
+      },
+      "previous_usd": 0.0141839,
+      "optimized_usd": 0.00248791,
+      "optimized_without_cache_discounts_usd": 0.0033583,
+      "recommendation": [
+        "defensive",
+        "defensive"
+      ],
+      "decision_sources": {
+        "entry_rules": 20,
+        "live": 1
+      },
+      "status_choice_or_entry_reading_differences": {},
+      "ticker_paragraphs_requested": 1,
+      "ticker_paragraphs_completed": 1
+    },
+    {
+      "slot": "2026-12-14T04:21:15.010944-05:00",
+      "previous": {
+        "chart_decision": {
+          "model": "gpt-6-luna",
+          "calls": 21,
+          "input_tokens": 94683,
+          "cached_input_tokens": 0,
+          "output_tokens": 0
+        },
+        "overview": {
+          "model": "gpt-5.6-luna",
+          "calls": 1,
+          "input_tokens": 14560,
+          "cached_input_tokens": 0,
+          "output_tokens": 413
+        },
+        "ticker_summary": {
+          "model": "gpt-5.6-luna",
+          "calls": 6,
+          "input_tokens": 32024,
+          "cached_input_tokens": 4440,
+          "output_tokens": 1167
+        }
+      },
+      "optimized": {
+        "chart_decision": {
+          "model": "gpt-6-luna",
+          "calls": 1,
+          "input_tokens": 4581,
+          "cached_input_tokens": 3603,
+          "output_tokens": 0
+        },
+        "overview": {
+          "model": "gpt-5.6-luna",
+          "calls": 1,
+          "input_tokens": 8256,
+          "cached_input_tokens": 1538,
+          "output_tokens": 351
+        },
+        "ticker_summary": {
+          "model": "gpt-5.6-luna",
+          "calls": 6,
+          "input_tokens": 15986,
+          "cached_input_tokens": 8976,
+          "output_tokens": 852
+        }
+      },
+      "previous_usd": 0.0198819,
+      "optimized_usd": 0.00453331,
+      "optimized_without_cache_discounts_usd": 0.0067501,
+      "recommendation": [
+        "defensive",
+        "defensive"
+      ],
+      "decision_sources": {
+        "entry_rules": 20,
+        "live": 1
+      },
+      "status_choice_or_entry_reading_differences": {},
+      "ticker_paragraphs_requested": 6,
+      "ticker_paragraphs_completed": 6
+    }
+  ],
+  "labeled_setups": {
+    "breakout": {
+      "expected": "long",
+      "observed": "long"
+    },
+    "buildup": {
+      "expected": "long",
+      "observed": "long"
+    },
+    "breakdown": {
+      "expected": "short",
+      "observed": "short"
+    },
+    "dry": {
+      "expected": "wait",
+      "observed": "wait"
+    },
+    "extended": {
+      "expected": "wait",
+      "observed": "wait"
+    },
+    "probe": {
+      "expected": "wait",
+      "observed": "wait"
+    },
+    "sector": {
+      "expected": "wait",
+      "observed": "wait"
+    },
+    "missing": {
+      "expected": "wait",
+      "observed": "wait"
+    },
+    "market": {
+      "expected": "wait",
+      "observed": "wait"
+    },
+    "range": {
+      "expected": "wait",
+      "observed": "wait"
+    },
+    "retest": {
+      "expected": "long",
+      "observed": "long"
+    },
+    "countershort": {
+      "expected": "wait",
+      "observed": "wait"
+    },
+    "wave": {
+      "expected": "wait",
+      "observed": "wait"
+    }
+  },
+  "deployed_run": {
+    "slot": "2026-12-15T07:20:17.295547-05:00",
+    "usage": {
+      "chart_decision": {
+        "model": "gpt-6-luna",
+        "calls": 1,
+        "input_tokens": 5209,
+        "cached_input_tokens": 0,
+        "output_tokens": 0
+      },
+      "overview": {
+        "model": "gpt-5.6-luna",
+        "calls": 1,
+        "input_tokens": 8267,
+        "cached_input_tokens": 1538,
+        "output_tokens": 568
+      },
+      "ticker_summary": {
+        "model": "gpt-5.6-luna",
+        "calls": 1,
+        "input_tokens": 3120,
+        "cached_input_tokens": 1496,
+        "output_tokens": 281
+      }
+    },
+    "usd": 0.00327098,
+    "rows": 21,
+    "sources": {
+      "entry_rules": 20,
+      "live": 1
+    },
+    "opened": "IBM"
+  }
+}

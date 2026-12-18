@@ -2,8 +2,7 @@
 
 The `/assess-chart` skill in Chart Evaluator captures the actual visible chart, including
 volume and displayed overlays. It does not reconstruct a frozen chart from database
-rows. The capture uses the last visible candle as its cutoff, as in the classroom
-example. Scroll or zoom before capturing to choose the evidence. A forming candle
+rows. The capture uses the last visible candle as its cutoff. Scroll or zoom before capturing to choose the evidence. A forming candle
 is permitted.
 
 ## Input and choice contract
@@ -13,12 +12,13 @@ is permitted.
 - `image`: PNG data URL from the live chart canvas.
 - `ticker`, `interval`, `captured_at`, `candle_timestamp`, `visible_candles`.
 - `last_quote_at`, `last_source_at` (nullable), `is_stale`, `volume_status`.
+- Optional `weekly_readings` for a weekly capture, bound to its cutoff and visible history. The latest and previous visible bar carry high, low, close, volume, completion, prior range and comparable participation. Other intervals use the regular capture.
 - Optional `data_mode` (`live` or `replay`). Older captures can omit it.
 
 The server rejects extra capture fields, invalid timestamps/counts and invalid or
 blank PNGs before calling the provider. Bounds, CRC and decoded image validation
 reuse the existing PNG validator. Snapshot-bound PNGs from the paper workflow are
-rejected by this classroom handler. Source times are provider-derived, not independently
+rejected by this image-only handler. Source times are provider-derived, not independently
 verified. During regular hours the capture uses source quote freshness. Between
 regular sessions, the exchange calendar and the rightmost visible candle
 determine whether a Live chart reaches the expected period. Weekly stamps
@@ -31,15 +31,19 @@ forming candles, volume and source timestamps, and one choice question. The
 question asks for a read-only decision on the actual trade setup as of capture
 time. It calls for `wait` when the supplied evidence is insufficient, unclear, or
 stale. The three choices are `long`, `short` and `wait`. The model reads the
-displayed price, volume, overlays and indicators from the PNG. Numeric OHLCV
-arrays, indicator values, account data, prior answers and strategy rules are
-outside this request. The question includes the shared book and swing guidance.
+displayed price, volume, overlays and indicators from the PNG. On weekly charts the browser uses up to the 14 rightmost visible bars to calculate the accompanying readings. The choice model also receives a description of their price and volume structure. Gaps, unconfirmed weeks and incompatible volume sources leave comparisons unavailable. Market and sector series require their own evidence. The question includes the shared book and swing guidance.
 The model applies each check only when the capture supports it. For example, it
 can read a visible pivot, while a sector comparison requires supplied sector
 evidence. [Market Analysis](weinstein-market-analysis.md) adds measured weekly
 context through its own chart request. The backend uses OpenAI Decisions
 `POST /v1/decisions` with `gpt-6-luna` through the existing HTTP adapter.
 [Official Decisions guide](https://developers.openai.com/api/docs/guides/decisions).
+
+### Dated weekly comparisons
+
+Weekly captures may include up to 52 visible dated bars with price, completion and volume source. The API verifies order, count and agreement with the last two displayed bars. The usual Decision API request keeps its two-bar summary. A dated comparison reads the bounded history locally as needed. For example, ask whether a proposed weekly wave two breached the low where wave one began, giving both wave-one dates. Or name the breakout week and the retest week and ask whether the original pivot held. In Live, an ordinary dated lookup can use completed historical weeks. In Replay and visible-only assessments, a missing dated history leaves the comparison unverified.
+
+For supported older, labeled Arbitrade weekly PNGs, the API can give the choice model an approximate reading of the printed axes, candle and volume geometry and labeled SMA. The original PNG is preserved. [Examples and limitations](chart-evaluator-audit.md#resolving-the-remaining-misses)
 
 ## Display, storage and errors
 
@@ -56,11 +60,11 @@ market records, looks up an account, or creates paper orders/automation attempts
 Long/short are interpretations only. It does not add a chart marker.
 
 **Trade → Automation** uses the separate buy/sell/hold/wait/close
-workflow and frozen numeric evidence. Classroom records cannot be applied through
+workflow and frozen numeric evidence. Chart image records cannot be applied through
 that workflow. Existing paper records are preserved. Voice continues to use paper
-decision records; it does not automatically discuss a classroom result.
+decision records; it does not automatically discuss an image-only result.
 
-## Educational flowchart
+## Decision flow
 
 The chart decision follows four stages.
 
@@ -73,7 +77,7 @@ flowchart TD
 
 ## Configuration and verification
 
-Use project-root `.env` beside frontend/backend; `.env.example` is a placeholder.
+Use repository-root `.env` beside frontend/backend; `.env.example` is a placeholder.
 Precedence: existing process environment, root `.env`, legacy `backend/.env` fallback.
 Restart FastAPI after changes. No credential values need to be displayed or moved.
 Both `.env` paths are already ignored by Git. No new package is required.
@@ -84,7 +88,7 @@ PYTHONPATH=backend/.packages /usr/bin/python -m scripts.classroom_smoke --output
 PYTHONPATH=backend/.packages /usr/bin/python -m scripts.automation_smoke --output /tmp/arbitrade-classroom-automation
 ```
 
-The classroom SmokeTest starts isolated services and Chromium, captures the chart,
+The chart image SmokeTest starts isolated services and Chromium, captures the chart,
 compares visible answers with storage, audits the outgoing image/context payload,
 checks all paper records and cleans up. It tests long/short/wait and controlled
 malformed/timeout/provider failures without loading `.env` or making a live model
@@ -93,7 +97,7 @@ See [verification](verification.md) for observed results and limitations.
 
 ## Ticker comparison and market overview
 
-For visual comparison, use [Split view on the desktop Live chart](../README.md#compare-charts-on-desktop). The classroom research API accepts two to eight tickers. Its screenshot endpoint extracts registered ticker labels from a PNG in memory on Omarchy using Tesseract 5 and English language data. Market prices and signals come from Yahoo daily bars.
+For visual comparison, use [Split view on the desktop Live chart](../README.md#compare-charts-on-desktop). The chart research API accepts two to eight tickers. Its screenshot endpoint extracts registered ticker labels from a PNG in memory on Omarchy using Tesseract 5 and English language data. Market prices and signals come from Yahoo daily bars.
 
 | Endpoint | Input | Output |
 | --- | --- | --- |
@@ -122,4 +126,4 @@ download is pending. `as_of` is the expected session's scheduled close in UTC.
 This research path runs without a model call. Provider history is cached beside
 the observation database in its own directory. Screenshot bytes and comparison
 results are transient, and the research endpoints have no paper order actions.
-The classroom SmokeTest above exercises the endpoints with constructed daily history and the installed local OCR binary.
+The chart image SmokeTest above exercises the endpoints with constructed daily history and the installed local OCR binary.
