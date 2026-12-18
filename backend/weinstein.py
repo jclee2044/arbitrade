@@ -1,4 +1,5 @@
 """Weekly long-entry screen. All sequences end at the same completed exchange week."""
+from math import isfinite
 from statistics import fmean
 
 from backend.watchlist_symbols import ROSTER
@@ -8,7 +9,7 @@ GROUPS = {stock['symbol']: group['symbol'] for group in ROSTER['sectors'] for st
 GROUPS.update(AMZN='XLY', TSLA='XLY', GOOG='XLC', META='XLC', NFLX='XLC',
               SPCX='XLC', TTWO='XLC', NTDOY='XLC', UBER='XLI')
 MARKET = 'SPY'
-VERSION = 'weekly-breakout-v4'
+VERSION = 'weekly-breakout-v5'
 LABELS = {
     'above_average': 'Price above the 30-week average',
     'average_slope': '30-week average flat or rising',
@@ -43,13 +44,28 @@ def relative_change(stock, benchmark):
     return 100 * ((last['close'] / recent_benchmark[-1]['close']) / (first['close'] / recent_benchmark[0]['close']) - 1)
 
 
-def breakout_volume(stock):
-    volumes = [b['volume'] for b in stock[-12:]]
-    if len(volumes) < 12 or not all(v is not None and v > 0 for v in volumes):
-        return None, None, None
+def weekly_participation(stock):
+    """Compare each buildup with its own prior eight weeks, excluding the breakout week."""
+    volumes = [b.get('volume') for b in stock[-13:]]
+    if len(volumes) < 12 or not all(v is not None and isfinite(v) and v > 0 for v in volumes[-12:]):
+        return None, None, None, None
     multiple = volumes[-1] / fmean(volumes[-5:-1])
     buildup = fmean(volumes[-4:-1]) / fmean(volumes[-12:-4])
-    return multiple, buildup, multiple >= 2 or (buildup >= 2 and volumes[-1] > volumes[-2])
+    four = None
+    if len(volumes) == 13 and volumes[0] is not None and isfinite(volumes[0]) and volumes[0] > 0:
+        four = fmean(volumes[-5:-1]) / fmean(volumes[-13:-5])
+    return multiple, buildup, four, volumes[-1] > volumes[-2]
+
+
+def breakout_volume(stock, *, long=True):
+    multiple, three, four, increased = weekly_participation(stock)
+    return multiple, three, confirms_volume(multiple, three, four if long else None, increased)
+
+
+def confirms_volume(multiple, three, four, increased):
+    if multiple is None:
+        return None
+    return multiple >= 2 or (increased is True and any(v is not None and v >= 2 for v in (three, four)))
 
 
 def in_breakout_range(price, level):
@@ -69,7 +85,8 @@ def analyze(stock, market, group):
     resistance = max(b['high'] for b in stock[-13:-1])
     distance = 100*(last['close']/resistance-1)
     rs = relative_change(stock, market)
-    multiple, buildup, volume_ok = breakout_volume(stock)
+    multiple, buildup, four, increased = weekly_participation(stock)
+    volume_ok = confirms_volume(multiple, buildup, four, increased)
     overhead_hits = sum(last['close'] <= b['high'] <= last['close']*1.10 for b in stock[-52:-13])
     checks = dict(above_average=stock_trend['above'], average_slope=stock_trend['nondeclining'],
                   breakout=last['close'] > resistance, market=favorable(trend(market)),
@@ -80,4 +97,4 @@ def analyze(stock, market, group):
     return dict(status=status, week=last['date'], close=last['close'], checks=checks,
                 average=stock_trend['average'], slope_pct=stock_trend['slope_pct'], resistance=resistance,
                 distance_pct=distance, relative_pct=rs, volume_multiple=multiple,
-                buildup_multiple=buildup, overhead_weeks=overhead_hits)
+                buildup_multiple=buildup, buildup_four_multiple=four, overhead_weeks=overhead_hits)

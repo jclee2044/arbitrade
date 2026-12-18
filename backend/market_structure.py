@@ -2,7 +2,7 @@
 
 from statistics import fmean
 
-from backend.weinstein import breakout_volume, trend
+from backend.weinstein import confirms_volume, trend, weekly_participation
 
 LOOKBACK_WEEKS = 12
 PAUSE_WEEKS = 4
@@ -84,10 +84,11 @@ def weekly_setups(weeks, sessions, quote, expected_session=None):
         bar, base = weeks[index], weeks[index-LOOKBACK_WEEKS:index]
         observe_through(bar['date'])
         paused = pause(base[-PAUSE_WEEKS:])
-        _, _, volume = breakout_volume(weeks[:index+1])
-        if not paused and not volume:
-            continue
+        multiple, three, four, increased = weekly_participation(weeks[:index+1])
         for side, field, sign in (('long', 'high', 1), ('short', 'low', -1)):
+            volume = confirms_volume(multiple, three, four if side == 'long' else None, increased)
+            if not paused and not volume:
+                continue
             pivot_bar = max(base, key=lambda b: sign * b[field])
             pivot = pivot_bar[field]
             active = setups.get(side)
@@ -96,7 +97,11 @@ def weekly_setups(weeks, sessions, quote, expected_session=None):
             confirmed = sign * (bar['close'] - pivot) > 0
             if not confirmed and sign * (bar['close'] - pivot) == 0:
                 continue
-            if active and active['status'] != 'failed_probe' and (
+            # A later pivot formed after a failed setup can support a distinct high-volume
+            # break. Simply reclaiming the old pivot does not erase the failed close.
+            new_level = (active and active['status'] == 'failed' and confirmed and volume
+                         and pivot_bar['date'] > active['status_on'] and sign * (pivot - active['pivot']) > 0)
+            if active and active['status'] != 'failed_probe' and not new_level and (
                     not confirmed or not paused or base[-PAUSE_WEEKS]['date'] <= active['observed_on']
                     or pivot_bar['date'] <= active['observed_on']):
                 continue
