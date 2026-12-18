@@ -1,43 +1,59 @@
 """Controlled strategist model and searchable sample for the browser SmokeTest."""
 from contextlib import asynccontextmanager, closing
+import base64
 import os
 from pathlib import Path
 import sqlite3
+from types import SimpleNamespace
+
+import cairo
 from unittest.mock import patch
 
 from backend.market_analysis import MarketAnalysis
-from backend.trade_strategist import AnswerPart, StrategyAnswer, retrieve, render
+from backend.trade_strategist import AnswerPart, StrategyAnswer, generate as provider_generate, retrieve, render
 from backend.voice import configuration
 from scripts.history_fixture import app, lifespan
 from scripts.index_trade_strategist import index_book
 
 
 def write_sample_pdf(path):
-    # Synthetic text on page two verifies PDF-page provenance through Poppler.
-    stream = (b'BT /F1 12 Tf 54 700 Td (Stage analysis starts with the weekly trend. '
-              b'Check the market, the industry group, and then the stock.) Tj ET')
-    objects = [
-        b'<< /Type /Catalog /Pages 2 0 R >>',
-        b'<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >>',
-        b'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>',
-        (b'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 5 0 R '
-         b'/Resources << /Font << /F1 6 0 R >> >> >>'),
-        f'<< /Length {len(stream)} >>\nstream\n'.encode() + stream + b'\nendstream',
-        b'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
-    ]
-    data = bytearray(b'%PDF-1.4\n')
-    offsets = [0]
-    for i, obj in enumerate(objects, 1):
-        offsets.append(len(data))
-        data += f'{i} 0 obj\n'.encode() + obj + b'\nendobj\n'
-    start = len(data)
-    data += f'xref\n0 {len(offsets)}\n0000000000 65535 f \n'.encode()
-    data += b''.join(f'{offset:010} 00000 n \n'.encode() for offset in offsets[1:])
-    data += f'trailer\n<< /Size {len(offsets)} /Root 1 0 R >>\nstartxref\n{start}\n%%EOF\n'.encode()
-    path.write_bytes(data)
+    surface = cairo.PDFSurface(str(path), 612, 792)
+    draw = cairo.Context(surface)
+    draw.show_page()
+    draw.set_font_size(12)
+    for y, line in ((80, 'Stage analysis starts with the weekly trend.'),
+                    (96, 'Check the market, the industry group, and then the stock.')):
+        draw.move_to(54, y)
+        draw.show_text(line)
+    draw.show_page()
+    draw.move_to(54, 100)
+    draw.show_text('Chart 3-3')
+    draw.move_to(54, 290)
+    for x, y in ((130, 245), (190, 263), (275, 175)):
+        draw.line_to(x, y)
+    draw.set_line_width(5)
+    draw.stroke()
+    surface.finish()
 
 
 async def generate(question, history, evidence, *, reply_style):
+    if evidence[0].image:
+        # Exercise the production request builder and intercept only the provider transport.
+        @asynccontextmanager
+        async def client(*args, **kwargs):
+            async def parse(**request):
+                content = request['input'][0]['content']
+                image, = [entry for entry in content if entry['type'] == 'input_image']
+                assert base64.b64decode(image['image_url'].split(',', 1)[1]) == evidence[0].image
+                assert image['detail'] == 'high' and evidence[0].image.startswith(b'\xff\xd8\xff')
+                assert evidence[0].locator == 'Synthetic smoke copy · PDF p. 3 · Original page · Chart 3-3'
+                answer = StrategyAnswer(parts=[AnswerPart(text='The line rises after a pullback.', source_ids=[1])],
+                                        coverage_gap=None)
+                return SimpleNamespace(status='completed', output_parsed=answer)
+            yield SimpleNamespace(responses=SimpleNamespace(parse=parse))
+        with patch('backend.trade_strategist.async_client', client):
+            return await provider_generate(question, history, evidence, reply_style=reply_style)
+    assert not any(source.image for source in evidence)
     if evidence[0].kind == 'book':
         assert evidence[0].author == 'Stan Weinstein'
         assert evidence[0].locator == 'Synthetic smoke copy · PDF p. 2'
@@ -66,7 +82,7 @@ async def strategist_lifespan(application):
     path = Path(os.environ['ARBITRADE_CONFIG_DATABASE']).with_name('strategy.sqlite3')
     pdf = path.with_suffix('.pdf')
     write_sample_pdf(pdf)
-    assert index_book(path, 'weinstein', pdf, 'Synthetic smoke copy') == (1, 1)
+    assert index_book(path, 'weinstein', pdf, 'Synthetic smoke copy') == (2, 2)
     damaged = path.with_name('bad.pdf')
     damaged.write_text('Not a PDF')
     try:

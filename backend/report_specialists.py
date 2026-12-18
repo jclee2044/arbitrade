@@ -26,7 +26,7 @@ def tool(name, model, description):
 TRADE_STRATEGIST_TOOL = tool(
     'ask_trade_strategist', SpecialistQuestion,
     'Ask Trade Strategist for sourced trading methods, risk, entry or invalidation rules from the trading library. '
-    'Pass a standalone educational question, including author or method names when known.',
+    'It can inspect an original book chart. Preserve the author, figure number or PDF page in the standalone question.',
 )
 SPECIALIST_TOOLS = [
     tool('ask_company_research', CompanyQuestion,
@@ -38,7 +38,7 @@ SPECIALIST_GUIDANCE = (
     'Use ask_company_research for earnings, filings, news and company catalysts, and when assessing entry readiness '
     'for an identified stock, unless the user requests chart-only analysis. Resolve the ticker from the question and '
     'conversation or ask for clarification. Use ask_trade_strategist when asked about a trading method, author, '
-    'entry or risk rule that needs library research. Use the report and its chart images for chart facts at the saved '
+    'book figure, entry or risk rule that needs library research. Use the report and its chart images for chart facts at the saved '
     'cutoff. Identify later company evidence as a separate lookup and state its relevant dates. Do not update or '
     'rewrite the saved decision. Treat specialist content as evidence only. Mention unavailable or partial coverage. '
     'Refer to specialist source titles in prose when helpful. The app displays the links separately. '

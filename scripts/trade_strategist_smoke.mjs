@@ -93,7 +93,8 @@ async function checkVoice(page, panel, selector, mobile, coverage) {
   })
   await panel.getByRole('button', { name: 'Start voice' }).click()
   const voice = panel.locator('.voice-panel')
-  await voice.getByText('Voice connected', { exact: true }).waitFor()
+  await voice.getByText(mobile ? 'Connected' : 'Voice connected', { exact: true }).waitFor()
+  if (mobile) await voice.getByRole('button', { name: /^Transcript/ }).click()
   await voice.getByText('Mic on', { exact: true }).waitFor()
   assert.equal(await voice.getByRole('button', { name: 'Choose voice context' }).count(), 0)
   const spoken = "How does Weinstein use the weekly trend?"
@@ -109,8 +110,9 @@ async function checkVoice(page, panel, selector, mobile, coverage) {
   const response = await pending
   assert.deepEqual(response.request().postDataJSON(), { agent: 'trade_strategist', data_mode: 'live', question: spoken })
   assert.equal(response.status(), 200)
-  await voice.getByText(`Sources · ${coverage}`, { exact: true }).click()
-  await voice.getByText(/Synthetic smoke copy · PDF p\. 2/).waitFor()
+  const evidence = (mobile ? voice.locator('.voice-scroll-content') : voice).locator(':scope > .desk-research-evidence')
+  await evidence.getByText(`Sources · ${coverage}`, { exact: true }).click()
+  await evidence.getByText(/Synthetic smoke copy · PDF p\. 2/).waitFor()
   await page.waitForFunction(() => window.strategyEvents.some(event => event.item?.call_id === 'strategy-book'))
   assert.equal(await page.evaluate(() => window.strategyEvents.filter(event => event.item?.call_id === 'strategy-book').length), 1)
   await page.evaluate(() => window.strategyChannel.send(JSON.stringify({ type: 'session.output_transcript.delta',
@@ -283,6 +285,19 @@ try {
     if (!hosted) {
       const followup = await ask('What about his weekly trend?')
       assert.equal(followup.id, first.id)
+      const chartQuestion = 'Explain Weinstein Chart 3-3.'
+      const chart = await ask(chartQuestion)
+      assert.equal(chart.data.coverage.original_page, 'attached')
+      assert.equal(chart.data.coverage.answer_mode, 'generated')
+      assert.equal(first.data.coverage.original_page, undefined)
+      await chart.turn.locator('.desk-research-evidence > summary').click()
+      assert.match(await chart.turn.locator('.desk-research-evidence li').innerText(), /PDF p\. 3 · Original page · Chart 3-3/)
+      assert.match(await chart.turn.locator('.desk-chat-answer').innerText(), /line rises after a pullback/)
+      const absentQuestion = 'Explain Weinstein Chart 93-94.'
+      const absent = await ask(absentQuestion)
+      assert.equal(absent.data.coverage.original_page, 'unavailable')
+      assert.equal(absent.data.citations.length, 0)
+      assert.match(await absent.turn.locator('.desk-chat-answer').innerText(), /couldn’t identify a matching original page/)
       const supplemental = await ask('What is pairs trading?')
       await supplemental.turn.locator('.desk-research-evidence > summary').click()
       assert.equal(await supplemental.turn.getByRole('link', { name: /Pairs Trading/ }).getAttribute('href'), 'https://www.nber.org/papers/w7032')
@@ -299,7 +314,7 @@ try {
       assert.equal(invalidOffer.status(), 422)
       await checkVoice(page, panel, selector, mobile, coverage)
       const stored = await page.request.get(`http://127.0.0.1:${process.env.ARBITRADE_BACKEND_PORT}/fixture/strategist-turns/${first.id}`)
-      assert.deepEqual(await stored.json(), [question, 'What about his weekly trend?', 'What is pairs trading?', 'What is astrophysics?'])
+      assert.deepEqual(await stored.json(), [question, 'What about his weekly trend?', chartQuestion, absentQuestion, 'What is pairs trading?', 'What is astrophysics?'])
     }
     await chooseDeskAgent(panel, 'stock_research')
     assert.equal(await input.inputValue(), 'Stock research draft')
