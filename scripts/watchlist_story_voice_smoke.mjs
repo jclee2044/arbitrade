@@ -29,6 +29,7 @@ async function answerCall(page, sdp) {
     const peer = new RTCPeerConnection()
     window.storyPeers.push(peer)
     peer.ondatachannel = ({ channel }) => {
+      window.storyVoiceChannel = channel
       channel.onopen = () => {
         for (const event of [
           { type: 'session.started' },
@@ -91,13 +92,12 @@ try {
       })
       await seedOpeningChart(page)
       if (!hosted) assert((await page.request.post(base + '/api/fixture/watchlist-news/selected')).ok())
+      const pendingBriefing = page.waitForResponse(response => new URL(response.url()).pathname === '/api/watchlist/news')
       await page.goto(base)
       const ai = phone ? page.getByRole('navigation', { name: 'Mobile workspace' }).getByRole('button', { name: 'AI', exact: true })
         : page.getByRole('tab', { name: 'AI', exact: true })
-      const [briefing] = await Promise.all([
-        page.waitForResponse(response => new URL(response.url()).pathname === '/api/watchlist/news'),
-        ai.click(),
-      ])
+      await ai.click()
+      const briefing = await pendingBriefing
       const item = (await briefing.json()).items[0]
       assert(item, 'The story voice check requires an available story')
       const { reader, chat } = await openStory(page, width, item.headline)
@@ -121,7 +121,7 @@ try {
           process.exitCode = 1
           continue
         }
-        await status.getByText('Voice connected', { exact: true }).waitFor()
+        await status.getByText(phone ? 'Connected' : 'Voice connected', { exact: true }).waitFor()
         await end.click()
         await page.waitForFunction(() => window.storyMic.every(track => track.readyState === 'ended'))
         console.log('Live provider connected and released the microphone on End voice.')
@@ -152,12 +152,13 @@ try {
       await chat.getByText(reply, { exact: true }).waitFor()
       assert.equal(await start.count(), 1)
       await start.click()
-      await status.getByText('Voice connected', { exact: true }).waitFor()
+      await status.getByText(phone ? 'Connected' : 'Voice connected', { exact: true }).waitFor()
+      if (phone) await chat.getByRole('button', { name: /^Transcript/, expanded: false }).tap()
       await chat.getByText(spokenReply, { exact: true }).waitFor()
       assert(await input.isDisabled())
       assert.equal(await send.count(), 0)
       assert.equal(await chat.locator('#story-voice-microphone').innerText(), 'Mic on')
-      assert(await chat.locator('#story-voice-transcript').evaluate(transcript => transcript.open))
+      assert(await chat.locator('#story-voice-transcript').isVisible())
       await page.waitForFunction(() => window.storyCommentary?.includes('selected Watchlist story'))
       await end.click()
       await status.getByText('Voice ended · microphone released', { exact: true }).waitFor()
@@ -181,8 +182,26 @@ try {
         assert.equal((await page.request.post(endpoint, { data: { ...offer, story: { id: 'f'.repeat(24) } } })).status(), 404)
       }
       await start.click()
-      await status.getByText('Voice connected', { exact: true }).waitFor()
+      await status.getByText(phone ? 'Connected' : 'Voice connected', { exact: true }).waitFor()
       assert.deepEqual(offers[1].story.voice_captions, captions)
+      if (phone) {
+        await chat.getByRole('button', { name: /^Transcript/, expanded: false }).tap()
+        const stream = delta => page.evaluate(delta => window.storyVoiceChannel.send(JSON.stringify({
+          type: 'session.output_transcript.delta', item_id: 'long-reply', delta,
+        })), delta)
+        const log = chat.locator('.voice-scroll')
+        const jump = chat.getByRole('button', { name: 'Jump to latest message' })
+        await stream('The filing describes an approval. '.repeat(90))
+        const el = await log.elementHandle()
+        await page.waitForFunction(el => el.clientHeight > 0 && el.scrollTop > 10 && el.scrollHeight - el.scrollTop - el.clientHeight <= 1, el)
+        await log.evaluate(el => { el.scrollTop = 10 })
+        await jump.waitFor()
+        await stream('The review continues.')
+        await chat.getByText(/The review continues\.$/).waitFor({ state: 'attached' })
+        assert.equal(await log.evaluate(el => el.scrollTop), 10)
+        await jump.tap()
+        await page.waitForFunction(el => el.scrollHeight - el.scrollTop - el.clientHeight <= 1, el)
+      }
       await reader.getByRole('button', { name: 'Back to headlines' }).click()
       await reader.waitFor({ state: 'detached' })
       await page.waitForFunction(() => window.storyMic.length === 2 && window.storyMic.every(track => track.readyState === 'ended'))

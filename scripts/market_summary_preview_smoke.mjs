@@ -7,7 +7,7 @@ const slot = '2026-12-08T16:00:00-05:00'
 const day = '2026-12-08'
 const paragraph = 'The saved report describes the market and its breadth.'
 const linkedSummary = 'This summary belongs to the linked report.'
-const cacheKey = 'arbitrade.analysis.latestReport.v1'
+const cacheKey = 'arbitrade.analysis.latestReport.v6'
 const revision = 7
 const setup = (status, fields = {}) => ({ side: 'long', status, family: 'initial', pivot: 100,
   invalidation: 94, observed_on: '2026-12-04', status_on: day, followup_as_of: day,
@@ -35,7 +35,7 @@ try {
   for (const width of [320, 390, 1440]) {
     console.error(`Checking Market Analysis at ${width}px`)
     const mobile = width < 700
-    const page = await browser.newPage({ viewport: { width, height: 844 }, isMobile: mobile, hasTouch: mobile })
+    const page = await browser.newPage({ viewport: { width, height: 844 }, isMobile: mobile, hasTouch: mobile, reducedMotion: 'reduce', serviceWorkers: 'block' })
     page.setDefaultTimeout(8000)
     const errors = [], pinned = []
     let entries = quiet
@@ -118,7 +118,7 @@ try {
 
     await loadReport(quiet)
     const stamp = await overview.locator('time').innerText()
-    const newsStamp = page.locator('#watchlist-news-heading + time')
+    const newsStamp = page.locator('.watchlist-news-header time')
     assert.equal(await newsStamp.innerText(), stamp)
     assert.equal(await newsStamp.getAttribute('datetime'), generatedAt)
     assert.equal(await card.evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(255, 253, 248)')
@@ -138,17 +138,38 @@ try {
     assert.equal(await card.evaluate(el => el.lastElementChild.lastElementChild.textContent), paragraph)
     await overview.click()
     await report.getByText(paragraph, { exact: true }).waitFor()
+    const tickers = report.getByRole('list', { name: 'Ranked tickers' }).getByRole('listitem')
+    const more = report.getByRole('button', { name: 'See more', exact: true })
+    const symbols = () => tickers.evaluateAll(items => items.map(item => item.dataset.analysisTicker))
+    assert.deepEqual(await symbols(), quiet.map(item => item.ticker))
+    assert.equal(await more.count(), 0)
     assert.equal(stamp, 'As of ' + inlineDate(await report.locator('.analysis-header time').innerText()))
     await back.click()
 
-    await loadReport([...leaders, row('NVDA', setup('failed'), 'wait'), row('META', setup('retested'))])
-    await checkLinks(['MSFT · breakout in range', 'AAPL · breakout in range', 'AMZN · breakdown in range', 'Alert · NVDA · failed breakout'])
-    await checkDestination('AMZN · breakdown in range', 'AMZN')
+    const topTen = [...leaders, ...['IBM', 'ORCL', 'V', 'MA', 'CRM', 'DIS'].map(ticker => row(ticker, confirmed(), 'wait'))]
+    await loadReport(topTen)
+    await overview.click()
+    await tickers.last().waitFor()
+    assert.deepEqual(await symbols(), topTen.map(item => item.ticker))
+    assert.equal(await more.count(), 0)
+    await back.click()
+
+    const allRows = [...topTen, row('NVDA', setup('failed'), 'wait'), row('META', setup('retested'))]
+    await loadReport(allRows)
+    await checkLinks(['MSFT · breakout in range', 'AAPL · breakout in range', 'COST · breakout in range', 'Alert · NVDA · failed breakout'])
+    await checkDestination('COST · breakout in range', 'COST')
     await checkDestination('Alert · NVDA · failed breakout', 'NVDA')
     await checkChart(setups, 'MSFT')
     await overview.click()
+    await more.waitFor()
+    assert.deepEqual(await symbols(), topTen.map(item => item.ticker))
+    if (mobile) await more.tap()
+    else await more.press('Enter')
+    assert.deepEqual(await symbols(), allRows.map(item => item.ticker))
+    assert.equal(await more.count(), 0)
+    assert.equal(await tickers.nth(10).locator('summary').evaluate(el => el === document.activeElement), true)
     const ranked = report.locator('[data-analysis-ticker="NVDA"]')
-    await ranked.locator('.analysis-expand').click()
+    await ranked.locator('summary').click()
     await ranked.locator('details[open][data-expanded]').waitFor()
     await checkChart(ranked, 'NVDA', true)
 
@@ -194,6 +215,7 @@ try {
     await page.close()
   }
   console.log(JSON.stringify({ widths: [320, 390, 1440], checked: ['paragraph-only quiet state', 'three ranked setups',
+    'top ten, one-step expansion in report order, and direct opening of rank eleven',
     'latest failure, retest and new breakout', 'merged setup and alert', 'saved report expansion by tap and keyboard',
     'Live chart navigation from preview and ranked tickers by click, tap and keyboard',
     'linked reports preserve the latest cache', 'cached summary and report while refresh waits',

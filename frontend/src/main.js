@@ -373,7 +373,8 @@ const Workspace = {
                 onOpen: openAnalysis, onBack: () => mobile.value ? slidePage(1, closeAnalysis) : closeAnalysis(),
               }) : null,
               m.mode === 'live' ? h(WatchlistNews, {
-                active: tool.value !== 'backtest' && activeMenu.value === 'ai' && !railClosed.value,
+                market: m,
+                active: tool.value !== 'backtest',
                 starred: starsReady.value ? Object.keys(favorites.value).sort().join(',') : null,
                 deskVoiceActive: voiceOn.value,
                 open: newsOpen.value, onOpen: openNews, onBack: closeNews,

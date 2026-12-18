@@ -8,8 +8,7 @@ import { toggleAnalysisRow } from './analysis-row-motion.js'
 import { controlIcon } from './control-icon.js'
 import { formatDay, inlineDate } from './display-time.js'
 import { formatBriefingTime as when } from './chart-data.js'
-import { studySwatch } from './chart-studies.js'
-import MarketAnalysisChart, { chartImageStyle, createPreviewRenderer, smaOverlays } from './MarketAnalysisChart.js'
+import MarketAnalysisChart from './MarketAnalysisChart.js'
 import { API_LIMIT_REACHED, apiErrorText } from './api-billing.js'
 
 const num = value => value?.toFixed(2) ?? '—'
@@ -28,8 +27,9 @@ const waitReasons = {
   tracked_entry_out_of_range: 'The cutoff price is outside the tracked pivot’s entry range.',
   tracked_followup_incomplete: 'The latest completed daily follow-up is unavailable.',
 }
-const reportCacheKey = 'arbitrade.analysis.latestReport.v1'
+const reportCacheKey = 'arbitrade.analysis.latestReport.v6'
 const reportLifetime = 24 * 60 * 60 * 1000
+const initialTickerCount = 10
 
 function canOpenReport(body, now = Date.now()) {
   if (body?.schedule_enabled !== false) return true
@@ -66,7 +66,8 @@ function marketOverview(report) {
   }
   const breakout = report.entries.filter(row => row.status === 'candidate').length
   const model = report.analysis
-  const hasEntry = report.entries.some(row => row.entry_in_range === true)
+  const hasEntry = report.entries.some(row => row.investor
+    ? row.investor.entry.choice === 'long' && row.investor.position?.source !== 'paper' : row.entry_in_range === true)
   const action = model?.recommendation ?? (report.market && hasEntry ? 'review_longs' : 'wait')
   const spy = report.market == null ? 'SPY’s weekly trend is unavailable.' : report.market
     ? 'SPY’s weekly trend supports longs.' : 'SPY’s weekly trend is unfavorable for longs.'
@@ -84,19 +85,56 @@ function breadth({ up, down, flat, unavailable }) {
   ]
 }
 
+// A crossover can still be worth explaining while the current plan holds.
+function trendHold(plan) {
+  const position = plan?.position
+  return ['weinstein-investor-v20', 'weinstein-investor-v21'].includes(plan?.version) && position?.action === 'hold' &&
+    (!position.trader || position.trader.action === 'hold')
+}
+
 function previewSetups(report) {
   if (report.analysis?.status === 'pending') return []
   const setups = []
   const alerts = []
   for (const row of report.entries) {
     const decision = row.chart_decision
+    const plan = row.investor
+    if (plan?.position?.action === 'sell') {
+      const position = plan.position
+      alerts.push({ ticker: row.ticker, side: 'long', label: position.source === 'paper' ? 'Sell · paper stop' : 'Example exit',
+        day: position.breached_on, priority: -1 })
+      continue
+    }
+    if (trendHold(plan) && (plan.position.trader?.fresh.length || plan.position.close_signal)) continue
+    if (plan?.position?.trader?.fresh.length) {
+      const trader = plan.position.trader
+      alerts.push({ ticker: row.ticker, side: 'long', label: trader.action === 'reduce' ? 'Trim ½' :
+        trader.action === 'restore' ? 'Buy back' : trader.action === 'exit' ? 'Trader exit' : 'Risk review', day: trader.as_of, priority: -1 })
+      continue
+    }
+    if (plan?.position?.close_signal) {
+      alerts.push({ ticker: row.ticker, side: 'long', label: 'SMA alert',
+        day: plan.position.close_signal.date, priority: -1 })
+      continue
+    }
+    if (plan?.position?.source === 'paper') continue
+    if (plan?.entry.developing && plan.entry.choice === 'wait') {
+      if (setups.length < 3) setups.push({ ticker: row.ticker, side: 'long', label: 'Watch $' + num(plan.entry.developing.pivot) })
+      continue
+    }
+    if (plan?.entry.structure?.eligible === false) continue
+    if (plan?.entry.setup === 'daily' && plan.entry.choice === 'long') {
+      if (setups.length < 3) setups.push({ ticker: row.ticker, side: 'long', label: plan.entry.setup_label || 'daily breakout' })
+      continue
+    }
     for (const setup of Object.values(row.weekly_setups ?? {})) {
-      if (setup.followup_complete !== true || setup.volume_confirmed !== true) continue
+      if (setup.side !== 'long' || setup.followup_complete !== true || setup.volume_confirmed !== true) continue
       const { side, status } = setup
-      const move = side === 'long' ? 'breakout' : 'breakdown'
+      const move = 'breakout'
       const inRange = setup.entry === 'in_range' && (status === 'confirmed' || status === 'retested')
       const checked = decision?.status === 'valid' && decision.choice === side &&
-        (side === 'short' || (row.status === 'candidate' && row.entry_in_range === true))
+        ((row.status === 'candidate' && row.entry_in_range === true) ||
+          (status === 'retested' && decision.entry_reading?.side === 'long'))
       const qualified = inRange && checked
       const item = { ticker: row.ticker, side }
       if (qualified && setups.length < 3) setups.push({ ...item, label: `${move} in range` })
@@ -118,14 +156,45 @@ function previewSetups(report) {
 function overview(report) {
   const { counts, action, summary } = marketOverview(report)
   const model = report.analysis
+  const exits = report.entries.filter(row => row.investor?.position?.action === 'sell')
+  const traderAlerts = report.entries.filter(row => row.investor?.position?.trader?.fresh.length && !trendHold(row.investor))
+  const crosses = report.entries.filter(row => row.investor?.position?.close_signal && !trendHold(row.investor) && !traderAlerts.includes(row))
+  const managing = report.entries.some(row => row.investor?.position)
   return h('section', { class: 'analysis-overview', 'aria-labelledby': 'analysis-overview-title' }, [
     h('div', { class: 'analysis-overview-heading' }, [
       h('h3', { id: 'analysis-overview-title' }, 'Market summary'),
       h('span', { class: ['analysis-recommendation', action === 'review_longs' && 'analysis-candidate'],
-        'aria-label': 'Overall recommendation: ' + recommendations[action] }, recommendations[action]),
+        'aria-label': 'Overall recommendation: ' + recommendations[action] },
+        (managing ? 'New entries · ' : '') + recommendations[action]),
     ]),
+    ...exits.map(row => h('p', { class: 'investor-exit' }, [
+      h('strong', row.ticker + (row.investor.position.source === 'paper' ? ' · Paper sell' : ' · Example sell')),
+      ' · $' + num(row.investor.position.stop) + ' stop reached on ' + row.investor.position.breached_on,
+    ])),
+    ...traderAlerts.map(row => h('p', { class: row.investor.position.trader.action === 'restore' ? 'analysis-up' : 'investor-exit' }, [
+      h('strong', row.ticker + (row.investor.position.source === 'paper' ? ' · Paper long' : ' · Simulated long')),
+      ' · ' + row.investor.position.trader.summary,
+    ])),
+    ...crosses.map(row => {
+      const { kind, fast, slow, date, close, average } = row.investor.position.close_signal
+      return h('p', { class: 'investor-exit' }, [
+        h('strong', row.ticker + (row.investor.position.source === 'paper' ? ' · Paper SMA alert' : ' · Sim SMA alert')),
+        kind === 'price'
+          ? ' · Close $' + num(close) + ' crossed below SMA 20 ($' + num(average) + ') on ' + date
+          : ' · SMA ' + fast + ' crossed below SMA ' + slow + ' on ' + date,
+        ' · Trader exit warning. Stop plan still holds at $' + num(row.investor.position.stop) + '.',
+      ])
+    }),
     h('p', summary),
     h('p', { class: 'analysis-breadth' }, breadth(counts)),
+    report.long_regime && h('div', { class: 'analysis-long-watch' }, [
+      h('strong', 'Long watchlist · '), {
+        bullish: 'Breakouts and quiet retests first',
+        neutral: 'Aligned trends near resistance first',
+        defensive: 'Resilient leaders first',
+        unknown: 'Market trend unavailable',
+      }[report.long_regime],
+    ]),
     model?.error_code === API_LIMIT_REACHED ? h('p', { role: 'alert' }, apiErrorText(model.error_code)) :
       model?.status === 'ready' ? null : h('small', { class: 'analysis-model-status' }, model?.status === 'pending'
       ? 'Preparing market overview and chart decisions…' : model?.status === 'partial' ? 'Some chart assessments are unavailable.' : 'Generated summary unavailable.'),
@@ -141,13 +210,17 @@ function smaPosition(daily) {
 }
 
 function tickerParagraph(row, pending, request) {
-  const summary = row.summary || request?.summary
+  const summary = row.investor?.position?.trader ? row.investor.summary : row.summary || request?.summary
   if (summary) return h('p', { class: 'analysis-ticker-summary' }, summary)
+  if (row.entry_brief) return h('div', { class: 'analysis-ticker-summary' }, [
+    h('p', row.entry_brief), request?.detail === API_LIMIT_REACHED ? h('small', { role: 'alert' }, apiErrorText(request.detail)) : null,
+  ])
   if (request?.pending || (pending && row.preview?.length)) {
     return h('p', { class: 'analysis-model-status', role: 'status' },
       request?.pending ? 'Generating ticker summary…' : 'Preparing market analysis…')
   }
   const facts = []
+  if (row.chart_decision?.entry_reading?.reason) facts.push(row.chart_decision.entry_reading.reason)
   const position = smaPosition(row.daily_evidence)
   if (position !== '—') facts.push('The last completed daily close was ' + ({
     'Above both': 'above both daily averages', 'Below both': 'below both daily averages',
@@ -201,13 +274,57 @@ function chartTicker(ticker, openChart) {
     } }, [h('strong', ticker)])
 }
 
-function entry(row, rank, labels, capture, pending, openRows, mobile, summaryRequest, openBacktest, openChart) {
+const DecisionEvidence = {
+  props: { id: String, labels: Object },
+  setup(props) {
+    const open = ref(false), raw = ref(false), record = ref(null), error = ref(false)
+    async function toggle() {
+      open.value = !open.value
+      if (!open.value || record.value) return
+      error.value = false
+      try {
+        const response = await fetch('/api/decisions/' + encodeURIComponent(props.id))
+        if (!response.ok) throw new Error()
+        record.value = await response.json()
+      } catch { error.value = true }
+    }
+    return () => {
+      const result = record.value
+      const evidence = result?.market_evidence
+      const reading = evidence?.entry_reading
+      const checks = evidence?.weekly_screen?.checks
+      return h('div', { class: 'analysis-decision-record' }, [
+        h('button', { type: 'button', 'aria-expanded': open.value, onClick: toggle }, 'Decision evidence'),
+        open.value && (result ? h('div', [
+          h('dl', [
+            result.model_call_kind === 'entry_rules' ? ['Decision source', 'Entry rules'] :
+              ['Agent choice', choices[result.answer?.choice] ?? 'Unavailable'],
+            ['Final decision', choices[result.choice] ?? 'Unavailable'],
+            ['Measured setup', choices[reading?.side]], ['Report cutoff', evidence?.cutoff && when(evidence.cutoff)],
+          ].filter(([, value]) => value).map(([name, value]) => h('div', [h('dt', name), h('dd', value)]))),
+          result.model_agrees === false && h('p', 'The chart model disagreed. The final entry follows the measured investor rules.'),
+          reading?.reason && h('p', reading.reason),
+          result.wait_reason && h('p', h('strong', waitReasons[result.wait_reason] ?? result.wait_reason)),
+          checks && h('div', [h('strong', 'Weekly breakout checks'), h('ul',
+            Object.entries(checks).map(([key, value]) => h('li', [props.labels[key] ?? key, ' · ',
+              h('b', value == null ? 'Unavailable' : value ? 'Met' : 'Unmet')])))]),
+          evidence && h('button', { type: 'button', 'aria-expanded': raw.value, onClick: () => { raw.value = !raw.value } },
+            raw.value ? 'Hide saved inputs' : 'View saved inputs'),
+          raw.value && h('pre', { tabindex: 0, 'aria-label': 'Saved decision inputs' }, JSON.stringify({
+            market_evidence: evidence, chart_readings: result.chart_readings,
+          }, null, 2)),
+        ]) : h('small', { role: 'status' }, error.value ? 'Decision record unavailable' : 'Loading decision record…')),
+      ])
+    }
+  },
+}
+
+function entry(row, labels, imagesExpired, pending, openRows, mobile, summaryRequest, openBacktest, openChart) {
   const expanded = openRows.get(row.ticker) === true
   const chartTarget = 'analysis-detail-plot-' + row.ticker
   const missed = Object.entries(row.checks).filter(([, value]) => value !== true)
   const daily = row.daily_evidence
   const weekly = row.weekly_evidence
-  const lastWeek = row.preview?.at(-1)?.time
   const relative = row.relative_to_market_pct ?? row.relative_pct
   const sessionMove = row.quote?.change_pct
   const volumeRatio = weekly?.volume_vs_prior_4_weeks
@@ -215,14 +332,52 @@ function entry(row, rank, labels, capture, pending, openRows, mobile, summaryReq
   const weeklyVolume = weekly?.bar_volume == null ? null : shareCount.format(weekly.bar_volume) + ' shares' +
     (volumeRatio == null ? '' : ' · ' + num(volumeRatio) + '× prior 4 weeks')
   const reason = row.chart_decision?.wait_reason
+  const plan = row.investor
+  const position = plan?.position
+  const trader = position?.trader
+  const holding = trendHold(plan)
+  const base = plan?.entry.developing
+  const traderLabel = trader && ({ reduce: 'Trim ½', restore: 'Buy back', exit: 'Exit', review: 'Review', closed: 'Out',
+    hold: trader.remaining === 0.5 ? 'Hold ½' : 'Hold' })[trader.action]
+  const crossed = trader?.fresh.length || position?.close_signal
+  const buyingBack = trader?.action === 'restore'
+  const exitSignal = !holding && crossed && !buyingBack
+  const activeLabel = position?.source === 'paper' && ['hold', 'closed'].includes(trader?.action)
+    ? (holding && trader.remaining === 1 ? 'Hold' : 'review') : traderLabel
+  const positionLabel = position && (position.source === 'paper' ? 'Paper ' : 'Sim ') +
+    (activeLabel || (exitSignal ? 'alert' : holding ? 'Hold' : position.action))
+  const grade = plan?.entry.grade
+  const entryLabel = plan && (plan.entry.choice === 'long' ? (grade === 'qualified' ? 'Long*' : 'Long') : plan.entry.watch ? 'Watch' : 'Wait')
+  const newWatch = (base || plan?.entry.early_watch) && trader?.action === 'closed'
+  const primary = position && (position.source === 'paper' || position.action === 'sell' || crossed ||
+    (plan.entry.choice !== 'long' && !newWatch))
+  const label = primary ? positionLabel : entryLabel
+  const exceptional = !primary && grade === 'exceptional'
+  const description = trader && primary ? trader.summary : exitSignal ? label + ' · Trader SMA exit warning. Stop plan still holds at $' + num(position.stop)
+    : exceptional ? 'Exceptional Long' : label === 'Long*' ? (plan.entry.caveat || 'Long with a volume caveat')
+    : label === 'Watch' ? (base?.reason || 'Wait for confirmation') : null
   const note = reason?.startsWith('tracked_') ? waitReasons[reason] : row.note || waitReasons[reason] || row.reason
   const metrics = [
     ['13w vs SPY', pct(relative), '13-week relative strength vs SPY', moveClass(relative)],
     ['Weekly vol. vs 4w', volumeRatio == null ? '—' : num(volumeRatio) + '×', 'Last completed week vs. the prior four-week volume average'],
-    ['Breakout level', breakout ?? '—', 'Weekly breakout level'],
+    [base ? 'Watch level' : 'Breakout level', base ? '$' + num(base.pivot) : breakout ?? '—',
+      base ? 'Resistance observed ' + base.observed_on : 'Weekly breakout level'],
     ['Close vs 50/200D', smaPosition(daily), 'Last completed daily close vs. the 50-day and 200-day SMAs'],
   ]
   const detail = [
+    ['Investor rules through', plan?.as_of],
+    ['Weekly screen', plan && statuses[row.status]],
+    ['Watch level', base && '$' + num(base.pivot) + ' · ' + base.observed_on],
+    ['Trend at last close', trader?.trend],
+    ['Candle structure', trader?.structure?.event],
+    ['Modeled shares left', trader?.rule === 'hybrid' && trader.fills.length ? num(100 * trader.remaining) + '% of original' : null],
+    ['Older resistance', plan?.entry.older_resistance && '$' + num(plan.entry.older_resistance.pivot) + ' · ' + plan.entry.older_resistance.high_on],
+    ['60-session high', plan?.daily && '$' + num(plan.daily.pivot)],
+    ['Day vs prior week’s daily mean', plan?.daily && num(plan.daily.multiple) + '×'],
+    ['Initial risk at cutoff', plan?.entry.risk_pct == null ? null : num(plan.entry.risk_pct) + '%'],
+    ['Stop based on', (position?.basis || plan?.entry.basis)?.replaceAll('_', ' ')],
+    ['Investor stop', plan?.entry.investor_stop != null && plan.entry.investor_stop !== plan.entry.initial_stop
+      ? '$' + num(plan.entry.investor_stop) : null],
     ['Price as of', row.quote ? when(row.quote.as_of) : null],
     ['Breakout level', breakout],
     ['50-day SMA', daily?.sma50 == null ? 'Unavailable' : '$' + num(daily.sma50)],
@@ -231,13 +386,11 @@ function entry(row, rank, labels, capture, pending, openRows, mobile, summaryReq
     ['Weekly volume', weeklyVolume],
     ['13-week strength vs SPY', relative == null ? null : pct(relative)],
     ['Sector ETF', row.sector],
+    ['13-week strength vs sector', pct(row.relative_to_sector_pct)],
   ].filter(([, value]) => value != null)
-  const chart = () => h(MarketAnalysisChart, { ticker: row.ticker, bars: row.preview, resistance: row.resistance,
-    reviewedSrc: row.chart_decision?.image_style === chartImageStyle ? row.chart_decision.image_url : undefined, capture })
-  const legend = () => row.preview?.length ? h('span', { class: 'analysis-chart-legend', 'aria-label': 'Daily averages at weekly closes' },
-    smaOverlays.map(({ key, label, style }) => h('span', { key, ...studySwatch(style) },
-      label + (row.preview.some(bar => bar[key] != null) ? '' : ' unavailable')))) : null
-  return h('li', { key: row.ticker, class: 'analysis-stock', 'data-analysis-ticker': row.ticker }, [
+  const chart = () => h(MarketAnalysisChart, { ticker: row.ticker, views: row.chart_views, expanded, expired: imagesExpired,
+    key: row.chart_views?.['1d']?.url ?? row.chart_views?.['1w']?.url })
+  return h('li', { key: row.ticker, class: ['analysis-stock', exceptional && 'analysis-exceptional'], 'data-analysis-ticker': row.ticker }, [
     h('details', { open: openRows.has(row.ticker), 'data-expanded': expanded ? '' : undefined, onToggle: event => {
       const nativeOpen = event.currentTarget.open
       if (nativeOpen === openRows.has(row.ticker)) return
@@ -246,7 +399,6 @@ function entry(row, rank, labels, capture, pending, openRows, mobile, summaryReq
     } }, [
       h('summary', { 'aria-expanded': expanded, onClick: event => toggleAnalysisRow(event, row.ticker, openRows) }, [
         h('div', { class: 'analysis-card-title' }, [
-          h('span', { class: 'analysis-rank', 'aria-label': 'Rank ' + rank }, '#' + rank),
           chartTicker(row.ticker, openChart),
           row.sector ? h('span', { class: 'analysis-sector', title: 'Sector ETF' }, row.sector) : null,
         ]),
@@ -254,30 +406,46 @@ function entry(row, rank, labels, capture, pending, openRows, mobile, summaryReq
         h('dl', { class: 'analysis-row-metrics' }, metrics.map(([label, value, title, tone]) =>
           h('div', { title }, [h('dt', label), h('dd', { class: tone }, value)]))),
         h('div', { class: 'analysis-card-reading' }, [
-          h('span', { class: ['analysis-recommendation', 'analysis-' + row.status] }, statuses[row.status]),
+          h('span', { title: description, 'aria-label': description, class: ['analysis-recommendation', label ? (position?.action === 'sell' || exitSignal ? 'investor-exit' :
+            buyingBack || (!primary && plan.entry.choice === 'long') ? 'analysis-candidate' : '') : 'analysis-' + row.status] }, label || statuses[row.status]),
           h('span', { class: 'analysis-price', 'aria-label': row.quote ? price(row.quote) : 'Price unavailable' }, price(row.quote)),
           h('span', { class: 'analysis-session-change', title: 'Change since the previous regular close' }, [
             h('span', 'Session '), h('strong', { class: moveClass(sessionMove) }, pct(sessionMove)),
           ]),
         ]),
-        h('span', { class: 'analysis-expand' }, controlIcon('chevron')),
       ]),
       h('div', { class: 'analysis-evidence' }, [
         h('div', { class: 'analysis-detail-lead' }, [
           h('div', { class: 'analysis-detail-chart' }, [
             h('div', { id: chartTarget, class: 'analysis-detail-plot' }),
-            lastWeek ? h('small', { class: 'analysis-model-status' }, ['Weekly candles through ',
-              h('time', { datetime: lastWeek }, inlineDate(formatDay(lastWeek)))]) : null,
-            legend(),
           ]),
           mobile ? null : tickerParagraph(row, pending, summaryRequest),
         ]),
-        h('div', { class: 'analysis-chart-decision' }, [h('strong', 'Chart decision'),
-          h('span', choices[row.chart_decision?.choice] ?? (pending && !row.chart_decision ? 'Analyzing…' : 'Unavailable'))]),
+        plan && (position || plan.entry.choice === 'long' || plan.entry.risk_pct > 15) && h('div', { class: 'investor-plan' }, [
+          h('strong', position ? (position.source === 'paper' ? 'Paper long' : 'Simulated long') + ' · ' +
+            (trader ? (trader.rule === 'hybrid' ? 'Hybrid · ' : 'Trader · ') + traderLabel : exitSignal ? 'HOLD · SMA alert' : position.action.toUpperCase()) : plan.entry.choice === 'long' ? 'Entry plan' : 'Risk limit'),
+          h('span', position ? position.entry_date + ' · $' + num(position.entry_price) :
+            plan.entry.choice === 'long' ? '$' + num(plan.entry.pivot) + ' – $' + num(plan.entry.max_entry) : 'Maximum initial risk 15%'),
+          h('strong', position?.action === 'review' ? 'Check history' : (trader ? 'Weekly stop $' : 'Stop $') + num(position?.stop ?? plan.entry.initial_stop)),
+        ]),
+        h('div', { class: 'analysis-chart-decision' }, [h('strong', plan ? (plan.entry.setup_label || (base ? 'Developing base' : 'New entry')) : 'Chart decision'),
+          h('span', plan ? entryLabel : row.chart_decision?.choice === 'short' ? 'No long entry' :
+            choices[row.chart_decision?.choice] ?? (pending && !row.chart_decision ? 'Analyzing…' : 'Unavailable'))]),
+        position?.action === 'hold' && !trader && plan?.version === 'weinstein-investor-v21' &&
+          h('p', { class: 'analysis-priority' }, 'Hybrid plan · Hold through unconfirmed dips. Trim half once on confirmed weakness. Keep the core under weekly and SMA 200 protection. A recovery can restore the funded portion.'),
+        position?.action === 'hold' && !trader && plan?.version === 'weinstein-investor-v20' &&
+          h('p', { class: 'analysis-priority' }, 'Trader plan · Hold through unconfirmed 20- or 50-day breaks. Both averages must fall over five sessions with price below SMA 20 and the broken line. The stop and SMA 200 safety exit still apply.'),
+        position?.action === 'hold' && !trader && plan?.version === 'weinstein-investor-v19' &&
+          h('p', { class: 'analysis-priority' }, 'Trader plan · Trim half after a close crosses below SMA 20. Exit the balance on a break of SMA 50 or 200. The protective stop stays active.'),
+        !crossed && row.long_priority && row.long_priority !== plan?.entry.reason && h('p', { class: 'analysis-priority' }, [
+          h('strong', 'Setup · '), row.long_priority,
+        ]),
         mobile ? tickerParagraph(row, pending, summaryRequest) : null,
+        expanded && row.chart_decision?.id && h(DecisionEvidence, { key: row.chart_decision.id, id: row.chart_decision.id, labels }),
         h('button', { type: 'button', onClick: () => openBacktest(row.ticker) }, 'Backtest this ticker'),
-        note ? h('p', note) : null,
-        ...Object.values(row.weekly_setups ?? {}).map(structureDetails),
+        note && !plan ? h('p', note) : null,
+        plan?.entry.setup === 'daily' && h('p', 'Weekly check · ' + plan.weekly.reason),
+        row.weekly_setups?.long && structureDetails(row.weekly_setups.long),
         detail.length ? h('dl', detail.map(([label, value]) => h('div', [h('dt', label), h('dd', value)]))) : null,
         missed.length ? h('ul', missed.map(([key, value]) => h('li',
           labels[key] + (value == null ? ' · unavailable' : ' · unmet')))) : null,
@@ -295,12 +463,23 @@ export default {
     let openingChart = false
     let latestState = readCachedReport()
     const state = ref(linkedReport ? null : latestState), error = ref(''), settingsError = ref(''), saving = ref(false), editing = ref(false)
+    const imagesExpired = ref(false)
+    watch(() => state.value?.report?.chartImageDeadline, (deadline, _, onCleanup) => {
+      const remaining = deadline - Date.now()
+      imagesExpired.value = remaining <= 0
+      if (remaining > 0) {
+        const timer = setTimeout(() => { imagesExpired.value = true }, remaining)
+        onCleanup(() => clearTimeout(timer))
+      }
+    }, { immediate: true })
     const reportCheckedAt = ref(Date.now())
     const edgeSwipe = useMobileEdgeSwipe(() => props.mobile && props.open && !editing.value ? 'analysis' : null, back)
     const alertOptions = ref(false), alertButton = ref(null)
     const alertSettings = useMarketAlerts(alertOptions)
     const summaryNotifications = useMarketAlerts(() => props.mobile && editing.value && !alertOptions.value, true)
     const openRows = ref(new Map())
+    const showAllTickers = ref(false)
+    const rankedList = ref(null)
     const summaryRequests = ref(new Map())
     const renderReportChat = useReportChat(state, () => props.deskVoiceActive)
     const widthKey = 'arbitrade.analysis.panelWidth'
@@ -330,21 +509,28 @@ export default {
       { id: 'benchmarks', label: 'Benchmark ETFs', symbols: roster.benchmarks.map(item => item.symbol) },
     ]
     const times = ref([]), scheduleEnabled = ref(true)
-    const settingsButton = ref(null), homeRunButton = ref(null)
+    const settingsButton = ref(null)
     const settingsHeading = ref(null), reportHeading = ref(null), card = ref(null)
-    let sequence = 0, timer, pendingTimer, renderer, timeId = 0
+    let sequence = 0, timer, pendingTimer, timeId = 0
     let disposed = false
-    const capture = (bars, resistance) => (renderer ??= createPreviewRenderer()).screenshot(bars, resistance)
-    function pollSoon(body, delay = 3000) {
+    function pollSoon(body, delay) {
       clearTimeout(pendingTimer)
       if (linkedReport || !props.active || !body) return
       const scheduledPending = body.due && (!body.report ||
         Date.parse(body.report.slot) < Date.parse(body.due) || body.report.analysis?.status === 'pending')
       if (body.manual_status === 'running' || scheduledPending) {
-        pendingTimer = setTimeout(load, delay)
+        pendingTimer = setTimeout(load, delay ?? (body.manual_status === 'running' ? 1000 : 3000))
       }
     }
-    function revealTicker(ticker) {
+    async function showMoreTickers() {
+      showAllTickers.value = true
+      await nextTick()
+      rankedList.value?.children[initialTickerCount]?.querySelector('summary')?.focus({ preventScroll: true })
+    }
+    function revealTicker(ticker, report) {
+      const index = report?.entries.findIndex(row => row.ticker === ticker) ?? -1
+      if (index < 0) return
+      if (index >= initialTickerCount) showAllTickers.value = true
       openRows.value.set(ticker, true)
       nextTick(() => document.querySelector(`[data-analysis-ticker="${CSS.escape(ticker)}"]`)?.scrollIntoView({ block: 'start' }))
     }
@@ -358,24 +544,24 @@ export default {
       emit('chart', ticker)
     }
     function showState(body, delay) {
+      if (body.report && Number.isFinite(body.chart_image_ttl)) {
+        const deadline = Date.now() + Math.floor(body.chart_image_ttl * 1000)
+        const previous = state.value?.report
+        body.report.chartImageDeadline = previous?.slot === body.report.slot && previous.chartImageDeadline != null
+          ? Math.min(previous.chartImageDeadline, deadline) : deadline
+        delete body.chart_image_ttl
+      }
       if (!linkedReport) {
         latestState = body
         cacheLatestReport(body)
       }
       const prior = state.value
-      if (body.report && prior?.report && body.revision === prior.revision &&
-          body.report.slot === prior.report.slot && body.report.generated_at === prior.report.generated_at) {
-        // Keep rendered previews across polls while newly saved model fields arrive.
-        for (const [index, row] of body.report.entries.entries()) {
-          const old = prior.report.entries[index]
-          if (old?.ticker === row.ticker) row.preview = old.preview
-        }
-      } else {
+      if (!body.report || !prior?.report || body.revision !== prior.revision ||
+          body.report.slot !== prior.report.slot || body.report.generated_at !== prior.report.generated_at) {
+        showAllTickers.value = false
         openRows.value = new Map()
         summaryRequests.value = new Map()
-        if (linkedReport && body.report?.entries.some(row => row.ticker === linkedReport.ticker)) {
-          revealTicker(linkedReport.ticker)
-        }
+        if (linkedReport) revealTicker(linkedReport.ticker, body.report)
       }
       state.value = body
       error.value = ''
@@ -455,9 +641,10 @@ export default {
     }, { immediate: true })
     watch(() => props.open, async open => {
       if (open) {
-        if (linkedReport?.ticker) revealTicker(linkedReport.ticker)
+        if (linkedReport?.ticker) revealTicker(linkedReport.ticker, state.value?.report)
         if (linkedReport || error.value) load()
       } else {
+        showAllTickers.value = false
         editing.value = false
         alertOptions.value = false
         if (linkedReport) {
@@ -472,7 +659,7 @@ export default {
       if (open !== props.open) return
       if (open) (editing.value ? settingsHeading.value : reportHeading.value)?.focus({ preventScroll: true })
       else {
-        const target = card.value || homeRunButton.value
+        const target = card.value
         if (props.active && !openingChart) target?.focus({ preventScroll: true })
         openingChart = false
       }
@@ -482,7 +669,6 @@ export default {
       clearInterval(timer)
       clearTimeout(pendingTimer)
       sequence++
-      renderer?.remove()
     })
     function openSettings() {
       return props.slide(-1, showSettings)
@@ -509,7 +695,6 @@ export default {
       settingsHeading.value?.focus({ preventScroll: true })
     }
     function closeSettings() {
-      if (!linkedReport && !canOpenReport(state.value)) return emit('back')
       return props.slide(1, hideSettings)
     }
     async function hideSettings() {
@@ -698,54 +883,54 @@ export default {
       ])
     }
     return () => {
-      const report = state.value?.report
-      const emptyReport = state.value?.schedule_enabled === false ? 'Daily runs are off.' : 'Preparing report…'
+      const report = (linkedReport || canOpenReport(state.value, reportCheckedAt.value)) ? state.value?.report : null
+      const emptyReport = state.value?.schedule_enabled === false ? 'Daily runs are off. Use refresh to run an analysis.' : 'Preparing report…'
       const runStatus = state.value?.manual_status
       const running = requesting.value || runStatus === 'running'
+      const progress = runStatus === 'running' ? state.value.manual_progress : null
+      const percent = progress?.total > 0 ? Math.floor(100 * progress.completed / progress.total) : undefined
       const failure = runError.value || (runStatus === 'failed' ? 'Market analysis failed. Try again.' : '')
-      const paused = state.value?.schedule_enabled === false
-      function runControls(home = false) {
-        return h('footer', { class: ['analysis-run', home && 'analysis-run-home'] }, [
-          h('p', { role: 'status' }, running ? 'Running fresh market analysis…'
-            : runStatus === 'ready' && report?.trigger === 'manual' && !failure &&
-              report.analysis?.error_code !== API_LIMIT_REACHED ? 'Market analysis updated.' : ''),
-          !running && failure ? h('p', { role: 'alert' }, failure) : null,
-          h('button', { type: 'button', ref: home ? homeRunButton : undefined,
-            class: 'primary', disabled: !state.value || running, onClick: runNow }, 'Run fresh analysis'),
+      function runStatusMessage() {
+        const updated = runStatus === 'ready' && report?.trigger === 'manual' && report.analysis?.error_code !== API_LIMIT_REACHED
+        const message = running ? 'Running fresh market analysis…' : failure || (updated ? 'Market analysis updated.' : '')
+        if (!message) return null
+        return h('div', { class: 'analysis-run' }, [
+          h('p', { role: !running && failure ? 'alert' : 'status' }, message),
+          running ? h('span', { class: 'sr-only', role: 'progressbar', 'aria-label': 'Market analysis progress',
+            'aria-valuenow': percent, 'aria-valuetext': percent === undefined ? undefined :
+              `${progress.completed} of ${progress.total} tasks complete` }) : null,
         ])
       }
       function previewCard() {
-        const openable = canOpenReport(state.value, reportCheckedAt.value)
-        const recent = openable ? report : null
-        const preview = recent && marketOverview(recent)
-        const highlights = recent ? previewSetups(recent) : []
-        const stamp = recent?.generated_at || recent?.slot
+        const preview = report && marketOverview(report)
+        const highlights = report ? previewSetups(report) : []
+        const stamp = report?.generated_at || report?.slot
         const description = [preview && 'market-preview-recommendation', 'market-preview-summary',
           stamp && 'market-preview-date'].filter(Boolean).join(' ')
         return h('div', { class: 'market-analysis-card',
           'data-opening-pending': props.active && !state.value && !error.value || undefined }, [
-          h(openable ? 'button' : 'div', { class: 'market-preview-open', ...(openable ? {
+          h('button', { class: 'market-preview-open',
             ref: card, type: 'button', 'aria-labelledby': 'market-preview-title', 'aria-describedby': description,
             'aria-controls': 'market-analysis-view', onClick: () => {
               reportCheckedAt.value = Date.now()
-              if (canOpenReport(state.value, reportCheckedAt.value)) emit('open')
+              emit('open')
             },
-          } : {}) }, [
+          }, [
             h('span', { class: 'market-preview-heading' }, [
               h('span', { class: 'market-preview-label' }, [
                 h('span', { id: 'market-preview-title' }, 'Market analysis'),
                 stamp ? h('time', { class: 'ai-briefing-date', id: 'market-preview-date', datetime: stamp },
                   'As of ' + inlineDate(when(stamp))) : null,
               ]),
-              openable ? h('span', { class: 'market-preview-arrow' }, controlIcon('forward')) : null,
+              h('span', { class: 'market-preview-arrow' }, controlIcon('forward')),
             ]),
             preview ? h('span', { class: 'market-preview-recommendation', id: 'market-preview-recommendation' }, recommendations[preview.action]) : null,
             h('span', { class: 'market-preview-summary', id: 'market-preview-summary' }, preview?.summary ||
               (error.value ? 'Report unavailable' : state.value ? emptyReport : 'Loading report…')),
           ]),
-          recent?.analysis?.error_code === API_LIMIT_REACHED
+          report?.analysis?.error_code === API_LIMIT_REACHED
             ? h('p', { role: 'alert', class: 'market-preview-summary', style: { margin: '0 12px 10px' } },
-              apiErrorText(recent.analysis.error_code)) : null,
+              apiErrorText(report.analysis.error_code)) : null,
           highlights.length ? h('ul', { class: 'market-preview-setups', role: 'list', 'aria-label': 'Market setups and alerts' },
             highlights.map(item => h('li', { key: `${item.ticker}/${item.side}` }, [
               item.alert ? h('span', 'Alert · ') : null,
@@ -754,10 +939,12 @@ export default {
                 'aria-label': `${item.alert ? 'Alert · ' : ''}${item.ticker} · ${item.label}`,
                 onClick: () => openTicker(item.ticker) }, ' · ' + item.label),
             ]))) : null,
-          paused ? runControls(true) : null,
+          running || failure ? runStatusMessage() : null,
         ])
       }
       function reportPanel() {
+        const rows = report?.entries ?? []
+        const visibleRows = showAllTickers.value ? rows : rows.slice(0, initialTickerCount)
         return h('section', {
           id: 'market-analysis-panel', class: 'market-analysis-page',
           'aria-labelledby': editing.value ? undefined : 'market-analysis-title',
@@ -774,6 +961,9 @@ export default {
                 alertOptions.value ? 'Strong setup alerts' : editing.value ? 'Settings' : 'Market Analysis'),
               report && !editing.value ? h('time', { datetime: report.generated_at || report.slot }, when(report.generated_at || report.slot)) : null,
             ]),
+            !editing.value ? h('button', { type: 'button', class: 'analysis-icon ai-refresh',
+              title: 'Refresh market analysis', 'aria-label': 'Refresh market analysis', 'aria-busy': running,
+              disabled: !state.value || running, onClick: runNow }, controlIcon('twinRefresh')) : null,
             h('button', { ref: settingsButton, type: 'button', class: 'analysis-icon', 'aria-label': 'Market analysis settings',
               'aria-expanded': editing.value, 'aria-controls': editing.value ? 'analysis-settings' : undefined,
               title: 'Market analysis settings', disabled: !state.value || saving.value || requesting.value,
@@ -785,13 +975,15 @@ export default {
             ]) : settings() : [
             h('div', { class: 'analysis-scroll', tabindex: props.mobile ? undefined : 0,
               role: props.mobile ? undefined : 'region', 'aria-label': props.mobile ? undefined : 'Report content' }, [
+              runStatusMessage(),
               error.value ? h('p', { role: 'alert', class: 'analysis-message' }, [error.value, ' ', h('button', { onClick: load }, 'Refresh')]) : null,
-              !report ? h('p', { role: 'status', class: 'analysis-message' }, state.value ? emptyReport : 'Loading market analysis…') :
-                [overview(report), h('ol', { class: 'analysis-list', role: 'list', 'aria-label': 'Ranked tickers' },
-                  report.entries.map((row, index) => entry(row, index + 1, state.value.labels, capture,
+              !report ? (running ? null : h('p', { role: 'status', class: 'analysis-message' }, state.value ? emptyReport : 'Loading market analysis…')) :
+                [overview(report), h('ol', { ref: rankedList, id: 'analysis-ranked-tickers', class: 'analysis-list', role: 'list', 'aria-label': 'Ranked tickers' },
+                  visibleRows.map(row => entry(row, state.value.labels, imagesExpired.value,
                     report.analysis?.status === 'pending', openRows.value, props.mobile, summaryRequests.value.get(row.ticker),
-                    ticker => emit('backtest', { ticker, cutoff: report.slot }), openChart)))],
-              runControls(),
+                    ticker => emit('backtest', { ticker, cutoff: report.slot }), openChart))),
+                  visibleRows.length < rows.length ? h('button', { type: 'button', class: 'analysis-see-more',
+                    'aria-controls': 'analysis-ranked-tickers', onClick: showMoreTickers }, 'See more') : null],
             ]),
             report ? renderReportChat(report) : null,
           ],

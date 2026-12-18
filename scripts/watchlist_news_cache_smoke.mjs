@@ -26,7 +26,8 @@ try {
     const frame = page.getByRole('region', { name: 'Watchlist news', exact: true })
     const date = frame.locator('.watchlist-news-header time')
     const headlines = frame.locator('.watchlist-news-list strong')
-    const updating = frame.getByRole('status').filter({ hasText: 'Updating…' })
+    const updating = frame.locator('.watchlist-news-header').getByRole('status')
+      .filter({ hasText: /^(Updating…|Loading saved headlines…)$/ })
     const old = briefing('00', 'Previous watchlist headline')
     const fresh = { ...briefing('15', 'Replacement watchlist headline', 'partial', 4),
       coverage: { filings_checked: 42, watched: 43, researched: 35 } }
@@ -44,6 +45,9 @@ try {
     async function checkList(expected) {
       await frame.locator(`time[datetime="${expected.updated_at}"]`).first().waitFor()
       assert.equal(await date.getAttribute('datetime'), expected.updated_at)
+      await checkHeadlines(expected)
+    }
+    async function checkHeadlines(expected) {
       assert.deepEqual(await headlines.allTextContents(), expected.items.map(item => item.headline))
       assert.equal(await frame.getByText(/News coverage is limited|Checked filings for .* · Researched/).count(), 0)
     }
@@ -70,7 +74,12 @@ try {
     }
     async function checkUpdating(expected) {
       await updating.waitFor()
-      await checkList(expected)
+      assert.equal(await date.isVisible(), false)
+      assert(await updating.evaluate(node => {
+        const heading = node.closest('header').querySelector('h2')
+        return node.offsetLeft === heading.offsetLeft && node.offsetTop >= heading.offsetTop + heading.offsetHeight
+      }))
+      await checkHeadlines(expected)
     }
     async function watchHeight() {
       await frame.evaluate(node => {
@@ -117,7 +126,20 @@ try {
     response = fewer
     if (mobile) await page.getByRole('button', { name: 'Chart', exact: true }).click()
     else await page.getByRole('tab', { name: 'Indicators', exact: true }).click()
-    await whileChecking(openAI, async () => {
+    await openAI()
+    await checkList(fresh)
+    await page.locator('.watchlist-news-header .market-preview-arrow').click()
+    const expandedHeader = page.locator('.watchlist-news-headlines .watchlist-news-reader-header')
+    const expandedDate = expandedHeader.locator('time')
+    await expandedDate.waitFor()
+    const expandedDateX = await expandedDate.evaluate(node => node.offsetLeft)
+    await whileChecking(() => page.locator('.watchlist-news-refresh').click(), async () => {
+      const status = expandedHeader.getByRole('status').filter({ hasText: /^Updating…$/ })
+      await status.waitFor()
+      assert.equal(await expandedDate.isVisible(), false)
+      assert.equal(await status.evaluate(node => node.offsetLeft), expandedDateX)
+      await page.locator('.watchlist-news-headlines').getByRole('button', { name: 'Back to AI' }).click()
+      await page.locator('.watchlist-news-headlines').waitFor({ state: 'detached' })
       await checkUpdating(fresh)
       await watchHeight()
     })
@@ -142,7 +164,7 @@ try {
     stars = ['MSFT']
     response = briefing('45', 'Changed watchlist headline')
     await reloadWhileChecking(async () => {
-      await frame.getByText('Checking for important updates…').waitFor()
+      await frame.getByText('Loading headlines…').waitFor()
       assert.equal(await date.count(), 0)
     })
     await checkList(response)

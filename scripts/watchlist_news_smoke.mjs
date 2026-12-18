@@ -159,7 +159,7 @@ async function checkStoryPull(page, width, motion, refresh = false) {
     '.watchlist-story-chat', '.mobile-nav']
   const desk = page.locator('#desk')
   const wheel = page.locator('.pull-reveal .reload-wheel')
-  const original = await desk.elementHandle()
+  if (refresh) await desk.evaluate(node => node.setAttribute('data-before-story-pull', ''))
   const measure = () => page.evaluate(selectors => selectors.map(selector =>
     document.querySelector(selector).getBoundingClientRect().top), selectors)
   const initial = await measure()
@@ -192,7 +192,7 @@ async function checkStoryPull(page, width, motion, refresh = false) {
     await touch('touchEnd')
     await wheel.waitFor({ state: 'detached' })
     if (refresh) {
-      assert.equal(await original.evaluate(node => node.isConnected), false)
+      await page.locator('#desk:not([data-before-story-pull])').waitFor()
       await page.locator('.watchlist-news-list button').first().waitFor()
     } else {
       assert.deepEqual(await measure(), initial)
@@ -206,7 +206,6 @@ async function checkStoryPull(page, width, motion, refresh = false) {
     }
   } finally {
     await session.detach()
-    await original.dispose()
   }
 }
 

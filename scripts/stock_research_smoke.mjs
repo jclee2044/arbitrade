@@ -139,7 +139,8 @@ try {
 
     await panel.getByRole('button', { name: 'Start voice' }).click()
     const voice = panel.locator('.voice-panel')
-    await voice.getByText('Voice connected', { exact: true }).waitFor()
+    await voice.getByText(mobile ? 'Connected' : 'Voice connected', { exact: true }).waitFor()
+    if (mobile) await voice.getByRole('button', { name: /^Transcript/ }).click()
     assert.equal(await voice.getByText('AAPL · Company Reporter', { exact: true }).count(), 1)
     assert.equal(await panel.locator('.desk-chat-log').isVisible(), !mobile)
     if (!mobile) {

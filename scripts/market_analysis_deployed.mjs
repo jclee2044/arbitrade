@@ -40,7 +40,16 @@ try {
   const response = await page.request.get(new URL('/api/market-analysis', url).href)
   assert(response.ok())
   const { report: stored } = await response.json()
-  assert.equal(await report.locator('.analysis-stock').count(), stored.entries.length)
+  const rows = report.locator('.analysis-stock')
+  const symbols = () => rows.evaluateAll(items => items.map(item => item.dataset.analysisTicker))
+  const ranked = stored.entries.map(row => row.ticker)
+  const more = report.getByRole('button', { name: 'See more', exact: true })
+  assert.deepEqual(await symbols(), ranked.slice(0, 10))
+  if (ranked.length > 10) {
+    await more.tap()
+    assert.deepEqual(await symbols(), ranked)
+  }
+  assert.equal(await more.count(), 0)
   await report.getByRole('button', { name:'Market analysis settings' }).tap()
   await report.getByRole('textbox', { name:'Tickers to include' }).waitFor()
   await report.getByLabel('Run time 1', { exact:true }).waitFor()

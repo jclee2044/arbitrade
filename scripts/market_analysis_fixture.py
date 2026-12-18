@@ -1,5 +1,7 @@
 """Scheduled mobile report fixture with fixed ET time and cutoff-probing bars."""
 from contextlib import asynccontextmanager, closing
+from hashlib import sha256
+from base64 import b64decode
 from datetime import datetime, timedelta
 from statistics import fmean
 from unittest.mock import patch
@@ -9,7 +11,7 @@ import os
 import sqlite3
 
 import httpx2
-from openai import AsyncOpenAI
+from backend.openai_usage import async_client
 
 from backend.observations import ObservationStore
 from backend.main import app, lifespan
@@ -40,6 +42,11 @@ class History:
             opening = close + (.24 if index % 3 else -.26)
             bars.append(dict(date=day, open=opening, close=close, high=max(opening, close) + .2,
                              low=min(opening, close) - .18, volume=3000 if breakout else 1000))
+            # A prior ceiling and a pullback near the weekly average precede the test breakout.
+            if ticker == 'MSFT' and day == '2026-10-16':
+                bars[-1]['high'] = 124.74
+            if ticker == 'MSFT' and day == '2026-10-30':
+                bars[-1]['low'] = 118.26
         return bars, NOW
 
 
@@ -68,6 +75,7 @@ class DecisionProvider:
 
     def __init__(self):
         self.images = {}
+        self.chart_readings = {}
         self.calls = []
 
     def post(self, body):
@@ -108,6 +116,7 @@ class DecisionProvider:
             assert evidence['relative_strength']['vs_benchmark_pct'] > 0
             assert evidence['relative_strength']['vs_sector_pct'] > 0
         self.calls.append(ticker)
+        self.chart_readings[ticker] = [json.loads(part['text']) for part in views[::2]]
         self.images[ticker] = [part['image_url'] for part in views[1::2]]
         choice = 'long' if ticker in LEADERS else 'short' if ticker in DOWN else 'wait'
         return dict(model=MODEL, answers=[dict(name='chart_action', type='choice', choice=choice)])
@@ -207,8 +216,9 @@ def summary_transport(provider, summaries, ticker_summaries, release, release_ma
             assert len(views) == 4
             stock = json.loads(evidence['text'])
             symbol = stock['ticker']
-            assert stock['market_summary'] and stock['market_recommendation']
-            assert [part['image_url'] for part in views[1::2]] == provider.images[symbol]
+            assert 'market_summary' not in stock and 'market_trend' not in stock['available_highlights']
+            if symbol in provider.images:
+                assert [part['image_url'] for part in views[1::2]] == provider.images[symbol]
             ticker_summaries.append(dict(ticker=symbol, cutoff=stock['cutoff']))
             if symbol in LEADERS:
                 await release_ticker.wait()
@@ -223,6 +233,12 @@ def summary_transport(provider, summaries, ticker_summaries, release, release_ma
         assert (sentences_schema['minItems'], sentences_schema['maxItems'], sentences_schema['items']['maxLength']) == (1, 3, 120)
         overview, *parts = body['input'][0]['content']
         facts = json.loads(overview['text'])
+        manual = datetime.fromisoformat(facts['slot']) >= NOW
+        if manual and os.environ.get('ARBITRADE_SCHEDULE_SMOKE') == '1':
+            await release_manual.wait()
+            return reply(body, json.dumps(dict(recommendation='wait', sentences=[
+                'The report reviews the latest completed chart evidence.',
+            ])))
         seen, included = [], []
         for part in parts:
             assert part['type'] == 'input_text'
@@ -233,16 +249,14 @@ def summary_transport(provider, summaries, ticker_summaries, release, release_ma
             if ticker['chart_status'] == 'valid':
                 included.append(symbol)
             if symbol == 'MSFT':
-                assert ticker['stock_daily']['sma200'] > 0
-                assert ticker['stock_weekly']['volume_vs_prior_4_weeks'] == 2.4
+                assert ticker['weekly_volume_multiple'] == 2.4
+                assert ticker['entry_reading']['side'] == 'long'
                 assert ticker['chart_decision'] == 'long'
-            elif symbol == 'AAPL':
-                assert ticker['chart_decision'] == 'wait' and ticker['chart_wait_reason'] == 'entry_range_unconfirmed'
-            elif symbol in DOWN:
-                assert ticker['chart_decision'] == 'wait' and ticker['chart_wait_reason'] == 'weekly_breakdown_unconfirmed'
+            elif symbol == 'AAPL' or symbol in DOWN:
+                assert ticker['chart_decision'] == 'wait' and ticker['entry_reading']['side'] == 'wait'
         assert set(included) == set(seen) - {'PFE'}
         summaries.append(dict(cutoff=facts['slot'], breadth=facts['breadth'], assessed=included, tickers=seen))
-        if datetime.fromisoformat(facts['slot']) >= NOW:
+        if manual:
             await release_manual.wait()
         if 'MSFT' in included:
             await release.wait()
@@ -258,9 +272,8 @@ def summary_transport(provider, summaries, ticker_summaries, release, release_ma
         result = dict(recommendation=recommendation, sentences=sentences)
         return reply(body, json.dumps(result))
 
-    def client(**options):
-        return AsyncOpenAI(api_key='fixture', base_url='https://api.openai.com/v1',
-                           http_client=httpx2.AsyncClient(transport=httpx2.MockTransport(respond)), **options)
+    def client(feature, stage, **options):
+        return async_client(feature, stage, api_key='fixture', transport=httpx2.MockTransport(respond), **options)
     return client
 
 
@@ -277,11 +290,13 @@ async def controlled(application):
     release_ticker = application.state.release_ticker_summary = asyncio.Event()
     application.state.analysis_now = NOW
     application.state.fail_manual = False
+
+    def clock():
+        return application.state.analysis_now
+
+    application.state.report_image_clock = clock
     async with lifespan(application):
         history = History()
-
-        def clock():
-            return application.state.analysis_now
 
         async def build(tickers, slot):
             if slot >= NOW and application.state.fail_manual:
@@ -290,8 +305,9 @@ async def controlled(application):
 
         service = application.state.market_analysis = MarketAnalysis(application.state.indicator_store.path, build,
             models=MarketAnalysisModels(application.state.classroom_decisions), clock=clock)
-        with (patch('openai.AsyncOpenAI', new=summary_transport(provider, summaries, ticker_summaries,
-                                                               release, release_manual, release_ticker)),
+        client = summary_transport(provider, summaries, ticker_summaries, release, release_manual, release_ticker)
+        with (patch('backend.market_analysis_models.async_client', new=client),
+              patch('backend.market_analysis_chat.async_client', new=client),
               patch('backend.desk_agent.run_desk_agent', new=specialist)):
             task = asyncio.create_task(service.run())
             try:
@@ -322,6 +338,25 @@ async def release_ticker_summary():
     return dict(released=True)
 
 
+@app.post('/fixture/market-analysis/image-deadline')
+def reach_image_deadline():
+    from backend.report_image_retention import image_deadline
+    service = app.state.market_analysis
+    state = service.state()
+    service.save(state['tickers'], schedule_enabled=False)
+    app.state.analysis_now = image_deadline(state['report']['slot'])
+    return {'now': app.state.analysis_now.isoformat()}
+
+
+@app.get('/fixture/market-analysis/image-storage')
+def image_storage():
+    with closing(sqlite3.connect(app.state.indicator_store.path)) as db:
+        reports = db.execute("""SELECT count(*) FROM market_reports WHERE instr(body, '"view_images":') > 0""").fetchone()[0]
+        captures = db.execute("""SELECT count(*) FROM classroom_decisions WHERE length(png) > 0
+            AND json_type(result_json, '$.market_evidence') = 'object'""").fetchone()[0]
+    return dict(reports=reports, captures=captures)
+
+
 @app.get('/fixture/market-analysis/audit')
 def audit():
     with closing(sqlite3.connect(app.state.indicator_store.path)) as db:
@@ -329,7 +364,20 @@ def audit():
         reports = [json.loads(row[0]) for row in db.execute('SELECT body FROM market_reports ORDER BY rowid')]
         chats = [dict(scope=json.loads(scope), question=question, answer=answer) for scope, question, answer in
                  db.execute('SELECT scope, question, answer FROM desk_chat_turns ORDER BY rowid')]
-    return dict(decisions=app.state.classroom_provider.calls, summaries=app.state.summary_calls,
+    images = dict(app.state.classroom_provider.images)
+    readings = dict(app.state.classroom_provider.chart_readings)
+    for report in reports:
+        for row in report['entries']:
+            views = (row.get('chart_decision') or {}).get('view_images')
+            if views and row['ticker'] not in images:
+                images[row['ticker']] = [views[frame] for frame in ('1w', '1d')]
+    for row in saved:
+        if row['model_call_kind'] == 'entry_rules':
+            readings[row['context']['ticker']] = row['chart_readings']
+    hashes = {ticker: [sha256(b64decode(url.split(',', 1)[1])).hexdigest() for url in urls]
+              for ticker, urls in images.items()}
+    return dict(decision_image_hashes=hashes, decision_chart_readings=readings,
+                decisions=app.state.classroom_provider.calls, summaries=app.state.summary_calls,
                 ticker_summaries=app.state.ticker_summary_calls,
                 chats=chats,
                 reports=[dict(slot=row['slot'], trigger=row.get('trigger'),

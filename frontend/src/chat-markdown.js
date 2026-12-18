@@ -1,7 +1,7 @@
 import { h } from 'vue'
 import { formatDay, formatEasternTimestamp, formatWallClock, inlineDate } from './display-time.js'
 
-const inline = /\\(?<escaped>[\\`*_{}\[\]()#+.!-])|`(?<code>[^`\n]+)`|\[(?<label>[^\[\]\n]+)\]\((?<url>[^\s()]+)\)|\*\*(?<starBold>[^*\n]+)\*\*|(?<!\w)__(?<underBold>[^_\n]+)__(?!\w)|\*(?<starItalic>[^*\n]+)\*|(?<!\w)_(?<underItalic>[^_\n]+)_(?!\w)/g
+const inline = /\\(?<escaped>[\\`*_{}\[\]()#+.!-])|`(?<code>[^`\n]+)`|\[(?<label>[^\[\]\n]+)\]\((?<url>[^\s()]+)\)|\*\*(?<starBold>[^*\n]+)\*\*|(?<!\w)__(?<underBold>[^_\n]+)__(?!\w)|(?<!\w)\*(?!\s)(?<starItalic>[^*\n]+)\*|(?<!\w)_(?<underItalic>[^_\n]+)_(?!\w)/g
 const listItem = /^ {0,3}(?:([-+*])|(\d{1,9})[.)])[ \t]+(.+)$/
 const heading = /^ {0,3}#{1,6}[ \t]+(.+)$/
 

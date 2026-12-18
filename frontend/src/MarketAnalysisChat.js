@@ -27,6 +27,53 @@ function renderSpecialistSources(specialists) {
 }
 
 export function useReportChat(state, deskVoiceActive) {
+  function reportKey() {
+    const report = state.value?.report
+    return report && [state.value.revision, report.slot, report.generated_at].join('/')
+  }
+  function reportContext(conversationId, voiceCaptions) {
+    const { revision, report } = state.value
+    if (!report || report.analysis?.status === 'pending') return null
+    return { revision, slot: report.slot, generated_at: report.generated_at,
+      conversation_id: conversationId(), voice_captions: voiceCaptions }
+  }
+  return useAnalysisChat({
+    contextKey: reportKey, deskVoiceActive, endpoint: '/api/market-analysis/chat',
+    title: 'Report chat', label: 'Question about this report', conversationLabel: 'Report conversation', id: 'report',
+    requestContext: reportContext,
+    voiceProps: context => ({ conversationContext: () => {
+      const report = context()
+      return report && { report }
+    } }),
+    waiting: report => report?.analysis?.status === 'pending',
+  })
+}
+
+function researchSources(tools) {
+  return tools?.filter(({ name }) => name === 'get_company_news' || name === 'get_reported_earnings')
+    .map(({ name, result }) => ({
+      specialist: name === 'get_company_news' ? 'Company news' : 'Earnings and filings',
+      ticker: result.ticker, looked_up_at: result.fetched_at, status: result.status, error_code: result.error_code,
+      sources: result.sources?.map(source => ({ ...source, detail: source.published_at || source.filed_on })),
+    }))
+}
+
+export function useNewsChat(isOpen, market, deskVoiceActive) {
+  return useAnalysisChat({
+    contextKey: isOpen, deskVoiceActive, endpoint: '/api/desk-agent',
+    title: 'Company Reporter', label: 'Ask Company Reporter', conversationLabel: 'Company Reporter conversation', id: 'news',
+    placeholder: 'Ask Company Reporter…',
+    requestContext: conversationId => isOpen() && ({ agent: 'stock_research', data_mode: 'live',
+      ticker: market.symbol, conversation_id: conversationId() }),
+    voiceProps: () => ({ market, research: true }),
+    replySources: body => researchSources(body.tool_results), voiceSources: researchSources,
+    errorMessage: 'Could not reach Company Reporter. Try again.',
+  })
+}
+
+function useAnalysisChat({ contextKey, deskVoiceActive, endpoint, title, label, conversationLabel, id,
+  requestContext, voiceProps, waiting = () => false, replySources = body => body.specialists,
+  voiceSources = tools => tools, placeholder, errorMessage = 'Could not reach the report assistant. Try again.' }) {
   const question = ref(''), turns = ref([]), pending = ref(''), failure = ref('')
   const voiceActive = ref(false), voiceCaptions = ref([])
   const frame = ref(null)
@@ -41,11 +88,7 @@ export function useReportChat(state, deskVoiceActive) {
     if (expanded.value) lastReplyHeight = replyHeight.value
     scrollLog()
   }
-  function reportKey() {
-    const report = state.value?.report
-    return report && [state.value.revision, report.slot, report.generated_at].join('/')
-  }
-  watch(reportKey, () => {
+  watch(contextKey, () => {
     request?.abort()
     request = conversation = undefined
     question.value = pending.value = failure.value = ''
@@ -54,6 +97,7 @@ export function useReportChat(state, deskVoiceActive) {
     voiceActive.value = false
     expanded.value = false
     replyHeight.value = null
+    frameChrome.value = null
     lastReplyHeight = null
   }, { flush: 'sync' })
   onBeforeUnmount(() => request?.abort())
@@ -94,13 +138,8 @@ export function useReportChat(state, deskVoiceActive) {
     }
   }
 
-  function conversationContext() {
-    const { revision, report } = state.value
-    if (!report || report.analysis?.status === 'pending') return null
-    conversation ??= crypto.randomUUID()
-    return { revision, slot: report.slot, generated_at: report.generated_at,
-      conversation_id: conversation, voice_captions: voiceCaptions.value }
-  }
+  const conversationId = () => conversation ??= crypto.randomUUID()
+  const conversationContext = () => requestContext(conversationId, voiceCaptions.value)
 
   async function send() {
     const text = question.value.trim()
@@ -115,18 +154,20 @@ export function useReportChat(state, deskVoiceActive) {
       if (request !== current) return
       expandReplies()
       scrollLog()
-      const response = await fetch('/api/market-analysis/chat', {
+      const response = await fetch(endpoint, {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: current.signal,
         body: JSON.stringify({ ...context, question: text }),
       })
       const body = await response.json()
-      if (!response.ok || !body.answer) throw new Error(typeof body.detail === 'string' ? body.detail : '')
-      if (request === current) turns.value.push({ question: text, answer: body.answer, specialists: body.specialists })
+      if (!response.ok || !body.answer) throw new Error(body.error_code === API_LIMIT_REACHED ? API_LIMIT_REACHED
+        : typeof body.detail === 'string' ? body.detail : '')
+      if (request === current) turns.value.push({ question: text, answer: body.answer,
+        specialists: replySources(body), errorCode: body.error_code })
     } catch (error) {
       if (request === current && !current.signal.aborted) {
         question.value = text
         failure.value = error.message === 'Failed to fetch' || !error.message
-          ? 'Could not reach the report assistant. Try again.' : error.message
+          ? errorMessage : error.message
       }
     } finally {
       if (request === current) {
@@ -138,56 +179,54 @@ export function useReportChat(state, deskVoiceActive) {
     }
   }
 
-  return function renderReportChat(report) {
-    const waiting = report.analysis?.status === 'pending'
+  return function renderChat(report) {
+    const blocked = waiting(report)
     const hasMessages = Boolean(turns.value.length || pending.value)
     const open = expanded.value && hasMessages
     const toggleLabel = open ? 'Collapse replies' : 'Expand replies'
-    return h('section', { ref: frame, class: 'analysis-chat', 'aria-label': 'Report chat',
+    const repliesId = id + '-chat-replies'
+    return h('section', { ref: frame, class: 'analysis-chat', 'aria-label': title,
       style: {
         '--report-reply-height': replyHeight.value ? replyHeight.value + 'px' : undefined,
         '--report-chat-chrome': frameChrome.value === null ? undefined : frameChrome.value + 'px',
       } }, [
       hasMessages ? h(ReportResizeHandle, { class: 'analysis-height-grip', axis: 'height',
-        label: 'Resize chat height', controls: 'report-chat-replies',
+        label: 'Resize chat height', controls: repliesId,
         target: grip => grip.parentElement.querySelector('.analysis-chat-replies'),
         bounds: () => [0, Math.max(0, Math.floor(Math.min(innerHeight * .55, innerHeight - 250)))],
         resize: resizeReplies, commit: commitReplyHeight, activate: toggleReplies,
       }) : null,
       hasMessages ? h('button', { type: 'button', class: 'analysis-replies-toggle',
-        'aria-expanded': open, 'aria-label': toggleLabel, title: toggleLabel, 'aria-controls': 'report-chat-replies',
+        'aria-expanded': open, 'aria-label': toggleLabel, title: toggleLabel, 'aria-controls': repliesId,
         onClick: toggleReplies }, controlIcon('chevron')) : null,
-      h('div', { ref: replies, id: 'report-chat-replies', class: 'analysis-chat-replies', 'data-expanded': open || undefined,
+      h('div', { ref: replies, id: repliesId, class: 'analysis-chat-replies', 'data-expanded': open || undefined,
         inert: !open, 'aria-hidden': !open }, [
         h('div', { class: 'analysis-chat-clip' }, [
           h('div', { ref: log, class: 'analysis-chat-log', role: hasMessages ? 'log' : undefined,
-            'aria-label': hasMessages ? 'Report conversation' : undefined }, [
+            'aria-label': hasMessages ? conversationLabel : undefined }, [
             ...turns.value.flatMap((turn, index) => [
               h(ChatBubble, { key: index + '-q', speaker: 'You', text: turn.question }),
               h(ChatBubble, { key: index + '-a', speaker: 'Assistant', text: turn.answer, markdown: true }),
-              turn.specialists?.some(item => item.error_code === API_LIMIT_REACHED)
+              turn.errorCode === API_LIMIT_REACHED || turn.specialists?.some(item => item.error_code === API_LIMIT_REACHED)
                 ? h('p', { key: index + '-billing', role: 'alert' }, apiErrorText(API_LIMIT_REACHED)) : null,
               renderSpecialistSources(turn.specialists),
             ]),
             pending.value ? h(ChatBubble, { key: 'pending', speaker: 'You', text: pending.value }) : null,
-            pending.value ? h(ChatTypingIndicator, { key: 'report-typing' }) : null,
+            pending.value ? h(ChatTypingIndicator, { key: 'typing' }) : null,
           ]),
         ]),
       ]),
       failure.value ? h('p', { role: 'alert' }, apiErrorText(failure.value)) : null,
-      h(VoicePanel, { key: reportKey(), idPrefix: 'report-voice', conversationContext: () => {
-        const report = conversationContext()
-        return report && { report }
-      },
-        disabled: waiting || !!pending.value || deskVoiceActive(),
+      h(VoicePanel, { key: contextKey(), idPrefix: id + '-voice', ...voiceProps(conversationContext),
+        disabled: blocked || !!pending.value || deskVoiceActive(),
         onSession: value => { voiceActive.value = value },
         onTranscript: value => { voiceCaptions.value = value },
-      }, { evidence: ({ tools }) => renderSpecialistSources(tools), default: ({ details, call, active }) => [
+      }, { evidence: ({ tools }) => renderSpecialistSources(voiceSources(tools)), default: ({ details, call, active }) => [
         details,
-        h(ChatComposer, { label: 'Question about this report', modelValue: question.value,
+        h(ChatComposer, { label, modelValue: question.value,
           'onUpdate:modelValue': value => { question.value = value }, onSubmit: send,
-          disabled: waiting || !!pending.value || voiceActive.value, voiceActive: active,
-          placeholder: waiting ? 'Waiting for report findings…' : undefined }, { voice: () => call }),
+          disabled: blocked || !!pending.value || voiceActive.value, voiceActive: active,
+          placeholder: blocked ? 'Waiting for report findings…' : placeholder }, { voice: () => call }),
       ] }),
     ])
   }

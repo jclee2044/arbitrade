@@ -1,19 +1,14 @@
 .analysis-run { display: grid; margin-top: 14px; }
 .analysis-run p { color: var(--muted); font-size: 13px; }
 .analysis-run p:not(:empty) { margin-bottom: 8px; }
-.analysis-run button { min-height: 44px; }
-.analysis-run-home {
-  gap: 6px; margin: 0; padding: 0 10px 9px;
-}
-.analysis-run-home p:empty { display: none; }
-.analysis-run-home p:not(:empty) { margin-bottom: 0; }
+.market-analysis-card .analysis-run { margin: 0 12px 8px; }
 .analysis-header {
   position: sticky; top: var(--header); z-index: 2; margin-inline: -4px; padding: 9px 4px 10px;
   display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: start; column-gap: 5px;
-  background: var(--cream); border-bottom: 1px solid var(--rule);
+  background: var(--ice); color: var(--ai-accent-ink); border-bottom: 1px solid #8cbdd3;
 }
 .analysis-header h2 { font-size: clamp(22px, 6vw, 29px); margin-top: 4px; }
-.analysis-header time { display: block; margin-top: 2px; color: #d1e3d8; font-size: 12px; }
+.analysis-header time { display: block; margin-top: 2px; font-size: 12px; }
 .analysis-icon {
   display: grid; place-items: center; width: 44px; min-height: 44px; padding: 0;
   background: transparent; border-color: transparent; color: var(--ai-accent-ink);
@@ -31,6 +26,7 @@
 .analysis-up { color: var(--emerald); }
 .analysis-down { color: var(--maroon); }
 .analysis-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.analysis-see-more { width: 100%; min-height: 44px; margin-top: 8px; }
 .analysis-stock { background: #fffdf8; border: 1px solid var(--rule); border-radius: 8px; min-width: 0; }
 .analysis-stock summary {
   display: grid; grid-template-columns: minmax(0, 1fr) minmax(68px, 30%) minmax(0, 1fr) 16px;
@@ -50,12 +46,11 @@
 .analysis-rank { color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
 .analysis-sector, .analysis-row-metrics, .analysis-session-change { display: none; }
 .analysis-chart {
-  grid-area: 1 / 2; display: grid; place-items: center; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 4px;
+  grid-area: 1 / 2; display: grid; place-items: center; aspect-ratio: 384 / 280; overflow: hidden; border-radius: 4px;
   background: #f6f4ed; color: var(--muted); text-align: center;
 }
 .analysis-chart img { display: block; width: 100%; height: auto; }
 .analysis-chart span { font-size: 10px; }
-.analysis-chart-renderer { position: fixed; top: 0; left: -9999px; visibility: hidden; pointer-events: none; }
 .analysis-card-reading { grid-area: 1 / 3; display: grid; justify-items: end; gap: 2px; min-width: 0; }
 .analysis-price { font-size: 11px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .analysis-recommendation {
@@ -64,12 +59,6 @@
 .analysis-recommendation.analysis-candidate { background: #e2efe7; color: var(--emerald); }
 .analysis-expand { grid-area: 1 / 4; display: grid; place-items: center; color: var(--muted); }
 .analysis-stock details[data-expanded] .analysis-expand svg { transform: rotate(180deg); }
-.analysis-chart-legend { display: none; }
-.analysis-stock details[open] .analysis-chart-legend {
-  grid-area: 3 / 1 / 4 / -1; display: flex; flex-wrap: wrap; gap: 4px 14px; color: var(--muted); font-size: 11px;
-}
-.analysis-chart-legend .study-key { font-size: inherit; }
-.analysis-chart-legend .study-key::before { flex-basis: 16px; }
 .analysis-evidence { display: grid; gap: 8px; padding: 10px 12px 12px; font-size: 12px; border-top: 1px solid var(--rule); }
 .analysis-chart-decision { display: flex; align-items: baseline; gap: 8px; color: var(--muted); }
 .analysis-chart-decision strong { color: var(--emerald); }
@@ -365,6 +354,7 @@ form.chat-composer > button.dictation-mic { margin-inline-end: -3px; justify-ite
 .chart-chat .desk-chat-heading .desk-agent-gem {
   display: grid; place-items: center; flex: none; width: 44px; height: 44px; margin: 0; padding: 0;
 }
+.chart-chat .desk-chat-heading .desk-agent-gem:focus-visible { outline: 2px solid #347290; outline-offset: -2px; }
 .desk-agent-title .desk-agent-gem .chat-diamond { pointer-events: none; }
 .desk-agent-select {
   --agent-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='m1 1.5 5 5 5-5' fill='none' stroke='%23173e52' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
@@ -419,6 +409,8 @@ form.chat-composer > button.dictation-mic { margin-inline-end: -3px; justify-ite
 .desk-research-evidence { color: var(--ai-accent-ink); font-size: .8rem; overflow-wrap: anywhere; }
 .desk-research-evidence ul { margin: .25rem 0 .5rem; padding-inline-start: 1.2rem; }
 .desk-research-evidence small { display: block; }
+.chart-chat .desk-chat-toggle:focus-visible { outline: 0; }
+.chart-chat .desk-chat-toggle:focus-visible::after { outline: 2px solid #347290; outline-offset: 2px; }
 .desk-chat-chevron { display: flex; margin-inline-start: auto; color: var(--ai-accent-ink); }
 .desk-chat-title:has(.desk-chat-toggle:hover) .desk-chat-chevron { color: var(--ink); }
 .chart-chat[data-expanded] .desk-chat-chevron { rotate: 180deg; }
@@ -472,6 +464,24 @@ form.chat-composer > button.dictation-mic { margin-inline-end: -3px; justify-ite
   background: #c5e7f6;
 }
 
+:is(.rail-ai, .market-analysis-page) button.watchlist-news-more,
+:is(.rail-ai, .market-analysis-page) button.watchlist-news-more:hover {
+  background: #7dc8fa url('/azure-swell-light.png') 0 0 / 520% 100% repeat-x;
+  color: #071c39;
+  font-size: 13px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :is(.rail-ai, .market-analysis-page) button.watchlist-news-more {
+    animation: azure-swell 6.4s linear infinite;
+  }
+}
+
+@keyframes azure-swell {
+  /* Move the image right by exactly one repeat to keep the wrap seamless. */
+  to { background-position-x: calc(-520% / 4.2); }
+}
+
 .market-analysis-page {
   --analysis-gutter: clamp(14px, 3vw, 30px);
   width: min(100%, 780px); margin: 0 auto; padding: 0 var(--analysis-gutter) 24px;
@@ -512,10 +522,8 @@ form.chat-composer > button.dictation-mic { margin-inline-end: -3px; justify-ite
   .analysis-header {
     position: relative; top: auto; flex: none; min-height: 50px; align-items: center;
     margin-inline: calc(-1 * var(--analysis-gutter)); padding: 3px 8px;
-    background: var(--emerald); color: var(--cream); border-color: #4b796a;
   }
   .analysis-header h2 { margin: 0; }
-  .analysis-header .analysis-icon { color: var(--cream); }
   .analysis-chat {
     flex: none;
     margin-inline: calc(var(--mobile-ai-chat-inset) - var(--analysis-gutter));
@@ -578,9 +586,9 @@ form.chat-composer > button.dictation-mic { margin-inline-end: -3px; justify-ite
     content: ''; position: absolute; pointer-events: none;
   }
   #market-analysis-view::before { inset: var(--desktop-ai-strip-height) 0 0; }
-  /* Leave the original strip visible on the left while extending its green to the moving edge. */
+  /* Extend the report banner to the moving edge while the original strip is visible on the left. */
   #market-analysis-view::after {
-    inset: 0 0 auto var(--rail); height: var(--desktop-ai-strip-height); background: var(--emerald);
+    inset: 0 0 auto var(--rail); height: var(--desktop-ai-strip-height); background: var(--ice);
   }
   #market-analysis-view .market-analysis-page {
     display: flex; flex-direction: column;
@@ -591,11 +599,8 @@ form.chat-composer > button.dictation-mic { margin-inline-end: -3px; justify-ite
     position: relative; top: auto; flex: none; min-height: var(--desktop-ai-strip-height); align-items: center;
     margin: 0; padding: 7px var(--analysis-gutter);
     padding-inline-end: calc(var(--analysis-gutter) + var(--analysis-resize-edge) + var(--analysis-scrollbar));
-    background: var(--emerald); color: var(--cream); border-color: #4b796a;
   }
   #market-analysis-view .analysis-header h2 { margin: 0; font-size: clamp(22px, 2.2vw, 25px); }
-  #market-analysis-view .analysis-header .analysis-icon { color: var(--ice); }
-  #market-analysis-view .analysis-header :focus-visible { outline-color: var(--ice); }
   .market-analysis-page .analysis-stock summary {
     grid-template-columns: minmax(44px, .85fr) minmax(76px, 29%) minmax(0, 2.4fr) minmax(62px, .9fr) 14px;
     gap: 8px clamp(8px, 1vw, 16px); padding: 8px clamp(8px, 1vw, 14px);
@@ -663,6 +668,41 @@ form.chat-composer > button.dictation-mic { margin-inline-end: -3px; justify-ite
 :is(.analysis-chat, .watchlist-story-chat) .voice-panel .chat-bubble { margin-block-start: 5px; overflow-wrap: anywhere; }
 :is(.analysis-chat, .watchlist-story-chat) .voice-panel .mic-active { color: var(--emerald); font-size: 12px; }
 
+@media (width <= 700px) {
+  :is(.chart-chat, .analysis-chat, .watchlist-story-chat) .voice-panel:not([hidden]) {
+    display: flex; flex-direction: column; overflow: hidden;
+  }
+  .chart-chat[data-expanded] .voice-panel.voice-with-history { flex: 1; max-height: none; }
+  .chart-chat:not([data-expanded]) .voice-with-history { max-height: 35dvh; }
+  .voice-panel > :not(.voice-reading-area) { flex: none; }
+  .voice-toolbar, .voice-indicators, .voice-transcript-toggle {
+    display: flex; align-items: center; gap: 5px;
+  }
+  .voice-toolbar { justify-content: space-between; font-size: .8rem; }
+  .voice-indicators #voice-status { margin: 0; font: inherit; }
+  .voice-indicators #voice-microphone, .voice-panel .voice-indicators .mic-active { font: inherit; }
+  .voice-indicators #voice-microphone::before { content: none; }
+  .voice-transcript-toggle {
+    flex: none; min-height: 36px; padding: 0 4px; border: 0; background: transparent;
+    color: var(--ai-accent-ink); font: inherit; cursor: pointer;
+  }
+  .voice-transcript-toggle[aria-expanded="true"] svg { rotate: 180deg; }
+  .voice-reading-area { position: relative; display: flex; flex-direction: column; min-height: 0; }
+  .voice-with-history .voice-reading-area { flex: 1; }
+  .voice-scroll { overflow-y: auto; overscroll-behavior-y: contain; overflow-anchor: none; }
+  .voice-scroll-content { display: flow-root; }
+  .chart-chat .voice-with-history .desk-chat-log {
+    display: flow-root; margin: 0; padding: 0; max-height: none; overflow: visible;
+  }
+  .chart-chat .voice-with-history .desk-chat-log:empty { display: none; }
+  .voice-jump {
+    position: absolute; right: 4px; bottom: 4px; display: grid; place-items: center;
+    width: 34px; height: 34px; padding: 0; border: 1px solid var(--ai-border); border-radius: 50%;
+    color: var(--ai-accent-ink); background: var(--cream); box-shadow: 0 2px 6px #0002;
+  }
+  .voice-jump::before { content: ''; position: absolute; inset: -5px; }
+}
+
 @media (width > 700px) {
   .analysis-chat {
     --report-chat-initial-height: calc((100dvh - var(--header)) * .3);
@@ -712,6 +752,7 @@ form.chat-composer > button.dictation-mic { margin-inline-end: -3px; justify-ite
     padding-inline: var(--analysis-gutter); overflow: auto;
     overscroll-behavior: none; scrollbar-gutter: stable;
   }
+  #market-analysis-view .analysis-scroll:focus-visible { outline-offset: -2px; }
   #market-analysis-view .analysis-settings {
     margin-inline: var(--analysis-gutter) calc(var(--analysis-gutter) + var(--analysis-resize-edge));
   }
@@ -752,8 +793,34 @@ form.chat-composer > button.dictation-mic { margin-inline-end: -3px; justify-ite
   .analysis-detail-chart { min-width: 0; }
   .analysis-detail-lead .analysis-ticker-summary { line-height: 1.5; }
 }
-.analysis-detail-plot { aspect-ratio: 16 / 9; }
-.analysis-detail-chart .analysis-chart-legend { margin-top: 5px; }
+.analysis-chart-track {
+  display: flex; width: 100%; min-width: 0; height: 100%;
+}
+.analysis-chart-pane { flex: 0 0 100%; min-width: 0; display: grid; place-items: center; }
+.analysis-chart-swipe { touch-action: pan-y pinch-zoom; user-select: none; -webkit-user-select: none; }
+.analysis-chart-swipe .analysis-chart-track { pointer-events: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .analysis-chart-swipe .analysis-chart-track:not([data-dragging]) {
+    transition: transform 280ms cubic-bezier(.2,.7,.2,1);
+  }
+}
+.analysis-frame-switch {
+  display: flex; width: fit-content; gap: 2px; padding: 1px; margin: 6px auto 3px;
+  border: 1px solid var(--ai-border); border-radius: 5px; background: var(--ai-surface);
+}
+.analysis-frame-switch button {
+  position: relative; min-width: 34px; min-height: 24px; padding: 0 8px; border: 0; border-radius: 3px;
+  background: transparent; color: var(--ai-accent-ink); font-size: 12px; line-height: 1;
+}
+.analysis-frame-switch button[aria-pressed="true"] {
+  background: var(--ice); box-shadow: inset 0 0 0 1px #507f97;
+}
+.analysis-frame-switch button:disabled { opacity: .45; }
+@media (pointer: coarse) {
+  .analysis-frame-switch { margin-top: 8px; }
+  .analysis-frame-switch button { min-width: 44px; }
+  .analysis-frame-switch button::after { content: ''; position: absolute; inset: -10px 0; }
+}
 .analysis-stock details[data-animating] { overflow: clip; overflow-anchor: none; }
 .analysis-stock details[data-animating] .analysis-chart {
   position: relative; z-index: 1; transform-origin: top left;
@@ -793,7 +860,6 @@ form.chat-composer > button.dictation-mic { margin-inline-end: -3px; justify-ite
     min-height: var(--desktop-analysis-strip-height); padding-block: 4px;
   }
   #market-analysis-view .analysis-header h2 { font-size: clamp(18px, 1.7vw, 21px); }
-  #market-analysis-view .analysis-header .analysis-icon { color: var(--cream); }
   .analysis-outgoing-cards {
     position: absolute; inset: var(--desktop-ai-strip-height) 0 0; z-index: 2;
     display: none; overflow: hidden; pointer-events: none;
@@ -909,3 +975,52 @@ form.chat-composer > button.dictation-mic { margin-inline-end: -3px; justify-ite
 .desk-past-chats button { display: grid; width: 100%; text-align: start; padding: .3rem .45rem; }
 .desk-past-chats button span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .desk-past-chats small { color: var(--muted); }
+
+.analysis-chart.analysis-chart-studies { aspect-ratio: 384 / 344; }
+.analysis-decision-record button {
+  width: fit-content; padding: 4px 0; border: 0; background: transparent; color: var(--emerald); text-decoration: underline;
+}
+.analysis-decision-record > div { display: grid; gap: 8px; padding: 8px 0; }
+.analysis-decision-record pre { max-height: 18rem; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; }
+
+.investor-plan {
+  display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 12px;
+  padding: 10px; border-radius: 7px; background: #e7f2f6; color: #174b5d; font-variant-numeric: tabular-nums;
+}
+.analysis-overview .investor-exit, .analysis-recommendation.investor-exit {
+  background: #fbe7e9; color: #832e42; border-radius: 5px; padding: 4px 6px;
+}
+
+/* The full summary toggles details. Keep the ten-row mobile list compact. */
+.market-analysis-page .analysis-stock summary { cursor: pointer; }
+@media (width <= 700px) {
+  .market-analysis-page .analysis-list { gap: 4px; }
+  .market-analysis-page .analysis-stock summary {
+    grid-template-columns: minmax(0, 1fr) 50px minmax(0, 1fr);
+    min-height: 48px; padding: 3px 10px;
+  }
+  .analysis-stock summary .analysis-chart { max-height: 46px; }
+  .analysis-stock summary .analysis-recommendation { font-size: 12px; }
+}
+@media (width > 700px) {
+  .market-analysis-page .analysis-stock summary {
+    grid-template-columns: minmax(44px, .85fr) minmax(76px, 29%) minmax(0, 2.4fr) minmax(62px, .9fr);
+  }
+  .market-analysis-page .analysis-stock details[data-expanded] summary {
+    grid-template-columns: minmax(50px, 1fr) minmax(0, 2.4fr) minmax(62px, .9fr);
+  }
+}
+.market-analysis-page .analysis-exceptional { border-color: #c69d40; }
+.analysis-exceptional summary {
+  border-radius: 7px;
+  background: linear-gradient(112deg, #f6df9f, #fff6d7 26%, #f9e4a7 50%, #fff9e6 70%, #f5d788);
+}
+.analysis-exceptional .analysis-recommendation.analysis-candidate { color: #fff9de; background: #674704; }
+.analysis-exceptional .analysis-recommendation::before { content: '✦ '; }
+@media (prefers-reduced-motion: no-preference) {
+  .analysis-exceptional summary {
+    background-size: 175% 100%;
+    animation: analysis-gold 2.8s ease-in-out 1 alternate;
+  }
+}
+@keyframes analysis-gold { 0%, 100% { background-position: 0 50%; } 50% { background-position: 100% 50%; } }

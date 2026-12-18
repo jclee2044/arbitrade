@@ -2,7 +2,7 @@ import { nextTick } from 'vue'
 
 const rowMotions = new WeakMap()
 const movingParts = '.analysis-chart, .analysis-card-title, .analysis-row-metrics > div, .analysis-card-reading, .analysis-expand'
-const evidenceText = '.analysis-evidence > :not(.analysis-detail-lead), .analysis-detail-lead > :not(.analysis-detail-chart), .analysis-chart-legend'
+const evidenceText = '.analysis-evidence > :not(.analysis-detail-lead), .analysis-detail-lead > :not(.analysis-detail-chart)'
 
 function rowPositions(details) {
   const origin = details.getBoundingClientRect()

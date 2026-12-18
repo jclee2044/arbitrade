@@ -15,12 +15,33 @@ if __name__ == '__main__':
         verify(Path('/tmp/arbitrade-composer-smoke'), 'scripts.market_analysis_fixture:app',
                'scripts/market_analysis_smoke.mjs', 'Controlled Desk Assistant and Market Analysis chat',
                ports=(18619, 15619), timeout=110, frontend=args.frontend.resolve() if args.frontend else None)
-    elif {'--page-motion', '--mobile-layout', '--weekly-caption', '--ticker-order', '--daily-runs'}.intersection(sys.argv[1:]):
+    elif '--image-retention' in sys.argv[1:]:
+        parser = argparse.ArgumentParser(description='Verify the five-day report image deadline.')
+        parser.add_argument('--image-retention', action='store_true')
+        parser.add_argument('--frontend', type=Path)
+        parser.add_argument('--api-root', type=Path, default=Path.cwd())
+        parser.add_argument('--output', type=Path, default=Path('/tmp/arbitrade-report-image-expiry'))
+        args = parser.parse_args()
+        verify(args.output.resolve(), 'scripts.market_analysis_fixture:app', 'scripts/report_image_retention_smoke.mjs',
+               'Five-day expiry with frozen report time and automatic SQLite cleanup', ports=(18469, 15469),
+               timeout=110, frontend=args.frontend.resolve() if args.frontend else None, api_root=args.api_root.resolve())
+    elif '--book-entries' in sys.argv[1:]:
+        parser = argparse.ArgumentParser(description='Read an eligible retest and a failed entry in the report.')
+        parser.add_argument('--book-entries', action='store_true')
+        parser.add_argument('--frontend', type=Path)
+        parser.add_argument('--api-root', type=Path, default=Path.cwd())
+        parser.add_argument('--output', type=Path, default=Path('/tmp/arbitrade-book-entries'))
+        args = parser.parse_args()
+        verify(args.output.resolve(), 'scripts.market_analysis_fixture:app',
+               'scripts/book_entry_report_smoke.mjs', 'Controlled eligible and wait row expansion',
+               ports=(18462, 15462), frontend=args.frontend.resolve() if args.frontend else None,
+               api_root=args.api_root.resolve())
+    elif {'--page-motion', '--mobile-layout', '--weekly-caption', '--daily-caption', '--ticker-order', '--daily-runs'}.intersection(sys.argv[1:]):
         parser = argparse.ArgumentParser(description='Verify Market Analysis with a controlled report.')
         mode = parser.add_mutually_exclusive_group(required=True)
         mode.add_argument('--page-motion', action='store_true')
         mode.add_argument('--mobile-layout', action='store_true')
-        mode.add_argument('--weekly-caption', action='store_true')
+        mode.add_argument('--daily-caption', '--weekly-caption', action='store_true')
         mode.add_argument('--ticker-order', action='store_true')
         mode.add_argument('--daily-runs', action='store_true')
         parser.add_argument('--frontend', type=Path)
@@ -28,6 +49,7 @@ if __name__ == '__main__':
         frontend = args.frontend.resolve() if args.frontend else None
         if args.daily_runs:
             os.environ['ARBITRADE_SCHEDULE_SMOKE'] = '1'
+            os.environ['PYTHON_DOTENV_DISABLED'] = '1'
             verify(Path('/tmp/arbitrade-daily-runs-smoke'), 'scripts.market_analysis_fixture:app',
                    'scripts/market_analysis_settings_smoke.mjs', 'Saved daily run switch and manual report',
                    ports=(18662, 15662), frontend=frontend)
@@ -35,9 +57,9 @@ if __name__ == '__main__':
             verify(Path('/tmp/arbitrade-ticker-order-smoke'), 'scripts.market_analysis_fixture:app',
                    'scripts/market_analysis_settings_smoke.mjs', 'Alphabetical ticker settings',
                    ports=(18613, 15613), frontend=frontend)
-        elif args.weekly_caption:
+        elif args.daily_caption:
             verify(Path('/tmp/arbitrade-weekly-caption-smoke'), 'scripts.market_analysis_fixture:app',
-                   'scripts/weekly_caption_smoke.mjs', 'Saved weekly chart date at phone widths',
+                   'scripts/weekly_caption_smoke.mjs', 'Saved daily chart date on phone and desktop',
                    ports=(18608, 15608), frontend=frontend)
         elif args.mobile_layout:
             verify(Path('/tmp/arbitrade-mobile-analysis-smoke'), 'scripts.market_analysis_fixture:app',

@@ -1,3 +1,4 @@
+import { reportChartColors } from './report_chart_panes.mjs'
 import assert from 'node:assert/strict'
 import {resolve} from 'node:path'
 import {chromium} from '../frontend/node_modules/playwright-core/index.mjs'
@@ -12,20 +13,6 @@ const browser = await chromium.launch({executablePath:'/usr/bin/chromium',chromi
   args:['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream']})
 const page = await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:2,isMobile:true,hasTouch:true,
   permissions:['microphone']})
-await page.addInitScript(() => {
-  const stroke = CanvasRenderingContext2D.prototype.stroke
-  window.previewWidths = {}
-  CanvasRenderingContext2D.prototype.stroke = function (...args) {
-    if (this.canvas.closest('.analysis-chart-renderer') && ['#3a60d0', '#2846a8'].includes(this.strokeStyle)) {
-      const ratio = this.canvas.height / parseFloat(this.canvas.style.height)
-      window.previewWidths[this.strokeStyle] = this.lineWidth / ratio
-    }
-    return stroke.apply(this, args)
-  }
-})
-const checkPreviewWidths = () => page.waitForFunction(() =>
-  Math.abs(window.previewWidths['#3a60d0'] - 1) < 0.02 &&
-  Math.abs(window.previewWidths['#2846a8'] - 2) < 0.02)
 const errors = []
 page.on('pageerror', e=>errors.push(e.message))
 const button = name => page.getByRole('button',{name,exact:true})
@@ -247,6 +234,7 @@ async function checkReportVoice(reportChat) {
       const peer = new RTCPeerConnection()
       window.reportVoicePeer = peer
       peer.ondatachannel = ({ channel }) => {
+        window.reportCaptionChannel = channel
         channel.onopen = () => {
           for (const event of [
             { type: 'session.started' },
@@ -286,6 +274,7 @@ async function checkReportVoice(reportChat) {
     await route.fulfill({ response, json: body })
   }, { times: 1 })
   await reportChat.getByRole('button', { name: 'Start voice' }).tap()
+  await reportChat.getByRole('button', { name: /^Transcript/, expanded: false }).tap()
   const caption = reportChat.getByText('We were discussing MSFT in this report.', { exact: true })
   await caption.waitFor()
   assert.equal(await caption.textContent(), 'We were discussing MSFT in this report.')
@@ -296,9 +285,21 @@ async function checkReportVoice(reportChat) {
   await sources.tap()
   assert.equal(await reportChat.locator('#report-voice-microphone').textContent(), 'Mic on')
   assert.equal(await reportChat.getByRole('button', { name: 'Send', exact: true }).count(), 0)
+  const stageQuestion = 'Which stage is TTWO in currently'
+  const followUp = "Isn't it just coming from a stage two"
+  const fragment = (type, id, delta) => page.evaluate(([type, id, delta]) => window.reportCaptionChannel.send(
+    JSON.stringify({ type: 'session.' + type + '_transcript.delta', item_id: id, delta })), [type, id, delta])
+  await fragment('input', 'stage', 'Which stage is ')
+  await fragment('input', 'stage', 'TTWO in currently')
+  await reportChat.getByText(stageQuestion, { exact: true }).waitFor()
+  await fragment('output', 'stage-answer', 'Checking the weekly structure now.')
+  await reportChat.getByText(stageQuestion + '?', { exact: true }).waitFor()
+  await fragment('input', 'follow-up', followUp)
+  await reportChat.getByText(followUp, { exact: true }).waitFor()
   await reportChat.getByRole('button', { name: 'End voice' }).tap()
   await reportChat.getByText('Voice ended · microphone released', { exact: true }).waitFor()
   assert(await caption.isVisible())
+  await reportChat.getByText(followUp + '?', { exact: true }).waitFor()
   await page.evaluate(() => window.reportVoicePeer.close())
 }
 
@@ -366,7 +367,7 @@ async function checkReportVoiceOnly() {
   const resting = await layout()
   assert.equal(resting.headerLeft, resting.deskLeft)
   assert.equal(resting.headerRight, resting.deskRight)
-  assert.equal(resting.headerColor, 'rgb(8, 76, 61)')
+  assert.equal(resting.headerColor, 'rgb(170, 219, 241)')
   assert.equal(resting.composerTop - resting.chatTop, 11)
   assert.equal(resting.chatBottom - resting.composerBottom, 11)
   await input.tap()
@@ -488,6 +489,13 @@ async function checkReportVoiceOnly() {
 }
 async function checkSettingsFit(page, listsFit = true) {
   const panel = page.locator('#market-analysis-panel')
+  await panel.locator('.analysis-settings-actions button').last().click({trial:true})
+  await panel.evaluate(async el => {
+    for (let node = el; node; node = node.parentElement) {
+      await Promise.allSettled(node.getAnimations().filter(a => a.effect.getTiming().iterations !== Infinity)
+        .map(a => a.finished))
+    }
+  })
   const layout = await panel.evaluate(el => {
     const desk = el.closest('#desk')
     const form = el.querySelector('.analysis-settings')
@@ -500,14 +508,28 @@ async function checkSettingsFit(page, listsFit = true) {
       const {left, top, right, bottom: edge} = button.getBoundingClientRect()
       return edge <= bottom && left >= 0 && right <= innerWidth && button.contains(document.elementFromPoint((left + right) / 2, (top + edge) / 2))
     })
-    return { actions, panelOverflow: el.scrollHeight - el.clientHeight, scroll: [el.scrollTop, desk.scrollTop, scrollY],
+    // The notification controls add a third card. On short phones the body and list
+    // need native vertical scrolling, with Cancel and Save remaining in the footer.
+    const short = innerHeight <= 600
+    const reachable = ['.analysis-settings-body', '.analysis-ticker-editor', '.analysis-run-times'].every(selector => {
+      const target = form.querySelector(selector)
+      if (target.scrollWidth > target.clientWidth + 1) return false
+      if (target.scrollHeight <= target.clientHeight + 1) return true
+      if (!['auto', 'scroll'].includes(getComputedStyle(target).overflowY)) return false
+      const top = target.scrollTop
+      target.scrollTop = target.scrollHeight
+      const end = target.scrollTop + target.clientHeight >= target.scrollHeight - 1
+      target.scrollTop = top
+      return end
+    })
+    return { actions, short, reachable, panelOverflow: el.scrollHeight - el.clientHeight, scroll: [el.scrollTop, desk.scrollTop, scrollY],
       bodyOverflow: overflows('.analysis-settings-body'), tickerOverflow: overflows('.analysis-ticker-editor'),
       scheduleOverflow: overflows('.analysis-run-times') }
   })
   assert.deepEqual(layout.actions, [true, true], JSON.stringify(layout))
   assert.deepEqual(layout.scroll, [0, 0, 0])
-  assert(layout.panelOverflow <= 1 && layout.bodyOverflow <= 1, JSON.stringify(layout))
-  if (listsFit) assert(layout.tickerOverflow <= 1 && layout.scheduleOverflow <= 1, JSON.stringify(layout))
+  assert(layout.panelOverflow <= 1 && layout.reachable && (layout.short || layout.bodyOverflow <= 1), JSON.stringify(layout))
+  if (listsFit && !layout.short) assert(layout.tickerOverflow <= 1 && layout.scheduleOverflow <= 1, JSON.stringify(layout))
   return layout
 }
 const session = await page.context().newCDPSession(page)
@@ -518,38 +540,9 @@ async function drag(x, y, dx, dy = 0) {
   await touch('touchStart', [[x,y]])
   for (const progress of [.2,.5,1]) await touch('touchMove', [[x+dx*progress,y+dy*progress]])
 }
-async function chartColors(chart) {
-  return chart.evaluate(async img => {
-    await img.decode()
-    const canvas = document.createElement('canvas')
-    canvas.width = img.naturalWidth
-    canvas.height = img.naturalHeight
-    const context = canvas.getContext('2d')
-    context.drawImage(img,0,0)
-    const pixels = context.getImageData(0,0,canvas.width,canvas.height).data
-    const colors = { candles: 0, sma50: 0, sma200: 0 }
-    for (let i = 0; i < pixels.length; i += 4) {
-      if (pixels[i] === 25 && pixels[i+1] === 125 && pixels[i+2] === 102) colors.candles++
-      if (pixels[i] === 58 && pixels[i+1] === 96 && pixels[i+2] === 208) colors.sma50++
-      if (pixels[i] === 40 && pixels[i+1] === 70 && pixels[i+2] === 168) colors.sma200++
-    }
-    const medianStroke = (red, green, blue) => {
-      const widths = []
-      for (let x = 0; x < canvas.width; x++) {
-        let run = 0, longest = 0
-        for (let y = 0; y < canvas.height; y++) {
-          const i = (y * canvas.width + x) * 4
-          run = pixels[i] === red && pixels[i+1] === green && pixels[i+2] === blue ? run + 1 : 0
-          longest = Math.max(longest, run)
-        }
-        if (longest) widths.push(longest)
-      }
-      return widths.sort((a,b)=>a-b)[Math.floor(widths.length / 2)]
-    }
-    return {...colors, width50:medianStroke(58,96,208), width200:medianStroke(40,70,168)}
-  })
-}
+const chartColors = chart => chart.evaluate(reportChartColors)
 async function checkMarketAnalysis() {
+  await seedOpeningChart(page)
   await page.goto(base)
   const ticker = page.getByRole('textbox', {name:'Ticker',exact:true})
   await ticker.fill('MSFT')
@@ -563,7 +556,7 @@ async function checkMarketAnalysis() {
   await fullPreview(link)
   assert.equal(await page.locator('.market-preview-setups').count(), 0, 'Pending report ends at the paragraph')
   assert.equal(await page.locator('.market-analysis-card').evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(255, 253, 248)')
-  assert.equal(await page.locator('.study-rail').evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(250, 248, 242)')
+  assert.equal(await page.locator('.study-rail').evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(121, 174, 209)')
   const chat = page.getByRole('region', {name:'Desk Assistant', exact:true})
   const question = chat.getByRole('textbox', {name:'Message for Desk Assistant'})
   const send = chat.getByRole('button', {name:'Send', exact:true})
@@ -608,35 +601,42 @@ async function checkMarketAnalysis() {
   assert(await heading.evaluate(el => el === document.activeElement))
   assert(!(await chat.isVisible()))
   const gear = button('Market analysis settings')
+  async function openSettingsPanel() {
+    await gear.tap()
+    await report.getByRole('heading', { name: 'Settings', exact: true }).waitFor()
+    await report.locator('button[aria-label="Market analysis settings"][aria-expanded=true]').waitFor()
+    await report.locator('.analysis-settings-actions button').last().click({trial:true})
+  }
   const cards = report.locator('.analysis-stock')
   await report.getByText('Dec 2 at 1:07 p.m.',{exact:true}).waitFor()
+  assert.equal(await cards.count(),10)
+  await report.getByRole('button', {name:'See more', exact:true}).tap()
   assert.equal(await cards.count(),15)
   assert(!(await cards.first().locator('.analysis-row-metrics').isVisible()))
-  assert.deepEqual(await cards.locator('.analysis-rank').allTextContents(), Array.from({length:15}, (_, i)=>'#'+(i+1)))
+  assert.equal(await cards.locator('.analysis-rank').count(), 0)
   assert.deepEqual((await cards.locator('.analysis-card-title strong').allTextContents()).slice(0,2), ['MSFT','AAPL'])
-  assert.deepEqual((await cards.locator('.analysis-recommendation').allTextContents()).slice(0,3), ['Breakout','Breakout','Wait'])
+  assert.deepEqual((await cards.locator('.analysis-recommendation').allTextContents()).slice(0,3), ['Long','Sim hold','Wait'])
   const summary = report.getByRole('region', {name:'Market summary'})
   await summary.getByText('Preparing market overview and chart decisions…').waitFor()
   await summary.getByText('Session breadth · 12 up · 2 down · 0 flat · 1 unavailable').waitFor()
   assert.equal((await page.request.post(fixture + '/release')).status(),200)
   await summary.getByText(/MSFT and AAPL led the breakout screen/).waitFor()
   await summary.getByText(/Stage 2 characteristics/).waitFor()
-  await summary.getByText('Review longs',{exact:true}).waitFor()
+  await summary.getByText('New entries · Review longs',{exact:true}).waitFor()
   await summary.getByText('Some chart assessments are unavailable.').waitFor()
   const overviewText = summary.getByText(/MSFT and AAPL led the breakout screen/)
   const previewText = await overviewText.innerText()
-  assert.match(previewText, /^SPY was \$[\d.]+ \([+-][\d.]+% on the session\) on Dec 2 at 1:00 p\.m\. Eastern, with 12 up, 2 down, and 1 unavailable on the watchlist\./)
-  assert.match(previewText, /SPY closed the week ending Nov 27.*MSFT and AAPL led the breakout screen with Stage 2 characteristics\.$/)
+  assert.match(previewText, /^MSFT and AAPL led the breakout screen with Stage 2 characteristics\. SPY was \$[\d.]+ \([+-][\d.]+% on the session\) on Dec 2 at 1:00 p\.m\. Eastern, with 12 up, 2 down, and 1 unavailable on the watchlist \(1 weekly screen incomplete\)\./)
+  assert.match(previewText, /SPY closed the week ending Nov 27/)
   for (const symbol of ['MSFT','AAPL']) {
-    const chart = report.getByRole('img',{name:symbol+' weekly candlestick chart'})
+    const chart = report.getByRole('img',{name:symbol+' daily candlestick chart'})
     await chart.waitFor()
-    assert.match(await chart.getAttribute('src'), /^\/api\/decisions\/[a-f0-9-]+\/image$/)
+    assert.match(await chart.getAttribute('src'), /\/1d\.png\?/)
     const colors = await chartColors(chart)
-    assert(colors.candles && colors.sma50 > 50 && colors.sma200 > 50, 'Chart contains candles and both plotted SMA lines')
-    assert(colors.width200 > colors.width50, 'Assessed PNG plots a thicker 200-day line')
+    assert(colors.candles > 50, 'Daily image contains price candles')
   }
-  assert.notEqual(await report.getByRole('img',{name:'MSFT weekly candlestick chart'}).getAttribute('src'),
-    await report.getByRole('img',{name:'AAPL weekly candlestick chart'}).getAttribute('src'))
+  assert.notEqual(await report.getByRole('img',{name:'MSFT daily candlestick chart'}).getAttribute('src'),
+    await report.getByRole('img',{name:'AAPL daily candlestick chart'}).getAttribute('src'))
   assert.equal(await report.getByText(/run times|Edit tickers|Next scheduled report/i).count(),0)
   assert.equal(await report.locator('form').count(),1)
   const reportChat = report.getByRole('region', {name:'Report chat'})
@@ -738,31 +738,28 @@ async function checkMarketAnalysis() {
   assert(backBox.x < titleBox.x && titleBox.x < gearBox.x && Math.abs(backBox.y - gearBox.y) < 1)
   await page.screenshot({path:resolve(process.argv[2],'ranked-rows.png')})
   const lead = cards.first()
-  const leadChart = lead.getByRole('img', {name:/weekly candlestick chart with 50-day SMA and 200-day SMA/})
+  const leadChart = lead.getByRole('img', {name:/daily candlestick chart with volume/})
   const thumbnail = await leadChart.boundingBox()
   await checkRowSlide(lead, () => lead.locator('summary').tap(), true)
-  const weeklyCutoff = lead.getByText(/^Weekly candles through /)
-  await weeklyCutoff.waitFor()
-  assert.equal(await weeklyCutoff.locator('time').getAttribute('datetime'), '2026-11-27')
+  assert.equal(await lead.locator('.analysis-detail-chart time, .analysis-chart-legend').count(), 0)
+  assert.equal(await leadChart.getAttribute('aria-description'), '60 candles through Dec 1, 2026')
   const setupEvidence = lead.locator('dl[aria-label="Bullish setup evidence"]')
   await setupEvidence.getByText('Weekly breakout · Retest held on close', {exact:true}).waitFor()
   assert.equal(await setupEvidence.getByText('$124.74', {exact:true}).count(), 1)
   assert.equal(await setupEvidence.getByText('$118.26 · range edge', {exact:true}).count(), 1)
   assert.equal(await setupEvidence.getByText('$7.74 per share', {exact:true}).count(), 1)
-  await lead.getByRole('status').getByText('Generating ticker summary…').waitFor()
+  await lead.getByText(/^Example long from 2026-11-30 .*Hold\. Protective stop .*If flat · Long\./).waitFor()
   assert((await page.request.post(fixture + '/release-ticker')).ok())
-  await lead.getByText(/The weekly close was above the prior 12-week high/).waitFor()
+  await lead.locator('.investor-plan').getByText('Stop $118.25',{exact:true}).waitFor()
   await lead.getByText(/above the 50-day SMA .* and above the 200-day SMA/).waitFor()
-  await lead.getByText('Long',{exact:true}).waitFor()
+  await lead.locator('.analysis-chart-decision').getByText('Long',{exact:true}).waitFor()
   await lead.getByText('Price as of',{exact:true}).waitFor()
+  await lead.getByRole('button', {name:'Weekly', exact:true}).tap()
+  assert.deepEqual(await lead.locator('.analysis-detail-chart button').allTextContents(), ['D', 'W'])
   for (const name of ['50-day SMA','200-day SMA']) {
-    await lead.locator('.analysis-chart-legend').getByText(name,{exact:true}).waitFor()
     await lead.locator('dt').getByText(name,{exact:true}).waitFor()
   }
-  assert.deepEqual(await lead.locator('.analysis-chart-legend .study-key').evaluateAll(keys => keys.map(key => {
-    const swatch = getComputedStyle(key, '::before')
-    return [key.style.getPropertyValue('--line'), swatch.height, swatch.backgroundImage.startsWith('repeating-linear-gradient')]
-  })), [['#3a60d0', '1px', false], ['#2846a8', '2px', true]])
+  await lead.getByRole('button', {name:'Daily', exact:true}).tap()
   assert((await leadChart.boundingBox()).width > thumbnail.width * 2)
   await lead.getByText('12K shares · 2.40× prior 4 weeks',{exact:true}).waitFor()
   await page.screenshot({path:resolve(process.argv[2],'expanded-row.png')})
@@ -776,8 +773,11 @@ async function checkMarketAnalysis() {
   assert.equal(await cards.last().locator('.analysis-card-title strong').innerText(),'PFE')
   assert(await cards.last().getByText('Chart unavailable').isVisible())
   await cards.last().locator('summary').tap()
-  assert(await cards.last().getByText('No weekly chart at this cutoff').isVisible())
-  assert.equal(await cards.last().locator('dd').getByText('Unavailable',{exact:true}).count(),2)
+  await cards.last().getByText(/New entry · Wait\. Missing the latest completed daily bar/).waitFor()
+  for (const label of ['Weekly screen','50-day SMA','200-day SMA']) {
+    const value = cards.last().locator('dl div').filter({has: page.getByText(label,{exact:true})}).locator('dd')
+    assert.equal(await value.innerText(),'Unavailable')
+  }
   await cards.last().locator('summary').tap()
   assert.equal((await gear.boundingBox()).y,gearBox.y)
   await report.locator('.analysis-scroll').evaluate(el=>el.scrollTo(0,0))
@@ -841,15 +841,26 @@ async function checkMarketAnalysis() {
     }
     const group = page.getByRole('region',{name:'Market',exact:true})
     const row = group.locator('tbody tr').first()
+    // A sliding workspace can still cover a visible row. Hit-test before sending native touches.
+    await page.waitForFunction(el => {
+      const box = el.getBoundingClientRect()
+      return el.contains(document.elementFromPoint(innerWidth - 65, box.y + box.height / 2))
+    }, await row.elementHandle())
     const bounds = await row.boundingBox()
     const rowY = Math.round(bounds.y + bounds.height / 2)
     if (width === 320) {
       // Make room for a horizontal scroll even when fixture quotes are short.
-      await group.evaluate(el => {
+      await group.evaluate(async el => {
         el.querySelector('table').style.minWidth = '430px'
+        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+        if (el.scrollWidth <= el.clientWidth) throw new Error('Expected a scrollable watchlist table')
         el.addEventListener('scrollend', () => { el.dataset.scrollFinished = 'true' }, {once:true})
       })
-      await drag(width-65,rowY,-100)
+      await touch('touchStart', [[width-65,rowY]])
+      for (const dx of [20,50,100]) {
+        await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+        await touch('touchMove', [[width-65-dx,rowY]])
+      }
       await touch('touchEnd')
       // Chromium treats the first touch during momentum as a stop for the native scroll.
       await page.waitForFunction(el => el.dataset.scrollFinished && el.scrollLeft > 0,
@@ -867,7 +878,7 @@ async function checkMarketAnalysis() {
     await report.waitFor()
   }
   await page.setViewportSize({width:390,height:844})
-  await gear.tap()
+  await openSettingsPanel()
   assert.equal(await gear.getAttribute('aria-expanded'),'true')
   assert.equal(await cards.count(),0)
   assert.equal(await page.getByLabel('Run time 1',{exact:true}).inputValue(),'10:00')
@@ -926,7 +937,7 @@ async function checkMarketAnalysis() {
   assert.equal(await page.getByLabel('Run time 17', {exact:true}).count(), 0)
   await checkSettingsFit(page, false)
   await button('Cancel').tap()
-  await gear.tap()
+  await openSettingsPanel()
   assert.deepEqual(await pills.allTextContents(), initialPills)
   await tickerField.fill('ibm')
   await tickerField.press('Enter')
@@ -985,7 +996,7 @@ async function checkMarketAnalysis() {
   await page.reload()
   await link.waitFor()
   await link.tap()
-  await gear.tap()
+  await openSettingsPanel()
   assert.deepEqual(await pills.allTextContents(), ['IBM', 'TGT/XLP'])
   assert.equal(await tickerField.inputValue(), '')
   assert.equal(await page.getByLabel('Run time 2',{exact:true}).inputValue(),'12:58')
@@ -997,48 +1008,20 @@ async function checkMarketAnalysis() {
   await targetRow.getByText(/The weekly close was below the prior 12-week high/).waitFor()
   assert.deepEqual((await tickerCalls()).map(call => call.ticker), ['MSFT', 'TGT'])
   await targetRow.locator('summary').tap()
-  const missingChart = '/api/decisions/fixture-missing/image'
-  const reportRoute = '**/api/market-analysis'
-  await page.route('**' + missingChart, route => route.fulfill({ status: 404 }))
-  await page.route(reportRoute, async route => {
-    const response = await route.fetch()
-    const body = await response.json()
-    for (const row of body.report?.entries ?? []) {
-      if (row.chart_decision?.image_url) row.chart_decision.image_url = missingChart
-    }
-    await route.fulfill({ response, json: body })
-  })
-  // Use a fresh URL so Chromium cannot reuse the previously decoded image.
-  await page.reload()
-  await link.tap()
-  const fallback = cards.first().getByRole('img', {name:/weekly candlestick chart with 50-day SMA and 200-day SMA/})
-  await cards.first().locator('img[src^="data:image/png"]').waitFor()
-  const fallbackColors = await chartColors(fallback)
-  assert(fallbackColors.candles && fallbackColors.sma50 > 20 && fallbackColors.sma200 > 50,
-    'Local fallback contains candles and both plotted SMA lines: ' + JSON.stringify(fallbackColors))
-  await checkPreviewWidths()
-  await page.unroute('**' + missingChart)
-  await page.unroute(reportRoute)
-  await page.route(reportRoute, async route => {
-    const response = await route.fetch()
-    const body = await response.json()
-    for (const row of body.report?.entries ?? []) delete row.chart_decision?.image_style
-    await route.fulfill({response, json:body})
-  })
-  await page.reload()
-  await link.tap()
-  await cards.first().locator('img[src^="data:image/png"]').waitFor()
-  const olderReportColors = await chartColors(fallback)
-  assert(olderReportColors.sma50 > 20 && olderReportColors.sma200 > 50, 'Older report plots both SMA colors')
-  await checkPreviewWidths()
+  const firstStock = targetRow
+  await firstStock.locator('summary').tap()
+  await firstStock.getByRole('button', {name: 'Weekly', exact: true}).tap()
+  const weeklyColors = await chartColors(firstStock.getByRole('img', {name: /weekly candlestick chart/}))
+  assert(weeklyColors.candles && weeklyColors.sma50 && weeklyColors.sma200)
+  await firstStock.locator('summary').tap()
   const audit = await page.request.get(fixture + '/audit').then(response=>response.json())
-  assert.equal(audit.decisions.length,16)
+  assert.deepEqual(audit.decisions,['MSFT'])
   assert.equal(audit.saved.length,16)
   assert(audit.saved.every(row=>!row.eligible))
   const aapl = audit.saved.find(row=>row.ticker==='AAPL')
-  assert.equal(aapl.model_choice, 'long')
+  assert.equal(aapl.model_choice, null)
   assert.equal(aapl.choice, 'wait')
-  assert.equal(audit.saved.find(row=>row.ticker==='AMZN').model_choice, 'short')
+  assert.equal(audit.saved.find(row=>row.ticker==='AMZN').model_choice, null)
   assert.equal(audit.saved.find(row=>row.ticker==='AMZN').choice, 'wait')
   assert.equal(audit.saved.find(row=>row.ticker==='MSFT').evidence.stock_daily.as_of, '2026-12-01T21:00:00+00:00')
   assert.deepEqual(audit.summaries.map(run=>[run.tickers.length,run.assessed.length]),[[15,14],[2,2]])
@@ -1053,7 +1036,7 @@ async function checkMarketAnalysis() {
     assert(response.ok())
     return (await response.json()).cutoff
   }
-  const run = report.getByRole('button', {name:'Run fresh analysis',exact:true})
+  const run = report.getByRole('button', {name:'Refresh market analysis',exact:true})
   const running = report.getByText('Running fresh market analysis…', {exact:true})
   const updated = report.getByText('Market analysis updated.', {exact:true})
   const requestRun = async () => {
@@ -1063,10 +1046,9 @@ async function checkMarketAnalysis() {
   }
   await page.setViewportSize({width:320,height:844})
   await run.scrollIntoViewIfNeeded()
-  const [runBox, lastBox] = await Promise.all([run.boundingBox(), cards.last().boundingBox()])
-  assert(runBox.y > lastBox.y + lastBox.height && runBox.height >= 44 && runBox.x + runBox.width <= 320)
-  assert.equal(await run.evaluate(el => getComputedStyle(el).backgroundColor),'rgb(170, 219, 241)')
-  assert.equal(await run.evaluate(el => getComputedStyle(el).color),'rgb(23, 62, 82)')
+  const runBox = await run.boundingBox()
+  assert(runBox.height >= 44 && runBox.x + runBox.width <= 320)
+  assert.equal(await report.getByRole('button', {name:'Run fresh analysis'}).count(), 0)
   await page.screenshot({path:resolve(process.argv[2],'run-fresh-analysis.png')})
 
   const firstCutoff = await prepare()
@@ -1111,7 +1093,8 @@ async function checkMarketAnalysis() {
   const finalAudit = await page.request.get(fixture + '/audit').then(response=>response.json())
   assert.deepEqual(finalAudit.reports.map(row=>row.slot),[...audit.reports.map(row=>row.slot),firstCutoff,latestCutoff])
   assert.deepEqual(finalAudit.summaries.slice(2).map(row=>row.cutoff),[firstCutoff,latestCutoff])
-  assert.deepEqual(finalAudit.decisions.slice(16).sort(),['IBM','IBM','TGT','TGT'])
+  assert.deepEqual(finalAudit.decisions, audit.decisions)
+  assert.deepEqual(finalAudit.saved.slice(audit.saved.length).map(row=>row.ticker).sort(),['IBM','IBM','TGT','TGT'])
   assert(finalAudit.saved.every(row=>!row.eligible))
   const desktop = await browser.newPage({viewport:{width:1280,height:760}})
   desktop.on('pageerror', e=>errors.push(e.message))
@@ -1185,6 +1168,7 @@ async function checkMarketAnalysis() {
     height: el.getBoundingClientRect().height,
     color: getComputedStyle(el).backgroundColor,
   }))
+  assert.equal(originalStrip.color, 'rgb(8, 76, 61)')
   const chart = desktop.locator('.market-desk .chart')
   const chartBounds = await chart.boundingBox()
   const measureSlide = () => drawer.evaluate(el => {
@@ -1206,7 +1190,7 @@ async function checkMarketAnalysis() {
         const incoming = report?.querySelector('.analysis-scroll')
         el.slideFrames.push({
           width: el.getBoundingClientRect().width,
-          green: extension.backgroundColor,
+          bannerColor: extension.backgroundColor,
           extensionWidth: parseFloat(extension.width),
           tabOpacity: Number(getComputedStyle(document.querySelector('.rail-tabs')).opacity),
           report: report ? Number(getComputedStyle(report).opacity) : 0,
@@ -1242,11 +1226,11 @@ async function checkMarketAnalysis() {
     .map(animation => animation.finished)))
   assert.equal((await drawer.boundingBox()).x, 0)
   const slideFrames = await drawer.evaluate(el => el.slideFrames)
-  assert(slideFrames.every(frame => frame.green === originalStrip.color &&
+  assert(slideFrames.every(frame => frame.bannerColor === 'rgb(170, 219, 241)' &&
     Math.abs(frame.extensionWidth - (frame.width - railWidth)) < .1))
   assert(slideFrames.some(frame => frame.width > railWidth + 10 && frame.width < drawerWidth - 10 &&
     frame.tabOpacity > 0 && frame.tabOpacity < 1 && frame.report > 0 && frame.report < 1),
-    'The green strip extends as the tabs and report crossfade')
+    'The sky-blue strip extends as the tabs and report crossfade')
   assert(slideFrames.every(frame => frame.sameFrame && frame.facetWidth > frame.width) &&
     new Set(slideFrames.map(frame => frame.facetWidth)).size === 1,
     'The drawer clips a fixed-scale expansion of the same animated frame')
@@ -1275,9 +1259,9 @@ async function checkMarketAnalysis() {
     height: el.getBoundingClientRect().height,
     color: getComputedStyle(el).backgroundColor,
   }))
-  assert.deepEqual(strip, { height: originalStrip.height - 10, color: originalStrip.color })
+  assert.deepEqual(strip, { height: originalStrip.height - 10, color: 'rgb(170, 219, 241)' })
   assert.deepEqual(await desktopReport.locator('.analysis-header .analysis-icon').evaluateAll(icons =>
-    icons.map(icon => getComputedStyle(icon).color)), ['rgb(250, 248, 242)', 'rgb(250, 248, 242)'])
+    icons.map(icon => getComputedStyle(icon).color)), Array(3).fill('rgb(25, 73, 100)'))
   assert.equal(await desktopReport.locator('.analysis-header h2').evaluate(el => getComputedStyle(el).fontSize), '21px')
   const backgrounds = () => desktop.evaluate(() => [
     getComputedStyle(document.querySelector('.pane-ai .rail-ai')).background,
@@ -1292,7 +1276,7 @@ async function checkMarketAnalysis() {
   assert.deepEqual(await chart.boundingBox(), chartBounds)
   assert(chartBounds.x + chartBounds.width > drawerWidth)
   assert(await desktopReport.getByRole('heading', {name:'Market Analysis', exact:true}).evaluate(el => el === document.activeElement))
-  const desktopPreview = desktopReport.locator('.analysis-stock').first().locator('img[src^="data:image/png"]')
+  const desktopPreview = desktopReport.locator('.analysis-stock').first().locator('img[src*="/api/market-analysis/chart/"]')
   await desktopPreview.waitFor()
   assert((await chartColors(desktopPreview)).candles > 0)
   const tickerRow = ticker => desktopReport.locator('.analysis-stock').filter({has:desktop.getByText(ticker,{exact:true})})
@@ -1359,8 +1343,8 @@ async function checkMarketAnalysis() {
   await desktop.screenshot({path:resolve(process.argv[2], 'market-analysis-scroll-top.png')})
   assert.equal(await reportContent.evaluate(el => el.scrollTop), 0)
   await checkScrollFrame()
-  const runButton = reportContent.getByRole('button', {name:'Run fresh analysis'})
-  await runButton.scrollIntoViewIfNeeded()
+  const lastRow = reportContent.locator('.analysis-stock').last()
+  await lastRow.scrollIntoViewIfNeeded()
   assert(await reportContent.evaluate(el => el.scrollTop > 0))
   await desktop.mouse.wheel(0, 4500)
   await desktop.waitForFunction(() => {
@@ -1370,8 +1354,8 @@ async function checkMarketAnalysis() {
   await desktop.mouse.wheel(0, 4500)
   await desktop.screenshot({path:resolve(process.argv[2], 'market-analysis-scroll-bottom.png')})
   await checkScrollFrame()
-  const desktopRunBox = await runButton.boundingBox()
-  assert(desktopRunBox.y + desktopRunBox.height <= expandedChatBox.y)
+  const lastRowBox = await lastRow.boundingBox()
+  assert(lastRowBox.y + lastRowBox.height <= expandedChatBox.y)
   await reportContent.evaluate(el => el.scrollTo(0, 0))
   const scrollbarWidth = await reportContent.evaluate(el => el.offsetWidth - el.clientWidth)
   assert.equal(scrollbarWidth, 8)
@@ -1455,7 +1439,7 @@ async function checkMarketAnalysis() {
       'keyboard resizing and remembered width on reopen', 'report-specific chat, Markdown reply, follow-ups, stale cutoff and report reset', 'report chat available before ticker paragraphs', 'desktop 45% chart beside the paragraph, continuous chart and row motion in both directions on desktop and phone', 'dated report header','15 ranked rows and the saved PNG candle previews','sticky icon header',
       'pending overview and three complete sentences matching SQLite','visible breadth and overall recommendation','on-demand ticker summary and reuse after reload',
       'cutoff SMA and volume evidence and grounded stage language','directional calls checked against setup evidence',
-      'darker SMA colors and thicker 200-day line in saved, prior and fallback charts','full-width chart with matching legend swatches',
+      'weekly decision image contains both SMA colors','full-width chart with matching legend swatches',
       'AI preview matches the report and opens from its summary on touch and by keyboard on desktop',
       'shared rounded composer, one action slot at 320 and 390 px, chat animations and conversation retention',
       'the voice context picker offers the current chart when no record is available',
@@ -1463,9 +1447,9 @@ async function checkMarketAnalysis() {
       'Watchlist edge navigation, vertical workspace and horizontal table scrolling',
       'Back returns focus to the AI preview, and the active AI tab also closes the report',
       'animated diamond-blue desktop AI cards area, emerald rail ends, ice-blue AI selection and white keyboard focus',
-      'desktop drawer uncovers fixed-scale facets, cards slide during the handoff, cream header controls and compact strip',
+      'desktop drawer uncovers fixed-scale facets, cards slide during the handoff and the compact sky-blue header uses dark blue controls',
       'desktop ticker rows show sector, session move and cutoff metrics, with dashes for missing evidence',
-      'desktop drawer renders fallback candle previews, keeps the full-width header and expanded chat anchored at both scroll limits, and restores focus on Escape',
+      'desktop drawer renders the decision chart thumbnails, keeps the full-width header and expanded chat anchored at both scroll limits, and restores focus on Escape',
       'cream phone AI background and light-blue navigation highlight at 320 and 390 px',
       'Enter adds ticker pills, remove buttons edit the list, and invalid, duplicate and empty inputs are handled',
       'connected ticker field with small text and no hover fill, and watchlist group imports with deduplication and a 50-ticker limit',

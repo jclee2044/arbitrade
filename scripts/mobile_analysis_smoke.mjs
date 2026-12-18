@@ -197,7 +197,7 @@ async function checkReportChat(page) {
   await touch('touchEnd', [])
   await page.waitForFunction(() => document.querySelector('.analysis-scroll').scrollTop > 0)
   assert.equal(await replies.getAttribute('data-expanded'), 'true', 'Scrolling the report keeps the chat open')
-  await report.getByRole('button', { name: 'Run fresh analysis' }).scrollIntoViewIfNeeded()
+  await report.locator('.analysis-stock').last().scrollIntoViewIfNeeded()
   assert.deepEqual(await band.boundingBox(), header, 'Scrolling to the end keeps the report band pinned')
   assert.deepEqual(await chat.boundingBox(), frame, 'Scrolling to the end keeps the chat docked')
   assert.equal(await page.locator('#desk').evaluate(el => el.scrollTop), 0)
@@ -252,8 +252,7 @@ try {
           const release = await page.request.post(`http://127.0.0.1:${process.env.ARBITRADE_BACKEND_PORT}/fixture/market-analysis/release`)
           assert(release.ok(), 'The disposable report fixture releases its pending summary')
         }
-        const run = button('Run fresh analysis')
-        await run.scrollIntoViewIfNeeded()
+        await page.locator('.analysis-stock').last().scrollIntoViewIfNeeded()
         const box = await reportCanvas.boundingBox()
         const desk = await page.locator('#desk').boundingBox()
         assert(Math.abs(box.y - desk.y) < 2 && box.height >= desk.height - 2,

@@ -1,6 +1,7 @@
 import { h, nextTick, onBeforeUnmount, ref, shallowRef, Teleport, Transition, watch } from 'vue'
 import ChatBubble, { ChatTypingIndicator } from './ChatBubble.js'
 import ChatComposer from './ChatComposer.js'
+import { useNewsChat } from './MarketAnalysisChat.js'
 import VoicePanel from './VoicePanel.js'
 import { ReportResizeHandle } from './ReportResizeHandle.js'
 import { inlineDate } from './display-time.js'
@@ -9,18 +10,30 @@ import { controlIcon } from './control-icon.js'
 import { apiErrorText } from './api-billing.js'
 
 const endpoint = '/api/watchlist/news'
-const refreshEvery = 15 * 60 * 1000
-const retryEvery = 2 * 60 * 1000
+const refreshEvery = 3 * 60 * 60 * 1000
 const briefingCacheKey = 'arbitrade.watchlistNews.briefing.v1'
-const previewLimit = 5
+const previewKey = 'arbitrade.watchlistNews.previewLimit'
+const previewSizes = [3, 5, 8]
+
+function savedPreviewSize() {
+  try {
+    const size = Number(localStorage.getItem(previewKey))
+    if (previewSizes.includes(size)) return size
+  } catch { /* Storage can be unavailable in private browsing. */ }
+  return 5
+}
 const tickerList = new Intl.ListFormat('en-US')
 
 function allHeadlines(data) {
   return [...(data?.items ?? []), ...(data?.more_items ?? [])]
 }
 
+function storySubjects(item) {
+  return item.subject ? [item.subject, ...item.tickers] : item.tickers
+}
+
 function headlineTickers(items) {
-  const tickers = [...new Set(items.flatMap(item => item.tickers))]
+  const tickers = [...new Set(items.flatMap(storySubjects))]
   const remaining = tickers.length - 2
   if (remaining <= 0) return tickerList.format(tickers)
   return tickerList.format([...tickers.slice(0, 2), `${remaining} more`])
@@ -71,18 +84,20 @@ function storySources(sources) {
 }
 
 export default {
-  props: { active: Boolean, open: Boolean, starred: String, deskVoiceActive: Boolean },
+  props: { active: Boolean, open: Boolean, starred: String, deskVoiceActive: Boolean, market: Object },
   emits: ['open', 'back'],
   setup(props, { emit }) {
-    const briefing = shallowRef(null), listLoading = ref(false), expanded = ref(false)
+    const previewLimit = ref(savedPreviewSize()), showSettings = ref(false)
+    const briefing = shallowRef(null), listLoading = ref(''), expanded = ref(false)
     const selected = shallowRef(null), story = shallowRef(null), detailError = ref('')
     const question = ref(''), pending = ref(''), chatError = ref(''), turns = ref([])
     const voiceActive = ref(false), voiceCaptions = ref([])
-    const headlinesBack = ref(null), previewHeading = ref(null)
+    const headlinesBack = ref(null), headlinesPanel = ref(null), previewHeading = ref(null)
     const back = ref(null), log = ref(null), panel = ref(null), previewContent = ref(null)
     const replyHeight = ref(null)
-    let listRequest, detailRequest, chatRequest, timer, openedStoryFrom, openedHeadlinesFrom
-    let swipe
+    const newsChat = useNewsChat(() => props.open, props.market, () => props.deskVoiceActive)
+    let listRequest, detailRequest, chatRequest, openedStoryFrom, openedHeadlinesFrom
+    let swipe, timer, nextCheck = 0
 
     function clearSwipe() {
       swipe?.view.removeAttribute('data-dragging')
@@ -93,7 +108,7 @@ export default {
     function startSwipe(event) {
       clearSwipe()
       if (!window.matchMedia('(width <= 700px)').matches || event.touches.length !== 1
-        || event.target.closest('.watchlist-story-grip')) return
+        || event.target.closest('.watchlist-story-grip, .analysis-height-grip')) return
       const view = event.currentTarget.parentElement
       const { clientX: x, clientY: y } = event.touches[0]
       if (x - view.getBoundingClientRect().left <= 24) swipe = { view, x, y, dragging: false }
@@ -124,25 +139,39 @@ export default {
       backFromNews()
     }
 
-    function schedule(delay) {
+    function checkWhenDue() {
       clearTimeout(timer)
-      if (props.active) timer = setTimeout(loadBriefing, delay)
+      if (!props.active || props.starred == null || document.hidden || !document.hasFocus() || listRequest) return
+      const remaining = nextCheck - Date.now()
+      if (remaining > 0) timer = setTimeout(checkWhenDue, remaining)
+      else loadBriefing('automatic')
     }
 
-    async function loadBriefing() {
-      if (listRequest) return
+    async function loadBriefing(mode = 'read') {
+      if (listRequest || !props.active || props.starred == null) return
       clearTimeout(timer)
       const current = listRequest = new AbortController()
-      listLoading.value = true
-      let delay = retryEvery
+      const read = mode === 'read'
+      listLoading.value = read ? 'read' : 'refresh'
+      let delay = refreshEvery
       try {
-        const response = await fetch(endpoint, { signal: current.signal })
+        const response = await fetch(read ? endpoint : endpoint + '?' + mode + '=true', {
+          method: read ? 'GET' : 'POST', signal: current.signal,
+        })
         if (!response.ok) throw new Error()
         const result = await response.json()
         if (listRequest !== current) return
+        const header = response.headers.get('X-News-Refresh-Seconds')
+        if (header !== null && /^\d+$/.test(header)) {
+          delay = Math.min(refreshEvery, Math.max(read ? 0 : 1000, Number(header) * 1000))
+        }
+        if (read && result.status === 'not_checked') {
+          delay = 0
+          briefing.value = result
+          return
+        }
         if (!usableBriefing(result)) throw new Error()
         briefing.value = saveBriefing(props.starred, result)
-        if (result.status === 'ok' || result.status === 'partial') delay = refreshEvery
       } catch {
         if (listRequest !== current || current.signal.aborted) return
         const previous = briefing.value
@@ -152,24 +181,28 @@ export default {
       } finally {
         if (listRequest === current) {
           listRequest = undefined
-          listLoading.value = false
-          schedule(delay)
+          listLoading.value = ''
+          nextCheck = Date.now() + delay
+          checkWhenDue()
         }
       }
     }
+
+    document.addEventListener('visibilitychange', checkWhenDue)
+    window.addEventListener('focus', checkWhenDue)
+    window.addEventListener('blur', checkWhenDue)
+    window.addEventListener('pageshow', checkWhenDue)
 
     watch([() => props.active, () => props.starred], ([active, starred], [, previous]) => {
       if (starred !== previous) {
         listRequest?.abort()
         listRequest = undefined
-        listLoading.value = false
+        listLoading.value = ''
         briefing.value = readCachedBriefing(starred)
+        nextCheck = 0
       }
-      if (!active) {
-        clearTimeout(timer)
-        return
-      }
-      loadBriefing()
+      if (active && starred != null) loadBriefing()
+      else clearTimeout(timer)
     }, { immediate: true })
 
     watch(previewContent, (content, _, onCleanup) => {
@@ -212,6 +245,7 @@ export default {
     watch(() => props.open, open => {
       if (open) return
       clearStory()
+      showSettings.value = false
       expanded.value = false
       openedHeadlinesFrom = null
     })
@@ -226,7 +260,8 @@ export default {
       size.observe(chat, { box: 'border-box' })
       onCleanup(() => size.disconnect())
     }, { flush: 'post' })
-    watch(panel, (element, _, onCleanup) => {
+    watch([panel, headlinesPanel, selected], ([reader, headlines, item], _, onCleanup) => {
+      const element = item ? reader : headlines
       const viewport = window.visualViewport
       if (!element || !viewport) return
       const phone = window.matchMedia('(width <= 700px)')
@@ -261,7 +296,7 @@ export default {
 
       function update(time) {
         frame = undefined
-        const focused = document.activeElement?.matches('.watchlist-story-chat input') &&
+        const focused = document.activeElement?.matches('.chat-composer-field') &&
           element.contains(document.activeElement)
         const wasOpen = element.hasAttribute('data-keyboard')
         const height = viewport.height
@@ -277,7 +312,7 @@ export default {
           const bottom = keyboard ? height : app.querySelector('.mobile-nav')?.getBoundingClientRect().top ?? app.clientHeight
           const target = Math.max(0, bottom - top)
           const currentHeight = slideHeight(target, time)
-          const transcript = log.value
+          const transcript = reader ? log.value : element.querySelector('.analysis-chat-log')
           const atLatest = transcript && transcript.scrollHeight - transcript.clientHeight - transcript.scrollTop <= 2
           // Keep the reader at its resting screen position if Safari pans its visual viewport.
           app.style.setProperty('--watchlist-keyboard-pan', `${viewport.offsetTop}px`)
@@ -303,7 +338,7 @@ export default {
       function startTap(event) {
         tap = null
         if (!phone.matches || element.hasAttribute('data-keyboard') || event.touches.length !== 1 ||
-          !event.target.matches('.watchlist-story-chat input')) return
+          !event.target.matches('.chat-composer-field')) return
         const { clientX, clientY, identifier } = event.touches[0]
         tap = { input: event.target, clientX, clientY, identifier, time: performance.now() }
       }
@@ -351,6 +386,10 @@ export default {
       })
     }, { flush: 'post' })
     onBeforeUnmount(() => {
+      document.removeEventListener('visibilitychange', checkWhenDue)
+      window.removeEventListener('focus', checkWhenDue)
+      window.removeEventListener('blur', checkWhenDue)
+      window.removeEventListener('pageshow', checkWhenDue)
       clearTimeout(timer)
       listRequest?.abort()
       listRequest = undefined
@@ -363,7 +402,7 @@ export default {
       const current = detailRequest = new AbortController()
       detailError.value = ''
       try {
-        const response = await fetch(`${endpoint}/${encodeURIComponent(entry.id)}`, { signal: current.signal })
+        const response = await fetch(`${endpoint}/${encodeURIComponent(entry.id)}`, { method: 'POST', signal: current.signal })
         const data = await response.json()
         if (!response.ok) throw new Error(typeof data.detail === 'string' ? data.detail : '')
         if (detailRequest === current) story.value = data
@@ -455,37 +494,46 @@ export default {
       const status = data?.status
       const message = status === 'unavailable' ? 'News is temporarily unavailable.'
         : status === 'stale' ? 'Showing the last available briefing.'
-        : !data ? 'Checking for important updates…'
+        : status === 'not_checked' ? 'Refresh to check for watchlist news.'
+        : !data ? 'Loading headlines…'
         : !items.length ? 'No new relevant updates to report.' : ''
       return [
         items.length ? h('ol', { class: 'watchlist-news-list' }, items.map(item => h('li', { key: item.id }, [
           h('button', { type: 'button', onClick: event => openStory(item, event) }, [
             h('span', { class: 'watchlist-news-row-text' }, [
               h('strong', item.headline),
-              h('small', [h('span', item.tickers.join(' · ')), ' · ', published(item.event_at || item.published_at)]),
+              h('small', [h('span', storySubjects(item).join(' · ')), ' · ', published(item.event_at || item.published_at)]),
             ]),
             controlIcon('forward'),
           ]),
         ]))) : null,
         message ? h('p', { class: 'watchlist-news-status', role: 'status' }, message) : null,
         status === 'unavailable' || status === 'stale'
-          ? h('button', { class: 'watchlist-news-retry', type: 'button', disabled: listLoading.value,
-            onClick: loadBriefing }, 'Check again') : null,
+          ? h('button', { class: 'watchlist-news-retry', type: 'button', disabled: !!listLoading.value,
+            onClick: () => loadBriefing('manual') }, 'Check again') : null,
       ]
     }
 
     function briefingDate() {
       const stamp = briefing.value?.updated_at
-      return [
-        stamp ? h('time', { class: 'ai-briefing-date', datetime: stamp },
-          'As of ' + inlineDate(formatBriefingTime(stamp))) : null,
-        h('span', { class: 'watchlist-news-updating', role: 'status' }, stamp && listLoading.value ? 'Updating…' : ''),
-      ]
+      if (!stamp) return null
+      const label = listLoading.value === 'refresh' ? 'Updating…'
+        : listLoading.value === 'read' ? 'Loading saved headlines…'
+        : h('time', { datetime: stamp }, 'As of ' + inlineDate(formatBriefingTime(stamp)))
+      return h('div', { class: 'ai-briefing-date', role: 'status' }, label)
+    }
+
+    function refreshButton() {
+      return h('button', {
+        class: 'watchlist-news-refresh ai-refresh', type: 'button', title: 'Refresh watchlist news',
+        'aria-label': 'Refresh watchlist news', 'aria-busy': !!listLoading.value, disabled: !!listLoading.value,
+        onClick: () => loadBriefing('manual'),
+      }, controlIcon('twinRefresh'))
     }
 
     function preview() {
       const items = allHeadlines(briefing.value)
-      const hasMore = items.length > previewLimit
+      const hasMore = items.length > previewLimit.value
       const tickers = hasMore ? headlineTickers(items) : ''
       return h('section', { class: 'watchlist-news-frame', 'aria-labelledby': 'watchlist-news-heading' },
         h('div', { class: 'watchlist-news-content', ref: previewContent }, [
@@ -494,10 +542,10 @@ export default {
               type: 'button', ref: previewHeading,
               'aria-controls': 'watchlist-news-view', 'aria-expanded': props.open && expanded.value,
               onClick: openHeadlines,
-            }, 'Watchlist news')),
-            ...briefingDate(),
+            }, ['Watchlist news', h('span', { class: 'market-preview-arrow' }, controlIcon('forward'))])),
+            briefingDate(),
           ]),
-          ...headlines(items.slice(0, previewLimit)),
+          ...headlines(items.slice(0, previewLimit.value)),
           hasMore ? h('button', {
             class: 'watchlist-news-more', type: 'button',
             'aria-label': tickers ? `View all headlines for ${tickers}` : 'View all headlines',
@@ -509,18 +557,31 @@ export default {
 
     function headlinesPage() {
       const data = briefing.value
-      return h('section', { class: 'watchlist-news-headlines', 'aria-labelledby': 'watchlist-news-headlines-title',
+      return h('section', { class: 'watchlist-news-headlines', ref: headlinesPanel, 'aria-labelledby': 'watchlist-news-headlines-title',
         hidden: !!selected.value }, [
         h('header', { class: 'watchlist-news-reader-header' }, [
           h('button', { type: 'button', ref: headlinesBack, 'aria-label': 'Back to AI', onClick: backFromNews }, controlIcon('back')),
-          h('h2', { id: 'watchlist-news-headlines-title' }, 'Watchlist news'),
+          h('div', { class: 'watchlist-news-headlines-heading' }, [
+            h('h2', { id: 'watchlist-news-headlines-title' }, 'Watchlist news'),
+            briefingDate(),
+          ]),
+          refreshButton(),
+          h('button', { type: 'button', title: 'Watchlist news settings', 'aria-label': 'Watchlist news settings',
+            'aria-expanded': showSettings.value, 'aria-controls': 'news-settings',
+            onClick: () => { showSettings.value = !showSettings.value } }, controlIcon('settings')),
+        ]),
+        h('div', { id: 'news-settings', hidden: !showSettings.value }, [
+          h('label', ['Headlines on the AI tab', h('select', { value: previewLimit.value, onChange: event => {
+            previewLimit.value = Number(event.target.value)
+            try { localStorage.setItem(previewKey, event.target.value) } catch { /* Keep the in-memory choice. */ }
+          } }, previewSizes.map(size => h('option', { value: size }, String(size))))]),
         ]),
         h('div', { class: 'watchlist-news-headlines-scroll' }, [
           h('div', { class: 'watchlist-news-frame' }, [
-            data?.updated_at ? h('div', { class: 'watchlist-news-header' }, briefingDate()) : null,
             ...headlines(allHeadlines(data)),
           ]),
         ]),
+        selected.value ? null : newsChat(),
       ])
     }
 
@@ -583,12 +644,12 @@ export default {
         h('div', { class: 'watchlist-news-reading' }, [
           h('article', [
             h('small', { class: 'watchlist-news-story-meta' }, [
-              h('strong', selected.value.tickers.join(' · ')), ' · ', published(selected.value.event_at || selected.value.published_at),
+              h('strong', storySubjects(selected.value).join(' · ')), ' · ', published(selected.value.event_at || selected.value.published_at),
             ]),
             h('h3', { class: 'watchlist-news-headline' }, selected.value.headline),
             detailError.value ? h('p', { role: 'alert' }, [
               detailError.value, ' ', h('button', { type: 'button', onClick: loadStory }, 'Retry'),
-            ]) : !item ? h('p', { role: 'status' }, 'Loading story…') : [
+            ]) : !item ? h('p', { role: 'status' }, 'Opening story…') : [
               h('p', item.summary),
               h('h4', 'Why it matters'), h('p', item.why),
               item.watch ? [h('h4', 'What to watch'), h('p', item.watch)] : null,

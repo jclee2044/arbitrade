@@ -89,7 +89,7 @@ export function useMobileEdgeSwipe(activePage, navigate) {
       const destination = edgeDestinations[page]?.[side]
       if (!destination) return
       if (page === 'chart' && event.target.closest('#timeframe, .drawing-layer, input, textarea, select')) return
-      if (page === 'analysis' && event.target.closest('.chat-composer, .analysis-height-grip')) return
+      if (page === 'analysis' && event.target.closest('.chat-composer, .analysis-height-grip, .analysis-chart-swipe')) return
       origin = { x, y, page, destination, direction: side === 'left' ? 1 : -1 }
       // Reserve single touches on the canvas edge before the plot starts a pan or a candle hold.
       if (page === 'chart' && event.target.closest('.chart')) event.stopPropagation()
