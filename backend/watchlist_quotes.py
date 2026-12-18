@@ -41,17 +41,23 @@ def yahoo_bars(symbols, interval):
     result = {}
     if frame is None or frame.empty:
         return result
+    available_symbols = set(frame.columns.get_level_values(0))
     for symbol in symbols:
-        if symbol not in frame.columns.get_level_values(0):
+        if symbol not in available_symbols:
             continue
-        rows = frame[symbol][['Open', 'Close', 'Volume']].dropna(subset=['Open', 'Close'], how='all')
+        fields = ['Open', 'Close', 'Volume']
+        if interval == '5m' and 'Low' in frame[symbol]:
+            fields.append('Low')
+        rows = frame[symbol][fields].dropna(subset=['Open', 'Close'], how='all')
         bars = []
-        for stamp, opening, close, volume in rows.itertuples(index=True, name=None):
+        for stamp, opening, close, volume, *low in rows.itertuples(index=True, name=None):
             timing = (dict(date=stamp.date().isoformat()) if interval == '1d'
                       else dict(timestamp=stamp.to_pydatetime().astimezone(UTC).isoformat()))
             # yfinance converts missing volume into zero. It cannot confirm a zero print.
             bars.append(dict(**timing, open=opening, close=close,
                              volume=volume if volume > 0 else None))
+            if low and 0 < low[0] <= min(opening, close) and math.isfinite(low[0]):
+                bars[-1]['low'] = low[0]
         result[symbol] = bars
     return result
 
@@ -80,13 +86,17 @@ def pct(price, baseline):
 
 
 def window_volume(bars, session, elapsed):
-    if session.opened + elapsed > session.closed:
+    if not bars or session.opened + elapsed > session.closed:
         return None
-    values = [number(bars.get(session.opened + BAR * i, {}).get('volume'), 0)
-              for i in range(elapsed // BAR)]
-    if values and all(v is not None for v in values):
-        return sum(values)
-    return None
+    values = []
+    stamp = session.opened
+    for _ in range(elapsed // BAR):
+        value = number(bars.get(stamp, {}).get('volume'), 0)
+        if value is None:
+            return None
+        values.append(value)
+        stamp += BAR
+    return sum(values) if values else None
 
 
 def comparison_sessions(sessions, elapsed):

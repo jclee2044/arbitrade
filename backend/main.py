@@ -8,7 +8,7 @@ import sqlite3
 from pathlib import Path
 from contextlib import asynccontextmanager, suppress
 from datetime import UTC, datetime
-from functools import lru_cache
+from functools import lru_cache, partial
 from hashlib import sha256
 from typing import Annotated, Any, Literal
 
@@ -33,7 +33,7 @@ from backend.market_analysis_models import MarketAnalysisModels
 from backend.decision_research import DecisionResearch, router as decision_research_router
 from backend.dictation import router as dictation_router
 from backend.history import history_response
-from backend.indicators import with_averages, validate_windows, DEFAULT_SHORT, DEFAULT_LONG, indicator_types, configured_indicators
+from backend.indicators import indicator_batch, with_averages, validate_windows, DEFAULT_SHORT, DEFAULT_LONG, indicator_types, configured_indicators
 from backend.indicator_store import IndicatorStore, DEFAULT_CONFIG_DATABASE
 
 from backend.replay import Replay, selections
@@ -178,6 +178,7 @@ def instrument_name(symbol: str) -> dict[str, str | None]:
 
 
 @app.get("/api/history")
+@indicator_batch()
 def history(
     symbol: str = 'AAPL',
     timeframe: Frame = '1m',
@@ -264,6 +265,7 @@ async def live(websocket: WebSocket, paged: bool = False, oldest: str | None = N
         finally:
             changed.set()
 
+    @indicator_batch()
     def live_snapshot(settings, source):
         snapshot = source(timeframe)
         averages = snapshot.get('moving_averages') or {}
@@ -271,7 +273,7 @@ async def live(websocket: WebSocket, paged: bool = False, oldest: str | None = N
             snapshot = with_averages(snapshot, short_window, long_window)
         history = getattr(feed, 'history', None)
         return named_indicators(snapshot, symbol, timeframe, source if matrix else None, settings=settings,
-                                daily_average=history.daily_average if history else None)
+                                daily_averages=history.daily_averages if history else None)
 
     matrix = matrix or mobile_presets
     key = (symbol, timeframe, matrix, short_window, long_window, mobile_presets)
@@ -392,11 +394,10 @@ async def replay(websocket: WebSocket, symbol: str, start: str, end: str,
                          short_window=short_window, long_window=long_window)
         account_id = websocket.app.state.paper.create_account('replay', now=session.start)
         websocket.app.state.paper_replays[account_id] = session
-        initial = named_indicators(session.snapshot(), symbol, timeframe, session.snapshot if matrix or mobile_presets else None, mobile=mobile_presets)
-        initial['paper_account_id'] = account_id
-        await websocket.send_json(initial)
-        while True:
-            command = await websocket.receive_json()
+
+        @indicator_batch()
+        def replay_frame(command):
+            nonlocal mobile_presets
             if command == {'action': 'next'}:
                 before = session.position
                 snapshot = session.step()
@@ -419,7 +420,12 @@ async def replay(websocket: WebSocket, symbol: str, start: str, end: str,
                 raise ValueError('Expected next or refresh replay action')
             snapshot = named_indicators(snapshot, symbol, timeframe, session.snapshot if matrix or mobile_presets else None, mobile=mobile_presets)
             snapshot['paper_account_id'] = account_id
-            await websocket.send_json(snapshot)
+            return snapshot
+
+        await websocket.send_json(replay_frame({'action': 'refresh'}))
+        while True:
+            command = await websocket.receive_json()
+            await websocket.send_json(replay_frame(command))
     except WebSocketDisconnect:
         pass
     except (ValueError, RuntimeError, OSError) as error:
@@ -440,13 +446,15 @@ class IndicatorCreate(BaseModel):
     settings: dict
 
 
-def named_indicators(snapshot, symbol, timeframe, source_snapshot=None, *, settings=None, mobile=False, daily_average=None):
+@indicator_batch()
+def named_indicators(snapshot, symbol, timeframe, source_snapshot=None, *, settings=None, mobile=False,
+                     daily_average=None, daily_averages=None):
     configured, presets = settings if settings is not None else app.state.indicator_store.snapshot_settings(
         symbol, timeframe, bool(source_snapshot), mobile=mobile)
     if source_snapshot:
         for frame in dict.fromkeys(item['timeframe'] for item in presets):
             items = [item for item in presets if item['timeframe'] == frame]
-            if frame == '1d' and symbol == 'AAPL' and daily_average is None:
+            if frame == '1d' and symbol == 'AAPL' and daily_averages is None and daily_average is None:
                 daily = [i for i in items if i['settings']['window'] == 200]
                 for item in daily:
                     item.update(rows=daily_history().overlay(item['type'] + '200', snapshot),
@@ -455,9 +463,15 @@ def named_indicators(snapshot, symbol, timeframe, source_snapshot=None, *, setti
                 if not items:
                     continue
             source = snapshot if frame == timeframe else source_snapshot(frame)
+            daily = None
+            if frame == '1d':
+                if daily_averages:
+                    daily = daily_averages(source)
+                elif daily_average:
+                    daily = partial(daily_average, source)
             for item in items:
-                if daily_average and frame == '1d':
-                    rows = daily_average(source, item['type'], item['settings'])
+                if daily:
+                    rows = daily(item['type'], item['settings'])
                 else:
                     rows = configured_indicators(source, [item])[0]['rows']
                 if frame != timeframe:

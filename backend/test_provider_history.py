@@ -111,6 +111,22 @@ class HistoryTests(unittest.TestCase):
         self.assertEqual(points[199]['value'], 100.5)
         self.assertIsNone(points[-1]['value'])
 
+    def test_daily_studies_prepare_once_per_completion_rule(self):
+        self.download.return_value = fixture_rows('2025-10-01')
+        daily = self.merge()
+        # Expose an ended, unconfirmed close that differs from the stored daily bar.
+        daily['coverage'][-2]['complete'] = False
+        original = daily['candles'][-2]['close']
+        daily['candles'][-2]['close'] = original + 1000
+        average = self.history.daily_averages(daily)
+        with patch('backend.provider_history.sorted', wraps=sorted, create=True) as sort:
+            self.assertEqual(average('sma', {'window': 1})[-2]['value'], original + 1000)
+            self.assertEqual(average('ema', {'window': 1})[-2]['value'], original + 1000)
+            self.assertEqual(sort.call_count, 1)
+            self.assertEqual(average('sma', {'window': 200})[-2]['value'], original - 99.5)
+            self.assertIsNone(average('sma', {'window': 200})[-1]['value'])
+            self.assertEqual(sort.call_count, 2)
+
     def test_ranges_weekly_ohlcv_dst_and_shared_cache(self):
         daily, weekly = self.merge(), self.merge('1w')
         self.assertEqual(daily['candles'][0]['timestamp'], '2026-08-12T13:30:00Z')

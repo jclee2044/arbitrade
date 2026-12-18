@@ -8,12 +8,13 @@ import math
 from pathlib import Path
 
 from backend.candles import utc_datetime, utc_label
-from backend.indicators import indicator_rows, moving_averages
+from backend.indicators import indicator_batch, indicator_rows, moving_averages
 
 HISTORY = Path(__file__).parent / 'data/research/aapl-daily-2026-11-16.json'
 DIGEST = '340ffdb8ed3685fd75f7192542b37b1bfd349a427e1de3917e60570d18396b99'
 
 
+@indicator_batch()
 def daily_studies(bars):
     coverage = [dict(timestamp=bar['timestamp'], ended=True) for bar in bars]
     cross = moving_averages(bars, coverage, 20, 50)['rows']

@@ -7,7 +7,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from backend.indicators import (INDICATOR_TYPES, IndicatorType, indicator_rows,
+from backend.indicators import (INDICATOR_TYPES, IndicatorType, indicator_batch, indicator_rows,
                                 moving_averages, configured_indicators, validate_settings)
 from backend.indicator_store import IndicatorStore
 
@@ -20,6 +20,30 @@ def reference():
 
 
 class IndicatorInstanceTests(unittest.TestCase):
+    def test_batch_shares_ordering_and_rechecks_coverage_on_next_snapshot(self):
+        candles, coverage = reference()
+        candles.reverse()
+        # Duplicate timestamps keep input order. The last status at a timestamp wins.
+        candles.append(dict(candles[1], close=31))
+        coverage = [coverage[0], coverage[1], dict(coverage[1], ended=False)]
+        instances = [dict(type=kind, settings={'window': 1}) for kind in ('sma', 'ema', 'price_range')]
+        def studies(statuses):
+            return configured_indicators(dict(candles=candles, coverage=statuses), instances)
+
+        with patch('backend.indicators.sorted', wraps=sorted, create=True) as sort:
+            with indicator_batch():
+                pair = moving_averages(candles, coverage, 1, 2)
+                self.assertEqual([r['short'] for r in pair['rows']], [12, None, None, None])
+                self.assertEqual([r['value'] for r in studies(coverage)[0]['rows']], [12, None, None, None])
+                self.assertEqual(sort.call_count, 1)
+                alternate = [dict(row, ended=True) for row in coverage]
+                self.assertEqual([r['value'] for r in studies(alternate)[1]['rows']], [12, 15, 31, None])
+                self.assertEqual(sort.call_count, 2)
+            coverage[-1]['ended'] = True
+            candles[-1]['close'] = 42
+            self.assertEqual([r['value'] for r in studies(coverage)[0]['rows']], [12, 15, 42, None])
+            self.assertEqual(sort.call_count, 3)
+
     def test_window_edit_persists_without_changing_other_instances(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / 'settings.sqlite3'
@@ -49,6 +73,20 @@ class IndicatorInstanceTests(unittest.TestCase):
         candles[0]['low'] = 8  # A revision affects window 3, not window 2 at the last candle.
         self.assertEqual(indicator_rows('price_range', candles, coverage, {'window': 2})[-1]['value'], 5)
         self.assertEqual(indicator_rows('price_range', candles, coverage, {'window': 3})[-1]['value'], 7)
+
+    def test_rolling_range_expires_highs_and_lows_independently(self):
+        candles = [dict(timestamp=str(i), high=high, low=low) for i, (high, low) in
+                   enumerate([(9.2, 1), (9.2, 2), (8, 2), (7, 3), (6, 4), (8.5, 5)])]
+        coverage = [dict(timestamp=c['timestamp'], ended=True) for c in candles]
+        for window in (1, 2, 3, 8):
+            expected = []
+            for end in range(1, len(candles) + 1):
+                period = candles[max(0, end-window):end]
+                high = max(Fraction(str(c['high'])) for c in period)
+                low = min(Fraction(str(c['low'])) for c in period)
+                expected.append(high-low if end >= window else None)
+            result = indicator_rows('price_range', candles[::-1], coverage, {'window': window}, exact=True)
+            self.assertEqual([row['value'] for row in result], expected)
 
     def test_ema_seeds_on_completed_closes_and_recomputes_after_a_revision(self):
         candles, coverage = reference()

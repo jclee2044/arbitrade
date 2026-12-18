@@ -12,7 +12,7 @@ import uuid
 
 from backend.candles import form_candles, utc_datetime
 from backend.decision_provider import OpenAIDecisions, ProviderFailure, parse_answer
-from backend.indicators import with_averages, validate_windows, configured_indicators
+from backend.indicators import indicator_batch, with_averages, validate_windows, configured_indicators
 from backend.timeframes import TIMEFRAMES, MinuteVersion, derive_timeframe, sessions_for_chart
 from backend.watchlist_symbols import valid_chart_symbol
 from backend.pnl import money
@@ -106,6 +106,7 @@ class DecisionService:
             raise ValueError('Snapshot evidence integrity check failed')
         return dict(snapshot=payload, sha256=row[1], **({'records': json.loads(row[2])} if evidence else {}))
 
+    @indicator_batch()
     def freeze(self, *, account_id='live', symbol='AAPL', interval='1m', candle_timestamp,
                short_window=20, long_window=50, chart_start=None, chart_end=None, instances=(), replay=None,
                account_as_of=None, automation=False):

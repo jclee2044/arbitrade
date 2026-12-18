@@ -130,15 +130,16 @@ class LiveFeed:
         def observed(frame):
             return history_response(self.symbol, frame, source='observations',
                                     calendar='NASDAQ', database=self.database, live_minutes=True,
-                                    extended_hours=supports_extended_hours(self.symbol))
+                                    extended_hours=supports_extended_hours(self.symbol), include_averages=False)
 
         state = self.feed_state() if quote_state is None else quote_state
         result = observed(timeframe)
         if self.history is not None:
             daily = observed('1d') if timeframe == '1w' else result
             source_time = state['source_time_utc']
-            result = with_averages(self.history.merge(result, daily, timeframe, as_of or datetime.now(UTC),
-                datetime.fromisoformat(source_time) if source_time else None, extended=True))
+            result = self.history.merge(result, daily, timeframe, as_of or datetime.now(UTC),
+                datetime.fromisoformat(source_time) if source_time else None, extended=True)
+        result = with_averages(result)
         return {**result, 'type': 'snapshot', 'interval': timeframe,
                 'source': result['source'] if self.history is not None else self.source,
                 'feed': dict(state, historical=result.get('historical'))}

@@ -1,9 +1,13 @@
 """Extensible completed-candle indicators and exact SMA crossover comparisons."""
 
 from collections import deque
+from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass
 from fractions import Fraction
 from functools import lru_cache
+from itertools import compress
+from operator import itemgetter
 from typing import Callable
 
 DEFAULT_SHORT = 20
@@ -48,13 +52,21 @@ def ema_values(completed, settings):
 def range_values(completed, settings):
     """Highest high minus lowest low in the last N completed candles."""
     size = settings['window']
-    queue, values = deque(), []
-    for candle in completed:
-        queue.append((Fraction(str(candle['high'])), Fraction(str(candle['low']))))
-        if len(queue) > size:
-            queue.popleft()
-        values.append(max(high for high, _ in queue) - min(low for _, low in queue)
-                      if len(queue) == size else None)
+    highs, lows, values = deque(), deque(), []
+    for index, candle in enumerate(completed):
+        high, low = exact_price(candle['high']), exact_price(candle['low'])
+        # Keep only candidates that can still be the extreme of a future window.
+        while highs and highs[-1][1] <= high:
+            highs.pop()
+        while lows and lows[-1][1] >= low:
+            lows.pop()
+        highs.append((index, high))
+        lows.append((index, low))
+        if highs[0][0] <= index - size:
+            highs.popleft()
+        if lows[0][0] <= index - size:
+            lows.popleft()
+        values.append(highs[0][1] - lows[0][1] if index + 1 >= size else None)
     return values
 
 
@@ -100,28 +112,63 @@ def validate_settings(kind, settings):
     return result
 
 
+class PreparedCandles:
+    """Chronological timestamps and completed inputs shared by pure study calculators."""
+
+    def __init__(self, candles, coverage):
+        ended = {row['timestamp']: row['ended'] for row in coverage}
+        ordered = sorted(candles, key=itemgetter('timestamp'))
+        self.timestamps = [c['timestamp'] for c in ordered]
+        self.ended = [ended.get(stamp, False) for stamp in self.timestamps]
+        self.completed = list(compress(ordered, self.ended))
+
+    def values(self, kind, settings):
+        calculated = INDICATOR_TYPES[kind].calculate(self.completed, settings)
+        if len(calculated) != len(self.completed):
+            raise ValueError('Indicator must return one value or gap per completed candle')
+        if len(self.completed) == len(self.timestamps):
+            return calculated
+        values = iter(calculated)
+        return [next(values) if ended else None for ended in self.ended]
+
+    def rows(self, kind, settings, *, exact=False):
+        return [dict(timestamp=stamp, value=value if exact or value is None else float(value))
+                for stamp, value in zip(self.timestamps, self.values(kind, settings))]
+
+
+# A live/replay build can pass the same arrays through several snapshot dictionaries.
+# Keep references only during the synchronous build, never across revisions or requests.
+_active_inputs = ContextVar('indicator_inputs', default=None)
+
+
+@contextmanager
+def indicator_batch():
+    if _active_inputs.get() is not None:
+        yield
+    else:
+        with _active_inputs.set([]):
+            yield
+
+
+def prepare_candles(candles, coverage):
+    inputs = _active_inputs.get()
+    if inputs is None:
+        return PreparedCandles(candles, coverage)
+    for bars, statuses, prepared in inputs:
+        if bars is candles and statuses is coverage:
+            return prepared
+    prepared = PreparedCandles(candles, coverage)
+    inputs.append((candles, coverage, prepared))
+    return prepared
+
+
 def indicator_rows(kind, candles, coverage, settings, *, exact=False):
-    """Validate settings; calculate on ended candles; align gaps to every time.
-
-    Calculators receive ordered completed candles and their own settings copy.
-    They return one number/None per input. Fractions stay exact for comparisons.
-    """
     settings = validate_settings(kind, settings)
-    ended = {row['timestamp']: row['ended'] for row in coverage}
-    ordered = sorted(candles, key=lambda item: item['timestamp'])
-    completed = [c for c in ordered if ended.get(c['timestamp'], False)]
-    calculated = INDICATOR_TYPES[kind].calculate(completed, settings)
-    if len(calculated) != len(completed):
-        raise ValueError('Indicator must return one value or gap per completed candle')
-    values = iter(calculated)
-    rows = []
-    for candle in ordered:
-        value = next(values) if ended.get(candle['timestamp'], False) else None
-        rows.append(dict(timestamp=candle['timestamp'],
-                         value=value if exact or value is None else float(value)))
-    return rows
+    prepared = prepare_candles(candles, coverage)
+    return prepared.rows(kind, settings, exact=exact)
 
 
+@indicator_batch()
 def configured_indicators(snapshot, instances):
     return [dict(instance, units=INDICATOR_TYPES[instance['type']].units,
                  pane=INDICATOR_TYPES[instance['type']].pane,
@@ -137,12 +184,12 @@ def validate_windows(short_window, long_window):
 
 def moving_averages(candles, coverage, short_window=DEFAULT_SHORT, long_window=DEFAULT_LONG):
     validate_windows(short_window, long_window)
-    short_rows = indicator_rows('sma', candles, coverage, {'window': short_window}, exact=True)
-    long_rows = indicator_rows('sma', candles, coverage, {'window': long_window}, exact=True)
+    prepared = prepare_candles(candles, coverage)
+    short_values = prepared.values('sma', {'window': short_window})
+    long_values = prepared.values('sma', {'window': long_window})
     side, rows = 0, []
-    for short_row, long_row in zip(short_rows, long_rows):
-        short, long = short_row['value'], long_row['value']
-        row = dict(timestamp=short_row['timestamp'], short=float(short) if short is not None else None,
+    for stamp, short, long in zip(prepared.timestamps, short_values, long_values):
+        row = dict(timestamp=stamp, short=float(short) if short is not None else None,
                    long=float(long) if long is not None else None, signal=None)
         if short is not None and long is not None:
             current = (short > long) - (short < long)

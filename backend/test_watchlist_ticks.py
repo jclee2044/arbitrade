@@ -12,7 +12,7 @@ class WatchlistTickTests(unittest.TestCase):
         opened = datetime(2026, 11, 16, 14, 30, tzinfo=UTC)
         self.session = Session('2026-11-16', opened, opened + timedelta(hours=6, minutes=30), ())
         self.now = opened + timedelta(hours=1)
-        # The first recorded regular-session AAPL receipt in the project's
+        # The first recorded regular-session AAPL receipt in the repository’s
         # Nov 16 volume capture uses protobuf strings for both int64 fields.
         self.message = dict(id='AAPL', time='1794842159000', price=353.9878,
                             day_volume='8439333', change=-2.282196, change_percent=-0.6405805,

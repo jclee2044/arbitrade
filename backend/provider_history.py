@@ -2,6 +2,7 @@
 from bisect import bisect_left
 from calendar import monthrange
 from datetime import UTC, date, datetime, timedelta
+from functools import lru_cache
 import json
 import math
 from pathlib import Path
@@ -368,30 +369,41 @@ class ProviderHistory:
             bars[candle['timestamp']] = candle, status
         return fetched
 
-    def daily_average(self, snapshot, kind, settings):
+    def daily_averages(self, snapshot):
+        """Bind daily studies to one provider revision and one chart cutoff."""
         candles = snapshot['candles']
-        if not candles:
-            return []
         with self.state_lock:
             history, fetched = self.rows, self.fetched_at
-        # Preserve the confirmed-close convention of the default 200-day SMA.
-        coverage_key = 'complete' if kind == 'sma' and settings['window'] == 200 else 'ended'
-        closes = {}
-        if fetched:
-            cutoff = min(fetched, datetime.fromisoformat(snapshot['as_of'])).astimezone(MARKET_ZONE)
-            cutoff_day = cutoff.date().isoformat()
-            first_day = candles[0]['timestamp'][:10]
-            closes = {row['date']: row for row in history if row['date'] < cutoff_day
-                      and (coverage_key == 'complete' or row['date'] < first_day)}
-        for candle, status in zip(candles, snapshot['coverage']):
-            day = candle['timestamp'][:10]
-            if status[coverage_key]:
-                closes[day] = candle
-        days = sorted(closes)
-        averages = INDICATOR_TYPES[kind].calculate([closes[day] for day in days], settings)
-        by_day = {day: float(value) for day, value in zip(days, averages) if value is not None}
-        return [dict(timestamp=c['timestamp'], value=by_day.get(c['timestamp'][:10]))
-                for c in candles]
+
+        @lru_cache(maxsize=2)
+        def prepare(coverage_key):
+            closes = {}
+            if fetched:
+                cutoff = min(fetched, datetime.fromisoformat(snapshot['as_of'])).astimezone(MARKET_ZONE)
+                cutoff_day = cutoff.date().isoformat()
+                first_day = candles[0]['timestamp'][:10]
+                closes = {row['date']: row for row in history if row['date'] < cutoff_day
+                          and (coverage_key == 'complete' or row['date'] < first_day)}
+            for candle, status in zip(candles, snapshot['coverage']):
+                if status[coverage_key]:
+                    closes[candle['timestamp'][:10]] = candle
+            days = sorted(closes)
+            return days, [closes[day] for day in days]
+
+        def average(kind, settings):
+            if not candles:
+                return []
+            # The 200-day SMA requires confirmed closes. Other studies use ended bars.
+            key = 'complete' if kind == 'sma' and settings['window'] == 200 else 'ended'
+            days, bars = prepare(key)
+            values = INDICATOR_TYPES[kind].calculate(bars, settings)
+            by_day = {day: float(value) for day, value in zip(days, values) if value is not None}
+            return [dict(timestamp=c['timestamp'], value=by_day.get(c['timestamp'][:10])) for c in candles]
+
+        return average
+
+    def daily_average(self, snapshot, kind, settings):
+        return self.daily_averages(snapshot)(kind, settings)
 
     def merge(self, observed, daily, timeframe, now, latest_source=None, *, extended=False):
         if TIMEFRAMES[timeframe]:

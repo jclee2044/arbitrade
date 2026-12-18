@@ -144,7 +144,8 @@ def load_history(path: Path | None = None) -> list[dict[str, str | float | int]]
 def history_response(symbol='AAPL', timeframe='1m', *, as_of=None, source='sample',
                      calendar=None, database=DEFAULT_DATABASE, sessions=None,
                      short_window=DEFAULT_SHORT, long_window=DEFAULT_LONG, receipt_limit=None,
-                     quote_filter=None, live_minutes=False, source_minute_from=None, extended_hours=False):
+                     quote_filter=None, live_minutes=False, source_minute_from=None, extended_hours=False,
+                     include_averages=True):
     now = utc_datetime(as_of) if as_of is not None else datetime.now(UTC)
     symbol = symbol.strip().upper()
     if not symbol:
@@ -182,4 +183,4 @@ def history_response(symbol='AAPL', timeframe='1m', *, as_of=None, source='sampl
             status.update(volume_provenance='yahoo_quote_counter',
                           volume_scope='Observed cumulative-volume change; not Yahoo reported bar volume')
     result.update(symbol=symbol, source=source, unbucketed_observation_ids=unbucketed)
-    return with_averages(result, short_window, long_window)
+    return with_averages(result, short_window, long_window) if include_averages else result
