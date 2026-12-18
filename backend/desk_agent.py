@@ -1,9 +1,10 @@
-"""Read-only access to Arbitrade research and the classroom Decision API."""
+"""Read-only access to Arbitrade research and the image-only Decision API."""
 import asyncio
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime, timedelta
 import json
 import os
+import re
 import sqlite3
 from typing import Annotated, Literal
 from uuid import UUID
@@ -13,6 +14,7 @@ from pydantic import BaseModel, ConfigDict, StringConstraints, model_validator
 from backend import chart_assessment_skill, check_earnings_skill, contextualize_skill
 from backend.desk_activity import runner_hooks
 from backend.desk_orchestrator import Specialist, run_orchestrator
+from backend.openai_usage import async_client
 from backend.openai_billing import API_LIMIT_REACHED, is_billing_error
 from backend.chat_reply_style import CHAT_REPLY_STYLE, ORCHESTRATOR_REPLY_STYLE
 from backend.chart_freshness import CLOSED_CHART_GUIDANCE
@@ -20,6 +22,9 @@ from backend.classroom_decisions import ChartCapture, ClassroomDecisions, assess
 from backend.chart_commands import BarCount, ChartRequest, EndDate, Frame, StartDate, Study
 from backend.chart_inspection import INSPECT_GUIDANCE, inspect_chart as read_chart, model_output, visible_cutoff
 from backend.chart_decisions import decode_png
+from backend import weekly_comparisons as weekly
+from backend.investor_context import GUIDANCE as INVESTOR_GUIDANCE, DIRECTION, chart_evidence, assessment_text, direct_action
+from backend.provider_history import MARKET_ZONE
 from backend.decision_provider import ProviderFailure, STRATEGY_RULES
 from backend.daily_strategy import Mode, RULES, StrategySelection, capture_facts
 from backend.stock_research_agent import StockResearchContext, build_stock_research_agent
@@ -83,6 +88,7 @@ class DeskAgentContext:
     inspection_cutoff: datetime | None = None
     chart_calls: int = 0
     assess_chart_prompt: str | None = None
+    investor_context: dict | None = None
 
     def record(self, name, result):
         self.tool_results.append(dict(name=name, result=result))
@@ -103,11 +109,66 @@ class DeskAgentContext:
             return dict(status='missing_capture', error_code='chart_capture_required')
         try:
             return await self.decisions.decide(
-                self.capture, conversation_id=self.conversation_id, data_mode=self.data_mode, strategy=self.strategy)
+                self.capture, conversation_id=self.conversation_id, data_mode=self.data_mode, strategy=self.strategy,
+                **({'investor_context': self.investor_context} if self.investor_context else {}))
         except ProviderFailure as error:
             return dict(status=error.status, error_code=error.code)
         except sqlite3.Error:
             return dict(status='storage_error', error_code='decision_storage_failed')
+
+
+def weekly_comparison_tool(request, *, assess):
+    from agents import RunContextWrapper, function_tool
+
+    @function_tool
+    async def compare_weekly_levels(ctx: RunContextWrapper[DeskAgentContext], ticker: str | None, kind: weekly.Kind,
+                                    first_date: date, second_date: date, through_date: date | None) -> dict:
+        """Bind the user's named weeks to an ordinary impulse origin test or an original-pivot retest.
+        For a wave, first_date is the wave-one origin, second_date its endpoint. through_date is the
+        requested pullback cutoff or null for the chart cutoff. For a retest, first_date is the original
+        breakout or breakdown week and second_date is the retest week. Ignore lookup-window start dates
+        when choosing the anchors. Use the ticker explicitly requested, otherwise pass null for the selected ticker.
+        """
+        c = ctx.context
+        capture = c.capture
+        selected = c.inspection_ticker or capture.ticker
+        ticker = ticker.upper() if ticker else selected
+        cutoff = c.inspection_cutoff or visible_cutoff(capture.captured_at, capture.candle_timestamp, capture.interval)
+        limit = cutoff.astimezone(MARKET_ZONE).date()
+        end = through_date or (limit if kind.endswith('wave') else second_date)
+        anchors = [first_date, second_date] + ([through_date] if through_date and through_date != limit else [])
+        if assess and c.assessment is None:
+            c.assessment = asyncio.create_task(c.assess_chart())
+            c.record('assess_visible_chart', await c.assessment)
+        if (not valid_chart_symbol(ticker) or ticker != selected and
+                (assess or c.inspection_ticker or not re.search(r'(?<!\w)' + re.escape(ticker) + r'(?!\w)', request.question, re.I))):
+            comparison = weekly.unavailable('The ticker does not match the requested chart.')
+        elif any(day > limit or not weekly.mentions(day, request.question, limit) for day in anchors):
+            comparison = weekly.unavailable('The requested weeks could not be bound to the dated question and chart cutoff.')
+        elif not first_date < second_date <= end or (end-first_date).days > 7*150:
+            comparison = weekly.unavailable('The dated comparison needs ordered anchors within the chart history window.')
+        else:
+            end = await asyncio.to_thread(weekly.completed_through, end, cutoff)
+            visible = capture is not None and capture.interval == '1w' and capture.ticker == ticker
+            rows = weekly.capture_rows(capture) if visible else []
+            comparison = weekly.compare_weeks(kind, first_date, second_date, end, rows)
+            source = 'visible weekly capture'
+            if (comparison['status'] != 'ok' and weekly.week(first_date) < weekly.week(second_date) <= weekly.week(end)
+                    and not assess and c.data_mode == 'live' and c.research and c.chart_calls < 4):
+                start = weekly.week(first_date) - (timedelta(0) if kind.endswith('wave') else timedelta(weeks=12))
+                query = ChartRequest(ticker=ticker, timeframe='1w', focus='Measure the named weekly anchors',
+                                     indicators=[], start_date=start, end_date=end)
+                c.chart_calls += 1
+                result = await read_chart(query, research=c.research, cutoff=cutoff)
+                c.record('inspect_chart', {k:v for k,v in result.items() if k != 'image_url'})
+                source = 'completed historical weeks'
+                rows = [dict(r, volume_source=result['source']) for r in result.get('bars', [])]
+                comparison = weekly.compare_weeks(kind, first_date, second_date, end, rows)
+            comparison['source'] = source
+        return c.record('compare_weekly_levels', dict(comparison, ticker=ticker, kind=kind,
+                        first_date=first_date.isoformat(), second_date=second_date.isoformat(),
+                        through=end.isoformat()))
+    return compare_weekly_levels
 
 
 def build_desk_agent(model=None, *, strategy=False):
@@ -299,6 +360,7 @@ async def run_desk_agent(request: DeskAgentRequest, decisions: ClassroomDecision
 
     try:
         from agents import ModelSettings, RunConfig, Runner
+        from agents.models.multi_provider import MultiProvider
         from agents.exceptions import AgentsException
         from openai import OpenAIError
     except ImportError:
@@ -315,6 +377,24 @@ async def run_desk_agent(request: DeskAgentRequest, decisions: ClassroomDecision
         except sqlite3.Error:
             return dict(status='unavailable', error_code='paper_record_unavailable', answer=None, tool_results=[])
 
+    direct = (request.agent == 'desk' and not request.strategy and not request.decision_id
+              and request.data_mode == 'live' and request.capture
+              and direct_action(request.question, request.capture.ticker))
+    if direct:
+        chart = request.capture
+        try:
+            await asyncio.to_thread(decode_png, chart.image)
+        except ProviderFailure as error:
+            return dict(status=error.status, error_code=error.code, answer=None, tool_results=[])
+        measured = await chart_evidence(research_service, decisions.path, chart)
+        if measured:
+            text = assessment_text(chart.ticker, measured)
+            if request.conversation_id:
+                scope = json.dumps([str(request.conversation_id), assessment_scope('live', None),
+                                    chart.ticker, chart.interval, None])
+                stamp = chart.candle_timestamp.astimezone(UTC).isoformat(timespec='microseconds')
+                await asyncio.to_thread(decisions.save_chat_turn, scope, stamp, request.question, text, live_chat=True)
+            return dict(status='ok', error_code=None, answer=text, tool_results=[], previous_assessment=None)
     if not os.environ.get('OPENAI_API_KEY'):
         return dict(status='unavailable', error_code='backend_key_not_configured', answer=None, tool_results=[])
 
@@ -368,6 +448,14 @@ async def run_desk_agent(request: DeskAgentRequest, decisions: ClassroomDecision
             except ProviderFailure as error:
                 return dict(status=error.status, error_code=error.code, answer=None, tool_results=[])
             metadata = await asyncio.to_thread(chart_context, request.capture, data_mode=request.data_mode)
+            if (request.data_mode == 'live' and not direct and isinstance(context, DeskAgentContext)
+                    and (assess_chart_command or DIRECTION.search(request.question))
+                    and not re.search(r'\b(?:chart only|stock.only|only (?:the |this )?(?:visible |historical )?(?:chart|image|screenshot))\b',
+                                      request.question, re.I)):
+                context.investor_context = await chart_evidence(research_service, decisions.path, request.capture)
+                if context.investor_context:
+                    messages.append(dict(role='developer', content=INVESTOR_GUIDANCE))
+                    metadata['investor'] = context.investor_context['investor']
             messages.append(dict(role='user', content=[
                 dict(type='input_text', text='Visible chart at the start of this turn. ' + json.dumps(
                     metadata, separators=(',', ':'))),
@@ -379,12 +467,47 @@ async def run_desk_agent(request: DeskAgentRequest, decisions: ClassroomDecision
         settings = ModelSettings(tool_choice='assess_visible_chart') if assess_chart_command else None
         if inspection_ticker:
             settings = ModelSettings(tool_choice='inspect_chart')
-        result = await asyncio.wait_for(
-            Runner.run(agent, messages, context=context, max_turns=5, hooks=runner_hooks(activity_calls),
-                       run_config=RunConfig(tracing_disabled=True, model_settings=settings)),
-            timeout=100,
-        )
+        compare_weeks = (isinstance(context, DeskAgentContext) and not request.strategy and not request.decision_id
+                         and (inspection_ticker or request.capture) and weekly.comparison_topic(
+                             request.question, request.capture is not None and request.capture.interval == '1w'))
+        if compare_weeks:
+            selected = inspection_ticker or request.capture.ticker
+            bound = inspection_cutoff or visible_cutoff(request.capture.captured_at, request.capture.candle_timestamp,
+                                                       request.capture.interval)
+            messages.insert(-1, dict(role='developer', content=(
+                f'Selected weekly ticker {selected}. Chart cutoff {bound.astimezone(MARKET_ZONE).date()}. '
+                'Bind origin, endpoint or retest weeks exactly as named. For a cutoff not explicitly dated, '
+                'pass null for through_date. Without an explicit ticker pass null.')))
+            agent.tools = [*agent.tools, weekly_comparison_tool(request, assess=assess_chart_command)]
+            settings = ModelSettings(tool_choice='compare_weekly_levels')
+            if not weekly.OTHER_ANALYSIS.search(request.question):
+                agent.tool_use_behavior = {'stop_at_tool_names': ['compare_weekly_levels']}
+        stage = 'paper_reviewer' if paper_record is not None else 'company_reporter' if research else 'chart_evaluator'
+        async with async_client('desk', stage) as client:
+            result = await asyncio.wait_for(
+                Runner.run(agent, messages, context=context, max_turns=5, hooks=runner_hooks(activity_calls),
+                           run_config=RunConfig(tracing_disabled=True, model_settings=settings,
+                                                model_provider=MultiProvider(openai_client=client))),
+                timeout=100,
+            )
         status, error_code, answer = 'ok', None, result.final_output
+        if compare_weeks:
+            checked = next((t['result'] for t in context.tool_results if t['name'] == 'compare_weekly_levels'), None)
+            if checked and 'text' in checked and not weekly.OTHER_ANALYSIS.search(request.question):
+                answer = checked['text']
+                if assess_chart_command and context.assessment:
+                    answer = weekly.assessment_text(await context.assessment, request.capture) + '\n\n' + answer
+        elif isinstance(context, DeskAgentContext) and not request.strategy and not assess_chart_command:
+            volume_answer = weekly.missing_volume_answer(request.question, context.tool_results)
+            if volume_answer:
+                answer = volume_answer
+        if isinstance(context, DeskAgentContext) and context.investor_context and not compare_weeks:
+            decision = await context.assessment if context.assessment else None
+            if decision or DIRECTION.search(request.question):
+                reading = assessment_text(request.capture.ticker, context.investor_context, decision)
+                # Single-purpose requests can be answered entirely from the verified record.
+                plain = request.question.lower() == '/assess-chart'
+                answer = reading if plain else reading + '\n\n' + answer
         if any(tool['result'].get('error_code') == API_LIMIT_REACHED for tool in context.tool_results):
             error_code = API_LIMIT_REACHED
         if scope and isinstance(answer, str):

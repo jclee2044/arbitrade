@@ -15,7 +15,7 @@ from scripts.chart_smoke import paper_records
 from scripts.smoke_test import ROOT, stop, wait_ready
 
 
-def verify(output, live, conversation, strategy=False, research=False, *, orchestrator=False, frontend=None, api_root=ROOT):
+def verify(output, live, conversation, strategy=False, research=False, *, orchestrator=False, weekly=False, frontend=None, api_root=ROOT):
     if strategy:
         from scripts.backtest_smoke import run
         return run(output, frontend, api_root)
@@ -48,7 +48,7 @@ def verify(output, live, conversation, strategy=False, research=False, *, orches
                        if frontend else ['npm', '--prefix', 'frontend', 'run', 'dev'])
             web = launch(command)
             wait_ready(web, f'http://127.0.0.1:{ui_port}/api/health')
-            driver = ('scripts/orchestrator_smoke.mjs' if orchestrator else 'scripts/stock_research_smoke.mjs' if research else
+            driver = ('scripts/weekly_assessment_smoke.mjs' if weekly else 'scripts/orchestrator_smoke.mjs' if orchestrator else 'scripts/stock_research_smoke.mjs' if research else
                       'scripts/desk_chat_smoke.mjs')
             subprocess.run(['node', driver, str(output), 'live' if live else 'controlled',
                             'conversation' if conversation else 'single'],
@@ -121,10 +121,11 @@ if __name__ == '__main__':
     parser.add_argument('--strategy', action='store_true', help='Verify frozen strategy evidence with controlled providers')
     parser.add_argument('--orchestrator', action='store_true', help='Verify AI routing, follow-ups, sources and voice')
     parser.add_argument('--research', action='store_true', help='Verify Company Reporter with controlled providers')
+    parser.add_argument('--weekly', action='store_true', help='Verify visible weekly readings, missing volume and older daily captures')
     parser.add_argument('--frontend', type=Path, help='Use a prebuilt dashboard')
     parser.add_argument('--api-root', type=Path, default=ROOT, help='Run the API from this checkout or release stage')
     args = parser.parse_args()
-    if sum((args.strategy, args.research, args.orchestrator)) > 1 or ((args.strategy or args.research or args.orchestrator) and (args.live or args.conversation)):
+    if sum((args.strategy, args.research, args.orchestrator, args.weekly)) > 1 or ((args.strategy or args.research or args.orchestrator or args.weekly) and (args.live or args.conversation)):
         parser.error('Select one offline specialist scenario at a time')
     verify(args.output.resolve(), args.live, args.conversation, args.strategy, args.research,
-           orchestrator=args.orchestrator, frontend=args.frontend.resolve() if args.frontend else None, api_root=args.api_root.resolve())
+           orchestrator=args.orchestrator, weekly=args.weekly, frontend=args.frontend.resolve() if args.frontend else None, api_root=args.api_root.resolve())

@@ -144,7 +144,8 @@ try {
     })
     await panel.getByRole('button', { name: 'Start voice' }).click()
     try {
-      await panel.getByText('Voice connected', { exact: true }).waitFor()
+      await panel.getByText(width < 700 ? 'Connected' : 'Voice connected', { exact: true }).waitFor()
+      if (width < 700) await panel.getByRole('button', { name: /^Transcript/ }).click()
     } catch (error) {
       console.error('Controlled voice startup', await page.evaluate(() => ({
         status: document.querySelector('#voice-status')?.textContent,
@@ -178,7 +179,7 @@ try {
       return outputs[0]
     }
     await voiceLookup('earnings', '/check-earnings MSFT', ['Company Reporter'])
-    const voiceActivity = panel.locator('.voice-panel .desk-activity')
+    const voiceActivity = panel.locator('.voice-panel .desk-activity').filter({ hasText: 'Voice called' })
     await voiceActivity.locator('summary').click()
     assert.deepEqual(await voiceActivity.locator('code').allTextContents(), ['ask_desk', 'get_reported_earnings'])
     assert.equal(await panel.locator('.voice-context').getByText('Orchestrator').count(), 0)

@@ -20,6 +20,13 @@ from backend.decision_provider import ProviderFailure
 from backend.trading_guidance import TRADING_GUIDANCE
 
 
+def http_reply(payload):
+    response = io.BytesIO(json.dumps(payload).encode())
+    response.status = 200
+    response.headers = {}
+    return response
+
+
 class VoiceTests(unittest.IsolatedAsyncioTestCase):
     setUp=fixture.AutomationTests.setUp
     quote=fixture.AutomationTests.quote
@@ -64,7 +71,7 @@ class VoiceTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn(TRADING_GUIDANCE, config['instructions'])
         self.assertEqual(json.loads(config['input'][0]['content'][0]['text'].split('\n',1)[1])['decision_id'],d['id'])
         reply={'session':{'id':'live_keep_opaque'},'transport':{'type':'webrtc','sdp':'v=0\r\nanswer'},'unexpected':'must_not_return'}
-        with patch.dict(os.environ,{'OPENAI_API_KEY':'unit-placeholder-only'}),patch('backend.voice.urlopen',return_value=io.BytesIO(json.dumps(reply).encode())) as post:
+        with patch.dict(os.environ,{'OPENAI_API_KEY':'unit-placeholder-only'}),patch('backend.voice.urlopen',return_value=http_reply(reply)) as post:
             result=LiveVoice().create('v=0\r\nm=audio 9 RTP/AVP 0',r)
         self.assertEqual(result['session']['id'],'live_keep_opaque');self.assertNotIn('unexpected',result)
         body=json.loads(post.call_args.args[0].data);self.assertEqual(body['session'],config);self.assertEqual(body['transport']['type'],'webrtc')
@@ -113,7 +120,7 @@ class VoiceTests(unittest.IsolatedAsyncioTestCase):
             with patch.dict(os.environ,{'OPENAI_API_KEY':'unit-placeholder-only'}),patch('backend.voice.urlopen',side_effect=failure):
                 with self.assertRaises(ProviderFailure) as e:LiveVoice().create('v=0',{})
                 self.assertEqual(str(e.exception),code)
-        with patch.dict(os.environ,{'OPENAI_API_KEY':'unit-placeholder-only'}),patch('backend.voice.urlopen',return_value=io.BytesIO(b'{}')):
+        with patch.dict(os.environ,{'OPENAI_API_KEY':'unit-placeholder-only'}),patch('backend.voice.urlopen',return_value=http_reply({})):
             with self.assertRaises(ProviderFailure) as e:LiveVoice().create('v=0',{})
             self.assertEqual(e.exception.status,'malformed_answer')
         self.assertEqual(before,self.stored())

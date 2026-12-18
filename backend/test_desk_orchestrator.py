@@ -38,7 +38,7 @@ class DeskOrchestratorTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_transient_planner_failure_retries_before_saving_one_followup(self):
         import httpx2
-        from openai import AsyncOpenAI
+        from backend.openai_usage import async_client
 
         scope = json.dumps([str(self.cid), 'orchestrator'])
         self.decisions.save_chat_turn(scope, '', 'Read the IBM chart', 'IBM chart reviewed.', live_chat=True)
@@ -53,11 +53,11 @@ class DeskOrchestratorTests(unittest.IsolatedAsyncioTestCase):
                             'content': [{'type': 'output_text', 'annotations': [], 'text': json.dumps({
                                 'tasks': [], 'clarification': 'What would you like to check on IBM?'})}]}]})
 
-        def client(**options):
-            return AsyncOpenAI(api_key='offline-placeholder', base_url='https://example.test/v1',
-                               http_client=httpx2.AsyncClient(transport=httpx2.MockTransport(provider)), **options)
+        def client(feature, stage, **options):
+            return async_client(feature, stage, api_key='offline-placeholder', base_url='https://example.test/v1',
+                                transport=httpx2.MockTransport(provider), **options)
 
-        with patch('openai.AsyncOpenAI', side_effect=client):
+        with patch('backend.desk_orchestrator.async_client', side_effect=client):
             reply = await run_desk_agent(self.request('What about the volume?'), self.decisions)
         self.assertEqual(reply['answer'], 'What would you like to check on IBM?')
         self.assertEqual(len(requests), 2)

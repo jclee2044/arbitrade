@@ -11,6 +11,7 @@ from zoneinfo import ZoneInfo
 from backend import desk_agent
 from backend.classroom_decisions import ClassroomDecisions, QUESTION
 from backend.decision_provider import MODEL, ProviderFailure
+from backend.relative_strength import BENCHMARK
 from backend.trading_guidance import TRADING_GUIDANCE
 from scripts.decision_fixture import app, lifespan as chart_lifespan
 
@@ -60,6 +61,11 @@ def build_controlled_agent(*, strategy=False):
             if not self.inputs:
                 self.question = input if isinstance(input, str) else input[-1]['content']
                 command = self.question.split(maxsplit=1)[0].lower() == '/assess-chart'
+                if 'August 7 low' in self.question and 'September 4 high' in self.question:
+                    assert model_settings.tool_choice == 'compare_weekly_levels'
+                    self.calls = [('compare_weekly_levels', dict(ticker='AAPL', kind='bullish_wave',
+                                   first_date='2026-08-07', second_date='2026-09-04', through_date=None))]
+                    return await super().get_response(system_instructions, input, model_settings, *args, **kwargs)
                 historical = self.question.startswith('Inspect IBM daily')
                 assert model_settings.tool_choice == ('assess_visible_chart' if command else 'inspect_chart' if historical else None)
                 assert 'An attached chart alone does not request an assessment.' in system_instructions
@@ -233,8 +239,10 @@ async def lifespan(application):
                         assert config['delegation']['responses']['tools'][0]['name'] == 'ask_desk'
                         return dict(session={'id': 'live_mock_desk'}, transport={'type': 'webrtc', 'sdp': 'v=0'})
                     config = configuration(record, research=research, allow_handoff=allow_handoff)
-                    assert [t['name'] for t in config['delegation']['responses']['tools']] == [
-                        'get_company_news', 'get_reported_earnings', 'ask_desk']
+                    tools = ['get_company_news', 'get_reported_earnings']
+                    if allow_handoff:
+                        tools.append('ask_desk')
+                    assert [t['name'] for t in config['delegation']['responses']['tools']] == tools
                     return dict(session={'id': 'live_mock_research'}, transport={'type': 'webrtc', 'sdp': 'v=0'})
 
             os.environ['OPENAI_API_KEY'] = 'offline-placeholder'
@@ -250,6 +258,9 @@ async def lifespan(application):
                         close = 100 + step * len(rows)
                         rows.append(dict(date=day, open=close, high=close+1, low=close-1, close=close, volume=100))
                     return rows, now
+                # The synthetic AAPL chart has no matching daily archive for investor context.
+                if ticker in ('AAPL', 'SPY', BENCHMARK):
+                    return [], now
                 assert ticker == 'IBM'
                 return ([dict(date=f'2026-07-0{day}', open=300, high=305 if day == 7 else 303,
                               low=298, close=301, volume=100) for day in (6, 7, 8)], now)
