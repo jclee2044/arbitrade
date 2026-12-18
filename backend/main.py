@@ -28,6 +28,7 @@ from backend.daily_strategy import Mode, Variant, StrategySelection, backtest
 from backend.classroom_decisions import ChartCapture
 from backend.decision_provider import ProviderFailure
 from backend.openai_billing import API_LIMIT_REACHED
+from backend.openai_usage import operation
 from backend.market_analysis import MarketAnalysis, build_report, router as market_analysis_router
 from backend.market_analysis_models import MarketAnalysisModels
 from backend.decision_research import DecisionResearch, router as decision_research_router
@@ -100,6 +101,7 @@ async def lifespan(app):
     alert_worker = asyncio.create_task(alerts.run(app.state.subscriptions)) if enabled and alerts is not None else None
     backtest_worker = asyncio.create_task(update_backtests(app.state.feed.database, app.state.indicator_store.path)) if enabled else None
     worker = None
+    logging.getLogger('uvicorn.error').info('OpenAI usage tracing ready')
     try:
         await app.state.subscriptions.track_paper(app.state.paper.tracked_symbols())
         worker = asyncio.create_task(track_live_paper(app))
@@ -764,7 +766,8 @@ async def assess_strategy(request: StrategyDecisionRequest):
 
 @app.post('/api/desk-agent')
 async def desk_agent(request: DeskAgentRequest, response: Response):
-    result = await run_desk_agent(request, app.state.classroom_decisions, getattr(app.state, 'decision_research', None))
+    with operation('desk_chat'):
+        result = await run_desk_agent(request, app.state.classroom_decisions, getattr(app.state, 'decision_research', None))
     response.status_code = {'not_found': 404, 'invalid_record': 409, 'unavailable': 503,
                             'provider_error': 502, 'timeout': 504}.get(result['status'], 200)
     if result['status'] != 'ok' and result.get('error_code') == API_LIMIT_REACHED:

@@ -10,6 +10,7 @@ from fastapi import APIRouter, HTTPException, Request, Response
 from pydantic import BaseModel, Field, field_validator
 
 from backend import chart_assessment_skill, check_earnings_skill, contextualize_skill
+from backend.openai_usage import sync_client
 
 router = APIRouter(prefix='/api/skills')
 
@@ -68,11 +69,11 @@ def generate_description(skill):
         return ''
     try:
         from agents.models import get_default_model
-        from openai import OpenAI, OpenAIError
+        from openai import OpenAIError
     except ImportError:
         return ''
     try:
-        with OpenAI(timeout=12, max_retries=0) as client:
+        with sync_client('skills', 'generate_description', timeout=12, max_retries=0) as client:
             response = client.responses.create(
                 model=get_default_model(), store=False, max_output_tokens=220,
                 instructions=(

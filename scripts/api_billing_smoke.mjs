@@ -103,7 +103,7 @@ try {
       await mode('exhausted')
       const ticker = report.locator('[data-analysis-ticker="AAPL"]')
       const tickerResponse = page.waitForResponse('**/api/market-analysis/ticker-summary')
-      await ticker.locator('.analysis-expand').click()
+      await ticker.locator('summary').click()
       assert.deepEqual(await (await tickerResponse).json(), { detail: code })
       await notice(ticker)
       const question = 'What does this report show?'
@@ -117,6 +117,11 @@ try {
       await mode('recovered')
       const reportRecovery = await submit(page, reportChat, reportField, question, '/api/market-analysis/chat')
       assert.equal(reportRecovery.status(), 200)
+      const recoveryPayload = await reportRecovery.text()
+      for (const field of ['input_tokens', 'provider_request_id', 'trace_id', 'req_fixture']) {
+        assert(!recoveryPayload.includes(field))
+      }
+      assert.equal((await page.request.get(fixture + '/api/openai/usage')).status(), 404)
       const answer = 'The controlled provider answered.'
       await reportChat.getByText(answer, { exact: true }).waitFor()
       assert.equal(await link(reportChat).count(), 0)

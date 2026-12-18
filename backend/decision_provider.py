@@ -8,6 +8,7 @@ from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 from backend.openai_billing import API_LIMIT_REACHED, is_http_billing_error
+from backend.openai_usage import Attempt
 from backend.trading_guidance import TRADING_GUIDANCE
 
 ACTIONS = ('buy', 'sell', 'hold', 'wait', 'close')
@@ -48,19 +49,20 @@ class OpenAIDecisions:
     timeout = 20
 
     def decide(self, snapshot):
-        return self.post(request_body(snapshot))
+        return self.post(request_body(snapshot), stage='paper_proposal')
 
     def decide_image(self, snapshot, image_url, questions):
         return self.post(dict(model=MODEL, input=[dict(role='user', content=[
             dict(type='input_image', image_url=image_url),
-            dict(type='input_json', data=snapshot)])], questions=questions))
+            dict(type='input_json', data=snapshot)])], questions=questions), stage='paper_chart_proposal')
 
     def review(self, evidence, image_url, question):
         parts=[dict(type='input_json',data=evidence)]
         if image_url:parts.insert(0,dict(type='input_image',image_url=image_url))
-        return self.post(dict(model=self.model,input=[dict(role='user',content=parts)],questions=[question]))
+        return self.post(dict(model=self.model,input=[dict(role='user',content=parts)],questions=[question]),
+                         stage='paper_review')
 
-    def post(self, body):
+    def post(self, body, *, stage='chart_decision'):
         key = os.environ.get('OPENAI_API_KEY')
         if not key:
             raise ProviderFailure('missing_credentials', 'backend_key_not_configured')
@@ -69,23 +71,31 @@ class OpenAIDecisions:
         body = json.dumps(body, allow_nan=False).encode()
         request = Request('https://api.openai.com/v1/decisions', data=body, method='POST',
                           headers={'Authorization': 'Bearer '+key, 'Content-Type': 'application/json'})
-        try:
-            with urlopen(request, timeout=self.timeout) as response:
-                raw = response.read(2_000_001)
-            if len(raw) > 2_000_000:
-                raise ProviderFailure('malformed_answer', 'response_too_large')
-            return json.loads(raw)
-        except HTTPError as error:
-            # Don't persist or log provider error bodies/headers, which may echo credentials.
-            code = API_LIMIT_REACHED if is_http_billing_error(error) else f'provider_http_{error.code}'
-            raise ProviderFailure('provider_error', code) from None
-        except (TimeoutError, socket.timeout):
-            raise ProviderFailure('timeout', 'provider_timeout') from None
-        except URLError as error:
-            status = 'timeout' if isinstance(error.reason, TimeoutError) else 'provider_error'
-            raise ProviderFailure(status, 'provider_connection_failed') from None
-        except (ValueError, UnicodeError):
-            raise ProviderFailure('malformed_answer', 'response_not_json') from None
+        with Attempt('decisions', stage, 'decisions', model=MODEL) as usage:
+            try:
+                with urlopen(request, timeout=self.timeout) as response:
+                    try:
+                        raw = response.read(2_000_001)
+                        if len(raw) > 2_000_000:
+                            raise ProviderFailure('malformed_answer', 'response_too_large')
+                        payload = json.loads(raw)
+                    except (ProviderFailure, ValueError):
+                        usage.http(response.status, response.headers)
+                        raise
+                    usage.http(response.status, response.headers, payload)
+                    return payload
+            except HTTPError as error:
+                billing = is_http_billing_error(error)
+                usage.http(error.code, error.headers, billing_error=billing)
+                code = API_LIMIT_REACHED if billing else f'provider_http_{error.code}'
+                raise ProviderFailure('provider_error', code) from None
+            except (TimeoutError, socket.timeout):
+                raise ProviderFailure('timeout', 'provider_timeout') from None
+            except URLError as error:
+                status = 'timeout' if isinstance(error.reason, TimeoutError) else 'provider_error'
+                raise ProviderFailure(status, 'provider_connection_failed') from None
+            except (ValueError, UnicodeError):
+                raise ProviderFailure('malformed_answer', 'response_not_json') from None
 
 
 def parse_answer(response, model, question=QUESTION, allowed=ACTIONS):
